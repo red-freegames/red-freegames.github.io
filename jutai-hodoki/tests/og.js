@@ -24,7 +24,7 @@ const path = require('path');
       <div style="font-size:24px;font-weight:900;letter-spacing:.12em;color:#ff8a8d">RED FREE GAMES</div>
       <div style="font-size:120px;font-weight:900;letter-spacing:.06em;line-height:1.15;margin-top:6px;text-shadow:6px 6px 0 #000">渋滞<span style="color:#ffd54a">ほどき</span></div>
       <div style="font-size:34px;font-weight:900;margin-top:18px;line-height:1.45">大渋滞の街を、<br>予算内の道路工事でほどけ。</div>
-      <div style="display:flex;gap:10px;margin-top:26px">${['橋', '跨線橋', '立体交差', '全5ステージ'].map(t => `<span style="font-size:22px;font-weight:900;background:#e8262b;border-radius:99px;padding:4px 18px">${t}</span>`).join('')}</div>
+      <div style="display:flex;gap:10px;margin-top:26px">${['橋', '跨線橋', '立体交差', '全10ステージ'].map(t => `<span style="font-size:22px;font-weight:900;background:#e8262b;border-radius:99px;padding:4px 18px">${t}</span>`).join('')}</div>
     </div></body></html>`);
   await p.waitForTimeout(500);
   await p.screenshot({ path: path.resolve(__dirname, '../og.png') });

@@ -54,7 +54,7 @@ a{color:inherit}
 .ib.on{background:var(--teal);color:#05221d}
 .ib.txt{font-size:13px}
 /* 左：目標パネル */
-#quest{position:fixed;left:10px;top:72px;width:272px;padding:12px 14px;z-index:4}
+#quest{position:fixed;left:10px;top:72px;width:272px;padding:12px 14px;z-index:4;max-height:calc(100vh - 300px);overflow-y:auto}
 #quest h3{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:900;color:var(--teal);letter-spacing:.04em}
 #quest h3 button{width:24px;height:24px;border-radius:6px;background:var(--panel2);font-weight:900}
 #quest.min #qBody{display:none}
@@ -87,8 +87,24 @@ a{color:inherit}
 #bTest:hover:not(:disabled){filter:brightness(1.08)}
 #bTest:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #8f1218}
 #bTest small{display:block;font-size:11px;font-weight:700;opacity:.9}
-#camHint{position:fixed;right:12px;bottom:108px;z-index:4;font-size:11px;color:var(--sub);padding:5px 10px;border-radius:10px;text-align:right;line-height:1.6}
-#camHint button{font-size:11px;font-weight:800;color:var(--teal)}
+#mini{position:fixed;right:12px;bottom:106px;z-index:4;padding:8px;width:196px}
+#miniCv{display:block;width:180px;border-radius:6px;cursor:pointer;touch-action:none}
+#mini .mh{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:var(--sub);margin-top:6px;gap:6px}
+#mini .mh button{font-size:11px;font-weight:800;color:var(--teal);white-space:nowrap}
+.sect{margin-top:12px;font-size:11px;font-weight:900;color:var(--teal);letter-spacing:.04em}
+#hotList,#flowList{display:grid;gap:3px;margin-top:5px;font-size:12px}
+#hotList button{display:flex;justify-content:space-between;gap:8px;text-align:left;background:rgba(255,90,103,.14);border-radius:7px;padding:3px 8px;font-weight:800}
+#hotList button:hover{background:rgba(255,90,103,.28)}
+#hotList .none{color:var(--sub);font-size:11.5px}
+#flowList div{display:flex;align-items:center;gap:6px;color:var(--sub);white-space:nowrap}
+#flowList i{flex:none;width:9px;height:9px;border-radius:3px}
+#flowList span{flex:1;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+#flowList b{font-variant-numeric:tabular-nums;font-size:11px}
+#flowList .ng span{color:var(--ng)}
+.chap{grid-column:1/-1;font-size:12px;font-weight:900;color:var(--teal);margin-top:6px;letter-spacing:.04em}
+.sc img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:7px;margin:6px 0 4px;background:#0b1418;image-rendering:pixelated}
+.sc:disabled img{filter:grayscale(1) brightness(.5)}
+.sc .ds{font-size:10.5px;font-weight:800;color:var(--gold)}
 /* 本番テスト中 */
 #testHud{position:fixed;left:50%;top:72px;transform:translateX(-50%);display:none;align-items:center;gap:14px;padding:8px 16px;z-index:5;font-weight:900}
 #testHud.on{display:flex}
@@ -166,7 +182,7 @@ a{color:inherit}
 /* 狭い画面：HUDを縮める */
 @media (max-width:1440px){.brand,#stageLabel{display:none}.mbar,.jbar{width:64px}}
 @media (max-width:1180px){.mbar,.jbar{width:60px}}
-@media (max-width:980px){.logo{display:none}.res small,.mbar,.jbar{display:none}.res{padding:4px 10px 4px 6px}.seg button{min-width:30px}.ib{min-width:34px;padding:0 7px}#quest{width:230px}.tool{width:78px;height:72px}.tool small{display:none}#bTest{width:150px;font-size:15px}#camHint{display:none}#voice{display:none}}
+@media (max-width:980px){.logo{display:none}.res small,.mbar,.jbar{display:none}.res{padding:4px 10px 4px 6px}.seg button{min-width:30px}.ib{min-width:34px;padding:0 7px}#quest{width:230px}.tool{width:78px;height:72px}.tool small{display:none}#bTest{width:150px;font-size:15px}#mini{display:none}#voice{display:none}}
 @media (max-width:760px){.logo{display:none}.res>i{display:none}.mbar,.jbar{display:none}.ib.txt{display:none}#quest{top:auto;bottom:178px;width:220px}#quest:not(.min) .kvs{display:none}#mnote{display:block}#bTest{bottom:auto;top:72px;width:auto;padding:8px 14px}#bTest small{display:none}}
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9601375144116186"
@@ -197,6 +213,10 @@ a{color:inherit}
     <canvas id="spark" width="520" height="104"></canvas>
     <div class="kvs"><span>走行中<b id="kCars">0</b></span><span>止まっている<b id="kStop">0</b></span><span>入れない車<b id="kBack">0</b></span><span>渋滞の長さ<b id="kLen">0km</b></span></div>
     <div id="warn"></div>
+    <div class="sect">🚨 渋滞ポイント <small style="color:var(--sub);font-weight:700">クリックで移動</small></div>
+    <div id="hotList"></div>
+    <div class="sect">🚗 交通の流れ（台/分）</div>
+    <div id="flowList"></div>
   </div>
 </aside>
 <div id="voice"></div>
@@ -212,7 +232,7 @@ a{color:inherit}
     <button class="tool act" id="dRedo" title="取り消した工事をやり直す（Ctrl+Y）"><span class="ic">↷</span><b>やり直す</b><small>Ctrl+Y</small></button>
   </div>
 </div>
-<div id="camHint" class="hud">ホイール：ズーム　右ドラッグ／WASD：移動<br><button id="bFit">⤢ 全体を表示</button></div>
+<div id="mini" class="hud"><canvas id="miniCv"></canvas><div class="mh"><span>右ドラッグで移動</span><button id="bFit">⤢ 全体</button></div></div>
 <button id="bTest">▶ 本番テスト<small>ラッシュの2時間で判定（Enter）</small></button>
 <div id="testHud" class="hud"><div><small>ラッシュアワー</small><span class="clk" id="tclk">7:00</span></div><div><small id="hudJam">渋滞度 0%</small><div class="pb"><i id="pb"></i></div></div><button id="bSkip">結果へ ⏭</button></div>
 <div id="tipc"></div>
@@ -221,7 +241,8 @@ a{color:inherit}
 <div id="mnote">このゲームはPC（マウス操作）向けです</div>
 <script>
 /* ===== 渋滞ほどき：ロジック（DOMに触らない。Node でも動く） ===== */
-const W = 30, H = 20, N = W * H;
+let W = 30, H = 20, N = W * H;   // 盤面の大きさ。ステージごとに useDims で切り替える
+function useDims(st) { W = st.w || 30; H = st.h || 20; N = W * H; }
 const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];   // 0=北 1=東 2=南 3=西
 const OPP = d => (d + 2) & 3;
 const T_GRASS = 0, T_WATER = 1, T_RAIL = 2, T_BLDG = 3, T_BLOCK = 4;
@@ -400,6 +421,138 @@ const STAGES = [
     flows: [['fes', 'home', 55], ['fes', 'sta', 60], ['fes', 'ic', 50], ['home', 'ic', 15], ['ic', 'home', 15], ['sta', 'ic', 10]],
     rails: [{ axis: 'v', at: [21], period: 20, closed: 7, offset: 4 }],
   },
+  {
+    id: 's6', name: '港とトラック街道', w: 40, h: 26, budget: 130000, target: 25, clock: [6, 30],
+    voices: ['トラックの後ろ、景色が全部コンテナ', '荷物、今日中に届くかな', '橋の上でまた止まった'],
+    brief: [
+      'ここからは街が広くなるよ。マウスホイールでズーム、右ドラッグで見回してね。',
+      '港と工業地帯のトラックが、川向こうの高速ICへ。住宅街の車は逆に西へ。',
+      'ぜんぶ1本の橋と、その先の交差点に集まってる。流れを分けてあげて。',
+    ],
+    tip: '港から高速ICへの流れが一番多い。橋を増やすなら、どこからどこへ渡すかが大事です。',
+    map: [
+      ['~', 19, 0, 21, 25],
+      ['#', 11, 1, 17, 4], ['#', 11, 8, 17, 11], ['#', 11, 15, 17, 18], ['#', 11, 21, 17, 24],
+      ['F', 1, 10, 7, 14], ['F', 1, 17, 7, 21], ['T', 1, 0, 6, 3],
+      ['#', 23, 1, 26, 10], ['#', 30, 1, 31, 10], ['#', 23, 15, 31, 17], ['P', 23, 20, 30, 23],
+      ['#', 35, 9, 38, 15], ['T', 35, 22, 38, 25], ['S', 24, 24, 29, 25],
+    ],
+    roads: [[[0, 6], [9, 6], [9, 25]], [[9, 13], [33, 13]], [[28, 0], [28, 13]], [[39, 5], [33, 5], [33, 19], [39, 19]]],
+    ports: [
+      { id: 'port', name: '港', icon: '⚓', color: '#2f7de1', edge: 2, from: 3, to: 14 },
+      { id: 'ind', name: '工業地帯', icon: '🏭', color: '#8a5cd6', edge: 3, from: 2, to: 9 },
+      { id: 'ic', name: '高速IC', icon: '🛣️', color: '#18a058', edge: 1, from: 2, to: 8 },
+      { id: 'city', name: '市街地', icon: '🏙️', color: '#e8262b', edge: 0, from: 24, to: 35 },
+      { id: 'home', name: '住宅街', icon: '🏠', color: '#e08a00', edge: 1, from: 16, to: 23 },
+    ],
+    flows: [['port', 'ic', 72], ['ind', 'ic', 45], ['port', 'city', 35], ['home', 'city', 40], ['home', 'ind', 26], ['city', 'port', 21], ['ic', 'port', 28]],
+    rails: [],
+  },
+  {
+    id: 's7', name: '線路が十字に走る街', w: 40, h: 26, budget: 35000, target: 25, clock: [7, 30],
+    voices: ['東西の電車が行ったと思ったら、今度は南北', '踏切の待ち時間で朝ドラ1話見られる', '線路に囲まれて、どこにも行けない'],
+    brief: [
+      '東西と南北、2本の路線が交差する街。踏切が6か所もあるの。',
+      '全部を跨線橋にするお金はないから、どこを上げるか選んでね。',
+      '使わせたくない踏切は、思い切って撤去するのも手だよ。',
+    ],
+    tip: '東西の線路は複線で、2本の電車がばらばらに来ます。南北は単線ですが長く閉まります。',
+    map: [
+      ['=', 0, 12, 39, 13], ['=', 20, 0, 20, 25],
+      ['#', 1, 1, 6, 10], ['#', 10, 1, 18, 3], ['#', 10, 7, 18, 10], ['#', 22, 1, 29, 3], ['#', 22, 7, 29, 10], ['#', 33, 1, 38, 10],
+      ['#', 1, 15, 6, 24], ['#', 10, 15, 18, 18], ['S', 10, 22, 18, 24], ['#', 22, 15, 29, 18], ['H', 22, 22, 29, 24], ['#', 33, 15, 38, 17],
+    ],
+    roads: [[[8, 0], [8, 25]], [[31, 0], [31, 25]], [[8, 5], [31, 5]], [[8, 20], [39, 20]]],
+    ports: [
+      { id: 'home', name: '住宅街', icon: '🏠', color: '#2f7de1', edge: 0, from: 2, to: 14 },
+      { id: 'uni', name: '大学', icon: '🎓', color: '#8a5cd6', edge: 0, from: 25, to: 38 },
+      { id: 'fac', name: '工場', icon: '🏭', color: '#e08a00', edge: 2, from: 2, to: 14 },
+      { id: 'sta', name: '駅前', icon: '🚉', color: '#e8262b', edge: 2, from: 25, to: 38 },
+      { id: 'off', name: 'オフィス街', icon: '🏙️', color: '#18a058', edge: 1, from: 16, to: 23 },
+    ],
+    flows: [['home', 'fac', 22], ['home', 'sta', 27], ['uni', 'sta', 22], ['uni', 'fac', 18], ['home', 'off', 22], ['uni', 'off', 22], ['fac', 'uni', 9], ['sta', 'home', 9]],
+    rails: [{ axis: 'h', at: [12], period: 18, closed: 6, offset: 0 }, { axis: 'h', at: [13], period: 18, closed: 6, offset: 9 }, { axis: 'v', at: [20], period: 22, closed: 7, offset: 5 }],
+  },
+  {
+    id: 's8', name: '中洲の街', w: 44, h: 28, budget: 90000, target: 25, clock: [7, 0],
+    voices: ['中洲から出られない', '橋が2本しかないって、令和の話？', '向こう岸が見えてるのに遠い'],
+    brief: [
+      '2本の川にはさまれた中洲の街。北にも南にも、橋は1本ずつしかない。',
+      'しかも2本の橋は、中洲のまんなかの交差点でつながってる。',
+      '北の住宅街から南の駅へ、北の大学から南の空港へ。全部ここを通るの。',
+    ],
+    tip: '橋は1マス1億2,000万円で、この川は2マス幅。北と南、どこに架けるかで流れが変わります。',
+    map: [
+      ['~', 0, 7, 43, 8], ['~', 0, 19, 43, 20],
+      ['#', 1, 1, 8, 3], ['T', 12, 1, 20, 2], ['#', 24, 1, 31, 2], ['#', 35, 1, 42, 3],
+      ['#', 2, 10, 9, 12], ['#', 2, 16, 9, 17], ['#', 13, 10, 19, 12], ['P', 13, 16, 19, 17], ['#', 25, 10, 31, 12], ['#', 25, 16, 31, 17], ['#', 35, 10, 41, 12], ['J', 35, 16, 38, 17],
+      ['#', 1, 24, 8, 26], ['S', 13, 24, 19, 26], ['#', 25, 24, 31, 26], ['T', 36, 24, 42, 26],
+    ],
+    roads: [[[10, 0], [10, 4], [33, 4], [33, 0]], [[0, 14], [43, 14]], [[22, 4], [22, 23]], [[10, 27], [10, 23], [33, 23], [33, 27]]],
+    ports: [
+      { id: 'home', name: '住宅街', icon: '🏠', color: '#2f7de1', edge: 0, from: 4, to: 16 },
+      { id: 'uni', name: '大学', icon: '🎓', color: '#8a5cd6', edge: 0, from: 27, to: 39 },
+      { id: 'shop', name: '商店街', icon: '🏮', color: '#e08a00', edge: 3, from: 10, to: 17 },
+      { id: 'off', name: 'オフィス街', icon: '🏙️', color: '#18a058', edge: 1, from: 10, to: 17 },
+      { id: 'sta', name: '駅', icon: '🚉', color: '#e8262b', edge: 2, from: 4, to: 16 },
+      { id: 'air', name: '空港', icon: '✈️', color: '#0f9fb5', edge: 2, from: 27, to: 39 },
+    ],
+    flows: [['home', 'sta', 48], ['uni', 'air', 48], ['home', 'off', 32], ['uni', 'shop', 24], ['shop', 'air', 24], ['off', 'sta', 32], ['sta', 'home', 24], ['air', 'uni', 24]],
+    rails: [],
+  },
+  {
+    id: 's9', name: 'ニュータウン造成', w: 44, h: 28, budget: 80000, target: 25, clock: [7, 0],
+    voices: ['道路より先に家ができちゃった', '湖のまわりをぐるっと回るの、遠すぎる', '新しい街なのに、もう渋滞'],
+    brief: [
+      '丘を切り開いたニュータウン。家も大学もモールもできたのに、道は昔の農道だけ。',
+      'ここはほとんどが空き地だから、道路はいくらでも引ける。',
+      '真ん中の湖をどう回るか。いちから道路網を設計してみて。',
+    ],
+    tip: '空き地の道路は1マス2,000万円と安い。交差点を増やしすぎると、そこで待たされます。',
+    map: [
+      ['~', 17, 11, 26, 17], ['T', 15, 18, 19, 19], ['T', 27, 10, 29, 12], ['T', 2, 13, 6, 18], ['T', 37, 12, 41, 15],
+      ['#', 2, 1, 7, 5], ['#', 31, 1, 38, 4], ['#', 3, 22, 6, 25], ['#', 32, 24, 40, 25], ['S', 10, 1, 15, 3], ['P', 11, 24, 16, 26],
+    ],
+    roads: [[[0, 8], [43, 8]], [[22, 0], [22, 8]], [[30, 8], [30, 22]], [[8, 27], [8, 22], [36, 22], [36, 27]], [[43, 20], [36, 20], [36, 22]]],
+    ports: [
+      { id: 'old', name: '旧市街', icon: '🏘️', color: '#2f7de1', edge: 3, from: 3, to: 11 },
+      { id: 'uni', name: '大学', icon: '🎓', color: '#8a5cd6', edge: 0, from: 17, to: 28 },
+      { id: 'ic', name: '高速IC', icon: '🛣️', color: '#18a058', edge: 1, from: 3, to: 11 },
+      { id: 'dan', name: '団地', icon: '🏢', color: '#e08a00', edge: 2, from: 3, to: 13 },
+      { id: 'mall', name: 'モール', icon: '🛍️', color: '#e8262b', edge: 2, from: 30, to: 41 },
+      { id: 'ind', name: '工業団地', icon: '🏭', color: '#0f9fb5', edge: 1, from: 17, to: 24 },
+    ],
+    flows: [['old', 'mall', 47], ['dan', 'ic', 55], ['uni', 'mall', 39], ['dan', 'uni', 31], ['ind', 'old', 47], ['ic', 'mall', 31], ['old', 'ind', 24], ['mall', 'dan', 16]],
+    rails: [],
+  },
+  {
+    id: 's10', name: '大都市の朝', w: 50, h: 32, budget: 180000, target: 25, clock: [7, 0],
+    voices: ['この街、どこへ行っても混んでる', '電車も道路も満員', '今日も会議に間に合わない', '新人さん、最後まで頼んだよ（課長）'],
+    brief: [
+      '最後の案件。川と2本の線路が走る大都市の、朝のラッシュをまるごとほどいて。',
+      '住宅街も団地も、大学・駅・港・空港へ向かう。どの流れもどこかで交わるの。',
+      '予算はこれまでで一番多い。橋・跨線橋・立体交差・撤去、全部使ってね。',
+    ],
+    tip: '混雑表示（H）と渋滞ポイントの印を見て、一番ひどいところから手をつけましょう。',
+    map: [
+      ['~', 14, 0, 16, 16], ['~', 14, 15, 49, 16], ['=', 0, 24, 49, 24], ['=', 34, 0, 34, 14],
+      ['T', 1, 0, 9, 3], ['#', 1, 11, 11, 13], ['#', 18, 1, 23, 6], ['#', 27, 1, 32, 6], ['#', 36, 2, 40, 6], ['#', 44, 2, 48, 6],
+      ['#', 18, 10, 23, 13], ['#', 27, 10, 32, 13], ['#', 36, 10, 40, 13], ['#', 44, 10, 48, 13], ['H', 1, 15, 8, 17],
+      ['#', 28, 18, 40, 19], ['#', 1, 19, 11, 22], ['#', 14, 19, 22, 22], ['#', 28, 21, 40, 22], ['#', 43, 22, 48, 22],
+      ['#', 1, 28, 9, 30], ['#', 14, 28, 22, 30], ['P', 29, 27, 36, 30], ['S', 40, 27, 47, 30],
+    ],
+    roads: [[[0, 8], [42, 8]], [[25, 0], [25, 26]], [[42, 0], [42, 20]], [[25, 20], [49, 20]], [[0, 26], [25, 26], [25, 31]]],
+    ports: [
+      { id: 'home', name: '住宅街', icon: '🏠', color: '#2f7de1', edge: 3, from: 4, to: 10 },
+      { id: 'dan', name: '団地', icon: '🏢', color: '#e08a00', edge: 3, from: 23, to: 30 },
+      { id: 'uni', name: '大学', icon: '🎓', color: '#8a5cd6', edge: 0, from: 19, to: 31 },
+      { id: 'sta', name: '駅', icon: '🚉', color: '#e8262b', edge: 0, from: 37, to: 48 },
+      { id: 'port', name: '港', icon: '⚓', color: '#18a058', edge: 1, from: 18, to: 23 },
+      { id: 'air', name: '空港', icon: '✈️', color: '#0f9fb5', edge: 2, from: 18, to: 33 },
+    ],
+    flows: [['home', 'port', 42], ['dan', 'uni', 36], ['home', 'sta', 36], ['dan', 'air', 30], ['uni', 'air', 30], ['sta', 'air', 30], ['port', 'home', 24], ['air', 'sta', 18]],
+    rails: [{ axis: 'h', at: [24], period: 20, closed: 6, offset: 3 }, { axis: 'v', at: [34], period: 24, closed: 7, offset: 11 }],
+  },
 ];
 
 function buildTerrain(st) {
@@ -422,6 +575,7 @@ function portTiles(p) {
 
 /* ---------- 道路網 ---------- */
 function makeNet(st) {
+  useDims(st);
   const { t, deco } = buildTerrain(st);
   const net = {
     terr: t, deco, road: new Uint8Array(N), link: new Uint8Array(N), wide: new Uint8Array(N), elev: new Uint8Array(N),
@@ -525,6 +679,7 @@ function spentTotal(net) { let s = 0; for (let i = 0; i < N; i++) s += net.spent
 
 /* ---------- 交通シミュレーション ---------- */
 function createSim(st, net, opt = {}) {
+  useDims(st);
   const S = {
     st, net, t: 0, cars: [], seed: opt.seed || 12345, rnd: rng32(opt.seed || 12345), mode: opt.mode || 'preview',
     acc: st.flows.map(() => 0), backlog: st.flows.map(() => 0), unreach: st.flows.map(() => false),
@@ -821,13 +976,13 @@ function runTest(st, net, seed) {
   return testScore(S);
 }
 
-globalThis.__JH__ = { W, H, N, DX, DY, OPP, idx, nb, dirTo, pop4, STAGES, COST, CONF, makeNet, cloneNet, planPath, commitPath, applyTool, roadCost, widenCost, flyCost, removeCost, spentTotal, createSim, step, runTest, testDone, starsOf, rebuild, laneRoom, routeFrom, testScore, isInter, isCross, isFly, isDeck, portTiles, gate, movePts, T_GRASS, T_WATER, T_RAIL, T_BLDG, T_BLOCK, TEST_LEN, WARMUP, VMAX, LANE_OFF, STOP, demandMul };
+globalThis.__JH__ = { get W() { return W; }, get H() { return H; }, get N() { return N; }, useDims, DX, DY, OPP, idx, nb, dirTo, pop4, STAGES, COST, CONF, makeNet, cloneNet, planPath, commitPath, applyTool, roadCost, widenCost, flyCost, removeCost, spentTotal, createSim, step, runTest, testDone, starsOf, rebuild, laneRoom, routeFrom, testScore, isInter, isCross, isFly, isDeck, portTiles, gate, movePts, T_GRASS, T_WATER, T_RAIL, T_BLDG, T_BLOCK, TEST_LEN, WARMUP, VMAX, LANE_OFF, STOP, demandMul };
 </script>
 <script>
 /* ===== 渋滞ほどき：画面と操作 ===== */
 const J = globalThis.__JH__;
 const $ = id => document.getElementById(id);
-const TS = 32, SC = 3;                       // 1マス32px、下絵は3倍の解像度で持つ（ズームしても粗くならない）
+const TS = 32; let SC = 3;                       // 1マス32px、下絵は3倍の解像度で持つ（ズームしても粗くならない）
 const GAME_URL = 'https://red-freegames.github.io/jutai-hodoki/';
 const cv = $('cv'), ctx = cv.getContext('2d');
 const mkCanvas = () => { const c = document.createElement('canvas'); c.width = W * TS * SC; c.height = H * TS * SC; return c; };
@@ -837,7 +992,8 @@ function viewArea() {
   const vw = innerWidth, vh = innerHeight;
   const left = vw > 980 && !$('quest').classList.contains('min') ? 296 : 16;
   const bottom = vw > 760 ? 150 : 200;
-  return { x: left, y: 78, w: Math.max(200, vw - left - 16), h: Math.max(160, vh - 78 - bottom) };
+  const right = vw > 1200 ? 220 : 16;   // ミニマップの分をあける
+  return { x: left, y: 78, w: Math.max(200, vw - left - right), h: Math.max(160, vh - 78 - bottom) };
 }
 function fitCam() {
   const a = viewArea(), z = Math.min(a.w / (W * TS), a.h / (H * TS));
@@ -860,8 +1016,12 @@ function resize() {
   fitCam();
 }
 const setWorld = () => ctx.setTransform(cam.dpr * cam.z, 0, 0, cam.dpr * cam.z, cam.dpr * cam.x, cam.dpr * cam.y);
-const ground = mkCanvas(), deck = mkCanvas();
-const gx = ground.getContext('2d'), dx = deck.getContext('2d');
+let ground = null, deck = null, gx = null, dx = null;
+function ensureCache() {   // 盤面の大きさが変わったら下絵用のキャンバスを作り直す（大きい街は2倍解像度で節約）
+  const sc = W * H > 900 ? 2 : 3;
+  if (ground && SC === sc && ground.width === W * TS * sc && ground.height === H * TS * sc) return;
+  SC = sc; ground = mkCanvas(); deck = mkCanvas(); gx = ground.getContext('2d'); dx = deck.getContext('2d');
+}
 const DT = 1 / 30;
 const EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 const FONT = '"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif';
@@ -1007,6 +1167,7 @@ function drawRoadTile(g, i, dirs, kind) {
 }
 function drawNet() {
   const net = ui.net;
+  ensureCache(); ui.miniVer = -1;
   drawTerrain(gx);
   dx.setTransform(SC, 0, 0, SC, 0, 0); dx.clearRect(0, 0, W * TS, H * TS);
   for (let i = 0; i < N; i++) {
@@ -1102,31 +1263,49 @@ function drawGates() {
   }
 }
 function drawPortLabels() {
-  const S = ui.sim;
+  const S = ui.sim, sz = 1 / Math.max(0.6, Math.min(1.3, cam.z));   // ズームアウトしても読める大きさに
   ui.st.ports.forEach((p, pi) => {
     const tiles = J.portTiles(p), mid = tiles[tiles.length >> 1];
     let x = (mid % W + 0.5) * TS, y = ((mid / W | 0) + 0.5) * TS;
     let back = 0; S.flowP.forEach(([a], fi) => { if (a === pi) back += S.backlog[fi]; });
     const txt = `${p.icon} ${p.name}`;
     ctx.font = `bold 12px ${FONT}`;
-    const tw = ctx.measureText(txt).width + 14, th = 20;
-    if (p.edge === 3) x = 4 + tw / 2; if (p.edge === 1) x = W * TS - 4 - tw / 2;
-    if (p.edge === 0) y = 4 + th / 2; if (p.edge === 2) y = H * TS - 4 - th / 2;
+    const tw = ctx.measureText(txt).width + 14, th = 20, TW = tw * sz, TH = th * sz;
+    if (p.edge === 3) x = 4 + TW / 2; if (p.edge === 1) x = W * TS - 4 - TW / 2;
+    if (p.edge === 0) y = 4 + TH / 2; if (p.edge === 2) y = H * TS - 4 - TH / 2;
     // 道路と重ならないよう、帯の真ん中から少しずらす
-    if (p.edge % 2 === 1) y -= TS * 0.9; else x += tw / 2 + TS * 0.6;
-    ctx.fillStyle = 'rgba(255,255,255,.94)'; ctx.strokeStyle = p.color; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - tw / 2, y - th / 2, tw, th, 6) : ctx.rect(x - tw / 2, y - th / 2, tw, th); ctx.fill(); ctx.stroke();
+    if (p.edge % 2 === 1) y -= TS * 0.6 + TH / 2; else x += TW / 2 + TS * 0.6;
+    ctx.save(); ctx.translate(x, y); ctx.scale(sz, sz);
+    ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.strokeStyle = p.color; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-tw / 2, -th / 2, tw, th, 6) : ctx.rect(-tw / 2, -th / 2, tw, th); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#1f2a22'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `bold 12px ${FONT}`; ctx.fillText(txt, x, y + 1);
+    ctx.fillText(txt, 0, 1);
     if (back > 0) {
       const bt = `入れない ${back}台`; ctx.font = `bold 10px ${FONT}`; const bw = ctx.measureText(bt).width + 10;
-      ctx.fillStyle = '#d7263d'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - bw / 2, y + th / 2 + 1, bw, 15, 5) : ctx.rect(x - bw / 2, y + th / 2 + 1, bw, 15); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.fillText(bt, x, y + th / 2 + 9);
+      ctx.fillStyle = '#d7263d'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-bw / 2, th / 2 + 1, bw, 15, 5) : ctx.rect(-bw / 2, th / 2 + 1, bw, 15); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.fillText(bt, 0, th / 2 + 9);
     }
+    ctx.restore();
   });
 }
 function tileRect(i, color, lw = 2) { ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.strokeRect((i % W) * TS + 1, (i / W | 0) * TS + 1, TS - 2, TS - 2); }
 
+function drawHot(now) {
+  const z = cam.z, sz = 1 / Math.max(0.55, Math.min(1.4, z));   // ズームアウトしても読める大きさ
+  for (const [k, h] of (ui.hot || []).entries()) {
+    const x = (h.i % W + 0.5) * TS, y = ((h.i / W | 0) + 0.5) * TS, p = (now * 1.6 + k * 0.3) % 1;
+    ctx.strokeStyle = `rgba(255,59,74,${1 - p})`; ctx.lineWidth = 3 * sz;
+    ctx.beginPath(); ctx.arc(x, y, (14 + p * 26) * sz, 0, 7); ctx.stroke();
+    const txt = `${'①②③'[k]} 渋滞 ${h.n}台`;
+    ctx.font = `900 ${12 * sz}px ${FONT}`; const tw = ctx.measureText(txt).width + 12 * sz;
+    ctx.fillStyle = '#ff3b4a'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - tw / 2, y - 40 * sz, tw, 19 * sz, 6 * sz) : ctx.rect(x - tw / 2, y - 40 * sz, tw, 19 * sz); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y - 30 * sz);
+  }
+  if (ui.ping && now - ui.ping.t0 < 1.2) {
+    const p = (now - ui.ping.t0) / 1.2, x = (ui.ping.i % W + 0.5) * TS, y = ((ui.ping.i / W | 0) + 0.5) * TS;
+    ctx.strokeStyle = `rgba(255,213,74,${1 - p})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, 10 + p * 60, 0, 7); ctx.stroke();
+  }
+}
 function render() {
   if (!ui.net) return;
   if (ui.cacheVer !== ui.net.ver) drawNet();
@@ -1167,6 +1346,7 @@ function render() {
   ctx.drawImage(deck, 0, 0, W * TS, H * TS);
   for (const [c, ps] of up) drawCar(c, ps);
   if (S) drawPortLabels();
+  drawHot(now);
   // 工事の演出
   ui.fx = ui.fx.filter(f => now - f.t0 < 0.6);
   for (const f of ui.fx) {
@@ -1419,6 +1599,88 @@ function refreshStats() {
   if (un.length) { const names = un.slice(0, 2).map(fi => `${ui.st.ports[S.flowP[fi][0]].name}→${ui.st.ports[S.flowP[fi][1]].name}`); w.style.display = 'block'; w.textContent = `⚠ ${names.join('、')} の道がつながっていません`; }
   else w.style.display = 'none';
   drawSpark();
+  findHotspots(); renderHotList(); renderFlows(); drawMini();
+}
+/* 渋滞ポイント：止まっている車が多いマスを、近すぎないように3つまで選ぶ */
+function findHotspots() {
+  const S = ui.sim, cnt = new Map();
+  for (const c of S.cars) if (c.v < 0.3) { const t = c.s >= 0.5 ? c.path[c.k + 1] : c.path[c.k]; cnt.set(t, (cnt.get(t) || 0) + 1); }
+  const score = [];
+  for (const [t] of cnt) { const x = t % W, y = t / W | 0; let n = 0; for (const [u, k] of cnt) { if (Math.abs(u % W - x) + Math.abs((u / W | 0) - y) <= 3) n += k; } score.push([t, n]); }
+  score.sort((a, b) => b[1] - a[1]);
+  const hot = [];
+  for (const [t, n] of score) { if (n < 5 || hot.length >= 3) break; if (hot.some(h => Math.abs(h.i % W - t % W) + Math.abs((h.i / W | 0) - (t / W | 0)) < 8)) continue; hot.push({ i: t, n }); }
+  ui.hot = hot;
+}
+function hotName(i) {
+  const net = ui.net;
+  if (J.isCross(net, i)) return '踏切';
+  if (net.terr[i] === J.T_WATER) return '橋';
+  if (J.isInter(net, i)) return '交差点';
+  for (let d = 0; d < 4; d++) { const b = nb(i, d); if (b >= 0 && J.isInter(net, b)) return '交差点の手前'; if (b >= 0 && J.isCross(net, b)) return '踏切の手前'; if (b >= 0 && net.terr[b] === J.T_WATER && net.road[b]) return '橋のたもと'; }
+  if (net.port[i] >= 0) return `${ui.st.ports[net.port[i]].name}の出入口`;
+  return '道路';
+}
+function renderHotList() {
+  const el = $('hotList'), hot = ui.hot || [];
+  const key = hot.map(h => h.i + ':' + h.n).join(',');
+  if (key === el.dataset.k) return; el.dataset.k = key;
+  el.innerHTML = hot.length ? hot.map((h, k) => `<button data-i="${h.i}"><span>${'①②③'[k]} ${esc(hotName(h.i))}</span><span>${h.n}台</span></button>`).join('') : '<div class="none">いまのところ大きな渋滞はありません</div>';
+  el.querySelectorAll('button').forEach(b => b.onclick = () => focusTile(+b.dataset.i));
+}
+function renderFlows() {
+  const S = ui.sim, st = ui.st, el = $('flowList');
+  const key = st.id + S.unreach.join('');
+  if (key === el.dataset.k) return; el.dataset.k = key;
+  el.innerHTML = st.flows.map(([a, b, r], fi) => { const pa = st.ports[S.pIdx[a]], pb = st.ports[S.pIdx[b]]; return `<div class="${S.unreach[fi] ? 'ng' : ''}" title="${S.unreach[fi] ? '道がつながっていません' : ''}"><i style="background:${pb.color}"></i><span>${pa.icon}${esc(pa.name)} → ${pb.icon}${esc(pb.name)}</span><b>${S.unreach[fi] ? '⚠ ' : ''}${r}</b></div>`; }).join('');
+}
+function focusTile(i) {
+  cam.z = Math.max(cam.z, cam.fitZ * 1.8);
+  cam.x = innerWidth / 2 - (i % W + 0.5) * TS * cam.z; cam.y = innerHeight / 2 - ((i / W | 0) + 0.5) * TS * cam.z; clampCam();
+  ui.ping = { i, t0: performance.now() / 1000 };
+}
+/* ミニマップ */
+const miniBase = document.createElement('canvas'), mctx = $('miniCv').getContext('2d');
+function miniColor(net, i) {
+  if (net.road[i]) return net.elev[i] ? '#e4e9ee' : '#a6aeb6';
+  if (net.port[i] >= 0) return ui.st.ports[net.port[i]].color;
+  return ['#5f9f4b', '#3f8fcf', '#8b7d68', '#7b858e', '#3f7a39'][net.terr[i]];
+}
+function drawMiniTo(g, net) { for (let i = 0; i < N; i++) { g.fillStyle = miniColor(net, i); g.fillRect(i % W, i / W | 0, 1, 1); } }
+function drawMini() {
+  const cvm = $('miniCv'), net = ui.net; if (!net || !ui.st) return;
+  const w = 440, h = Math.round(440 * H / W);
+  if (cvm.width !== w || cvm.height !== h) { cvm.width = w; cvm.height = h; cvm.style.height = (180 * H / W) + 'px'; ui.miniVer = -1; }
+  if (ui.miniVer !== net.ver) { miniBase.width = W; miniBase.height = H; drawMiniTo(miniBase.getContext('2d'), net); ui.miniVer = net.ver; }
+  const g = mctx, k = w / W;
+  g.imageSmoothingEnabled = false; g.drawImage(miniBase, 0, 0, w, h);
+  if (ui.sim) { g.fillStyle = '#ff3b4a'; for (const c of ui.sim.cars) if (c.v < 0.3) { const t = c.s >= 0.5 ? c.path[c.k + 1] : c.path[c.k]; g.fillRect((t % W) * k + 1, (t / W | 0) * k + 1, k - 2, k - 2); } }
+  g.strokeStyle = '#ff3b4a'; g.lineWidth = 3;
+  for (const hp of ui.hot || []) { g.beginPath(); g.arc((hp.i % W + 0.5) * k, ((hp.i / W | 0) + 0.5) * k, 3.2 * k, 0, 7); g.stroke(); }
+  const x0 = -cam.x / cam.z / TS, y0 = -cam.y / cam.z / TS, vw = innerWidth / cam.z / TS, vh = innerHeight / cam.z / TS;
+  g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.strokeRect(x0 * k, y0 * k, vw * k, vh * k);
+}
+function miniJump(e) {
+  const r = $('miniCv').getBoundingClientRect();
+  const tx = (e.clientX - r.left) / r.width * W, ty = (e.clientY - r.top) / r.height * H;
+  cam.x = innerWidth / 2 - tx * TS * cam.z; cam.y = innerHeight / 2 - ty * TS * cam.z; clampCam(); drawMini();
+}
+$('miniCv').addEventListener('pointerdown', e => { e.preventDefault(); $('miniCv').setPointerCapture(e.pointerId); ui.miniDrag = true; miniJump(e); });
+$('miniCv').addEventListener('pointermove', e => { if (ui.miniDrag) miniJump(e); });
+$('miniCv').addEventListener('pointerup', () => { ui.miniDrag = false; });
+/* 設計の自動保存（ステージごと） */
+const DKEY = id => 'jh_design_v1_' + id;
+function saveDesign() {
+  if (!ui.st || !ui.net) return;
+  const n = ui.net;
+  try {
+    if (!ui.used && !ui.undo.length) { localStorage.removeItem(DKEY(ui.st.id)); return; }
+    localStorage.setItem(DKEY(ui.st.id), JSON.stringify({ w: W, h: H, used: ui.used, terr: [...n.terr], road: [...n.road], link: [...n.link], wide: [...n.wide], elev: [...n.elev], orig: [...n.orig], spent: [...n.spent] }));
+  } catch (e) { }
+}
+function loadDesign(st) {
+  try { const d = JSON.parse(localStorage.getItem(DKEY(st.id))); if (d && d.w === (st.w || 30) && d.h === (st.h || 20) && d.road.length === (st.w || 30) * (st.h || 20)) return d; } catch (e) { }
+  return null;
 }
 function drawSpark() {
   const c = $('spark'), g = c.getContext('2d'), w = c.width, h = c.height;
@@ -1473,7 +1735,10 @@ function newPreview() {
 }
 function loadStage(si) {
   ui.si = si; ui.st = J.STAGES[si];
-  ui.net = J.makeNet(ui.st); ui.used = 0; ui.undo = []; ui.redo = [];
+  ui.net = J.makeNet(ui.st); ui.used = 0; ui.undo = []; ui.redo = []; ui.hot = [];
+  const saved = loadDesign(ui.st);
+  if (saved) { for (const k of ['terr', 'road', 'link', 'wide', 'elev', 'orig', 'spent']) ui.net[k].set(saved[k]); ui.net.ver++; ui.used = saved.used; ui.restored = true; } else ui.restored = false;
+  ui.savedVer = ui.net.ver;
   ui.phase = 'build'; ui.cacheVer = -1; ui.drag = null; ui.result = null;
   ui.speed = 1; ui.paused = false; syncSpeed();
   newPreview(); fitCam();
@@ -1552,6 +1817,7 @@ function frame(now) {
   if (ui.phase === 'build') { $('clk').textContent = ui.paused ? '一時停止' : '試運転中'; $('modeText').textContent = '工事中'; }
   else if (ui.phase === 'test') $('modeText').textContent = 'ラッシュ本番';
   if (ui.phase !== 'title') tickVoice(rdt);
+  if (ui.phase === 'build' && ui.net && ui.savedVer !== ui.net.ver) { ui.savedVer = ui.net.ver; clearTimeout(ui.saveH); ui.saveH = setTimeout(saveDesign, 400); }
   render();
   if (Math.floor(now / 250) !== frame.q) { frame.q = Math.floor(now / 250); refreshStats(); }
   requestAnimationFrame(frame);
@@ -1567,17 +1833,28 @@ function showTitle() {
   openOv(`<div class="card title">
     <div class="logo">渋滞<span>ほどき</span></div>
     <p class="catch">めちゃくちゃ混んでる道路を、予算内の工事でほどく交通パズル</p>
-    <div class="feat"><span>全5ステージ</span><span>道路・橋・跨線橋・立体交差</span><span>PC向け・マウス操作</span></div>
+    <div class="feat"><span>全10ステージ</span><span>道路・橋・跨線橋・立体交差</span><span>PC向け・マウス操作</span></div>
     <div class="btns"><button class="cta" id="goStages">はじめる</button><button class="cta sub" id="goHelp">遊び方</button></div>
     <p class="note">実況・配信・動画投稿・収益化OK ／ <a href="https://red-freegames.github.io/">RED FREE GAMES</a> の他のゲームで遊ぶ</p>
   </div>`, 'title');
   $('goStages').onclick = showStages; $('goHelp').onclick = () => showHelp(showTitle);
 }
+const THUMBS = {};
+function thumb(st) {   // ステージ一覧の小さな地図（他ステージの盤面を一時的に作るので、最後に今の大きさへ戻す）
+  if (THUMBS[st.id]) return THUMBS[st.id];
+  const net = J.makeNet(st), c = document.createElement('canvas'); c.width = W; c.height = H;
+  const keep = ui.st; ui.st = st; drawMiniTo(c.getContext('2d'), net); ui.st = keep;
+  THUMBS[st.id] = c.toDataURL();
+  if (ui.st) J.useDims(ui.st);
+  return THUMBS[st.id];
+}
 function showStages() {
   const pr = store.get();
   const cards = J.STAGES.map((st, i) => {
     const s = pr.stars[st.id] || 0, open = i === 0 || (pr.stars[J.STAGES[i - 1].id] || 0) > 0;
-    return `<button class="sc" data-si="${i}" ${open ? '' : 'disabled'}><small>STAGE ${i + 1}</small><b>${open ? esc(st.name) : '🔒 ？？？'}</b><span class="st">${starStr(s)}</span><br><small>予算 ${yen(st.budget)}</small></button>`;
+    const chap = i === 0 ? '<div class="chap">第1章　小さな町（30×20マス）</div>' : i === 5 ? '<div class="chap">第2章　大きな街（40×26〜50×32マス）</div>' : '';
+    const ds = open && loadDesign(st) ? '<span class="ds">🛠 設計中</span>' : '';
+    return `${chap}<button class="sc" data-si="${i}" ${open ? '' : 'disabled'}><small>STAGE ${i + 1}　${st.w || 30}×${st.h || 20}</small><img src="${thumb(st)}" alt=""><b>${open ? esc(st.name) : '🔒 ？？？'}</b><span class="st">${starStr(s)}</span> ${ds}<br><small>予算 ${yen(st.budget)}</small></button>`;
   }).join('');
   const total = J.STAGES.reduce((a, st) => a + (pr.stars[st.id] || 0), 0);
   openOv(`<div class="card"><h2><small>道路課 案件一覧</small>どこの渋滞をほどく？</h2>
@@ -1598,6 +1875,7 @@ function showBrief() {
       <div><small>工事予算</small><b>${yen(st.budget)}</b></div>
     </div>
     <p class="hint">💡 ${esc(st.tip)}</p>
+    ${ui.restored ? `<p class="hint" style="background:rgba(47,208,181,.12);border-color:rgba(47,208,181,.35);color:#bff3ea">🛠 前回の設計（${yen(ui.used)} 使用）から続けます。最初からやり直すときは、上のバーの ⟲ を押してください。</p>` : ''}
     <p style="font-size:12.5px;color:var(--sub);margin-top:10px">車の色は行き先の色。試運転を見ながら工事して、準備ができたら <b>▶ 本番テスト</b>（ラッシュの2時間）で判定します。</p>
     <div class="btns"><button class="cta" id="goBuild">工事を始める</button></div></div>`, 'brief', closeOv);
   $('goBuild').onclick = closeOv;
@@ -1608,7 +1886,8 @@ function showHelp(back) {
     <table>
       <tr><td>左ドラッグ</td><td>選んだ工事をする。道路はドラッグで線を引き、離すと着工</td></tr>
       <tr><td>右ドラッグ／<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td>視点を動かす（右クリックで引きかけの道を取り消し）</td></tr>
-      <tr><td>ホイール／<kbd>0</kbd></td><td>ズーム／全体を表示</td></tr>
+      <tr><td>ホイール／<kbd>0</kbd></td><td>ズーム／全体を表示。右下のミニマップをクリックしてもその場所へ移動</td></tr>
+      <tr><td>🚨 渋滞ポイント</td><td>止まっている車が多い場所に赤い印が出ます。左の一覧をクリックするとそこへ移動</td></tr>
       <tr><td><kbd>1</kbd>〜<kbd>4</kbd></td><td>道路／拡幅／立体化／撤去 を選ぶ</td></tr>
       <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> ／ <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>工事を戻す ／ やり直す（下のバーのボタンでも可）</td></tr>
       <tr><td><kbd>Space</kbd> <kbd>F</kbd> <kbd>H</kbd></td><td>一時停止／速度切替／混雑表示</td></tr>
@@ -1678,7 +1957,7 @@ syncSpeed();
 showTitle();
 refreshSide();
 requestAnimationFrame(frame);
-globalThis.__JH_UI__ = { ui, cam, fitCam, closeOv, loadStage, startTest, finishTest, backToBuild, setTool, endDrag, extendPath, render, showStages };
+globalThis.__JH_UI__ = { ui, cam, fitCam, focusTile, drawMini, closeOv, loadStage, startTest, finishTest, backToBuild, setTool, endDrag, extendPath, render, showStages };
 </script>
 </body>
 </html>
