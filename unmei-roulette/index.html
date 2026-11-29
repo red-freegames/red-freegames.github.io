@@ -187,20 +187,6 @@ body.flashL{animation:flashL .7s}
 #cm p{margin-top:10px;font-size:14px;font-weight:700}
 #cm .em{font-size:70px;margin-top:10px}
 
-/* カメラ（ポーカーフェイス） */
-#cam{position:fixed;inset:0;z-index:70;display:none;place-items:center;background:rgba(5,8,18,.88);padding:16px}
-#cam.on{display:grid}
-#cam .in{width:100%;max-width:380px;text-align:center;background:var(--panel);border:2px solid var(--red);border-radius:18px;padding:16px}
-#cam .rec{font-size:13px;font-weight:900;color:var(--red);letter-spacing:.05em;animation:pulse 1s infinite}
-#cam .me{width:120px;height:120px;margin:10px auto 0;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 40%,#34407a,#1c2544)}
-#cam p{font-size:14px;margin-top:8px;line-height:1.7}
-#cam p b{color:var(--gold)}
-#cam .meter{position:relative;height:26px;border-radius:13px;margin-top:12px;background:linear-gradient(90deg,#ff3d52,#3a2a4a 35%,#3a2a4a 65%,#ff3d52)}
-#cam .zone{position:absolute;left:38%;width:24%;top:0;bottom:0;background:var(--green);opacity:.85;border-radius:4px}
-#cam .mk{position:absolute;top:-5px;width:6px;height:36px;margin-left:-3px;background:#fff;border-radius:3px;box-shadow:0 0 8px #fff}
-#cam .ml{display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:var(--sub);margin-top:3px}
-#cam .tl{height:4px;background:#232c4e;border-radius:2px;margin-top:10px;overflow:hidden}
-#cam .tl i{display:block;height:100%;background:var(--gold)}
 .sus-list{list-style:none;font-size:13.5px}
 .sus-list li{padding:5px 0 5px 18px;position:relative;border-bottom:1px solid var(--line)}
 .sus-list li:last-child{border:0}
@@ -271,7 +257,6 @@ body.flashL{animation:flashL .7s}
   </div></div>
   <main id="main"></main>
 </div>
-<div id="cam"></div>
 <div id="cm"><div class="in">
   <div class="tag">─ CM ─</div>
   <div class="em">🌰</div>
@@ -320,8 +305,6 @@ const ROUNDS = [
 const LAST = ROUNDS.length - 1;
 const ACE_SUS = [5, 6, 7, 8, 9, 10];   // ゴリアテが出るたびに疑われる量（1回目〜6回目）
 const STREAK = 5;      // ゴリアテが連続すると、連続1回ごとにこれだけ上乗せ（2連続 +5、3連続 +10…）
-const FACE_MISS = 6;   // カメラの前でニヤけたとき
-const SAME_PRESS = 6;  // 3回続けて同じ枠でSTOPを押したとき
 const isStrong = (cls, rd) => rd.strong.includes(cls);
 const winP = (cls, rd) => cls === ACE ? rd.aceP : isStrong(cls, rd) ? rd.strongP : rd.base;
 
@@ -419,9 +402,6 @@ const SAY = {
     ["6回目……", "1/6を6回引く確率、約0.002%です", "ルーレットに意思がある", "ヒノモトのファン、泣いてる"],
   ],
   streak: ["また連続でゴリアテ", "ゴリアテ、連続出場です", "連続はさすがにおかしい", "ゴリアテ以外の枠、飾り？"],
-  face: ["ルーレット係、今ニヤけなかった？", "係の口元、スロー再生で見て", "係がガッツポーズしかけてた", "なんで係がうれしそうなの"],
-  calm: ["係、表情ひとつ変えないな", "ルーレット係のポーカーフェイスすごい"],
-  press: ["係、毎回同じとこでSTOP押してない？", "STOPのタイミング、毎回いっしょ", "押すタイミング覚えてるでしょ"],
   other: ["お、今回は普通だ", "これは読めない！", "うわ、そこか〜", "ガチのランダムっぽいな"],
   oppace: ["相手のエースの階級じゃん！", "開催国ピンチ！", "これは厳しいぞ……"],
   slow: ["なんかルーレット遅くない？", "今日のルーレット、スロー再生？", "回転、前より遅いよね"],
@@ -467,7 +447,7 @@ function storeSave(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } ca
 let S = null;
 function newState() {
   return { round: 0, sus: 0, aceCount: 0, evidence: [], cnt: { slow: 0, mag: 0, cm: 0, trouble: 0 },
-    tricks: 0, mcRound: false, streak: 0, presses: [], asked: [], cleared: false, feed: [], setSlow: false, setMag: false, busy: false, peak: 0, wins: [] };
+    tricks: 0, mcRound: false, streak: 0, cleared: false, feed: [], setSlow: false, setMag: false, busy: false, peak: 0, wins: [] };
 }
 const cost = {
   slow: () => 8 + 3 * S.cnt.slow,
@@ -533,9 +513,7 @@ G.title = () => {
     <ul class="sus-list">
       <li>またしても3-3で代表戦になる</li>
       <li>ゴリアテが出る。<b>連続で出ると、さらに上がる</b></li>
-      <li>カメラの前で、うれしさが顔に出る</li>
-      <li>毎回同じ枠でSTOPを押す</li>
-      <li>仕込みがバレる・記者会見で失言する</li>
+      <li>仕込みがバレそうな動きをする（ライトが戻る、CMに入る、機材トラブル…）</li>
     </ul>
   </div>
   <button class="btn" onclick="G.start()">▶ 大会をはじめる<small>1回戦から決勝までの全6試合</small></button>
@@ -642,7 +620,7 @@ G.spin = () => {
   render(`<div class="scene">代 表 戦 ル ー レ ッ ト</div>
     <div class="card"><div class="wheelwrap">${wheelHtml()}</div>
       <button class="stop" id="stopB" onclick="G.stop()" disabled>STOP</button>
-      <p class="howto">スペースキーでもSTOP ／ ${S.setSlow ? "ちょうど6マス" : "5〜7マス"}進んで止まる<br>毎回同じ枠で押していると、そのうち気づかれる</p>
+      <p class="howto">スペースキーでもSTOP ／ ${S.setSlow ? "ちょうど6マス" : "5〜7マス"}進んで止まる</p>
       <button class="trick" id="cmB" onclick="G.cm()"><span class="ic">📺</span><span class="tx">ここでCMに入る<small>放送が戻るころには「エース」に決まっている</small></span><span class="cost">怪しさ<br>+${cost.cm()}</span></button>
     </div>
     ${feedCard()}`);
@@ -666,7 +644,6 @@ G.stop = () => {
   if (!spin || spin.stopping || $("stopB").disabled) return;
   spin.stopping = true;
   spin.K = spin.k = S.setSlow ? 6 : 5 + rand(3);
-  S.presses.push(spin.r);
   $("stopB").disabled = true;
   const c = $("cmB"); if (c) c.disabled = true;
   beep(400, 0.1, "sawtooth", 0.05);
@@ -708,18 +685,12 @@ async function land() {
     light(r, RING[r] === ACE ? "hit" : "hitbad");
     await wait(600);
   }
-  afterLand(RING[r], true);
+  afterLand(RING[r]);
 }
 
-async function afterLand(cls, viaStop) {
+function afterLand(cls) {
   const r = rd();
   S.land = cls;
-  // 3回続けて同じ枠でSTOPを押すと気づかれる
-  const pr = S.presses, n = pr.length;
-  if (viaStop && n >= 3 && pr[n - 1] === pr[n - 2] && pr[n - 2] === pr[n - 3]) {
-    addSus(SAME_PRESS); S.presses = [];
-    post(pick(SAY.press) + `（怪しさ +${SAME_PRESS}）`, "hot");
-  }
   if (cls === ACE) {
     const streak = S.streak + 1;   // 連続数は代表戦が始まった時点で確定する（回し直しはノーカウント）
     const bonus = STREAK * (streak - 1);
@@ -729,60 +700,12 @@ async function afterLand(cls, viaStop) {
     S.aceCount++;
     hud();
     beep(988, 0.12, "triangle", 0.06); setTimeout(() => beep(1319, 0.3, "triangle", 0.06), 130);
-    if (S.sus < 100) await pokerFace();
   } else {
     post(pick(isStrong(cls, r) ? SAY.oppace : SAY.other));
     beep(220, 0.25, "sawtooth", 0.04);
   }
   if (probeCheck(() => G.decide())) return;
   G.decide();
-}
-
-/* カメラがルーレット係を抜く。動くマーカーが真ん中に来た瞬間にタップすれば真顔をキープ */
-function pokerFace() {
-  return new Promise(done => {
-    const box = $("cam");
-    const speed = 2.6 + S.aceCount * 0.5;   // ゴリアテが出るたびに速くなる
-    const zone = [0.38, 0.62];
-    box.innerHTML = `<div class="in">
-      <div class="rec">● REC　カメラがルーレット係を抜いた！</div>
-      <div class="me">${person({ sk: 0, hc: 1, st: "short", w: 0.3 }, 120, "s")}</div>
-      <p>うれしさが顔に出そうだ……<br>マーカーが<b>真ん中</b>に来た瞬間にタップ！</p>
-      <div class="meter"><i class="zone"></i><i class="mk" id="mk"></i></div>
-      <div class="ml"><span>ニヤけ</span><span>真顔</span><span>ニヤけ</span></div>
-      <button class="btn" id="faceB">😐 真顔をキープ！</button>
-      <div class="tl"><i id="tl"></i></div></div>`;
-    box.classList.add("on");
-    const t0 = performance.now(), LIMIT = 2600;
-    let x = 0, over = false, raf = 0;
-    const loop = now => {
-      const t = (now - t0) / 1000;
-      x = (Math.sin(t * speed - Math.PI / 2) + 1) / 2;
-      $("mk").style.left = (x * 100) + "%";
-      $("tl").style.width = Math.max(0, 100 - (now - t0) / LIMIT * 100) + "%";
-      if (now - t0 > LIMIT) return finish(false);
-      raf = requestAnimationFrame(loop);
-    };
-    const finish = hit => {
-      if (over) return; over = true;
-      cancelAnimationFrame(raf); document.removeEventListener("keydown", key);
-      const ok = hit && x >= zone[0] && x <= zone[1];
-      box.querySelector("p").innerHTML = ok ? "<b>……完璧な真顔。</b>" : "<b>あっ、口元がゆるんだ。</b>";
-      box.querySelector(".me").innerHTML = person({ sk: 0, hc: 1, st: "short", w: 0.3 }, 120, "s", ok ? "strong" : "");
-      $("faceB").disabled = true;
-      beep(ok ? 880 : 200, 0.15, ok ? "triangle" : "sawtooth", 0.05);
-      setTimeout(() => {
-        box.classList.remove("on");
-        if (ok) post(pick(SAY.calm));
-        else { addSus(FACE_MISS); post(pick(SAY.face) + `（怪しさ +${FACE_MISS}）`, "hot"); }
-        done();
-      }, 900);
-    };
-    const key = e => { if (e.code === "Space") { e.preventDefault(); finish(true); } };
-    document.addEventListener("keydown", key);
-    $("faceB").onclick = () => finish(true);
-    raf = requestAnimationFrame(loop);
-  });
 }
 
 G.decide = () => {
@@ -853,58 +776,9 @@ G.match = async () => {
 };
 G.next = win => {
   if (!win) return G.end(S.tricks ? "lostCheat" : "lostHonest");
-  if (S.round < LAST) { S.round++; return PRESS_BEFORE.includes(S.round) ? G.press() : G.brief(); }
+  if (S.round < LAST) { S.round++; return G.brief(); }
   if (!S.tricks) return G.end(S.cleared ? "cleared" : "honest");
   G.end(S.sus < 60 ? "perfect" : "suspect");
-};
-
-/* ── 記者会見 ── */
-const PRESS_BEFORE = [2, 4];   // この試合の前に記者会見がある（3回戦・準決勝）
-// 答えの効果は関数で返す：[怪しさの増減, 記者やSNSの反応]
-const QUESTIONS = [
-  { q: "代表戦のルーレット映像を、ノーカットで公開する予定はありますか？", a: [
-    ["すべて公開します", () => S.tricks ? [15, "ネットの検証班が映像を解析。「この回、何かおかしくない？」と拡散された"] : [-12, "公開された映像に不審な点はなかった。「疑って悪かった」の声も"]],
-    ["機材の都合で、難しいです", () => [8, "「出せない理由があるんでしょ」と受け取られた"]],
-    ["ルーレットは、運命です", () => [3, "名言として切り抜かれ、ちょっとバズった"]] ] },
-  { q: "代表戦で、ゴリアテ選手の階級ばかり出ていませんか？", a: [
-    ["偶然です", () => S.aceCount >= 2 ? [8, `「${S.aceCount}回も出て偶然？」と記者がざわついた`] : [-6, "たしかに、そこまで出てはいない。記者は納得した"]],
-    ["ゴリアテは国の宝ですから", () => [10, "「認めた！？」と速報が流れた"]],
-    ["確率の話をしましょう", () => S.aceCount <= 1 ? [-8, "1/6の確率を丁寧に説明。記者は深くうなずいた"] : [5, "計算するほど、出すぎていることがはっきりした"]] ] },
-  { q: "ルーレット係のあなたと、マロン会長はどういうご関係ですか？", a: [
-    ["ただの職員です", () => [-6, "地味な答えで、話題にもならなかった"]],
-    ["会長には大変お世話になっています", () => [12, "「忖度ルーレット」というワードが生まれた"]],
-    ["ノーコメントで", () => [5, "「何か隠している」と書かれた"]] ] },
-  { q: "抽選に、第三者の立ち会いはありますか？", a: [
-    ["次の試合から、監視員を入れます", () => S.tricks ? [10, "監視員の前で、仕込みの跡を隠すのに必死だった"] : [-10, "公正さをアピールでき、好感度が上がった"]],
-    ["私ひとりで、責任をもってやっています", () => [7, "「ひとりで？」と逆に心配された"]],
-    ["神様が見ています", () => [4, "宗教的な答えに、記者は困惑した"]] ] },
-];
-G.press = () => {
-  hud();
-  const left = QUESTIONS.map((q, i) => i).filter(i => !S.asked.includes(i));
-  const qi = pick(left); S.asked.push(qi);
-  const q = QUESTIONS[qi];
-  render(`<div class="scene">記 者 会 見</div>
-    <div class="card"><p class="lead">${rd().name}の前に、ルーレット係のあなたが記者会見に呼ばれた。フラッシュがまぶしい。</p></div>
-    <div class="talk"><div class="av">${zoom(person({ sk: 2, hc: 6, st: "bob", w: 0.3 }, 46, "s"))}</div><div class="say"><b class="who">記者</b>${q.q}</div></div>
-    <div class="card"><h2>🎤 どう答える？</h2>
-      ${q.a.map((a, i) => `<button class="trick" onclick="G.answer(${qi},${i})"><span class="ic">💬</span><span class="tx">「${a[0]}」</span></button>`).join("")}
-    </div>
-    ${feedCard()}`);
-  window.scrollTo(0, 0);
-};
-G.answer = (qi, ai) => {
-  const a = QUESTIONS[qi].a[ai];
-  const [d, msg] = a[1]();
-  addSus(d);
-  post(`【会見】「${a[0]}」`, "sys");
-  render(`<div class="scene">記 者 会 見</div>
-    <div class="talk me"><div class="av">${FACE.me}</div><div class="say"><b class="who">あなた</b>${a[0]}</div></div>
-    <div class="card"><p class="lead">${msg}</p><p class="howto" style="font-size:16px">怪しさ <b style="color:${d > 0 ? "var(--red)" : "var(--green)"}">${d > 0 ? "+" : "−"}${Math.abs(d)}</b></p></div>
-    <button class="btn" id="goB">▶ ${rd().name}へ</button>
-    ${feedCard()}`);
-  if (probeCheck(() => G.brief())) { $("goB").remove(); return; }
-  $("goB").onclick = () => G.brief();
 };
 
 /* ── 調査委員会 ── */
