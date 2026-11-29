@@ -160,6 +160,15 @@ a{color:inherit}
 .call{font-size:34px;font-weight:900;margin-top:18px;min-height:52px;letter-spacing:.1em}
 .call.win{color:var(--gold);animation:bump .6s}
 .call.lose{color:var(--sub);animation:bump .6s}
+.res{margin-top:16px;border-radius:14px;padding:12px 8px;animation:bump .6s}
+.res b{display:block;font-size:40px;font-weight:900;line-height:1.2;letter-spacing:.06em}
+.res span{display:block;font-size:14px;font-weight:900;margin-top:2px}
+.res.win{background:var(--gold);color:#1a1300;box-shadow:0 0 30px rgba(255,200,61,.6)}
+.res.lose{background:var(--red);color:#fff;box-shadow:0 0 30px rgba(255,61,82,.5)}
+body.flashW{animation:flashW .7s}
+body.flashL{animation:flashL .7s}
+@keyframes flashW{20%{background-color:#4a3a0c}}
+@keyframes flashL{20%{background-color:#4a0f18}}
 
 /* CM */
 #cm{position:fixed;inset:0;z-index:80;display:none;place-items:center;background:#f6f0e4;color:#3a2b1a;text-align:center;padding:16px}
@@ -263,16 +272,24 @@ const cname = i => CLASSES[i].s + CLASSES[i].k;
 // ライトが回る順番（上段を左→右、下段を右→左）。中身はCLASSESの番号
 const RING = [0, 1, 2, 5, 4, 3];
 const ACE_R = RING.indexOf(ACE);
+// strong：相手が得意な階級。aceP：ゴリアテの勝率、base：ふつうの階級の勝率、strongP：相手の得意階級での勝率
+// 勝ち進むほど相手が強くなる
 const ROUNDS = [
-  { name: "1回戦", opp: "ノルデン", em: "🐻‍❄️", oppAce: 3, ext: 4,
-    pres: ["いよいよ地元開催の団体戦だ。", "代表戦になったら、ルーレットは君が回す。わかっているね？ <b>男子90kg超、ゴリアテ</b>だ。"] },
-  { name: "準決勝", opp: "ザンベリア", em: "🦁", oppAce: 2, ext: 10,
+  { name: "1回戦", opp: "ノルデン", em: "🐻‍❄️", strong: [3], aceP: 0.85, base: 0.45, strongP: 0.15, ext: 4,
+    pres: ["いよいよ地元開催の団体戦だ。決勝まで5試合ある。", "代表戦になったら、ルーレットは君が回す。わかっているね？ <b>男子90kg超、ゴリアテ</b>だ。"] },
+  { name: "2回戦", opp: "ザンベリア", em: "🦁", strong: [2], aceP: 0.8, base: 0.38, strongP: 0.12, ext: 7,
     pres: ["見事だった。……で、今日もたぶん3-3になる。", "ザンベリアは女子70kg超が強い。<b>あそこだけは出すな</b>。"] },
-  { name: "決勝", opp: "オルドニア", em: "🦅", oppAce: 4, ext: 16,
-    pres: ["決勝だ。国王陛下もご覧になっている。", "オルドニアの男子90kgは世界王者だ。<b>金メダル以外はいらない。</b>わかるね？"] },
+  { name: "準々決勝", opp: "カルパティア", em: "🐺", strong: [0, 4], aceP: 0.75, base: 0.3, strongP: 0.1, ext: 10,
+    pres: ["ここからは強豪ばかりだ。", "カルパティアは<b>女子57kgと男子90kg</b>に世界王者がいる。ゴリアテもそろそろ疲れてきた。"] },
+  { name: "準決勝", opp: "セレスタ", em: "🐉", strong: [1, 3], aceP: 0.7, base: 0.22, strongP: 0.07, ext: 13,
+    pres: ["あと2つだ。", "セレスタは<b>女子70kgと男子73kg</b>が怪物だ。ほかの階級でも楽には勝てん。……わかるね？"] },
+  { name: "決勝", opp: "オルドニア", em: "🦅", strong: [4, 2], aceP: 0.65, base: 0.15, strongP: 0.05, ext: 16,
+    pres: ["決勝だ。国王陛下もご覧になっている。", "オルドニアは全階級が強い。ゴリアテでも五分よりちょっといいくらいだ。<b>金メダル以外はいらない。</b>"] },
 ];
-const ACE_SUS = [14, 24, 34];   // ゴリアテが出るたびに疑われる量（1回目・2回目・3回目）
-const winP = (cls, rd) => cls === ACE ? 0.9 : cls === rd.oppAce ? 0.15 : 0.45;
+const LAST = ROUNDS.length - 1;
+const ACE_SUS = [14, 19, 24, 29, 34];   // ゴリアテが出るたびに疑われる量（1回目〜5回目）
+const isStrong = (cls, rd) => rd.strong.includes(cls);
+const winP = (cls, rd) => cls === ACE ? rd.aceP : isStrong(cls, rd) ? rd.strongP : rd.base;
 
 /* ── SNS ── */
 const USERS = [["🥋", "柔道歴20年"], ["🐈", "ねこ好き主婦"], ["📺", "テレビ観戦勢"], ["🍙", "おにぎり侍"], ["🎓", "確率の先生"], ["🐸", "名無しのカエル"], ["🦊", "実況まとめ速報"], ["🌙", "夜ふかし学生"], ["🧓", "町内会長"], ["🍜", "ラーメン評論家"]];
@@ -280,12 +297,16 @@ const SAY = {
   ext: [
     ["3-3！代表戦だ！熱い！", "代表戦の階級、ルーレットで決めるの？面白い", "ルーレット演出かっこいいな"],
     ["また3-3！？", "2試合連続で代表戦ってある？", "今日もルーレットか"],
-    ["3試合連続3-3は草", "脚本家いる？", "さすがに出来すぎでは", "#ルーレット疑惑"],
+    ["3試合連続3-3は草", "脚本家いる？", "さすがに出来すぎでは"],
+    ["4試合連続3-3", "毎回3-3になる大会", "#ルーレット疑惑", "そろそろ誰か止めて"],
+    ["決勝も3-3なの！？", "全試合3-3は脚本確定", "今大会の団体、全部代表戦で草", "#ルーレット疑惑 トレンド入り"],
   ],
   ace: [
     ["ゴリアテ来た！！地元のエース！", "開催国のエースが出るのアツい", "持ってるな〜"],
     ["またゴリアテ？", "2回連続90kg超……？", "ルーレットくん、ゴリアテ好きすぎない？"],
-    ["3回連続は無理がある", "1/6を3回連続で引く確率、約0.5%です", "ルーレットの中身見せて", "#ルーレット疑惑 トレンド1位"],
+    ["3回連続は無理がある", "1/6を3回引く確率、約0.5%です", "ルーレットの中身見せて"],
+    ["4回目のゴリアテ", "1/6を4回引く確率、約0.08%です", "ゴリアテしか出ないルーレット", "#ルーレット疑惑 トレンド1位"],
+    ["5回目はさすがに", "1/6を5回引く確率、約0.01%です", "これもう抽選じゃなくて指名だろ", "海外メディアも取り上げ始めた"],
   ],
   other: ["お、今回は普通だ", "これは読めない！", "うわ、そこか〜", "ガチのランダムっぽいな"],
   oppace: ["相手のエースの階級じゃん！", "開催国ピンチ！", "これは厳しいぞ……"],
@@ -394,7 +415,7 @@ G.title = () => {
       <li>でも結果が出来すぎると疑われる。<em>怪しさが100になると調査委員会が入る。</em></li>
     </ol>
   </div>
-  <button class="btn" onclick="G.start()">▶ 大会をはじめる<small>1回戦・準決勝・決勝の全3試合</small></button>
+  <button class="btn" onclick="G.start()">▶ 大会をはじめる<small>1回戦から決勝までの全5試合</small></button>
   <button class="btn sub" onclick="G.endings()">📕 エンディング図鑑 ${got} / ${END_IDS.length}</button>
   <p class="note">このゲームはフィクションです。実在の大会・団体・人物とは関係ありません。<br>実況・配信・動画投稿・収益化OK ／ <a href="https://red-freegames.github.io/">RED FREE GAMES</a></p>`);
   window.scrollTo(0, 0);
@@ -406,13 +427,13 @@ G.brief = () => {
   S.mcRound = false; S.setSlow = false; S.setMag = false;
   hud();
   const r = rd();
-  render(`<div class="scene">${r.name.split("").join(" ")}　─　ROUND ${S.round + 1} / 3</div>
+  render(`<div class="scene">${r.name.split("").join(" ")}　─　ROUND ${S.round + 1} / ${ROUNDS.length}</div>
     <div class="card" style="text-align:center"><div class="board">
       <div class="tm"><span style="font-size:30px">🌰</span><br>モンブラン<small>開催国</small></div><i style="font-style:normal;font-weight:900;color:var(--sub)">VS</i>
-      <div class="tm"><span style="font-size:30px">${r.em}</span><br>${r.opp}<small>得意：${cname(r.oppAce)}</small></div></div></div>
+      <div class="tm"><span style="font-size:30px">${r.em}</span><br>${r.opp}<small>得意：${r.strong.map(cname).join("・")}</small></div></div></div>
     ${r.pres.map(t => `<div class="talk"><div class="av">👴</div><div class="say"><b>マロン会長</b>${t}</div></div>`).join("")}
     ${S.round === 0 ? `<div class="talk me"><div class="av">🧑‍💼</div><div class="say"><b>あなた</b>……はい（ランダムのはずなんだけどな）</div></div>` : ""}
-    ${S.round === 2 && S.cleared ? `<div class="talk"><div class="av">👴</div><div class="say"><b>マロン会長</b>調査委員会も「シロ」と言った。もう誰にも文句は言わせん。</div></div>` : ""}
+    ${S.round === LAST && S.cleared ? `<div class="talk"><div class="av">👴</div><div class="say"><b>マロン会長</b>調査委員会も「シロ」と言った。もう誰にも文句は言わせん。</div></div>` : ""}
     <button class="btn" onclick="G.bouts()">🥋 試合会場へ</button>
     ${feedCard()}`);
   window.scrollTo(0, 0);
@@ -439,8 +460,8 @@ G.bouts = async () => {
     const w = wins.has(i);
     if (w) a++; else b++;
     $("bt" + i).classList.add("done");
-    $("wa" + i).textContent = w ? "◯" : "×"; $("wa" + i).className = "w " + (w ? "win" : "lose");
-    $("wb" + i).textContent = w ? "×" : "◯"; $("wb" + i).className = "w " + (w ? "lose" : "win");
+    $("wa" + i).textContent = w ? "勝" : "負"; $("wa" + i).className = "w " + (w ? "win" : "lose");
+    $("wb" + i).textContent = w ? "負" : "勝"; $("wb" + i).className = "w " + (w ? "lose" : "win");
     $("sA").textContent = a; $("sB").textContent = b;
     beep(w ? 880 : 330, 0.08, "triangle", 0.05);
   }
@@ -449,7 +470,7 @@ G.bouts = async () => {
   $("tie").innerHTML = `<div class="tie">3 - 3　代表戦へ！</div>`;
   beep(660, 0.3, "sawtooth", 0.04);
   addSus(r.ext);
-  post(pick(SAY.ext[S.round]), S.round === 2 ? "hot" : "");
+  post(pick(SAY.ext[S.round]), S.round >= 2 ? "hot" : "");
   await wait(700);
   if (probeCheck(() => G.setup())) return;
   const bt = document.createElement("button"); bt.className = "btn"; bt.textContent = "🎰 ルーレットへ";
@@ -461,7 +482,7 @@ G.bouts = async () => {
 function wheelHtml(dim) {
   const r = rd();
   return `<div class="wheel ${dim ? "dim" : ""}" id="wheel">${CLASSES.map((c, i) => {
-    const p = winP(i, r), cl = p >= 0.8 ? "good" : p <= 0.2 ? "bad" : "mid";
+    const p = winP(i, r), cl = i === ACE ? "good" : isStrong(i, r) ? "bad" : "mid";
     return `<div class="cell ${i === ACE ? "ace" : ""}" id="c${i}"><div class="k"><small>${c.s}</small>${c.k}</div><span class="p ${cl}">勝率${Math.round(p * 100)}%</span></div>`;
   }).join("")}</div>`;
 }
@@ -576,7 +597,7 @@ function afterLand(cls) {
     hud();
     beep(988, 0.12, "triangle", 0.06); setTimeout(() => beep(1319, 0.3, "triangle", 0.06), 130);
   } else {
-    post(pick(cls === r.oppAce ? SAY.oppace : SAY.other));
+    post(pick(isStrong(cls, r) ? SAY.oppace : SAY.other));
     beep(220, 0.25, "sawtooth", 0.04);
   }
   if (probeCheck(() => G.decide())) return;
@@ -586,7 +607,7 @@ function afterLand(cls) {
 G.decide = () => {
   const r = rd(), cls = S.land, p = winP(cls, r);
   const isAce = cls === ACE;
-  const pres = isAce ? ["よし……よし。", "それでいい。"] : cls === r.oppAce ? ["き、君……何をしている……！", "そこだけは出すなと言ったはずだ。"] : ["……ふむ。", "わかっているね？"];
+  const pres = isAce ? ["よし……よし。", "それでいい。"] : isStrong(cls, r) ? ["き、君……何をしている……！", "そこだけは出すなと言ったはずだ。"] : ["……ふむ。", "わかっているね？"];
   render(`<div class="scene">代 表 戦 ル ー レ ッ ト</div>
     <div class="card">${wheelHtml()}
       <p class="howto" style="font-size:15px;margin-top:12px">代表戦は <b style="color:var(--gold);font-size:18px">${cname(cls)}</b>　勝率 <b>${Math.round(p * 100)}%</b></p></div>
@@ -622,8 +643,8 @@ G.match = async () => {
   render(`<div class="scene">代 表 戦</div>
     <div class="card match"><span class="cls">${cname(cls)}</span>
       <div class="vs"><div class="f"><span class="em">${cls === ACE ? "🦍" : "🥋"}</span>${c.p}<small>モンブラン</small></div><i>VS</i>
-      <div class="f"><span class="em">${r.em}</span>${r.opp}代表<small>${cls === r.oppAce ? "世界ランク1位" : r.opp}</small></div></div>
-      <div class="call" id="call">はじめ！</div></div>
+      <div class="f"><span class="em">${r.em}</span>${r.opp}代表<small>${isStrong(cls, r) ? "世界ランク1位" : r.opp}</small></div></div>
+      <div class="call" id="call">はじめ！</div><div id="res"></div></div>
     <div id="after"></div>
     ${feedCard()}`);
   window.scrollTo(0, 0);
@@ -632,19 +653,26 @@ G.match = async () => {
   const win = Math.random() < p;
   S.wins.push(win);
   $("call").className = "call " + (win ? "win" : "lose");
-  $("call").textContent = win ? "一本！" : "一本……";
+  $("call").textContent = "一本！";
+  await wait(500);
+  $("call").remove();
+  $("res").innerHTML = win
+    ? `<div class="res win"><b>一本勝ち！</b><span>🌰 モンブランの勝ち</span></div>`
+    : `<div class="res lose"><b>一本負け……</b><span>${r.em} ${r.opp}の勝ち／モンブラン敗退</span></div>`;
+  document.body.classList.add(win ? "flashW" : "flashL");
+  setTimeout(() => document.body.classList.remove("flashW", "flashL"), 700);
   if (win) { beep(784, 0.15, "triangle", 0.06); setTimeout(() => beep(1047, 0.4, "triangle", 0.06), 160); }
   else beep(180, 0.5, "sawtooth", 0.05);
   post(win ? pick(["勝ったーー！！", "モンブラン勝利！", "会場揺れてる"]) : pick(["開催国、まさかの敗退……", "うわー負けた", "会長の顔が真っ白"]));
   await wait(800);
-  const msg = win ? (S.round < 2 ? `<b>${c.p}</b>の一本勝ち！ モンブランは${S.round === 0 ? "準決勝" : "決勝"}へ。` : `<b>${c.p}</b>の一本勝ち！ <b>モンブラン共和国、金メダル！</b>`)
+  const msg = win ? (S.round < LAST ? `<b>${c.p}</b>の一本勝ち！ モンブランは${ROUNDS[S.round + 1].name}へ。` : `<b>${c.p}</b>の一本勝ち！ <b>モンブラン共和国、金メダル！</b>`)
     : `<b>${c.p}</b>、一本負け。モンブランは${r.name}で敗退した。`;
   $("after").innerHTML = `<div class="card"><p class="lead">${msg}</p></div>
-    <button class="btn" onclick="G.next(${win})">${win ? (S.round < 2 ? "▶ 次の試合へ" : "🏅 表彰式へ") : "……控室へ"}</button>`;
+    <button class="btn" onclick="G.next(${win})">${win ? (S.round < LAST ? "▶ 次の試合へ" : "🏅 表彰式へ") : "……控室へ"}</button>`;
 };
 G.next = win => {
   if (!win) return G.end(S.tricks ? "lostCheat" : "lostHonest");
-  if (S.round < 2) { S.round++; return G.brief(); }
+  if (S.round < LAST) { S.round++; return G.brief(); }
   if (!S.tricks) return G.end(S.cleared ? "cleared" : "honest");
   G.end(S.sus < 60 ? "perfect" : "suspect");
 };
