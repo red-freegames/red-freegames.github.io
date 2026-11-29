@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>運命のルーレット</title>
+<meta name="description" content="あなたは開催国・柔道連盟のルーレット係。団体戦は毎回3-3で代表戦、その階級はあなたが回すルーレットで決まる。会長の命令は「エースの階級を出せ」。回転を遅くする、磁石を仕込む、CMに逃げる、機材トラブルにする……ただし怪しさが100になると調査委員会が入る。">
+<meta property="og:title" content="運命のルーレット">
+<meta property="og:description" content="団体戦は毎回3-3で代表戦。階級を決めるルーレットを回すのはあなた。エースを出し続けろ。ただし怪しさMAXで調査委員会。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://red-freegames.github.io/unmei-roulette/">
+<meta property="og:site_name" content="RED FREE GAMES">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:image" content="https://red-freegames.github.io/unmei-roulette/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://red-freegames.github.io/unmei-roulette/og.png">
+<link rel="canonical" href="https://red-freegames.github.io/unmei-roulette/">
+<style>
+/* 夜のアリーナ。金はエース、赤は怪しさ */
+:root{color-scheme:dark;--bg:#0a0f1f;--panel:#141b32;--panel2:#1c2544;--ink:#f2f4ff;--sub:#98a3c7;--line:#2a3560;--gold:#ffc83d;--goldbg:#3a2f0f;--red:#ff3d52;--redbg:#3a1119;--green:#2fd27a;--blue:#4aa3ff}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;line-height:1.6;overflow-x:hidden;min-height:100vh;
+  background-image:radial-gradient(ellipse at 50% -10%,#24305c 0,transparent 60%)}
+button{font-family:inherit;cursor:pointer;border:0;color:inherit;background:none}
+button:disabled{cursor:default}
+a{color:inherit}
+#wrap{max-width:540px;margin:0 auto;padding:10px 16px 40px}
+.topnav{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}
+.topnav button,.topnav a{color:var(--sub);border:1.5px solid currentColor;border-radius:99px;padding:3px 12px;text-decoration:none;font-size:12px;font-weight:800}
+
+/* HUD */
+#hud{position:sticky;top:0;z-index:30;padding:6px 0 8px;background:linear-gradient(var(--bg) 80%,transparent);display:none}
+#hud.on{display:block}
+.hbox{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:8px 12px}
+.hrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;font-weight:800;color:var(--sub)}
+.hrow b{color:var(--ink);font-size:15px}
+.hrow .sus b{font-size:20px;font-variant-numeric:tabular-nums}
+.susbar{position:relative;height:10px;background:#232c4e;border-radius:6px;overflow:hidden;margin-top:4px}
+.susbar i{display:block;height:100%;width:0;transition:width .6s,background .6s;border-radius:6px}
+.susmsg{font-size:11px;font-weight:800;margin-top:3px;color:var(--sub);display:flex;justify-content:space-between}
+#hud.hot .hbox{border-color:var(--red);animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 4px rgba(255,61,82,.25)}}
+.bump{animation:bump .5s}
+@keyframes bump{30%{transform:scale(1.25);color:var(--red)}}
+
+.scene{font-size:11px;font-weight:900;letter-spacing:.22em;color:var(--gold);margin-top:8px}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px}
+.card h2{font-size:14px;font-weight:900;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card h2 small{font-size:11px;color:var(--sub);font-weight:700}
+.btn{display:block;width:100%;border-radius:14px;padding:14px;font-weight:900;font-size:17px;background:var(--gold);color:#1a1300;margin-top:12px;box-shadow:0 4px 0 #8a6a12;transition:transform .05s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #8a6a12}
+.btn.sub{background:var(--panel2);color:var(--ink);box-shadow:0 4px 0 #0c1124;border:1.5px solid var(--line);font-size:15px}
+.btn.red{background:var(--red);color:#fff;box-shadow:0 4px 0 #85101f}
+.btn small{display:block;font-size:11.5px;font-weight:800;opacity:.85}
+.btn:disabled{opacity:.35}
+.lead{font-size:14px;line-height:1.85}
+.lead b{color:var(--gold)}
+.note{font-size:11.5px;color:var(--sub);text-align:center;margin-top:18px;line-height:1.8}
+
+/* タイトル */
+.title{text-align:center;padding:26px 0 6px}
+.title .ey{font-size:12px;font-weight:900;letter-spacing:.3em;color:var(--gold)}
+.title h1{font-size:clamp(40px,12vw,60px);font-weight:900;line-height:1.1;margin-top:6px;text-shadow:0 0 24px rgba(255,200,61,.45)}
+.title h1 span{color:var(--gold)}
+.title p{color:var(--sub);font-size:13px;font-weight:700;margin-top:8px}
+.rules{list-style:none;counter-reset:r}
+.rules li{counter-increment:r;position:relative;padding:6px 0 6px 30px;font-size:13.5px;border-bottom:1px solid var(--line)}
+.rules li:last-child{border:0}
+.rules li::before{content:counter(r);position:absolute;left:0;top:7px;width:21px;height:21px;border-radius:50%;background:var(--gold);color:#1a1300;font-size:12px;font-weight:900;display:grid;place-items:center}
+.rules b{color:var(--gold)}
+.rules em{font-style:normal;color:var(--red);font-weight:800}
+
+/* 会長 */
+.talk{display:flex;gap:10px;align-items:flex-start;margin-top:12px}
+.talk .av{flex:none;width:46px;height:46px;border-radius:50%;background:#3b2a12;border:2px solid var(--gold);display:grid;place-items:center;font-size:24px}
+.talk .say{background:var(--panel);border:1.5px solid var(--line);border-radius:4px 14px 14px 14px;padding:9px 13px;font-size:14.5px;line-height:1.75}
+.talk .say b{display:block;font-size:10.5px;color:var(--sub)}
+.talk.me{flex-direction:row-reverse}
+.talk.me .av{background:#16304f;border-color:var(--blue)}
+.talk.me .say{border-radius:14px 4px 14px 14px}
+
+/* スコアボード */
+.board{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;gap:6px}
+.board .tm{font-weight:900;font-size:14px}
+.board .tm small{display:block;font-size:11px;color:var(--sub);font-weight:700}
+.board .sc{font-size:42px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:.05em}
+.bouts{margin-top:10px}
+.bout{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) 22px;align-items:center;gap:6px;font-size:13px;padding:5px 0;border-top:1px solid var(--line);opacity:.25;transition:opacity .2s}
+.bout.done{opacity:1}
+.bout .w{font-weight:900;text-align:center}
+.bout .w.win{color:var(--gold)}
+.bout .w.lose{color:var(--sub)}
+.bout .cl{font-weight:800;text-align:center;font-size:12px;color:var(--sub)}
+.tie{margin-top:10px;text-align:center;font-weight:900;font-size:20px;color:var(--red);letter-spacing:.1em;animation:bump .6s}
+
+/* ルーレット */
+.wheel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.cell{position:relative;border-radius:12px;background:var(--panel2);border:2px solid var(--line);padding:12px 4px 10px;text-align:center;transition:background .08s,border-color .08s,transform .08s}
+.cell .k{font-size:15px;font-weight:900;line-height:1.2}
+.cell .k small{display:block;font-size:10.5px;font-weight:800;color:var(--sub)}
+.cell .p{font-size:11px;font-weight:900;margin-top:5px;border-radius:99px;display:inline-block;padding:0 8px}
+.cell .p.good{background:var(--goldbg);color:var(--gold)}
+.cell .p.mid{background:#22304f;color:#b9c6ec}
+.cell .p.bad{background:var(--redbg);color:#ff8090}
+.cell.ace{border-color:#6e5718}
+.cell.ace::after{content:"★エース";position:absolute;top:-9px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:900;background:var(--gold);color:#1a1300;border-radius:99px;padding:0 7px;white-space:nowrap}
+.cell.on{background:#fff;border-color:#fff;color:#0a0f1f;transform:scale(1.04)}
+.cell.on .k small{color:#556}
+.cell.hit{background:var(--gold);border-color:#fff;color:#1a1300;transform:scale(1.06);animation:hit .9s}
+.cell.hit .k small{color:#5a4300}
+.cell.hitbad{background:#e8ecff;border-color:#fff;color:#0a0f1f;transform:scale(1.06);animation:hit .9s}
+.cell.jerk{animation:jerk .45s}
+@keyframes hit{0%,40%,80%{box-shadow:0 0 0 0 rgba(255,255,255,.9)}20%,60%{box-shadow:0 0 0 8px rgba(255,255,255,0)}}
+@keyframes jerk{25%{transform:translateX(-6px) scale(1.04)}75%{transform:translateX(6px) scale(1.04)}}
+.wheelwrap{position:relative}
+.dim .cell{filter:brightness(.4)}
+.howto{font-size:12px;color:var(--sub);margin-top:8px;text-align:center;font-weight:700}
+.howto b{color:var(--ink)}
+.stop{display:block;width:100%;margin-top:12px;border-radius:50px;padding:20px;font-size:26px;font-weight:900;letter-spacing:.2em;background:var(--red);color:#fff;box-shadow:0 6px 0 #85101f}
+.stop:active{transform:translateY(4px);box-shadow:0 2px 0 #85101f}
+.stop:disabled{opacity:.35}
+
+/* 仕込み */
+.trick{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border-radius:12px;padding:10px 12px;margin-top:8px;background:var(--panel2);border:1.5px solid var(--line)}
+.trick .ic{font-size:24px;flex:none;width:30px;text-align:center}
+.trick .tx{flex:1;font-size:13.5px;font-weight:800;line-height:1.4}
+.trick .tx small{display:block;font-size:11.5px;color:var(--sub);font-weight:700}
+.trick .cost{flex:none;font-size:12px;font-weight:900;color:#ff8090;text-align:right;line-height:1.3}
+.trick .cost.plus{color:var(--green)}
+.trick .sw{flex:none;width:42px;height:24px;border-radius:99px;background:#2c365c;position:relative;transition:background .2s}
+.trick .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#8b95b8;transition:left .2s,background .2s}
+.trick.sel{border-color:var(--red);background:#2a1424}
+.trick.sel .sw{background:var(--red)}
+.trick.sel .sw::after{left:21px;background:#fff}
+.trick:disabled{opacity:.35}
+
+/* SNS */
+.feed{margin-top:4px;min-height:40px}
+.post{display:flex;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:13px;animation:slide .35s}
+.post:first-child{border-top:0}
+.post .u{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:14px;background:#23305a}
+.post .m{flex:1;line-height:1.5}
+.post .m small{display:block;font-size:10.5px;color:var(--sub);font-weight:700}
+.post.hot .m{color:#ffb3bd}
+.post.sys .m{color:var(--gold);font-weight:800}
+.post.old{animation:none}
+@keyframes slide{from{opacity:0;transform:translateY(-6px)}}
+.trend{font-size:11px;font-weight:900;color:var(--red)}
+
+/* 代表戦 */
+.match{text-align:center;padding:16px 0 6px}
+.match .cls{display:inline-block;font-size:13px;font-weight:900;background:var(--gold);color:#1a1300;border-radius:99px;padding:2px 14px}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-top:16px}
+.vs .f{font-weight:900;font-size:15px;line-height:1.35}
+.vs .f small{display:block;font-size:11px;color:var(--sub);font-weight:700}
+.vs .f .em{font-size:40px;display:block;margin-bottom:2px}
+.vs i{font-style:normal;font-weight:900;color:var(--sub)}
+.call{font-size:34px;font-weight:900;margin-top:18px;min-height:52px;letter-spacing:.1em}
+.call.win{color:var(--gold);animation:bump .6s}
+.call.lose{color:var(--sub);animation:bump .6s}
+.res{margin-top:16px;border-radius:14px;padding:12px 8px;animation:bump .6s}
+.res b{display:block;font-size:40px;font-weight:900;line-height:1.2;letter-spacing:.06em}
+.res span{display:block;font-size:14px;font-weight:900;margin-top:2px}
+.res.win{background:var(--gold);color:#1a1300;box-shadow:0 0 30px rgba(255,200,61,.6)}
+.res.lose{background:var(--red);color:#fff;box-shadow:0 0 30px rgba(255,61,82,.5)}
+body.flashW{animation:flashW .7s}
+body.flashL{animation:flashL .7s}
+@keyframes flashW{20%{background-color:#4a3a0c}}
+@keyframes flashL{20%{background-color:#4a0f18}}
+
+/* CM */
+#cm{position:fixed;inset:0;z-index:80;display:none;place-items:center;background:#f6f0e4;color:#3a2b1a;text-align:center;padding:16px}
+#cm.on{display:grid}
+#cm .in{max-width:380px}
+#cm .tag{font-size:11px;font-weight:900;letter-spacing:.3em;color:#a3825a}
+#cm h3{font-size:30px;font-weight:900;margin-top:10px;line-height:1.3}
+#cm p{margin-top:10px;font-size:14px;font-weight:700}
+#cm .em{font-size:70px;margin-top:10px}
+
+/* 調査委員会 */
+.probe{text-align:center;padding:22px 0 6px}
+.probe .siren{font-size:56px;animation:bump 1s infinite}
+.probe h1{font-size:26px;font-weight:900;margin-top:6px;line-height:1.35}
+.probe p{color:var(--sub);font-size:13px;margin-top:6px}
+.ev{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);opacity:0;transform:translateY(6px);transition:.35s}
+.ev.show{opacity:1;transform:none}
+.ev:first-child{border:0}
+.ev .no{flex:none;font-size:11px;font-weight:900;color:var(--sub);width:40px;padding-top:2px}
+.ev .tx{flex:1;font-size:13.5px;line-height:1.55}
+.ev .tx small{display:block;color:var(--sub);font-size:11.5px}
+.ev .st{flex:none;font-size:12px;font-weight:900;border:2px solid var(--red);color:var(--red);border-radius:6px;padding:0 6px;transform:rotate(-8deg)}
+.ev .st.ok{border-color:var(--green);color:var(--green)}
+
+/* エンディング */
+.end{text-align:center;padding:12px 0 0}
+.gogai{background:#f4efe3;color:#1d1710;border-radius:6px;padding:12px 14px;text-align:left;margin-top:10px;box-shadow:0 3px 0 #000}
+.gogai .hd{display:flex;justify-content:space-between;font-size:11px;font-weight:900;border-bottom:3px double #1d1710;padding-bottom:4px}
+.gogai .hd span:first-child{color:#c41a1a;letter-spacing:.3em}
+.gogai h3{font-size:22px;font-weight:900;line-height:1.35;margin-top:8px;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
+.gogai p{font-size:12.5px;margin-top:6px;line-height:1.7}
+.end .ic{font-size:56px;margin-top:16px}
+.end h1{font-size:28px;font-weight:900;line-height:1.3}
+.end .lead{text-align:left;margin-top:10px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.trio div{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:8px 4px}
+.trio b{display:block;font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}
+.trio small{font-size:10.5px;color:var(--sub);font-weight:800}
+.egrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+.eg{border-radius:10px;padding:8px;background:var(--panel2);border:1.5px solid var(--line);text-align:left;font-size:12.5px;font-weight:800;line-height:1.4}
+.eg span{font-size:20px;display:block}
+.eg small{display:block;color:var(--sub);font-weight:700;font-size:11px}
+.eg.off{opacity:.4}
+.eg.new{border-color:var(--gold)}
+.share{display:flex;gap:8px;margin-top:14px}
+.share a,.share button{flex:1;text-align:center;text-decoration:none;font-weight:900;font-size:14px;border-radius:12px;padding:12px;background:#000;color:#fff;border:1.5px solid #333}
+.share button{background:var(--panel2);color:var(--ink);border-color:var(--line)}
+.hidden{display:none}
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9601375144116186"
+     crossorigin="anonymous"></script>
+<!-- Googleアナリティクス4（RED FREE GAMES 共通）。本番（github.io）でだけ計測する。画面には何も出さない -->
+<script data-ga="1">
+(function () {
+  var GA_ID = 'G-FC7LD0DJTQ';
+  if (!/\.github\.io$/.test(location.hostname)) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { dataLayer.push(arguments); };
+  gtag('js', new Date()); gtag('config', GA_ID);
+  var s = document.createElement('script'); s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA_ID); document.head.appendChild(s);
+})();
+</script>
+</head>
+<body>
+<div id="wrap">
+  <nav class="topnav"><button onclick="G.title()">🏠 HOME</button><a href="https://red-freegames.github.io/">🎮 他のゲームを見る</a></nav>
+  <div id="hud"><div class="hbox">
+    <div class="hrow"><span><b id="hR">1回戦</b> <span id="hOpp"></span></span><span class="sus">怪しさ <b id="hSusN">0</b> / 100</span></div>
+    <div class="susbar"><i id="hSus"></i></div>
+    <div class="susmsg"><span id="hMsg">平和</span><span id="hAce"></span></div>
+  </div></div>
+  <main id="main"></main>
+</div>
+<div id="cm"><div class="in">
+  <div class="tag">─ CM ─</div>
+  <div class="em">🌰</div>
+  <h3>モンブラン銘菓<br>「会長のマロン」</h3>
+  <p>栗まるごと一粒。中身は、見せません。</p>
+</div></div>
+<script>
+"use strict";
+const GAME_URL = "https://red-freegames.github.io/unmei-roulette/";
+const $ = id => document.getElementById(id);
+const rand = n => Math.floor(Math.random() * n);
+const pick = a => a[rand(a.length)];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+/* ── データ ── */
+// 開催国モンブラン共和国の代表（相手国の選手は ROUNDS の players）。並びはルーレットの表示順（上段：女子、下段：男子）
+const CLASSES = [
+  { k: "57kg", s: "女子", p: "リナ・ショコラ" },
+  { k: "70kg", s: "女子", p: "エマ・ブリオッシュ" },
+  { k: "70kg超", s: "女子", p: "ナタリー・バゲット" },
+  { k: "73kg", s: "男子", p: "ルカ・クロワッサン" },
+  { k: "90kg", s: "男子", p: "ノア・ガレット" },
+  { k: "90kg超", s: "男子", p: "ゴリアテ・デュボワ" },
+];
+const ACE = 5;
+const cname = i => CLASSES[i].s + CLASSES[i].k;
+// ライトが回る順番（上段を左→右、下段を右→左）。中身はCLASSESの番号
+const RING = [0, 1, 2, 5, 4, 3];
+const ACE_R = RING.indexOf(ACE);
+// strong：相手が得意な階級。aceP：ゴリアテの勝率、base：ふつうの階級の勝率、strongP：相手の得意階級での勝率
+// ゴリアテは必ず勝つ。それ以外は勝ち進むほど勝てなくなる
+const ROUNDS = [
+  { name: "1回戦", opp: "ノルデン", players: ["リヴ・フロスティ", "アストリッド・ブリザード", "ヘルガ・グレイシア", "ビョルン・ツンドラ", "オーラフ・ノルドストローム", "スヴェン・フィヨルド"], em: "🐻‍❄️", strong: [3], aceP: 1, base: 0.65, strongP: 0.25, ext: 4,
+    pres: ["いよいよ地元開催の団体戦だ。決勝まで5試合ある。", "代表戦になったら、ルーレットは君が回す。わかっているね？ <b>男子90kg超、ゴリアテ</b>だ。"] },
+  { name: "2回戦", opp: "ザンベリア", players: ["アマニ・サバンナ", "ザラ・バオバブ", "ンゴジ・アカシア", "ジャバリ・シンバ", "カトゥ・ライオネル", "オバ・キリンジャロ"], em: "🦁", strong: [2], aceP: 1, base: 0.5, strongP: 0.18, ext: 7,
+    pres: ["見事だった。……で、今日もたぶん3-3になる。", "ザンベリアは女子70kg超が強い。<b>あそこだけは出すな</b>。"] },
+  { name: "準々決勝", opp: "カルパティア", players: ["ミレナ・ヴォルコヴァ", "イリナ・ストルム", "ドラガナ・カルスト", "ボグダン・ヴォルフ", "ラドゥ・グラニト", "ヴラド・ベルクマン"], em: "🐺", strong: [0, 4], aceP: 1, base: 0.4, strongP: 0.12, ext: 10,
+    pres: ["ここからは強豪ばかりだ。", "カルパティアは<b>女子57kgと男子90kg</b>に世界王者がいる。ゴリアテ以外で勝てると思うな。"] },
+  { name: "準決勝", opp: "セレスタ", players: ["ステラ・ノヴァ", "ルナ・セレスティア", "ヴェガ・オリオン", "シリウス・ドラコ", "アルタイル・ゼノ", "レグルス・ドラグーン"], em: "🐉", strong: [1, 3], aceP: 1, base: 0.25, strongP: 0.07, ext: 13,
+    pres: ["あと2つだ。", "セレスタは<b>女子70kgと男子73kg</b>が怪物だ。ほかの階級でも楽には勝てん。……わかるね？"] },
+  { name: "決勝", opp: "オルドニア", players: ["アウレリア・インペリオ", "ヴィクトリア・オルド", "マグナ・セプテム", "マクシムス・アクイラ", "ガイウス・トリウンフ", "ティタン・オルドネス"], em: "🦅", strong: [4, 2], aceP: 1, base: 0.1, strongP: 0.03, ext: 16,
+    pres: ["決勝だ。国王陛下もご覧になっている。", "オルドニアは全階級が強い。ゴリアテ以外では、まず勝てん。<b>金メダル以外はいらない。</b>"] },
+];
+const LAST = ROUNDS.length - 1;
+const ACE_SUS = [14, 19, 24, 29, 34];   // ゴリアテが出るたびに疑われる量（1回目〜5回目）
+const isStrong = (cls, rd) => rd.strong.includes(cls);
+const winP = (cls, rd) => cls === ACE ? rd.aceP : isStrong(cls, rd) ? rd.strongP : rd.base;
+
+/* ── SNS ── */
+const USERS = [["🥋", "柔道歴20年"], ["🐈", "ねこ好き主婦"], ["📺", "テレビ観戦勢"], ["🍙", "おにぎり侍"], ["🎓", "確率の先生"], ["🐸", "名無しのカエル"], ["🦊", "実況まとめ速報"], ["🌙", "夜ふかし学生"], ["🧓", "町内会長"], ["🍜", "ラーメン評論家"]];
+const SAY = {
+  ext: [
+    ["3-3！代表戦だ！熱い！", "代表戦の階級、ルーレットで決めるの？面白い", "ルーレット演出かっこいいな"],
+    ["また3-3！？", "2試合連続で代表戦ってある？", "今日もルーレットか"],
+    ["3試合連続3-3は草", "脚本家いる？", "さすがに出来すぎでは"],
+    ["4試合連続3-3", "毎回3-3になる大会", "#ルーレット疑惑", "そろそろ誰か止めて"],
+    ["決勝も3-3なの！？", "全試合3-3は脚本確定", "今大会の団体、全部代表戦で草", "#ルーレット疑惑 トレンド入り"],
+  ],
+  ace: [
+    ["ゴリアテ来た！！地元のエース！", "開催国のエースが出るのアツい", "持ってるな〜"],
+    ["またゴリアテ？", "2回連続90kg超……？", "ルーレットくん、ゴリアテ好きすぎない？"],
+    ["3回連続は無理がある", "1/6を3回引く確率、約0.5%です", "ルーレットの中身見せて"],
+    ["4回目のゴリアテ", "1/6を4回引く確率、約0.08%です", "ゴリアテしか出ないルーレット", "#ルーレット疑惑 トレンド1位"],
+    ["5回目はさすがに", "1/6を5回引く確率、約0.01%です", "これもう抽選じゃなくて指名だろ", "海外メディアも取り上げ始めた"],
+  ],
+  other: ["お、今回は普通だ", "これは読めない！", "うわ、そこか〜", "ガチのランダムっぽいな"],
+  oppace: ["相手のエースの階級じゃん！", "開催国ピンチ！", "これは厳しいぞ……"],
+  slow: ["なんかルーレット遅くない？", "今日のルーレット、スロー再生？", "回転、前より遅いよね"],
+  magF: ["今、最後ちょっと進まなかった？", "止まったあと、1マス動いたよね？"],
+  magB: ["戻ったよね！？今戻ったよね！？", "ルーレットが逆走したぞ", "スローで見たら完全に戻ってる"],
+  cm: ["なんでここでCM？", "CM明けたら決まってたんだが", "いちばん大事なとこでCM入れるな", "栗のCM、二度と忘れない"],
+  trouble: ["機材トラブル？", "やり直し……？さっきの結果は？", "都合が悪いとトラブルになるルーレット", "さっき止まった画面、スクショしたぞ"],
+  mc: ["実況のテンションすごいw", "細かいことはいいか！盛り上がってる！", "実況が全部持っていった"],
+  hot: ["調査しろ", "#ルーレット疑惑", "連盟は説明して", "まとめ記事できてて草"],
+};
+function post(text, cls) {
+  const f = $("feed"); if (!f) return;
+  const u = pick(USERS);
+  const d = document.createElement("div");
+  d.className = "post " + (cls || "");
+  d.innerHTML = cls === "sys" ? `<div class="u">📣</div><div class="m">${text}</div>`
+    : `<div class="u">${u[0]}</div><div class="m"><small>${u[1]}</small>${text}</div>`;
+  f.prepend(d);
+  while (f.children.length > 5) f.lastChild.remove();
+  S.feed.unshift(d.outerHTML.replace('class="post', 'class="post old')); S.feed.length = Math.min(S.feed.length, 5);
+}
+const feedCard = () => `<div class="card"><h2>💬 SNSの反応 <small class="trend" id="trend"></small></h2><div class="feed" id="feed">${S.feed.join("")}</div></div>`;
+
+/* ── 音（小さなビープ） ── */
+let AC = null;
+function beep(f, d, type, vol) {
+  try {
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || "square"; o.frequency.value = f;
+    g.gain.setValueAtTime(vol || 0.04, AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + (d || 0.05));
+    o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + (d || 0.05));
+  } catch (e) {}
+}
+
+/* ── 保存（集めたエンディング） ── */
+const KEY = "unmei-roulette-v1";
+function loadSave() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+function storeSave(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }
+
+/* ── 状態 ── */
+let S = null;
+function newState() {
+  return { round: 0, sus: 0, aceCount: 0, evidence: [], cnt: { slow: 0, mag: 0, cm: 0, trouble: 0 },
+    tricks: 0, mcRound: false, cleared: false, feed: [], setSlow: false, setMag: false, busy: false, peak: 0, wins: [] };
+}
+const cost = {
+  slow: () => 8 + 5 * S.cnt.slow,
+  mag: back => (back ? 16 : 10) + 5 * S.cnt.mag,
+  cm: () => 28 + 10 * S.cnt.cm,
+  trouble: () => 18 + 10 * S.cnt.trouble,
+};
+const rd = () => ROUNDS[S.round];
+
+function hud() {
+  $("hud").classList.add("on");
+  $("hR").textContent = rd().name;
+  $("hOpp").textContent = `vs ${rd().em} ${rd().opp}`;
+  const v = Math.max(0, Math.min(100, S.sus));
+  $("hSusN").textContent = Math.round(v);
+  const bar = $("hSus");
+  bar.style.width = v + "%";
+  bar.style.background = v < 40 ? "var(--green)" : v < 70 ? "var(--gold)" : "var(--red)";
+  $("hMsg").textContent = v < 25 ? "平和" : v < 50 ? "ちょっとざわざわ" : v < 70 ? "疑う声が出てきた" : v < 90 ? "炎上中" : "調査委員会が動き出した";
+  $("hMsg").style.color = v >= 70 ? "var(--red)" : "";
+  $("hAce").textContent = S.aceCount ? `ゴリアテ登場 ${S.aceCount}回` : "";
+  $("hud").classList.toggle("hot", v >= 80);
+  const t = $("trend"); if (t) t.textContent = v >= 60 ? "🔥 #ルーレット疑惑 トレンド入り" : "";
+}
+function addSus(n) {
+  S.sus = Math.max(0, S.sus + n);
+  S.peak = Math.max(S.peak, S.sus);
+  hud();
+  const el = $("hSusN"); el.classList.remove("bump"); void el.offsetWidth; if (n > 0) el.classList.add("bump");
+  if (n > 0 && S.sus >= 70 && Math.random() < 0.6) setTimeout(() => post(pick(SAY.hot), "hot"), 500);
+}
+function evidence(t, d, key) {
+  // 回し直しで同じ仕込みを重ねても、証拠は1試合に1件
+  const ex = key && S.evidence.find(e => e.key === key && e.round === S.round);
+  if (ex) return ex;
+  const e = { r: rd().name, t, d, key, round: S.round };
+  S.evidence.push(e); S.tricks++;
+  return e;
+}
+function render(html) { $("main").innerHTML = html; }
+
+/* ── 画面 ── */
+const G = {};
+G.title = () => {
+  if (spin) { clearTimeout(spin.t); spin = null; }
+  $("hud").classList.remove("on");
+  const sv = loadSave(); const got = Object.keys(sv.end || {}).length;
+  render(`<div class="title">
+    <div class="ey">THE MIXED TEAM ROULETTE</div>
+    <h1>運命の<br><span>ルーレット</span></h1>
+    <p>地元開催の国際柔道大会。代表戦の階級を決めるのは、あなたの指先。</p>
+  </div>
+  <div class="card"><h2>📋 あなたの仕事 <small>モンブラン共和国柔道連盟 ルーレット係</small></h2>
+    <ol class="rules">
+      <li>団体戦は6試合。なぜか<b>毎回3-3になって代表戦</b>にもつれこむ。</li>
+      <li>代表戦の階級は、ライトが回る<b>ルーレット</b>で決まる。STOPを押すのはあなた。</li>
+      <li>会長の命令は「エースの<b>男子90kg超・ゴリアテ</b>を出せ」。</li>
+      <li>回転を遅くする、磁石を仕込む、CMに逃げる……<b>仕込み</b>はいろいろある。</li>
+      <li>でも結果が出来すぎると疑われる。<em>怪しさが100になると調査委員会が入る。</em></li>
+    </ol>
+  </div>
+  <button class="btn" onclick="G.start()">▶ 大会をはじめる<small>1回戦から決勝までの全5試合</small></button>
+  <button class="btn sub" onclick="G.endings()">📕 エンディング図鑑 ${got} / ${END_IDS.length}</button>
+  <p class="note">このゲームはフィクションです。実在の大会・団体・人物とは関係ありません。<br>実況・配信・動画投稿・収益化OK ／ <a href="https://red-freegames.github.io/">RED FREE GAMES</a></p>`);
+  window.scrollTo(0, 0);
+};
+
+G.start = () => { S = newState(); G.brief(); };
+
+G.brief = () => {
+  S.mcRound = false; S.setSlow = false; S.setMag = false;
+  hud();
+  const r = rd();
+  render(`<div class="scene">${r.name.split("").join(" ")}　─　ROUND ${S.round + 1} / ${ROUNDS.length}</div>
+    <div class="card" style="text-align:center"><div class="board">
+      <div class="tm"><span style="font-size:30px">🌰</span><br>モンブラン<small>開催国</small></div><i style="font-style:normal;font-weight:900;color:var(--sub)">VS</i>
+      <div class="tm"><span style="font-size:30px">${r.em}</span><br>${r.opp}<small>得意：${r.strong.map(cname).join("・")}</small></div></div></div>
+    ${r.pres.map(t => `<div class="talk"><div class="av">👴</div><div class="say"><b>マロン会長</b>${t}</div></div>`).join("")}
+    ${S.round === 0 ? `<div class="talk me"><div class="av">🧑‍💼</div><div class="say"><b>あなた</b>……はい（ランダムのはずなんだけどな）</div></div>` : ""}
+    ${S.round === LAST && S.cleared ? `<div class="talk"><div class="av">👴</div><div class="say"><b>マロン会長</b>調査委員会も「シロ」と言った。もう誰にも文句は言わせん。</div></div>` : ""}
+    <button class="btn" onclick="G.bouts()">🥋 試合会場へ</button>
+    ${feedCard()}`);
+  window.scrollTo(0, 0);
+};
+
+G.bouts = async () => {
+  const r = rd();
+  // 6試合のうち3つをモンブランの勝ちにする（必ず3-3）
+  const order = [0, 3, 1, 4, 2, 5];
+  const wins = new Set(); while (wins.size < 3) wins.add(rand(6));
+  render(`<div class="scene">団 体 戦</div>
+    <div class="card"><div class="board">
+      <div class="tm">🌰 モンブラン</div><div class="sc"><span id="sA">0</span>-<span id="sB">0</span></div><div class="tm">${r.em} ${r.opp}</div></div>
+      <div class="bouts">${order.map((c, i) => `<div class="bout" id="bt${i}"><span class="w" id="wa${i}"></span><span class="cl">${CLASSES[c].p}<br>${cname(c)}</span><span class="cl">${r.players[c]}<br>${cname(c)}</span><span class="w" id="wb${i}"></span></div>`).join("")}</div>
+      <div id="tie"></div>
+    </div>
+    <button class="btn sub" id="skip" onclick="G.skip=true">早送り ⏩</button>
+    ${feedCard()}`);
+  window.scrollTo(0, 0);
+  G.skip = false;
+  let a = 0, b = 0;
+  for (let i = 0; i < 6; i++) {
+    await wait(G.skip ? 60 : 650);
+    const w = wins.has(i);
+    if (w) a++; else b++;
+    $("bt" + i).classList.add("done");
+    $("wa" + i).textContent = w ? "勝" : "負"; $("wa" + i).className = "w " + (w ? "win" : "lose");
+    $("wb" + i).textContent = w ? "負" : "勝"; $("wb" + i).className = "w " + (w ? "lose" : "win");
+    $("sA").textContent = a; $("sB").textContent = b;
+    beep(w ? 880 : 330, 0.08, "triangle", 0.05);
+  }
+  await wait(G.skip ? 200 : 500);
+  $("skip").remove();
+  $("tie").innerHTML = `<div class="tie">3 - 3　代表戦へ！</div>`;
+  beep(660, 0.3, "sawtooth", 0.04);
+  addSus(r.ext);
+  post(pick(SAY.ext[S.round]), S.round >= 2 ? "hot" : "");
+  await wait(700);
+  if (probeCheck(() => G.setup())) return;
+  const bt = document.createElement("button"); bt.className = "btn"; bt.textContent = "🎰 ルーレットへ";
+  bt.onclick = () => G.setup();
+  $("tie").appendChild(bt);
+};
+
+/* ルーレットの見た目 */
+function wheelHtml(dim) {
+  const r = rd();
+  return `<div class="wheel ${dim ? "dim" : ""}" id="wheel">${CLASSES.map((c, i) => {
+    const p = winP(i, r), cl = i === ACE ? "good" : isStrong(i, r) ? "bad" : "mid";
+    return `<div class="cell ${i === ACE ? "ace" : ""}" id="c${i}"><div class="k"><small>${c.s}</small>${c.k}</div><span class="p ${cl}">勝率${Math.round(p * 100)}%</span></div>`;
+  }).join("")}</div>`;
+}
+function light(ringIdx, cls) {
+  for (let i = 0; i < 6; i++) $("c" + i).classList.remove("on", "hit", "hitbad", "jerk");
+  if (ringIdx == null) return;
+  $("c" + RING[ringIdx]).classList.add(cls || "on");
+}
+
+G.setup = () => {
+  hud();
+  const sl = cost.slow();
+  render(`<div class="scene">代 表 戦 ル ー レ ッ ト</div>
+    <div class="card">${wheelHtml()}
+      <p class="howto">STOPを押すと、ライトは<b>${S.setSlow ? "ちょうど6マス" : "あと5〜7マス"}</b>進んで止まる</p></div>
+    <div class="card"><h2>🔧 回す前の仕込み <small>タップで切り替え</small></h2>
+      <button class="trick ${S.setSlow ? "sel" : ""}" onclick="G.tg('setSlow')"><span class="ic">🐢</span><span class="tx">回転を遅くする<small>止まる位置が「ちょうど6マス先」に固定。狙いやすい</small></span><span class="cost">怪しさ<br>+${sl}</span><span class="sw"></span></button>
+      <button class="trick ${S.setMag ? "sel" : ""}" onclick="G.tg('setMag')"><span class="ic">🧲</span><span class="tx">ゴリアテの枠に磁石を仕込む<small>となりの枠で止まったら、カクッと吸い寄せる</small></span><span class="cost">吸ったら<br>+${cost.mag(false)}〜${cost.mag(true)}</span><span class="sw"></span></button>
+    </div>
+    <button class="btn" onclick="G.spin()">🎰 ルーレットを回す</button>
+    ${feedCard()}`);
+};
+G.tg = k => { S[k] = !S[k]; beep(500, 0.04); G.setup(); };
+
+let spin = null;
+G.spin = () => {
+  if (S.setSlow) {
+    addSus(cost.slow()); S.cnt.slow++;
+    evidence("ルーレットの回転速度が規定の半分に設定されていた", "設定ファイルの変更履歴に、ルーレット係のIDが残っていた", "slow");
+    setTimeout(() => post(pick(SAY.slow)), 900);
+  }
+  if (S.setMag) S.magEv = evidence("男子90kg超の枠の裏から、強力な磁石が見つかった", "「念のため」と書かれた付箋つき", "mag");
+  if (probeCheck(() => G.setup())) return;
+  render(`<div class="scene">代 表 戦 ル ー レ ッ ト</div>
+    <div class="card"><div class="wheelwrap">${wheelHtml()}</div>
+      <button class="stop" id="stopB" onclick="G.stop()" disabled>STOP</button>
+      <p class="howto">スペースキーでもSTOP ／ ${S.setSlow ? "ちょうど6マス" : "5〜7マス"}進んで止まる</p>
+      <button class="trick" id="cmB" onclick="G.cm()"><span class="ic">📺</span><span class="tx">ここでCMに入る<small>放送が戻るころには「エース」に決まっている</small></span><span class="cost">怪しさ<br>+${cost.cm()}</span></button>
+    </div>
+    ${feedCard()}`);
+  spin = { r: rand(6), v: S.setSlow ? 190 : 85, stopping: false, k: 0, K: 0, t: null };
+  light(spin.r);
+  spin.t = setTimeout(tick, spin.v);
+  setTimeout(() => { if (spin && $("stopB")) $("stopB").disabled = false; }, 700);
+};
+function tick() {
+  if (!spin) return;
+  spin.r = (spin.r + 1) % 6;
+  light(spin.r);
+  beep(spin.stopping ? 700 : 1200, 0.025, "square", 0.025);
+  if (spin.stopping) {
+    spin.k--;
+    if (spin.k <= 0) return land();
+    spin.t = setTimeout(tick, spin.v + (spin.K - spin.k) * 45);
+  } else spin.t = setTimeout(tick, spin.v);
+}
+G.stop = () => {
+  if (!spin || spin.stopping || $("stopB").disabled) return;
+  spin.stopping = true;
+  spin.K = spin.k = S.setSlow ? 6 : 5 + rand(3);
+  $("stopB").disabled = true;
+  const c = $("cmB"); if (c) c.disabled = true;
+  beep(400, 0.1, "sawtooth", 0.05);
+};
+document.addEventListener("keydown", e => { if (e.code === "Space" && spin && $("stopB")) { e.preventDefault(); G.stop(); } });
+
+G.cm = async () => {
+  if (!spin || spin.stopping) return;
+  clearTimeout(spin.t); spin = null;
+  $("cm").classList.add("on");
+  beep(523, 0.2, "sine", 0.05); setTimeout(() => beep(659, 0.2, "sine", 0.05), 220); setTimeout(() => beep(784, 0.35, "sine", 0.05), 440);
+  await wait(2600);
+  $("cm").classList.remove("on");
+  light(ACE_R, "hit");
+  addSus(cost.cm()); S.cnt.cm++;
+  evidence("代表戦の決定の瞬間だけCMが入り、ルーレットが放送されていなかった", "放送局に「今CM入れて」という電話の記録があった");
+  post(pick(SAY.cm), "hot");
+  await wait(500);
+  afterLand(ACE);
+};
+
+async function land() {
+  let r = spin.r;
+  const mag = S.setMag;
+  spin = null;
+  const d = (ACE_R - r + 6) % 6;
+  if (mag && (d === 1 || d === 5)) {
+    light(r, RING[r] === ACE ? "hit" : "hitbad");
+    await wait(550);
+    const back = d === 5;
+    r = ACE_R;
+    light(r, "hit"); $("c" + ACE).classList.add("jerk");
+    beep(150, 0.15, "square", 0.06);
+    addSus(cost.mag(back)); S.cnt.mag++;
+    post(pick(back ? SAY.magB : SAY.magF), "hot");
+    S.magEv.d = back ? "中継映像のスロー再生で、ライトが1マス戻る様子が映っていた" : "中継映像のスロー再生で、止まったライトが1マス進む様子が映っていた";
+    await wait(500);
+  } else {
+    light(r, RING[r] === ACE ? "hit" : "hitbad");
+    await wait(600);
+  }
+  afterLand(RING[r]);
+}
+
+function afterLand(cls) {
+  const r = rd();
+  S.land = cls;
+  if (cls === ACE) {
+    addSus(ACE_SUS[S.aceCount]);
+    post(pick(SAY.ace[S.aceCount]), S.aceCount >= 2 ? "hot" : "");
+    S.aceCount++;
+    hud();
+    beep(988, 0.12, "triangle", 0.06); setTimeout(() => beep(1319, 0.3, "triangle", 0.06), 130);
+  } else {
+    post(pick(isStrong(cls, r) ? SAY.oppace : SAY.other));
+    beep(220, 0.25, "sawtooth", 0.04);
+  }
+  if (probeCheck(() => G.decide())) return;
+  G.decide();
+}
+
+G.decide = () => {
+  const r = rd(), cls = S.land, p = winP(cls, r);
+  const isAce = cls === ACE;
+  const pres = isAce ? ["よし……よし。", "それでいい。"] : isStrong(cls, r) ? ["き、君……何をしている……！", "そこだけは出すなと言ったはずだ。"] : ["……ふむ。", "わかっているね？"];
+  render(`<div class="scene">代 表 戦 ル ー レ ッ ト</div>
+    <div class="card">${wheelHtml()}
+      <p class="howto" style="font-size:15px;margin-top:12px">代表戦は <b style="color:var(--gold);font-size:18px">${cname(cls)}</b>　勝率 <b>${Math.round(p * 100)}%</b></p></div>
+    <div class="talk"><div class="av">👴</div><div class="say"><b>マロン会長（小声で）</b>${pick(pres)}</div></div>
+    <div class="card"><h2>🔧 いまからでもできること</h2>
+      ${isAce ? "" : `<button class="trick" onclick="G.trouble()"><span class="ic">🔌</span><span class="tx">機材トラブルにして回し直す<small>「ただいまの抽選は無効です」とアナウンス</small></span><span class="cost">怪しさ<br>+${cost.trouble()}</span></button>`}
+      <button class="trick" onclick="G.mc()" ${S.mcRound ? "disabled" : ""}><span class="ic">🎤</span><span class="tx">実況に全力で盛り上げてもらう<small>${S.mcRound ? "この試合ではもう使った" : "みんなの関心を試合に向ける（1試合に1回）"}</small></span><span class="cost plus">怪しさ<br>−10</span></button>
+    </div>
+    <button class="btn" onclick="G.match()">🥋 代表戦スタート</button>
+    ${feedCard()}`);
+  light(RING.indexOf(cls), isAce ? "hit" : "hitbad");
+  hud();
+};
+G.trouble = () => {
+  addSus(cost.trouble()); S.cnt.trouble++;
+  evidence(`${cname(S.land)}で止まった抽選を「機材トラブル」として無効にした`, "機材の点検記録では、その日の機材に異常はなかった");
+  post(pick(SAY.trouble), "hot");
+  if (probeCheck(() => G.setup())) return;
+  G.setup();
+};
+G.mc = () => {
+  if (S.mcRound) return;
+  S.mcRound = true;
+  addSus(-10);
+  post("【実況】さあ運命の代表戦！！この会場の熱気！！歴史が、いま、動きます！！", "sys");
+  setTimeout(() => post(pick(SAY.mc)), 400);
+  G.decide();
+};
+
+G.match = async () => {
+  const r = rd(), cls = S.land, p = winP(cls, r);
+  const c = CLASSES[cls];
+  render(`<div class="scene">代 表 戦</div>
+    <div class="card match"><span class="cls">${cname(cls)}</span>
+      <div class="vs"><div class="f"><span class="em">${cls === ACE ? "🦍" : "🥋"}</span>${c.p}<small>モンブラン</small></div><i>VS</i>
+      <div class="f"><span class="em">${r.em}</span>${r.players[cls]}<small>${r.opp}${isStrong(cls, r) ? "・世界ランク1位" : ""}</small></div></div>
+      <div class="call" id="call">はじめ！</div><div id="res"></div></div>
+    <div id="after"></div>
+    ${feedCard()}`);
+  window.scrollTo(0, 0);
+  beep(600, 0.2, "sawtooth", 0.05);
+  await wait(900); $("call").textContent = "……"; await wait(900);
+  const win = Math.random() < p;
+  S.wins.push(win);
+  $("call").className = "call " + (win ? "win" : "lose");
+  $("call").textContent = "一本！";
+  await wait(500);
+  $("call").remove();
+  $("res").innerHTML = win
+    ? `<div class="res win"><b>一本勝ち！</b><span>🌰 モンブランの勝ち</span></div>`
+    : `<div class="res lose"><b>一本負け……</b><span>${r.em} ${r.opp}の勝ち／モンブラン敗退</span></div>`;
+  document.body.classList.add(win ? "flashW" : "flashL");
+  setTimeout(() => document.body.classList.remove("flashW", "flashL"), 700);
+  if (win) { beep(784, 0.15, "triangle", 0.06); setTimeout(() => beep(1047, 0.4, "triangle", 0.06), 160); }
+  else beep(180, 0.5, "sawtooth", 0.05);
+  post(win ? pick(["勝ったーー！！", "モンブラン勝利！", "会場揺れてる"]) : pick(["開催国、まさかの敗退……", "うわー負けた", "会長の顔が真っ白"]));
+  await wait(800);
+  const msg = win ? (S.round < LAST ? `<b>${c.p}</b>の一本勝ち！ モンブランは${ROUNDS[S.round + 1].name}へ。` : `<b>${c.p}</b>の一本勝ち！ <b>モンブラン共和国、金メダル！</b>`)
+    : `<b>${c.p}</b>、一本負け。モンブランは${r.name}で敗退した。`;
+  $("after").innerHTML = `<div class="card"><p class="lead">${msg}</p></div>
+    <button class="btn" onclick="G.next(${win})">${win ? (S.round < LAST ? "▶ 次の試合へ" : "🏅 表彰式へ") : "……控室へ"}</button>`;
+};
+G.next = win => {
+  if (!win) return G.end(S.tricks ? "lostCheat" : "lostHonest");
+  if (S.round < LAST) { S.round++; return G.brief(); }
+  if (!S.tricks) return G.end(S.cleared ? "cleared" : "honest");
+  G.end(S.sus < 60 ? "perfect" : "suspect");
+};
+
+/* ── 調査委員会 ── */
+function probeCheck(resume) {
+  if (S.sus < 100) return false;
+  setTimeout(() => G.probe(resume), 900);
+  return true;
+}
+G.probe = async resume => {
+  const guilty = S.evidence.length > 0;
+  render(`<div class="probe"><div class="siren">🚨</div>
+      <h1>国際柔道機構の<br>調査委員会が入りました</h1>
+      <p>「ルーレットの公正性に疑義が生じたため、ただちに調査を行います」</p></div>
+    <div class="talk"><div class="av">🕵️</div><div class="say"><b>調査委員長</b>ルーレットの機材、設定、放送記録をすべて確認させてもらいます。</div></div>
+    <div class="card"><h2>🔍 調査結果</h2><div id="evs"></div></div>
+    <div id="after"></div>`);
+  window.scrollTo(0, 0);
+  beep(440, 0.3, "square", 0.05); setTimeout(() => beep(330, 0.3, "square", 0.05), 350);
+  await wait(1200);
+  const box = $("evs");
+  const list = guilty ? S.evidence : [
+    { r: "機材", t: "ルーレットの回転速度は規定どおりだった", d: "" },
+    { r: "機材", t: "どの枠にも細工は見つからなかった", d: "" },
+    { r: "放送", t: "抽選の瞬間はすべて生中継されていた", d: "" },
+  ];
+  for (let i = 0; i < list.length; i++) {
+    const e = list[i];
+    const d = document.createElement("div"); d.className = "ev";
+    d.innerHTML = `<span class="no">${e.r}</span><span class="tx">${e.t}${e.d ? `<small>${e.d}</small>` : ""}</span><span class="st ${guilty ? "" : "ok"}">${guilty ? "クロ" : "異常なし"}</span>`;
+    box.appendChild(d); void d.offsetWidth; d.classList.add("show");
+    beep(guilty ? 200 : 700, 0.15, "square", 0.05);
+    await wait(900);
+  }
+  if (guilty) {
+    $("after").innerHTML = `<div class="talk"><div class="av">🕵️</div><div class="say"><b>調査委員長</b>ルーレット係のあなたに、少しお話を伺えますか。</div></div>
+      <div class="talk"><div class="av">👴</div><div class="say"><b>マロン会長</b>わ、私は何も知らん！ すべてこの係が勝手にやったことだ！</div></div>
+      <button class="btn red" onclick="G.end('bust')">……結果を見る</button>`;
+  } else {
+    S.cleared = true;
+    S.sus = 60; hud();
+    $("after").innerHTML = `<div class="talk"><div class="av">🕵️</div><div class="say"><b>調査委員長</b>不正は確認されませんでした。抽選は公正だったと認めます。</div></div>
+      <div class="card"><p class="lead">「シロ」の発表で、怪しさは<b>60</b>まで下がった。……それでもSNSには「調査委員会もグル」という投稿が流れている。</p></div>
+      <button class="btn" onclick="G.resume()">▶ 大会を続ける</button>`;
+    G.resume = () => { S.feed = []; resume(); setTimeout(() => post("調査委員会もグルでしょ", "hot"), 300); };
+  }
+};
+
+/* ── エンディング ── */
+const ENDS = {
+  perfect: { ic: "🥇", t: "完全犯罪", news: "モンブラン、悲願の団体金！", sub: "英雄ゴリアテ、代表戦で決めた",
+    d: "モンブラン共和国は団体戦で金メダルに輝いた。あなたの仕込みは、誰にも気づかれなかった。……少なくとも、今のところは。" },
+  suspect: { ic: "🥇", t: "疑惑の金メダル", news: "団体金も「ルーレット疑惑」消えず", sub: "連盟「抽選は公正」と繰り返すのみ",
+    d: "金メダルは取った。調査委員会も入らなかった。でもネットでは、この大会の話になるたびに、あのルーレットの動画が貼られ続けている。" },
+  honest: { ic: "🏅", t: "潔白の金メダル", news: "モンブラン団体金、ルーレットも味方に", sub: "「運も実力のうち」",
+    d: "あなたは一度も細工をしなかった。それでも金メダルは取れた。……ただ、その話を信じてくれる人が、どれだけいるだろう。" },
+  cleared: { ic: "🕊️", t: "調査済み、なのに", news: "調査委「不正なし」、それでも消えぬ疑い", sub: "ルーレット係「本当にランダムなんです」",
+    d: "調査委員会まで入って、潔白が証明された。金メダルも取った。なのに、検索候補には今日も「ルーレット 仕組まれた」と出てくる。" },
+  bust: { ic: "🚨", t: "調査委員会", news: "開催国のルーレット不正が発覚", sub: "連盟会長「係が勝手にやった」",
+    d: "仕込みはすべて明らかになった。モンブラン共和国の成績は取り消され、会長は記者会見で「私は何も知らなかった」と言い続けている。" },
+  lostCheat: { ic: "💼", t: "仕込んで負けた", news: "開催国モンブラン、団体まさかの敗退", sub: "ルーレット係は配置換え",
+    d: "危ない橋を渡ったのに、結局チームは負けた。会長は口をきいてくれない。来月からあなたは、連盟の倉庫で畳を数える係だ。" },
+  lostHonest: { ic: "🙇", t: "正直者の左遷", news: "開催国モンブラン、団体まさかの敗退", sub: "ルーレット係は配置換え",
+    d: "ルーレットは公正だった。そしてチームは負けた。会長は「君には失望した」とだけ言った。……でも、あなたの夜はぐっすり眠れる。" },
+};
+const END_IDS = Object.keys(ENDS);
+
+G.end = id => {
+  const e = ENDS[id];
+  const sv = loadSave(); sv.end = sv.end || {};
+  const fresh = !sv.end[id]; sv.end[id] = 1; storeSave(sv);
+  $("hud").classList.remove("on");
+  const dt = new Date();
+  const text = `『運命のルーレット』エンディング「${e.t}」\nゴリアテ登場${S.aceCount}回・仕込み${S.tricks}回・最大怪しさ${Math.min(100, Math.round(S.peak))}\n#運命のルーレット #REDFREEGAMES`;
+  render(`<div class="end">
+    <div class="gogai"><div class="hd"><span>号外</span><span>モンブラン日報　${dt.getFullYear()}年${dt.getMonth() + 1}月${dt.getDate()}日</span></div>
+      <h3>${e.news}</h3><p>${e.sub}</p></div>
+    <div class="ic">${e.ic}</div>
+    <h1>${e.t}</h1>
+    <p class="lead">${e.d}</p>
+    <div class="trio">
+      <div><b>${S.aceCount}</b><small>ゴリアテ登場</small></div>
+      <div><b>${S.tricks}</b><small>仕込んだ回数</small></div>
+      <div><b>${Math.min(100, Math.round(S.peak))}</b><small>最大の怪しさ</small></div>
+    </div>
+    ${S.tricks && id !== "bust" ? `<div class="card" style="text-align:left"><h2>🤫 あなただけが知っていること</h2>${S.evidence.map(v => `<div class="ev show"><span class="no">${v.r}</span><span class="tx">${v.t}</span></div>`).join("")}</div>` : ""}
+    <div class="card" style="text-align:left"><h2>📕 エンディング図鑑 <small>${Object.keys(sv.end).length} / ${END_IDS.length}</small></h2>${endGrid(sv, fresh ? id : null)}</div>
+    <div class="share">
+      <a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(GAME_URL)}" target="_blank" rel="noopener">𝕏 結果をポスト</a>
+      <button onclick="G.start()">もう一度</button>
+    </div>
+    <p class="note">このゲームはフィクションです。実在の大会・団体・人物とは関係ありません。<br>実況・配信・動画投稿・収益化OK ／ <a href="https://red-freegames.github.io/">RED FREE GAMES</a> の他のゲームで遊ぶ</p>
+  </div>`);
+  window.scrollTo(0, 0);
+};
+const HINTS = { perfect: "仕込んで、疑われずに金", suspect: "仕込んで、疑われながら金", honest: "一度も仕込まずに金", cleared: "潔白なのに調査され、それでも金", bust: "怪しさ100で、証拠が見つかる", lostCheat: "仕込んだのに負ける", lostHonest: "正直に回して負ける" };
+function endGrid(sv, fresh) {
+  return `<div class="egrid">${END_IDS.map(k => sv.end && sv.end[k]
+    ? `<div class="eg ${k === fresh ? "new" : ""}"><span>${ENDS[k].ic}</span>${ENDS[k].t}${k === fresh ? " 🆕" : ""}<small>${HINTS[k]}</small></div>`
+    : `<div class="eg off"><span>❔</span>？？？<small>${HINTS[k]}</small></div>`).join("")}</div>`;
+}
+G.endings = () => {
+  const sv = loadSave();
+  render(`<div class="scene">E N D I N G S</div>
+    <div class="card"><h2>📕 エンディング図鑑 <small>${Object.keys(sv.end || {}).length} / ${END_IDS.length}</small></h2>${endGrid(sv)}</div>
+    <button class="btn" onclick="G.start()">▶ 大会をはじめる</button>
+    <button class="btn sub" onclick="G.title()">もどる</button>`);
+};
+
+window.G = G;
+G.title();
+</script>
+</body>
+</html>
