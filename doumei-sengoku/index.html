@@ -31,6 +31,8 @@ button:disabled{cursor:default}
 a{color:inherit}
 .num{font-variant-numeric:tabular-nums}
 #wrap{max-width:480px;margin:0 auto;padding:8px 12px calc(40px + env(safe-area-inset-bottom))}
+#wrap.playing{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+#wrap.playing ~ .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
 .topnav{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px}
 .topnav button,.topnav a{color:var(--sub);border:1.5px solid var(--line2);border-radius:99px;padding:2px 12px;text-decoration:none;font-size:12px;font-weight:800;background:var(--card)}
 
@@ -41,14 +43,18 @@ a{color:inherit}
 .hdr .date small{font-size:11px;opacity:.7;margin-left:4px;font-family:inherit}
 .hdr .rest{margin-left:auto;text-align:right;font-size:11px;line-height:1.25;opacity:.9;white-space:nowrap}
 .hdr .rest b{font-size:16px;color:#ffd37a}
-.ctrl{display:flex;gap:4px}
-.ctrl button{min-width:40px;height:34px;border-radius:9px;background:#3a3229;color:#f6efe0;font-weight:900;font-size:13px;padding:0 8px}
-.ctrl button.on{background:var(--shu);}
-.tickbar{height:3px;border-radius:2px;background:rgba(0,0,0,.08);margin:4px 4px 0;overflow:hidden}
-.tickbar i{display:block;height:100%;width:0;background:var(--shu)}
+/* 画面下の「次の季へ」 */
+#turnbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:linear-gradient(rgba(242,233,214,0),var(--paper) 18px);padding:18px 12px calc(10px + env(safe-area-inset-bottom))}
+#turnbar .in{max-width:456px;margin:0 auto}
+#turnbar .news{background:var(--ink);color:#f6efe0;border-radius:12px 12px 0 0;padding:6px 12px;font-size:12px;line-height:1.5;min-height:30px}
+#turnbar .news .h{color:#ffd37a;font-weight:900;margin-right:6px}
+#turnbar .news .good{color:#a8e0a0} #turnbar .news .bad{color:#ff9d8f;font-weight:700} #turnbar .news .warn{color:#ffcf8a} #turnbar .news .dim{color:#c9bca5}
+#turnbar .btns{display:grid;grid-template-columns:2fr 1fr;gap:8px;background:var(--card);border:2px solid var(--ink);border-top:0;border-radius:0 0 14px 14px;padding:8px}
+#turnbar .btn{text-align:center;padding:8px 6px;font-size:17px}
+#turnbar .btn small{font-size:11px}
+#turnbar #bYear{font-size:14px}
 .polbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:12px;color:var(--sub);font-weight:700}
 .polchip{display:inline-flex;align-items:center;gap:4px;background:var(--card);border:1.5px solid var(--line2);border-radius:99px;padding:1px 10px;color:var(--ink);font-weight:900}
-.paused-note{color:var(--shu);font-weight:900}
 
 /* ── カード共通 ── */
 .card{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px;box-shadow:0 1px 0 rgba(0,0,0,.04)}
@@ -243,9 +249,7 @@ details.mt summary{cursor:pointer;font-weight:800}
       <div class="hdr">
         <div class="date" id="hDate">1560年 春</div>
         <div class="rest">残り<br><b id="hRest" class="num">40</b>季</div>
-        <div class="ctrl"><button id="bPause" onclick="UI.togglePause()" aria-label="一時停止">停止</button><button id="bSpeed" onclick="UI.toggleSpeed()">×1</button></div>
       </div>
-      <div class="tickbar"><i id="hTick"></i></div>
       <div class="polbar"><span>方針 <span class="polchip" id="hPol">⚔ 武力強化</span></span><span id="hStage"></span></div>
     </div>
     <div class="card" id="cAlly"></div>
@@ -254,6 +258,10 @@ details.mt summary{cursor:pointer;font-weight:800}
     <div class="card"><h3>天下の版図<span class="r" id="hMap"></span></h3><div class="map" id="cMap"></div></div>
     <div class="card"><h3>諸大名<span class="r">戦力は自軍の合計戦力と比較</span></h3><div id="cDm"></div></div>
     <div class="card"><h3>記録</h3><div class="log" id="cLog"></div></div>
+    <div id="turnbar"><div class="in"><div class="news" id="tbNews"></div><div class="btns">
+      <button class="btn pri" id="bNext" onclick="UI.nextSeason()">次の季へ ▶<small id="bNextSub"></small></button>
+      <button class="btn" id="bYear" onclick="UI.nextYear()">1年進む<small>事件で止まる</small></button>
+    </div></div></div>
   </div>
 </div>
 <div id="ov"><div class="sheet" id="sheet"></div></div>
@@ -275,7 +283,7 @@ const wobble = () => 0.9 + R() * 0.2;                       /* ±10% のブレ *
 
 /* ── ステージ ── */
 const STAGES = [
-  { id: 1, name: '天下人の章', cls: '天下人クラス', allies: ['nobunaga', 'hideyoshi', 'ieyasu'], maxTurn: 40, enemyMul: 0.95, growth: 0.014, trouble: 0, warRate: 0.05, minutes: '約15分', diff: '多少ミスっても統一できる' },
+  { id: 1, name: '天下人の章', cls: '天下人クラス', allies: ['nobunaga', 'hideyoshi', 'ieyasu'], maxTurn: 48, enemyMul: 0.95, growth: 0.014, trouble: 0, warRate: 0.05, minutes: '約15分', diff: '多少ミスっても統一できる' },
   { id: 2, name: '名将の章',   cls: '名将クラス',   allies: ['masamune', 'masayuki', 'yoshihiro'], maxTurn: 72, enemyMul: 1.15, growth: 0.022, trouble: 1, warRate: 0.12, minutes: '約30分', diff: 'バランス型' },
   { id: 3, name: '曲者の章',   cls: '無名・曲者クラス', allies: ['harukata', 'naoie', 'ujizane'], maxTurn: 96, enemyMul: 1.32, growth: 0.034, trouble: 2, warRate: 0.18, minutes: '約45分〜', diff: '正解を選び続けてやっと統一' },
 ];
@@ -283,8 +291,8 @@ const STAGES = [
 /* ── 方針 ── */
 const POLICIES = {
   mil: { name: '武力強化', icon: '⚔', short: '兵と練兵が伸びる。戦の好機が多い', warEvery: 2, warP: 0.75, dipEvery: 5, dipP: 0.4 },
-  dip: { name: '外交強化', icon: '🤝', short: '信頼と金が伸びる。外交の好機が多い', warEvery: 5, warP: 0.4, dipEvery: 4, dipP: 0.5 },
-  eco: { name: '国力強化', icon: '🌾', short: '食料と金が伸びる。好機は控えめ', warEvery: 6, warP: 0.3, dipEvery: 6, dipP: 0.3 },
+  dip: { name: '外交強化', icon: '🤝', short: '信頼と金が伸びる。外交の好機が多い', warEvery: 4, warP: 0.5, dipEvery: 3, dipP: 0.65 },
+  eco: { name: '国力強化', icon: '🌾', short: '食料と金が伸び、蓄えで装備も整う。国力が天下の4割を超えると帰順を迫りやすい', warEvery: 3, warP: 0.5, dipEvery: 3, dipP: 0.5 },
 };
 const POLICY_KEYS = ['mil', 'dip', 'eco'];
 
@@ -718,9 +726,9 @@ function advance(G){
     G.soldiers += (150 + p * 12) * wobble(); G.drill += 2.4 * wobble(); G.equipProg += 20 * wobble(); G.food -= 10;
   } else if (G.policy === 'dip'){
     if (G.allyActive) G.trust += 2.2 * wobble();
-    G.gold += (15 + p * 3) * wobble(); G.soldiers += 30 * wobble(); G.drill += 0.8 * wobble();
+    G.gold += (15 + p * 3) * wobble(); G.soldiers += 70 * wobble(); G.drill += 0.8 * wobble();
   } else {
-    G.food += (100 + p * 22) * wobble(); G.gold += (40 + p * 7) * wobble(); G.soldiers += 45 * wobble(); G.drill += 0.7 * wobble();
+    G.food += (100 + p * 22) * wobble(); G.gold += (40 + p * 7) * wobble(); G.soldiers += 90 * wobble(); G.drill += 0.7 * wobble(); G.equipProg += 12 * wobble();
   }
   if (G.equipProg >= 100 && G.equip < 10 && G.gold >= 100){
     G.equipProg -= 100; G.equip += 1; G.gold -= 100;
@@ -936,8 +944,8 @@ function opportunities(G){
     if (elig.length && R() < P.warP){ G.lastWarCheck = G.turn; push(G, warOpp(G, elig)); }
   }
   const s = share(G);
-  const dipEvery = (G.policy === 'eco' && s >= 0.4) ? 3 : P.dipEvery;
-  const dipP = (G.policy === 'eco' && s >= 0.4) ? 0.6 : P.dipP;
+  const dipEvery = (G.policy === 'eco' && s >= 0.4) ? 2 : P.dipEvery;
+  const dipP = (G.policy === 'eco' && s >= 0.4) ? 0.7 : P.dipP;
   if (G.turn - G.lastDipCheck >= dipEvery){
     const t = weakest(G, threats(G));
     if (t && R() < dipP){ G.lastDipCheck = G.turn; push(G, dipOpp(G, t)); }
@@ -956,9 +964,11 @@ function warOpp(G, elig){
     choices: targets.map(e => ({ label: e.house + '家を攻める', special: 'attack', target: e.id, need: { food: 60 } }))
       .concat([{ label: '見送る', fx: {} }]) };
 }
-function vassalLimit(G){ return share(G) >= 0.4 ? 1.05 : 0.75; }
-function allianceChance(G, e){ return clamp(0.42 + (G.allyActive ? ally(G).dip : 0) / 100 + (totalPower(G) > e.power ? 0.15 : -0.12), 0.05, 0.95); }
-function vassalChance(G){ return clamp(0.6 + (G.allyActive ? ally(G).dip : 0) / 100, 0.05, 0.95); }
+/* 従属を迫れる上限（相手の戦力 < 合計戦力×これ）。国力方針は蓄えの威光で少し広い */
+function vassalLimit(G){ return share(G) >= 0.4 ? 1.05 : G.policy === 'eco' ? 0.9 : 0.75; }
+const DIP_POLICY_BONUS = 0.1;   /* 外交方針は同盟・従属の成功率+10% */
+function allianceChance(G, e){ return clamp(0.42 + (G.allyActive ? ally(G).dip : 0) / 100 + (totalPower(G) > e.power ? 0.15 : -0.12) + (G.policy === 'dip' ? DIP_POLICY_BONUS : 0), 0.05, 0.95); }
+function vassalChance(G){ return clamp(0.6 + (G.allyActive ? ally(G).dip : 0) / 100 + (G.policy === 'dip' ? DIP_POLICY_BONUS : 0), 0.05, 0.95); }
 function canVassal(G, e){ return e.power < totalPower(G) * vassalLimit(G); }
 function dipOpp(G, e){
   const ch = [
@@ -1216,7 +1226,7 @@ globalThis.__DS__ = {
 const D = globalThis.__DS__;
 const GAME_URL = 'https://red-freegames.github.io/doumei-sengoku/';
 const TAG = '#同盟ルーレット戦国記';
-const SEASON_MS = 1400;
+const YEAR_STEP_MS = 260;   /* 「1年進む」で1季ずつ見せる間隔 */
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = n => Math.round(n).toLocaleString('ja-JP');
@@ -1228,7 +1238,7 @@ function storeGet(){ try { const v = localStorage.getItem(STORE_KEY); return v ?
 function storeSet(v){ try { localStorage.setItem(STORE_KEY, JSON.stringify(v)); } catch (e){} }
 function unlocked(i){ if (i === 0) return true; const c = storeGet(); return !!c[D.STAGES[i - 1].id]; }
 
-const S = { screen: 'title', G: null, paused: false, speed: 1, acc: 0, last: 0, reply: null, prev: null, delta: {}, stage: 0, rolling: false };
+const S = { screen: 'title', G: null, busy: false, reply: null, prev: null, delta: {}, stage: 0, rolling: false };
 
 function mon(key, cls){ const A = D.ALLIES[key]; return '<div class="mon ' + (cls || '') + '" style="background:' + A.color + '">' + MON[key] + '</div>'; }
 function enemyMon(e){ return '<div class="mon sm" style="background:' + e.color + '">' + esc(e.house[0]) + '</div>'; }
@@ -1244,7 +1254,7 @@ function ovOpen(){ return $('ov').classList.contains('on'); }
    ===================================================================== */
 function toTitle(){
   if (S.screen === 'game' && S.G && !S.G.result && !confirm('いまの天下取りを中断してタイトルに戻りますか？')) return;
-  S.screen = 'title'; S.G = null; S.reply = null; $('game').hidden = true;
+  S.screen = 'title'; S.G = null; S.reply = null; S.busy = false; $('game').hidden = true; $('wrap').classList.remove('playing');
   const cl = storeGet();
   const stages = D.STAGES.map((st, i) => {
     const ok = unlocked(i), done = !!cl[st.id];
@@ -1260,8 +1270,8 @@ function toTitle(){
     '<div class="hanko">引き直し不可</div></div>' + stages +
     '<details class="howto"><summary>📜 遊び方</summary><ol>' +
     '<li>ステージを選ぶと、同盟相手が<b>ルーレット</b>で決まる（引き直しはできない）。</li>' +
-    '<li><b>方針</b>を1つ選ぶ。あとは1季（約1.4秒）ごとに時が流れ、数値が自動で伸びる。</li>' +
-    '<li>事件・戦の好機・外交の好機・侵攻が起きると時が止まる。選ぶのはそこだけ。</li>' +
+    '<li><b>方針</b>を1つ選ぶ。「<b>次の季へ</b>」を押すたびに1季（3か月）進み、数値は方針どおりに自動で伸びる。「1年進む」でまとめて進めることもできる。</li>' +
+    '<li>事件・戦の好機・外交の好機・侵攻が起きたら、どうするかを選ぶ。</li>' +
     '<li>合戦では作戦を3回選ぶ。敵の構えは隠れているが、<b>傾向</b>はわかる。読み勝てば有利。</li>' +
     '<li>同盟相手の<b>信頼度</b>が援軍の強さを決める。ただし自軍が手薄だと、同盟軍も本気を出さない。</li>' +
     '<li>すべての家を<b>同盟・従属・滅亡</b>にすれば天下統一。制限の季が尽きるか、最後の国を失えば終わり。</li>' +
@@ -1327,22 +1337,28 @@ function toPolicy(key){
    ===================================================================== */
 function start(policy){
   S.G = D.newGame(S.stage, S.pendingAlly, policy);
-  S.screen = 'game'; S.paused = false; S.acc = 0; S.reply = null; S.delta = {}; S.prev = snap(S.G);
-  $('game').hidden = false; closeOv();
+  S.screen = 'game'; S.busy = false; S.reply = null; S.delta = {}; S.prev = snap(S.G);
+  $('game').hidden = false; $('wrap').classList.add('playing'); closeOv();
   window.scrollTo(0, 0);
   render();
   toast(D.POLICIES[policy].name + 'で国づくりが始まった');
 }
 function snap(G){ return { food: G.food, gold: G.gold, soldiers: G.soldiers, equip: G.equip, drill: G.drill, prov: G.prov, trust: G.trust }; }
-function running(){ return S.screen === 'game' && S.G && !S.G.result && !S.G.pending.length && !S.paused && !S.reply && !ovOpen() && !document.hidden; }
-function loop(){
-  const now = performance.now();
-  const dt = Math.min(now - (S.last || now), 300); S.last = now;
-  if (running()){
-    S.acc += dt * S.speed;
-    if (S.acc >= SEASON_MS){ S.acc = 0; step(); }
-  }
-  const t = $('hTick'); if (t) t.style.width = (S.screen === 'game' ? Math.min(100, S.acc / SEASON_MS * 100) : 0) + '%';
+function canAdvance(){ return S.screen === 'game' && S.G && !S.G.result && !S.G.pending.length && !S.reply && !S.busy && !ovOpen(); }
+/* 「次の季へ」 */
+function nextSeason(){ if (!canAdvance()) return; step(); }
+/* 「1年進む」：最大4季。事件・好機・決着が出たらそこで止まる */
+async function nextYear(){
+  if (!canAdvance()) return;
+  S.busy = true; renderTurnbar();
+  try {
+    for (let i = 0; i < 4; i++){
+      step();
+      if (!S.G || S.G.result || S.G.pending.length || S.reply) break;
+      if (i < 3) await new Promise(r => setTimeout(r, YEAR_STEP_MS));
+      if (!S.G || S.screen !== 'game') break;
+    }
+  } finally { S.busy = false; renderTurnbar(); }
 }
 function step(){
   const G = S.G, before = snap(G);
@@ -1361,8 +1377,17 @@ function afterChange(){
   if (G.pending.length){ showDecision(); return; }
   closeOv(); render();
 }
-function togglePause(){ S.paused = !S.paused; render(); }
-function toggleSpeed(){ S.speed = S.speed === 1 ? 2 : 1; render(); }
+/* 下のバー：この季の出来事とボタン */
+function renderTurnbar(){
+  const G = S.G; if (!G) return;
+  const news = G.log.filter(l => l.t === G.turn).slice(-3);
+  $('tbNews').innerHTML = '<span class="h">' + D.yearOf(G.turn) + '年' + D.seasonName(G.turn) + '</span>' +
+    (G.turn === 0 ? '国づくりが始まった。' : news.length ? news.map(l => '<span class="' + l.cls + '">' + esc(l.text) + '</span>').join(' ') : '<span class="dim">大きな動きはなかった。</span>');
+  const nt = G.turn + 1, last = nt >= G.maxTurn;
+  $('bNextSub').textContent = '→ ' + D.yearOf(nt) + '年 ' + D.seasonName(nt) + (last ? '（最後の季）' : '');
+  const dis = !canAdvance();
+  $('bNext').disabled = dis; $('bYear').disabled = dis;
+}
 
 /* =====================================================================
    常時表示
@@ -1372,12 +1397,9 @@ function render(){
   const st = D.STAGES[G.stage], A = D.ALLIES[G.ally];
   $('hDate').innerHTML = D.yearOf(G.turn) + '年 ' + D.seasonName(G.turn) + '<small>' + (G.turn + 1) + '季目</small>';
   $('hRest').textContent = Math.max(0, G.maxTurn - G.turn);
-  $('bPause').textContent = S.paused ? '▶再開' : '停止'; $('bPause').classList.toggle('on', S.paused);
-  $('bPause').setAttribute('aria-label', S.paused ? '再開' : '一時停止');
-  $('bSpeed').textContent = '×' + S.speed; $('bSpeed').classList.toggle('on', S.speed === 2);
   const P = D.POLICIES[G.policy];
   $('hPol').textContent = P.icon + ' ' + P.name;
-  $('hStage').innerHTML = S.paused ? '<span class="paused-note">⏸ 一時停止中</span>' : st.name;
+  $('hStage').textContent = st.name;
 
   /* 同盟相手 */
   const tags = [];
@@ -1449,6 +1471,7 @@ function render(){
 
   /* ログ（新しい順） */
   $('cLog').innerHTML = G.log.slice(-60).reverse().map(l => '<div class="' + l.cls + '"><span class="t">' + D.yearOf(l.t) + D.seasonName(l.t) + '</span>' + esc(l.text) + '</div>').join('');
+  renderTurnbar();
 }
 
 /* =====================================================================
@@ -1626,10 +1649,8 @@ function drawResult(G, info){
 }
 
 /* ── 起動 ── */
-globalThis.UI = { toTitle, pickStage, toPolicy, start, choose, next, tactic, closeBattle, togglePause, toggleSpeed, backTitle };
+globalThis.UI = { toTitle, pickStage, toPolicy, start, choose, next, tactic, closeBattle, nextSeason, nextYear, backTitle };
 globalThis.__DS_UI__ = { S, render, step, afterChange, showResult, drawResult };
-document.addEventListener('visibilitychange', () => { S.last = performance.now(); });
-setInterval(loop, 50);
 toTitle();
 
 /* アクセス解析（GA4）。本番（github.io）でだけ計測する */

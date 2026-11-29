@@ -16,8 +16,10 @@ function bestTactic(G, e){
   for (const t of D.TACTIC_KEYS){ let v = D.tacticBonus(G, t); for (const k of D.TACTIC_KEYS) v += D.MATCHUP[t][k] * e.w[k] / tot; if (v > bv){ bv = v; best = t; } }
   return best;
 }
-const POLICY_OF = { good: 'mil', idle: 'eco', sloppy: 'mil', aidonly: 'dip', medium: 'mil', casual: 'mil', mixed: 'eco' };
+const POLICY_OF = { good: 'mil', idle: 'eco', sloppy: 'mil', aidonly: 'dip', medium: 'mil', casual: 'mil', mixed: 'eco', dipmed: 'dip', ecomed: 'eco' };
+const BASE_OF = { dipmed: 'medium', ecomed: 'medium' };
 function decide(G, s, rnd){
+  s = BASE_OF[s] || s;
   const d = G.pending[0];
   if (d.kind === 'battle'){
     if (d.outcome){ D.closeBattle(G); return; }

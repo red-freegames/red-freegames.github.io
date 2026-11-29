@@ -7,7 +7,7 @@
   /* データ */
   ck('9 allies, 3 per stage', D.ALLY_KEYS.length === 9 && D.STAGES.every(s => s.allies.length === 3));
   ck('every ally has 3 two-choice stories, marry/unify/fall lines', D.ALLY_KEYS.every(k => { const A = D.ALLIES[k]; return A.story.length === 3 && A.story.every(s => s.choices.length === 2) && A.marry && A.unify && A.fall; }));
-  ck('stage limits 40/72/96', D.STAGES.map(s => s.maxTurn).join() === '40,72,96');
+  ck('stage limits 48/72/96 (stage 1 extended from the spec 40 on 2026-11-29)', D.STAGES.map(s => s.maxTurn).join() === '48,72,96');
   ck('6 enemy daimyo, 15 provinces', D.ENEMY_DEFS.length === 6 && D.ENEMY_DEFS.reduce((s, e) => s + e.prov, 0) === 15);
 
   /* 初期値と戦力式 */
@@ -46,6 +46,12 @@
   }));
   ck('idle play never unifies (all stages)', res.idle.every(row => row.every(x => x.r.unify === 0)));
   ck('sloppy play never unifies on stage 3', res.sloppy[2].every(x => x.r.unify === 0));
+  /* 武力以外の方針でも普通に遊べば統一できる（2026-11-29 の調整） */
+  for (const s of ['dipmed', 'ecomed']){
+    const rates = D.STAGES.map((st, si) => st.allies.map(k => summarize(si, k, s, N).unify / N));
+    const avg = rates.flat().reduce((a, b) => a + b, 0) / 9;
+    ck(s + ': non-military policy averages >= 70% unify for a 60%-correct player', avg >= 0.7, Math.round(avg * 100) + '%');
+  }
   ck('aid-only play never unifies', res.aidonly.every(row => row.every(x => x.r.unify === 0)));
 
   /* 陶晴賢：条件を満たせば必ず謀反、対策で防げる */

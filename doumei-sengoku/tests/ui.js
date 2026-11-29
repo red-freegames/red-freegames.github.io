@@ -81,21 +81,24 @@ async function playThrough(p, stageIdx){
     ck('no page errors (stage 3)', p.errors.length === 0, p.errors.join(' | '));
     await p.close();
   }
-  /* 4. 自動進行：オーバーレイ中は時が止まり、閉じれば進む／一時停止 */
+  /* 4. ターン制：放っておいても進まない／次の季へで1季／1年進むで最大4季 */
   {
     const p = await newPage(browser);
     await p.click('.stage >> nth=0');
     await p.waitForSelector('#rlRes .btn', { timeout: 10000 });
     await p.click('#rlRes .btn');
     await p.click('#sheet .choices .btn >> nth=0');
-    await p.waitForTimeout(1700);
-    const t1 = await p.evaluate(() => __DS_UI__.S.G.turn);
-    ck('time flows on its own (~1.4s/season)', t1 >= 1, t1);
+    await p.waitForTimeout(2000);
+    ck('time does not flow on its own', await p.evaluate(() => __DS_UI__.S.G.turn) === 0);
+    await p.click('#bNext');
+    ck('次の季へ advances exactly one season', await p.evaluate(() => __DS_UI__.S.G.turn) === 1);
+    ck('turnbar shows the season news', /1560年夏/.test(await p.textContent('#tbNews')));
     await p.evaluate(() => { __DS_UI__.S.G.pending = []; });
-    await p.click('#bPause');
-    const t2 = await p.evaluate(() => __DS_UI__.S.G.turn);
-    await p.waitForTimeout(1800);
-    ck('pause stops time', await p.evaluate(() => __DS_UI__.S.G.turn) === t2);
+    const t0 = await p.evaluate(() => __DS_UI__.S.G.turn);
+    await p.click('#bYear');
+    await p.waitForTimeout(1500);
+    const r = await p.evaluate(() => ({ t: __DS_UI__.S.G.turn, pend: __DS_UI__.S.G.pending.length }));
+    ck('1年進む advances 1-4 seasons, stopping at a decision', r.t - t0 >= 1 && r.t - t0 <= 4 && (r.t - t0 === 4 || r.pend > 0), JSON.stringify(r) + ' from ' + t0);
     await p.close();
   }
   /* 5. 幅360pxで横スクロールしない */
