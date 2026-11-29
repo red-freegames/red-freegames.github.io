@@ -6,7 +6,7 @@
 <title>渋滞ほどき 〜渋滞解消シミュレーター〜｜無料ブラウザゲーム</title>
 <meta name="description" content="めちゃくちゃ混んでる道路を、予算内の工事でほどく交通パズル。道路・橋・跨線橋・立体交差・拡幅を組み合わせて、朝のラッシュを乗り切れ。PC推奨のブラウザゲーム（マウス操作）。">
 <meta property="og:title" content="渋滞ほどき 〜渋滞解消シミュレーター〜">
-<meta property="og:description" content="大渋滞の街を、予算内の道路工事でほどけ。橋を架け、踏切を跨ぎ、交差点を立体化する交通パズル（PC推奨）。">
+<meta property="og:description" content="大渋滞の街を、予算内の道路工事でほどけ。橋を架け、踏切を跨ぎ、交差点を立体化する交通パズル。自分で作った渋滞の街を「挑戦状」としてシェアできる（PC推奨）。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://red-freegames.github.io/jutai-hodoki/">
 <meta property="og:site_name" content="RED FREE GAMES">
@@ -184,6 +184,91 @@ a{color:inherit}
 .menu .mi a,.menu .mi button{display:block;text-align:left;font-size:15px;font-weight:900;border:1px solid var(--line);border-radius:12px;padding:12px 16px;text-decoration:none;background:var(--panel2);color:var(--ink)}
 .menu .mi a:hover,.menu .mi button:hover{background:rgba(255,255,255,.14)}
 .menu .mi small{display:block;font-size:11.5px;font-weight:700;color:var(--sub);margin-top:2px}
+/* タイトルのモード選択 */
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.mode{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 8px 12px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);transition:transform .08s}
+.mode:hover{transform:translateY(-2px);border-color:var(--teal)}
+.mode span{font-size:30px;line-height:1.2}
+.mode b{font-size:17px;font-weight:900}
+.mode small{font-size:11.5px;color:var(--sub);font-weight:700}
+.mode.m1{background:linear-gradient(#ff5a63,#e3262f);border-color:transparent;box-shadow:0 5px 0 #8f1218}
+.mode.m1 small{color:#ffe1e3}
+.mode.m2{background:linear-gradient(#2a4654,#1d3440);border-color:rgba(47,208,181,.5)}
+.mode .new{display:inline-block;font-size:10px;font-weight:900;background:var(--gold);color:#3a2a00;border-radius:99px;padding:0 7px;margin-left:4px;vertical-align:2px}
+@media (max-width:560px){.modes{grid-template-columns:1fr}}
+/* エディタ */
+#edPanel,#edDock,#edAct{display:none}
+body.editing #edPanel{display:block}
+body.editing #edDock{display:flex}
+body.editing #edAct{display:flex}
+body.editing #quest,body.editing #dock,body.editing #bTest,body.editing #mini,body.editing #bReset,body.editing #testHud{display:none!important}
+#edPanel{position:fixed;left:10px;top:72px;width:272px;padding:12px 14px;z-index:4;max-height:calc(100vh - 90px);overflow-y:auto}
+#edPanel h3{font-size:12px;font-weight:900;color:var(--teal);letter-spacing:.04em}
+.fl{display:block;font-size:11px;font-weight:800;color:var(--sub);margin-top:7px}
+.fl input,.fl select,.addf select,.paste select{display:block;width:100%;margin-top:2px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:7px;color:var(--ink);font:inherit;font-size:13px;font-weight:700;padding:5px 7px}
+.fl select option,.addf select option,.pr select option,.paste select option{background:#15232d;color:var(--ink)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#ePorts,#eFlows{display:grid;gap:4px;margin-top:5px}
+.pr{display:flex;align-items:center;gap:6px;font-size:12px;padding:1px}
+.pr i{flex:none;width:10px;height:24px;border-radius:3px}
+.pr select{flex:1;min-width:0;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:6px;color:var(--ink);font:inherit;font-size:12.5px;font-weight:700;padding:3px 4px}
+.pr small{color:var(--sub);white-space:nowrap;font-size:10.5px}
+.pr.sel{outline:2px solid var(--gold);border-radius:6px}
+.xb{flex:none;width:22px;height:22px;border-radius:6px;background:var(--panel2);color:var(--sub);font-weight:900;font-size:11px}
+.xb:hover{background:rgba(255,90,103,.35);color:#fff}
+.fr{display:grid;grid-template-columns:1fr 22px;gap:2px 6px;background:rgba(255,255,255,.04);border-radius:7px;padding:4px 6px;font-size:12px}
+.fr .ft{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr .ft i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:2px}
+.fr .fv{display:flex;align-items:center;gap:6px}
+.fr input{flex:1;min-width:0;accent-color:var(--teal)}
+.fr b{width:40px;text-align:right;font-variant-numeric:tabular-nums}
+.fr .xb{grid-row:1/3;grid-column:2;align-self:center}
+.addf{display:grid;grid-template-columns:1fr auto 1fr auto;gap:4px;align-items:center;margin-top:6px;font-size:12px}
+.addf button{background:var(--teal);color:#05221d;font-weight:900;border-radius:7px;padding:5px 8px;white-space:nowrap}
+#eTotal{font-size:11px;color:var(--sub);margin-top:5px}
+.none{color:var(--sub);font-size:11.5px}
+#edDock{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);flex-direction:column;align-items:center;gap:8px;z-index:5}
+#edOpts{display:flex;gap:5px;align-items:center;padding:6px 12px;font-size:12px;font-weight:800;color:var(--sub);border-radius:99px;white-space:nowrap;max-width:94vw;overflow-x:auto}
+#edOpts button{padding:3px 10px;border-radius:99px;background:var(--panel2);font-weight:800;color:var(--ink)}
+#edOpts button.on{background:var(--teal);color:#05221d}
+#edOpts .sep{opacity:.4;margin:0 4px}
+#edTools{display:flex;gap:6px;padding:8px}
+#edTools .tool{width:82px;height:74px}
+#edAct{position:fixed;right:12px;bottom:12px;z-index:5;width:252px;padding:12px;flex-direction:column;gap:8px}
+.ea-h{font-size:12px;font-weight:900;color:var(--teal);letter-spacing:.04em}
+.stp{display:grid;grid-template-columns:22px 1fr;gap:0 8px;font-size:12.5px;font-weight:900;align-items:center}
+.stp b{grid-row:1/3;width:22px;height:22px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;font-size:11px}
+.stp small{font-size:11px;color:var(--sub);font-weight:700;line-height:1.4}
+.stp.done b{background:var(--teal);color:#05221d}
+.eaBtn{border-radius:12px;padding:10px;font-size:15px;font-weight:900;background:var(--panel2);border:1px solid var(--line);color:var(--ink)}
+.eaBtn small{display:block;font-size:10.5px;font-weight:700;opacity:.85}
+.eaBtn.pri{background:linear-gradient(#ff5a63,#e3262f);color:#fff;border-color:transparent;box-shadow:0 4px 0 #8f1218}
+.eaBtn.sh{background:linear-gradient(#36dcc0,#1fa98f);color:#05221d;border-color:transparent;box-shadow:0 4px 0 #0f6b5a}
+.eaBtn:disabled{opacity:.35;box-shadow:none}
+.eaBtn.sub{font-size:12.5px;padding:7px}
+.eaRow{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+/* メーカー・挑戦状の画面 */
+.mkrow{display:grid;grid-template-columns:96px 1fr auto;gap:10px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px;margin-top:6px;text-align:left}
+.mkrow.noimg{grid-template-columns:1fr auto}
+.mkrow img{width:96px;border-radius:6px;image-rendering:pixelated;display:block}
+.mkrow b{font-size:14px}
+.mkrow small{display:block;font-size:11.5px;color:var(--sub)}
+.mkrow .ok{color:var(--teal);font-weight:900}
+.mkbtns{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.mkbtns button{font-size:12px;font-weight:900;border-radius:8px;padding:6px 10px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--ink)}
+.mkbtns .pri{background:var(--teal);color:#05221d;border-color:transparent}
+.sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.sizes button{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 6px;font-weight:900;font-size:14px;color:var(--ink)}
+.sizes button:hover{border-color:var(--teal)}
+.sizes small{display:block;font-size:11px;color:var(--sub);font-weight:700}
+.paste{display:flex;gap:6px;margin-top:8px}
+.paste input{flex:1;min-width:0;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;color:var(--ink);font:inherit;font-size:13px;padding:9px 10px}
+.paste select{flex:1;min-width:0;margin:0;padding:8px}
+.paste button{background:var(--teal);color:#05221d;font-weight:900;border-radius:10px;padding:0 16px;white-space:nowrap}
+.cardimg{width:100%;border-radius:10px;border:1px solid var(--line);display:block;margin-top:10px}
+.urlbox{margin-top:8px;font-size:11px;color:var(--sub);word-break:break-all;background:rgba(0,0,0,.3);border-radius:8px;padding:6px 8px;max-height:52px;overflow:hidden}
+.byline{font-size:13px;color:var(--sub);font-weight:800;margin-top:2px}
+.err{background:rgba(255,90,103,.15)!important;border-color:rgba(255,90,103,.4)!important;color:#ffd0d4!important}
 .note{font-size:11.5px;color:var(--sub);text-align:center;margin-top:12px}
 .help table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13.5px}
 .help td{border-bottom:1px solid var(--line);padding:6px 4px;vertical-align:top}
@@ -195,7 +280,7 @@ a{color:inherit}
 @media (max-width:1180px){.mbar,.jbar{width:60px}}
 @media (max-width:980px){.logo{display:none}.res small,.mbar,.jbar{display:none}.res{padding:4px 10px 4px 6px}.seg button{min-width:30px}.ib{min-width:34px;padding:0 7px}#quest{width:230px}.tool{width:78px;height:72px}.tool small{display:none}#bTest{width:150px;font-size:15px}#mini{display:none}#voice{display:none}}
 @media (max-width:760px){.logo{display:none}.res>i{display:none}.mbar,.jbar{display:none}.ib.txt{display:none}#quest{top:auto;bottom:178px;width:220px}#quest:not(.min) .kvs{display:none}#mnote{display:block}#bTest{bottom:auto;top:72px;width:auto;padding:8px 14px}#bTest small{display:none}}
-@media (max-width:760px){#bFull{display:none}.title .logo{font-size:46px}}
+@media (max-width:760px){#bFull{display:none}#edPanel{display:none!important}.title .logo{font-size:46px}}
 .card.title .logo{display:block}
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9601375144116186"
@@ -262,6 +347,31 @@ a{color:inherit}
 <div id="mini" class="hud"><canvas id="miniCv"></canvas><div class="mh"><span>右ドラッグで移動</span><button id="bFit">⤢ 全体</button></div></div>
 <button id="bTest">▶ 本番テスト<small>ラッシュの2時間で判定（Enter）</small></button>
 <div id="testHud" class="hud"><div><small>ラッシュアワー</small><span class="clk" id="tclk">7:00</span></div><div><small id="hudJam">渋滞度 0%</small><div class="pb"><i id="pb"></i></div></div><button id="bSkip">結果へ ⏭</button></div>
+<aside id="edPanel" class="hud">
+  <h3>🛠 問題の設定</h3>
+  <label class="fl">題名<input id="eName" maxlength="24" placeholder="例：地獄のY字路" autocomplete="off"></label>
+  <label class="fl">作者名（なくてもOK）<input id="eAuthor" maxlength="16" placeholder="例：道路マニア" autocomplete="off"></label>
+  <label class="fl">ひとこと（解く人へ）<input id="eComment" maxlength="80" placeholder="例：この踏切、どうにかしてみな" autocomplete="off"></label>
+  <div class="row2"><label class="fl">工事予算<select id="eBudget"></select></label><label class="fl">目標の渋滞度<select id="eTarget"></select></label></div>
+  <div class="sect">🚪 出入口 <small style="color:var(--sub);font-weight:700">地図の端をドラッグで追加</small></div>
+  <div id="ePorts"></div>
+  <div class="sect">🚗 交通の流れ（台/分）</div>
+  <div id="eFlows"></div>
+  <div class="addf" id="eAddRow"><select id="eFrom"></select><span>→</span><select id="eTo"></select><button id="eAdd">＋追加</button></div>
+  <div id="eTotal"></div>
+</aside>
+<div id="edDock">
+  <div id="edOpts" class="hud"></div>
+  <div id="edTools" class="hud"></div>
+</div>
+<div id="edAct" class="hud">
+  <div class="ea-h">挑戦状を出すまで</div>
+  <div id="edSteps"></div>
+  <button id="eCheck" class="eaBtn pri">▶ 作者チェック<small>自分で解いて、予算内にクリアする</small></button>
+  <button id="eShare" class="eaBtn sh" disabled>📤 挑戦状をシェア</button>
+  <div class="eaRow"><button id="eUndo" class="eaBtn sub">↶ 戻す</button><button id="eRedo" class="eaBtn sub">↷ やり直す</button></div>
+  <button id="eExit" class="eaBtn sub">💾 保存して閉じる</button>
+</div>
 <div id="tipc"></div>
 <div id="toast"></div>
 <div id="ov"></div>
@@ -621,6 +731,10 @@ function makeNet(st) {
       }
     }
   }
+  if (st.links) for (let i = 0; i < N; i++) if (st.links[i]) {   // 自作問題：マスごとのつながり
+    net.road[i] = 1; net.orig[i] = 1; net.link[i] = st.links[i];
+    if (net.terr[i] === T_BLDG || net.terr[i] === T_BLOCK) { net.terr[i] = T_GRASS; net.deco[i] = ''; }
+  }
   for (const [x0, y0, x1, y1] of (st.wide || [])) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (net.road[idx(x, y)]) net.wide[idx(x, y)] = 1;
   for (const [x, y] of (st.elev || [])) net.elev[idx(x, y)] = 1;
   return net;
@@ -703,6 +817,156 @@ function applyTool(net, tool, i) {
   return c;
 }
 function spentTotal(net) { let s = 0; for (let i = 0; i < N; i++) s += net.spent[i]; return s; }
+
+
+/* ---------- 自作問題（挑戦状） ----------
+   問題データ p（URL に入れる形）: { v:1, w, h, g:地形の文字列, l:つながり(16進1文字/マス), r:[[軸,位置,強さ]],
+   p:[[種類,辺,from,to]], f:[[出発,行き先,台/分]], b:予算, t:目標, n:題名, a:作者, c:ひとこと, cb:作者の記録, cj:作者の渋滞度 } */
+const PORT_TYPES = [
+  { name: '住宅街', icon: '🏠' }, { name: '駅', icon: '🚉' }, { name: 'オフィス街', icon: '🏙️' }, { name: '団地', icon: '🏢' },
+  { name: 'ニュータウン', icon: '🏘️' }, { name: '商店街', icon: '🏮' }, { name: 'モール', icon: '🛍️' }, { name: '工業団地', icon: '🏭' },
+  { name: '港', icon: '⚓' }, { name: '高速IC', icon: '🛣️' }, { name: '空港', icon: '✈️' }, { name: '大学', icon: '🎓' },
+  { name: 'ドーム', icon: '🏟️' }, { name: '花火会場', icon: '🎆' }, { name: '総合病院', icon: '🏥' }, { name: '学校', icon: '🏫' },
+  { name: '遊園地', icon: '🎡' }, { name: '海水浴場', icon: '🏖️' }, { name: '市街地', icon: '🏙️' }, { name: '旧市街', icon: '🏘️' },
+];
+const PORT_COLORS = ['#2f7de1', '#e8262b', '#18a058', '#e08a00', '#8a5cd6', '#0f9fb5', '#d6336c', '#6b7a2a'];
+const RAIL_LV = [{ name: 'ふつう', period: 22, closed: 5 }, { name: 'よく閉まる', period: 18, closed: 7 }, { name: '開かずの踏切', period: 16, closed: 9 }];
+const PZ_SIZES = [[30, 20], [40, 26], [44, 28], [50, 32]];
+const TCH = '.~=#TPSJHF';
+const PZ = { ports: 8, flows: 12, rails: 4, rateMin: 5, rateMax: 120, total: 480, name: 24, author: 16, comment: 80, span: 16 };
+const cleanText = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+const isInt = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
+const edgeLen = (p, e) => e % 2 ? p.h : p.w;   // 辺 0=北 1=東 2=南 3=西 に沿ったマスの数
+
+/* URL などから来た問題を厳しく確かめて、きれいな形にして返す（おかしければ例外） */
+function sanitizePuzzle(raw) {
+  const bad = m => { throw new Error(m); };
+  if (!raw || typeof raw !== 'object' || raw.v !== 1) bad('形式が違います');
+  if (!PZ_SIZES.some(([w, h]) => w === raw.w && h === raw.h)) bad('大きさが違います');
+  const w = raw.w, h = raw.h, n = w * h;
+  if (typeof raw.g !== 'string' || raw.g.length !== n || /[^.~=#TPSJHF]/.test(raw.g)) bad('地形が壊れています');
+  if (typeof raw.l !== 'string' || raw.l.length !== n || /[^0-9a-f]/.test(raw.l)) bad('道路が壊れています');
+  const p = { v: 1, w, h, g: raw.g, l: raw.l, r: [], p: [], f: [] };
+  const rs = Array.isArray(raw.r) ? raw.r : bad('線路が壊れています');
+  if (rs.length > PZ.rails) bad('線路が多すぎます');
+  for (const r of rs) {
+    if (!Array.isArray(r) || (r[0] !== 'h' && r[0] !== 'v') || !isInt(r[1], 1, (r[0] === 'h' ? h : w) - 2) || !isInt(r[2], 0, RAIL_LV.length - 1)) bad('線路が壊れています');
+    if (p.r.some(q => q[0] === r[0] && q[1] === r[1])) bad('線路が重なっています');
+    p.r.push([r[0], r[1], r[2]]);
+  }
+  const ps = Array.isArray(raw.p) ? raw.p : bad('出入口が壊れています');
+  if (ps.length < 2 || ps.length > PZ.ports) bad('出入口の数が違います');
+  for (const q of ps) {
+    if (!Array.isArray(q) || !isInt(q[0], 0, PORT_TYPES.length - 1) || !isInt(q[1], 0, 3)) bad('出入口が壊れています');
+    const L = edgeLen({ w, h }, q[1]);
+    if (!isInt(q[2], 1, L - 2) || !isInt(q[3], q[2], Math.min(L - 2, q[2] + PZ.span - 1))) bad('出入口が壊れています');
+    if (p.p.some(o => o[1] === q[1] && !(q[3] < o[2] || q[2] > o[3]))) bad('出入口が重なっています');
+    p.p.push([q[0], q[1], q[2], q[3]]);
+  }
+  const fs = Array.isArray(raw.f) ? raw.f : bad('交通の流れが壊れています');
+  if (fs.length < 1 || fs.length > PZ.flows) bad('交通の流れの数が違います');
+  let tot = 0;
+  for (const f of fs) {
+    if (!Array.isArray(f) || !isInt(f[0], 0, p.p.length - 1) || !isInt(f[1], 0, p.p.length - 1) || f[0] === f[1] || !isInt(f[2], PZ.rateMin, PZ.rateMax)) bad('交通の流れが壊れています');
+    tot += f[2]; p.f.push([f[0], f[1], f[2]]);
+  }
+  if (tot > PZ.total) bad('交通量が多すぎます');
+  if (!isInt(raw.b, 1000, 500000) || !isInt(raw.t, 5, 60)) bad('予算か目標が壊れています');
+  p.b = raw.b; p.t = raw.t;
+  p.n = cleanText(raw.n, PZ.name) || '名もなき渋滞'; p.a = cleanText(raw.a, PZ.author); p.c = cleanText(raw.c, PZ.comment);
+  if (raw.cb != null) { if (!isInt(raw.cb, 0, p.b)) bad('作者の記録が壊れています'); p.cb = raw.cb; }
+  if (raw.cj != null) { if (!isInt(raw.cj, 0, 100)) bad('作者の記録が壊れています'); p.cj = raw.cj; }
+  return p;
+}
+/* 盤面の中身だけの署名（題名などを変えても作者チェックはやり直さなくてよい） */
+const puzzleSig = p => JSON.stringify([p.w, p.h, p.g, p.l, p.r, p.p, p.f, p.b, p.t]);
+function strHash(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+const puzzleId = p => 'u_' + strHash(puzzleSig(p));
+function portSpanTiles(w, h, e, from, to) {
+  const out = [];
+  for (let k = from; k <= to; k++) out.push(e === 0 ? k : e === 2 ? (h - 1) * w + k : e === 1 ? k * w + w - 1 : k * w);
+  return out;
+}
+/* 問題データ → ゲームのステージ */
+function puzzleToStage(p) {
+  const w = p.w, h = p.h, n = w * h, g = p.g.split('');
+  for (const [ax, at] of p.r) for (let k = 0; k < (ax === 'h' ? w : h); k++) g[ax === 'h' ? at * w + k : k * w + at] = '=';
+  const map = [], icons = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w;) {
+    const c = g[y * w + x]; let x1 = x;
+    while (x1 + 1 < w && g[y * w + x1 + 1] === c) x1++;
+    if (c !== '.') map.push([c, x, y, x1, y]);
+    x = x1 + 1;
+  }
+  const seen = new Uint8Array(n);   // 学校・病院などは、ひとかたまりごとにアイコンを1つ
+  for (let i = 0; i < n; i++) {
+    if (seen[i] || !'PSJHF'.includes(g[i])) continue;
+    const c = g[i], st = [i]; seen[i] = 1; let x0 = w, y0 = h, x1 = 0, y1 = 0;
+    while (st.length) {
+      const j = st.pop(), x = j % w, y = j / w | 0;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy, k = yy * w + xx; if (xx >= 0 && yy >= 0 && xx < w && yy < h && !seen[k] && g[k] === c) { seen[k] = 1; st.push(k); } }
+    }
+    icons.push([c, x0, y0, x1, y1]);
+  }
+  // つながりは両側がそろっているものだけ。橋・線路の上で曲がっているマスは外す
+  const L = new Uint8Array(n);
+  for (let i = 0; i < n; i++) L[i] = parseInt(p.l[i], 16);
+  const dirOK = (i, d) => { const x = i % w + DX[d], y = (i / w | 0) + DY[d]; return x >= 0 && y >= 0 && x < w && y < h; };
+  const portAt = new Int8Array(n).fill(-1);
+  p.p.forEach(([, e, a, b], k) => portSpanTiles(w, h, e, a, b).forEach(i => portAt[i] = k));
+  for (let i = 0; i < n; i++) if ((g[i] === '~' || g[i] === '=') && portAt[i] < 0) { const m = L[i]; if (m && m !== 5 && m !== 10 && m !== 1 && m !== 2 && m !== 4 && m !== 8) L[i] = 0; }
+  for (let pass = 0; pass < 2; pass++) for (let i = 0; i < n; i++) for (let d = 0; d < 4; d++) if (L[i] >> d & 1) {
+    if (!dirOK(i, d)) { L[i] &= ~(1 << d); continue; }
+    const j = i + DX[d] + DY[d] * w; if (!(L[j] >> OPP(d) & 1)) L[i] &= ~(1 << d);
+  }
+  const cnt = {};
+  const ports = p.p.map(([ti, e, a, b], k) => {
+    const T = PORT_TYPES[ti]; cnt[ti] = (cnt[ti] || 0) + 1;
+    return { id: 'p' + k, name: T.name + (cnt[ti] > 1 ? cnt[ti] : ''), icon: T.icon, color: PORT_COLORS[k % PORT_COLORS.length], edge: e, from: a, to: b };
+  });
+  const rails = p.r.map(([ax, at, lv], k) => { const R = RAIL_LV[lv]; return { axis: ax, at: [at], period: R.period, closed: R.closed, offset: (k * 7 + at * 3) % R.period }; });
+  const by = p.a ? `${p.a}さん` : '名無しの道路マニアさん';
+  return {
+    id: puzzleId(p), custom: true, name: p.n, w, h, budget: p.b, target: p.t, clock: [7, 30], author: p.a, comment: p.c, cb: p.cb, cj: p.cj,
+    voices: ['この道、作った人の性格が出てる', 'だれだ、こんな街にしたのは', '挑戦状って聞いたけど、渋滞しかない'],
+    brief: [`${by}からの挑戦状が届いたよ。`, p.c ? `「${p.c}」だって。` : '「この渋滞、ほどけるもんならほどいてみな」だって。', '予算内に収めて、目標の渋滞度まで下げてね。'],
+    tip: p.cb != null ? '作者の記録より安く解けるかな？' : '作者からの挑戦状です。',
+    map, icons, roads: [], links: L, ports, flows: p.f.map(([a, b, r]) => ['p' + a, 'p' + b, r]), rails,
+  };
+}
+/* 既存ステージ → 問題データ（下敷きにして作る用） */
+function stageToPuzzle(st) {
+  const net = makeNet(st), w = W, h = H, g = [], l = [];
+  for (let i = 0; i < N; i++) {
+    const t = net.terr[i];
+    g.push(t === T_WATER ? '~' : t === T_RAIL ? '=' : t === T_BLDG ? '#' : t === T_BLOCK ? (TCH.includes(net.deco[i]) && net.deco[i] !== '.' ? net.deco[i] : 'T') : '.');
+    l.push(net.link[i].toString(16));
+  }
+  const r = [];
+  for (const R of st.rails || []) for (const at of R.at) { let lv = 0; RAIL_LV.forEach((x, k) => { if (Math.abs(x.closed - R.closed) < Math.abs(RAIL_LV[lv].closed - R.closed)) lv = k; }); if (r.length < PZ.rails) r.push([R.axis, at, lv]); }
+  const p = st.ports.slice(0, PZ.ports).map(q => {
+    let ti = PORT_TYPES.findIndex(T => T.name === q.name); if (ti < 0) ti = PORT_TYPES.findIndex(T => T.icon === q.icon); if (ti < 0) ti = 0;
+    const L = edgeLen({ w, h }, q.edge), a = Math.max(1, q.from), b = Math.min(L - 2, q.to, a + PZ.span - 1);
+    return [ti, q.edge, a, b];
+  });
+  const pid = {}; st.ports.forEach((q, k) => pid[q.id] = k);
+  const f = st.flows.map(([a, b, rt]) => [pid[a], pid[b], Math.max(PZ.rateMin, Math.min(PZ.rateMax, Math.round(rt)))]).filter(x => x[0] < p.length && x[1] < p.length).slice(0, PZ.flows);
+  return { v: 1, w, h, g: g.join(''), l: l.join(''), r, p, f, b: st.budget, t: st.target, n: st.name + '（改）', a: '', c: '' };
+}
+function blankPuzzle(w, h) {
+  const n = w * h, g = new Array(n).fill('.'), l = new Array(n).fill('0');
+  return { v: 1, w, h, g: g.join(''), l: l.join(''), r: [], p: [], f: [], b: 30000, t: 25, n: '', a: '', c: '' };
+}
+/* 遊ぶ前のチェック（出入口・流れ・題名など） */
+function puzzleIssues(p) {
+  const out = [];
+  if (p.p.length < 2) out.push('出入口を2つ以上置いてください（地図の端をドラッグ）');
+  if (p.f.length < 1) out.push('交通の流れを1つ以上作ってください');
+  let tot = 0; for (const f of p.f) tot += f[2];
+  if (tot > PZ.total) out.push(`交通量の合計を ${PZ.total}台/分 以下にしてください`);
+  return out;
+}
 
 /* ---------- 交通シミュレーション ---------- */
 function createSim(st, net, opt = {}) {
@@ -1003,7 +1267,7 @@ function runTest(st, net, seed) {
   return testScore(S);
 }
 
-globalThis.__JH__ = { get W() { return W; }, get H() { return H; }, get N() { return N; }, useDims, DX, DY, OPP, idx, nb, dirTo, pop4, STAGES, COST, CONF, makeNet, cloneNet, planPath, commitPath, applyTool, roadCost, widenCost, flyCost, removeCost, spentTotal, createSim, step, runTest, testDone, starsOf, rebuild, laneRoom, routeFrom, testScore, isInter, isCross, isFly, isDeck, portTiles, gate, movePts, T_GRASS, T_WATER, T_RAIL, T_BLDG, T_BLOCK, TEST_LEN, WARMUP, VMAX, LANE_OFF, STOP, demandMul };
+globalThis.__JH__ = { get W() { return W; }, get H() { return H; }, get N() { return N; }, useDims, DX, DY, OPP, idx, nb, dirTo, pop4, STAGES, COST, CONF, makeNet, cloneNet, planPath, commitPath, applyTool, roadCost, widenCost, flyCost, removeCost, spentTotal, createSim, step, runTest, testDone, starsOf, rebuild, laneRoom, routeFrom, testScore, isInter, isCross, isFly, isDeck, portTiles, gate, movePts, T_GRASS, T_WATER, T_RAIL, T_BLDG, T_BLOCK, PORT_TYPES, PORT_COLORS, RAIL_LV, PZ_SIZES, PZ, sanitizePuzzle, puzzleSig, puzzleId, puzzleToStage, stageToPuzzle, blankPuzzle, puzzleIssues, portSpanTiles, strHash, TEST_LEN, WARMUP, VMAX, LANE_OFF, STOP, demandMul };
 </script>
 <script>
 /* ===== 渋滞ほどき：画面と操作 ===== */
@@ -1017,9 +1281,10 @@ const mkCanvas = () => { const c = document.createElement('canvas'); c.width = W
 const cam = { z: 1, x: 0, y: 0, dpr: 1, fitZ: 1 };
 function viewArea() {
   const vw = innerWidth, vh = innerHeight;
-  const left = vw > 980 && !$('quest').classList.contains('min') ? 296 : 16;
-  const bottom = vw > 760 ? 150 : 200;
-  const right = vw > 1200 ? 220 : 16;   // ミニマップの分をあける
+  const editing = document.body.classList.contains('editing');
+  const left = vw > 980 && (editing || !$('quest').classList.contains('min')) ? 296 : 16;
+  const bottom = editing ? 176 : vw > 760 ? 150 : 200;
+  const right = editing ? (vw > 1200 ? 272 : 16) : vw > 1200 ? 220 : 16;   // ミニマップ（エディタでは右下の操作パネル）の分をあける
   return { x: left, y: 78, w: Math.max(200, vw - left - right), h: Math.max(160, vh - 78 - bottom) };
 }
 function fitCam() {
@@ -1126,7 +1391,7 @@ function drawTerrain(g) {
   }
   // 大きな施設のアイコン（塗りつぶし命令の矩形ごと）
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (const [c, x0, y0, x1, y1] of ui.st.map) {
+  for (const [c, x0, y0, x1, y1] of (ui.st.icons || ui.st.map)) {
     const d = DECO[c]; if (!d || !d.icon) continue;
     const s = Math.min(x1 - x0 + 1, y1 - y0 + 1);
     g.font = `${Math.min(40, 14 + s * 8)}px ${EMOJI}`;
@@ -1397,6 +1662,7 @@ function render() {
     const c = toolCost(ui.tool, ui.hover);
     tileRect(ui.hover, c.ok ? '#fff' : '#ff6b6b', 2);
   }
+  if (ui.phase === 'edit') edDraw();
 }
 
 /* ---------- 工具 ---------- */
@@ -1452,12 +1718,14 @@ function restoreNet(src) {
   net.ver++;
 }
 function undo() {
+  if (ui.phase === 'edit') return edUndo();
   if (ui.phase !== 'build') return;
   const u = ui.undo.pop(); if (!u) { toast('これ以上戻せません'); return; }
   ui.redo.push(snap());
   restoreNet(u.net); ui.used = u.used; ui.drag = null; refreshSide(); toast('ひとつ前に戻しました');
 }
 function redo() {
+  if (ui.phase === 'edit') return edRedo();
   if (ui.phase !== 'build') return;
   const u = ui.redo.pop(); if (!u) { toast('やり直せる操作がありません'); return; }
   ui.undo.push(snap());
@@ -1505,6 +1773,7 @@ cv.addEventListener('pointerdown', e => {
     ui.pan = { sx: e.clientX, sy: e.clientY, cx: cam.x, cy: cam.y, moved: false, btn: e.button }; cv.classList.add('pan');
     return;
   }
+  if (ui.phase === 'edit' && e.button === 0) { const i = tileAt(e); if (i >= 0) { cv.setPointerCapture(e.pointerId); edDown(i); } return; }
   if (ui.phase !== 'build' || e.button !== 0) return;
   const i = tileAt(e); if (i < 0) return;
   cv.setPointerCapture(e.pointerId);
@@ -1522,12 +1791,14 @@ cv.addEventListener('pointermove', e => {
   ui.mouse = { x: e.clientX, y: e.clientY };
   if (i !== ui.hover) { ui.hover = i; updateHover(); }
   placeTip();
+  if (ui.phase === 'edit') { if (ui.drag && i >= 0) edMove(i); return; }
   if (!ui.drag || i < 0) return;
   if (ui.drag.tool === 'road') { extendPath(ui.drag.path, i); updateHover(); }
   else applyAt(i);
 });
 cv.addEventListener('pointerleave', () => { ui.hover = -1; ui.mouse = null; updateHover(); });
 function endDrag() {
+  if (ui.phase === 'edit') return edUp();
   const d = ui.drag; ui.drag = null;
   if (!d) return;
   if (d.tool !== 'road') { if (!d.changed) { ui.undo.pop(); ui.redo = ui.redoKeep || []; } return; }
@@ -1571,12 +1842,17 @@ function placeTip() {
 function updateHover() {
   const el = $('hoverInfo');
   if (!ui.net) return;
+  if (ui.phase === 'edit') {
+    if (ui.hover < 0) { el.innerHTML = '左ドラッグで街を作る　右ドラッグで視点移動　ホイールでズーム'; return; }
+    const T = ED_TOOLS.find(t => t.k === ed.tool);
+    el.innerHTML = `<b>${esc(TILE_NAME(ui.hover))}</b>　${T.ic} ${esc(T.name)}：${esc(T.tip)}`; return;
+  }
   if (ui.hover < 0) { el.innerHTML = ui.phase === 'test' ? '本番テスト中は工事できません' : '左ドラッグで工事　右ドラッグで視点移動　ホイールでズーム'; return; }
   const c = toolCost(ui.tool, ui.hover);
   el.innerHTML = `<b>${esc(TILE_NAME(ui.hover))}</b>　${c.ok ? esc(c.msg) : `<span class="ng">${esc(c.msg)}</span>`}`;
 }
 window.addEventListener('keydown', e => {
-  if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   if (ui.phase === 'title' || $('ov').classList.contains('on')) { if (e.key === 'Escape' && ui.ovClose) ui.ovClose(); return; }
   const k = e.key.toLowerCase();
   if ((e.ctrlKey || e.metaKey) && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); redo(); return; }
@@ -1585,6 +1861,10 @@ window.addEventListener('keydown', e => {
   if (PAN[k] && !e.ctrlKey && !e.metaKey) { e.preventDefault(); cam.x += PAN[k][0] * 80; cam.y += PAN[k][1] * 80; clampCam(); return; }
   if (k === '0' || k === 'home') { fitCam(); return; }
   if (k === '+' || k === '=' || k === '-') { zoomAt(innerWidth / 2, innerHeight / 2, k === '-' ? 0.8 : 1.25); return; }
+  if (ui.phase === 'edit') {
+    const n = +k; if (n >= 1 && n <= ED_TOOLS.length) { setEdTool(ED_TOOLS[n - 1].k); return; }
+    if (k === '[' || k === ']') { ed.brush = Math.max(1, Math.min(3, ed.brush + (k === ']' ? 1 : -1))); setEdTool(ed.tool); return; }
+  }
   if (k === '1') setTool('road'); else if (k === '2') setTool('widen'); else if (k === '3') setTool('fly'); else if (k === '4') setTool('remove');
   else if (k === ' ') { e.preventDefault(); togglePause(); }
   else if (k === 'h') toggleHeat();
@@ -1605,6 +1885,7 @@ function refreshSide() {
   $('resMoney').title = `予算 ${yen(st.budget)} のうち ${yen(ui.used)} 使用`;
   const lock = ui.phase !== 'build';
   $('bUndo').disabled = $('dUndo').disabled = lock || !ui.undo.length;
+  if (ui.phase === 'edit') $('bUndo').disabled = !ed.undo.length;
   $('dRedo').disabled = lock || !ui.redo.length;
   $('dUndo').querySelector('small').textContent = ui.undo.length ? `あと${ui.undo.length}回` : 'Ctrl+Z';
   updateHover();
@@ -1761,8 +2042,12 @@ function newPreview() {
   ui.sim = J.createSim(ui.st, ui.net, { mode: 'preview', seed: 1 + Math.floor(Math.random() * 1e6) });
   ui.hist = []; ui.histT = 0; ui.gv = 0;
 }
-function loadStage(si) {
-  ui.si = si; ui.st = J.STAGES[si];
+function loadStage(si) { startPlay(J.STAGES[si], { mode: 'stage', si, label: `STAGE ${si + 1}　${J.STAGES[si].name}` }); }
+function startPlay(st, opt) {
+  leaveEditor();
+  if (opt.mode !== 'chal') clearUrl();
+  ui.mode = opt.mode; ui.pz = opt.pz || null; ui.si = opt.si != null ? opt.si : -1; ui.st = st;
+  $('testHud').classList.remove('on'); $('bTest').disabled = false; $('bTest').style.opacity = 1;
   ui.net = J.makeNet(ui.st); ui.used = 0; ui.undo = []; ui.redo = []; ui.hot = [];
   const saved = loadDesign(ui.st);
   if (saved) { for (const k of ['terr', 'road', 'link', 'wide', 'elev', 'orig', 'spent']) ui.net[k].set(saved[k]); ui.net.ver++; ui.used = saved.used; ui.restored = true; } else ui.restored = false;
@@ -1770,8 +2055,9 @@ function loadStage(si) {
   ui.phase = 'build'; ui.cacheVer = -1; ui.drag = null; ui.result = null;
   ui.speed = 1; ui.paused = false; syncSpeed();
   newPreview(); fitCam();
-  $('stageLabel').textContent = `STAGE ${si + 1}　${ui.st.name}`;
-  $('goalText').innerHTML = `本番テストで <span class="tg">渋滞度 ${ui.st.target}% 以下</span><small>${esc(ui.st.tip)}</small>`;
+  $('stageLabel').textContent = opt.label;
+  const tip = opt.mode === 'chal' && st.cb != null ? `作者の記録は ${yen(st.cb)}。それより安く解けるかな？` : opt.mode === 'check' ? '自分で作った問題を解いて、作者の記録を作ります。安く解くほど手ごわい挑戦状になります。' : ui.st.tip;
+  $('goalText').innerHTML = `本番テストで <span class="tg">渋滞度 ${ui.st.target}% 以下</span><small>${esc(tip)}</small>`;
   $('voice').innerHTML = '';
   $('modeText').textContent = '試運転中';
   refreshSide();
@@ -1799,10 +2085,20 @@ function finishTest(skip) {
   if (!ui.base[ui.st.id]) ui.base[ui.st.id] = J.runTest(ui.st, J.makeNet(ui.st));
   const stars = J.starsOf(ui.st, sc, ui.used);
   ui.result = { sc, stars, used: ui.used };
-  const pr = store.get();
-  const prev = pr.stars[ui.st.id] || 0;
-  if (stars > prev) { pr.stars[ui.st.id] = stars; store.set(pr); }
-  ui.result.best = stars > prev;
+  if (ui.mode === 'stage') {
+    const pr = store.get();
+    const prev = pr.stars[ui.st.id] || 0;
+    if (stars > prev) { pr.stars[ui.st.id] = stars; store.set(pr); }
+    ui.result.best = stars > prev;
+  } else if (ui.mode === 'check') {
+    if (stars > 0) {
+      const list = drafts.get(), d = list.find(x => x.id === ed.draftId), sig = J.puzzleSig(ui.pz);
+      if (d) { if (!d.ok || d.ok.sig !== sig || ui.used < d.ok.cb) { d.ok = { sig, cb: ui.used, cj: sc.jam }; ui.result.best = true; } drafts.set(list); }
+    }
+  } else if (ui.mode === 'chal') {
+    const h = chalHist.get(), x = h.find(e => e.id === ui.st.id);
+    if (x) { ui.result.best = stars > (x.stars || 0) || (stars > 0 && (x.used == null || ui.used < x.used)); if (stars > (x.stars || 0)) x.stars = stars; if (stars > 0 && (x.used == null || ui.used < x.used)) x.used = ui.used; chalHist.set(h); }
+  }
   ui.phase = 'result';
   $('testHud').classList.remove('on');
   $('bTest').disabled = false; $('bTest').style.opacity = 1;
@@ -1826,7 +2122,8 @@ function toggleHeat() { ui.heat = !ui.heat; $('bHeat').classList.toggle('on', ui
 let lastT = performance.now();
 function frame(now) {
   const rdt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
-  if (ui.sim && !ui.paused && (ui.phase === 'build' || ui.phase === 'test' || ui.phase === 'title')) {
+  if (ui.phase === 'edit' && ed.dirty) { ed.dirty = false; edRebuild(); }
+  if (ui.sim && !ui.paused && (ui.phase === 'build' || ui.phase === 'test' || ui.phase === 'title' || ui.phase === 'edit')) {
     ui.acc += rdt * ui.speed;
     let n = 0;
     while (ui.acc >= DT && n < 16) {
@@ -1844,7 +2141,7 @@ function frame(now) {
   }
   if (ui.phase === 'build') { $('clk').textContent = ui.paused ? '一時停止' : '試運転中'; $('modeText').textContent = '工事中'; }
   else if (ui.phase === 'test') $('modeText').textContent = 'ラッシュ本番';
-  if (ui.phase !== 'title') tickVoice(rdt);
+  if (ui.phase !== 'title' && ui.phase !== 'edit') tickVoice(rdt);
   if (ui.phase === 'build' && ui.net && ui.savedVer !== ui.net.ver) { ui.savedVer = ui.net.ver; clearTimeout(ui.saveH); ui.saveH = setTimeout(saveDesign, 400); }
   render();
   if (Math.floor(now / 250) !== frame.q) { frame.q = Math.floor(now / 250); refreshStats(); }
@@ -1868,10 +2165,11 @@ const xUrl = t => 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(
 function linkRow() {
   return `<div class="links"><a class="x" href="${xUrl(shareText())}" target="_blank" rel="noopener">𝕏 ポスト</a><button data-act="copy">🔗 URLをコピー</button><a href="${FEEDBACK_URL}" target="_blank" rel="noopener">💬 要望・バグ報告</a><a href="${TOP_URL}" target="_blank" rel="noopener">🎮 他のゲーム</a></div>`;
 }
-function copyUrl() {
+function copyUrl(url) {
+  url = typeof url === 'string' ? url : GAME_URL;
   const done = () => toast('URLをコピーしました');
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(GAME_URL).then(done, () => prompt('このURLをコピーしてください', GAME_URL));
-  else prompt('このURLをコピーしてください', GAME_URL);
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => prompt('このURLをコピーしてください', url));
+  else prompt('このURLをコピーしてください', url);
 }
 function toggleFull() {
   const d = document;
@@ -1881,7 +2179,11 @@ function toggleFull() {
   } catch (e) { toast('全画面にできませんでした'); }
 }
 document.addEventListener('fullscreenchange', () => { $('bFull').classList.toggle('on', !!document.fullscreenElement); });
-function bindLinks() { document.querySelectorAll('#ov [data-act="copy"]').forEach(b => b.onclick = copyUrl); }
+function bindLinks(url) {
+  document.querySelectorAll('#ov [data-act="copy"]').forEach(b => b.onclick = () => copyUrl(url));
+  document.querySelectorAll('#ov [data-act="maker"]').forEach(b => b.onclick = showMaker);
+  document.querySelectorAll('#ov [data-act="chal"]').forEach(b => b.onclick = () => showChalHome());
+}
 function showMenu() {
   const inTest = ui.phase === 'test', wasPaused = ui.menuWas != null ? ui.menuWas : ui.paused; ui.menuWas = wasPaused;
   if (inTest) { ui.paused = true; syncSpeed(); }
@@ -1890,31 +2192,36 @@ function showMenu() {
     ${inTest ? '<p class="note" style="margin-top:0">本番テスト中は一時停止しています。タイトル・案件一覧へは、テストが終わってから移動できます。</p>' : ''}
     <div class="mi">
       <button data-m="resume">▶ ゲームに戻る<small>Esc でも閉じられます</small></button>
-      ${inTest ? '' : '<button data-m="stages">📋 案件一覧<small>ステージを選びなおす（設計は自動保存されています）</small></button><button data-m="title">🏠 タイトルへ戻る</button>'}
+      ${!inTest && ui.mode === 'check' && ui.phase !== 'edit' ? '<button data-m="editor">✏️ エディタに戻る<small>作った問題の編集を続ける</small></button>' : ''}
+      ${inTest ? '' : '<button data-m="stages">📋 案件一覧<small>ステージを選びなおす（設計は自動保存されています）</small></button><button data-m="maker">🛠 問題を作る<small>渋滞する街を作って、挑戦状としてシェア</small></button><button data-m="chal">📮 挑戦状を解く<small>だれかが作った問題に挑戦</small></button><button data-m="title">🏠 タイトルへ戻る</button>'}
       <button data-m="help">？ 遊び方・操作方法</button>
       <button data-m="full">⛶ 全画面の切り替え<small>画面が狭いときに</small></button>
       <a href="${xUrl(shareText())}" target="_blank" rel="noopener">𝕏 このゲームをポスト<small>いまのクリア状況を添えてポストします</small></a>
       <button data-m="copy">🔗 ゲームのURLをコピー</button>
       <a href="${FEEDBACK_URL}" target="_blank" rel="noopener">💬 要望・バグ報告フォーム<small>「こんなステージが欲しい」「ここが変」など、なんでもどうぞ</small></a>
       <a href="${TOP_URL}" target="_blank" rel="noopener">🎮 RED FREE GAMES の他のゲーム</a>
-      ${inTest ? '' : '<button data-m="wipe">🗑 セーブデータを消す<small>★・ステージ解放・保存した設計をすべて消します</small></button>'}
+      ${inTest ? '' : '<button data-m="wipe">🗑 セーブデータを消す<small>★・ステージ解放・設計・作った問題をすべて消します</small></button>'}
     </div></div>`, 'menu', close);
   document.querySelectorAll('#ov [data-m]').forEach(b => b.onclick = () => {
     const m = b.dataset.m;
     if (m === 'resume') close();
     else if (m === 'stages') { ui.menuWas = null; showStages(); }
     else if (m === 'title') { ui.menuWas = null; closeOv(); showTitle(); }
-    else if (m === 'help') showHelp(showMenu);
+    else if (m === 'help') ui.phase === 'edit' ? showEdHelp(showMenu) : showHelp(showMenu);
+    else if (m === 'editor') { ui.menuWas = null; backToEditor(); }
+    else if (m === 'maker') { ui.menuWas = null; showMaker(); }
+    else if (m === 'chal') { ui.menuWas = null; showChalHome(); }
     else if (m === 'full') toggleFull();
     else if (m === 'copy') copyUrl();
     else if (m === 'wipe') {
-      if (!confirm('★・ステージ解放・保存した設計をすべて消します。よろしいですか？')) return;
+      if (!confirm('★・ステージ解放・保存した設計・作った問題・遊んだ挑戦状の記録をすべて消します。よろしいですか？')) return;
       try { Object.keys(localStorage).filter(k => /^jh_/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
-      closeOv(); toast('セーブデータを消しました'); ui.st = null; showTitle();
+      closeOv(); toast('セーブデータを消しました'); leaveEditor(); ui.st = null; showTitle();
     }
   });
 }
 function showTitle() {
+  leaveEditor(); clearUrl();
   ui.phase = 'title';
   if (!ui.st) { ui.st = J.STAGES[4]; ui.net = J.makeNet(ui.st); ui.cacheVer = -1; ui.sim = J.createSim(ui.st, ui.net, { mode: 'preview', seed: 3 }); ui.speed = 1; for (let k = 0; k < 900; k++) J.step(ui.sim, DT); }
   openOv(`<div class="card title">
@@ -1924,12 +2231,18 @@ function showTitle() {
     <div class="pcrec">🖥 PC推奨（マウス操作・横幅1280px以上がおすすめ）</div>
     ${IS_MOBILE ? '<div class="mobwarn">📱 スマホ・タブレットでは画面が狭く、操作しにくいことがあります。できればPCで遊んでください。</div>' : ''}
     <div class="feat"><span>全10ステージ</span><span>道路・橋・跨線橋・立体交差</span><span>ミニマップ付きの大都市</span></div>
-    <div class="btns"><button class="cta" id="goStages">${hasProgress() ? 'つづきから' : 'はじめる'}</button><button class="cta sub" id="goHelp">遊び方</button></div>
+    <div class="modes">
+      <button class="mode m1" id="goStages"><span>🚗</span><b>${hasProgress() ? 'つづきから' : 'ステージ'}</b><small>全10ステージ・★30個</small></button>
+      <button class="mode m2" id="goMaker"><span>🛠</span><b>問題を作る<i class="new">NEW</i></b><small>渋滞する街を作って挑戦状に</small></button>
+      <button class="mode" id="goChal"><span>📮</span><b>挑戦状を解く</b><small>だれかが作った問題に挑戦</small></button>
+    </div>
+    <div class="btns"><button class="cta sub" id="goHelp">遊び方</button></div>
     ${linkRow()}
     <p class="note">実況・配信・動画投稿・収益化OK ／ このゲームはフィクションです</p>
   </div>`, 'title');
   bindLinks();
   $('goStages').onclick = showStages; $('goHelp').onclick = () => showHelp(showTitle);
+  $('goMaker').onclick = showMaker; $('goChal').onclick = () => showChalHome();
 }
 const THUMBS = {};
 function thumb(st) {   // ステージ一覧の小さな地図（他ステージの盤面を一時的に作るので、最後に今の大きさへ戻す）
@@ -1952,26 +2265,31 @@ function showStages() {
   openOv(`<div class="card"><h2><small>道路課 案件一覧</small>どこの渋滞をほどく？</h2>
     <p style="font-size:13px;color:var(--sub)">クリアすると次の案件が開きます。集めた★ ${total} / ${J.STAGES.length * 3}</p>
     <div class="sgrid">${cards}</div>
-    <div class="btns" style="margin-top:14px"><button class="cta sub" id="goTitle">🏠 タイトル</button><button class="cta sub" id="goHelp2">遊び方</button>${ui.phase === 'build' || ui.phase === 'result' ? '<button class="cta sub" id="goBack">閉じる</button>' : ''}</div></div>`, 'stages', ui.phase === 'build' ? closeOv : null);
+    <div class="btns" style="margin-top:14px"><button class="cta sub" id="goTitle">🏠 タイトル</button><button class="cta sub" id="goHelp2">遊び方</button>${ui.phase === 'build' || ui.phase === 'result' || ui.phase === 'edit' ? '<button class="cta sub" id="goBack">閉じる</button>' : ''}</div></div>`, 'stages', ui.phase === 'build' || ui.phase === 'edit' ? closeOv : null);
   document.querySelectorAll('.sc').forEach(b => b.onclick = () => { closeOv(); loadStage(+b.dataset.si); });
   $('goHelp2').onclick = () => showHelp(showStages);
   $('goTitle').onclick = () => { closeOv(); showTitle(); };
   if ($('goBack')) $('goBack').onclick = () => { if (ui.phase === 'result') showResult(); else closeOv(); };
 }
 function showBrief() {
-  const st = ui.st, b = ui.base[st.id];
-  openOv(`<div class="card"><h2><small>STAGE ${ui.si + 1}</small>${esc(st.name)}</h2>
-    <div class="boss"><div class="av">👩‍💼</div><div class="say"><b>道路課 課長</b>${st.brief.map(esc).join('<br>')}</div></div>
-    <div class="goalbox">
+  const st = ui.st, b = ui.base[st.id], m = ui.mode;
+  const head = m === 'check' ? '作者チェック' : m === 'chal' ? '📮 挑戦状' : `STAGE ${ui.si + 1}`;
+  const say = m === 'check' ? ['自分で作った問題を、予算内で解いてみて。', 'クリアした予算が「作者の記録」として挑戦状に載るよ。安く解くほど、挑戦する人には手ごわくなる。'] : st.brief;
+  openOv(`<div class="card"><h2><small>${head}</small>${esc(st.name)}</h2>
+    ${m === 'chal' ? `<div class="byline">${st.author ? esc(st.author) + ' さん作' : '名無しの道路マニアさん作'}　${st.w}×${st.h}マス</div>` : ''}
+    <div class="boss"><div class="av">👩‍💼</div><div class="say"><b>道路課 課長</b>${say.map(esc).join('<br>')}</div></div>
+    <div class="goalbox" ${m === 'chal' ? 'style="grid-template-columns:repeat(4,1fr)"' : ''}>
       <div><small>工事前の渋滞度</small><b style="color:var(--ng)">${b ? b.jam + '%' : '計測中…'}</b></div>
       <div><small>目標</small><b>${st.target}% 以下</b></div>
       <div><small>工事予算</small><b>${yen(st.budget)}</b></div>
+      ${m === 'chal' ? `<div><small>作者の記録</small><b style="color:var(--gold)">${st.cb != null ? yen(st.cb) : '-'}</b></div>` : ''}
     </div>
-    <p class="hint">💡 ${esc(st.tip)}</p>
+    ${m === 'stage' ? `<p class="hint">💡 ${esc(st.tip)}</p>` : ''}
     ${ui.restored ? `<p class="hint" style="background:rgba(47,208,181,.12);border-color:rgba(47,208,181,.35);color:#bff3ea">🛠 前回の設計（${yen(ui.used)} 使用）から続けます。最初からやり直すときは、上のバーの ⟲ を押してください。</p>` : ''}
     <p style="font-size:12.5px;color:var(--sub);margin-top:10px">車の色は行き先の色。試運転を見ながら工事して、準備ができたら <b>▶ 本番テスト</b>（ラッシュの2時間）で判定します。</p>
-    <div class="btns"><button class="cta" id="goBuild">工事を始める</button></div></div>`, 'brief', closeOv);
+    <div class="btns"><button class="cta" id="goBuild">${m === 'chal' ? '挑戦する' : '工事を始める'}</button>${m === 'check' ? '<button class="cta sub" id="goEd">✏️ エディタに戻る</button>' : ''}</div></div>`, 'brief', closeOv);
   $('goBuild').onclick = closeOv;
+  if ($('goEd')) $('goEd').onclick = backToEditor;
 }
 function showHelp(back) {
   openOv(`<div class="card help"><h2><small>HOW TO PLAY</small>遊び方</h2>
@@ -1997,17 +2315,35 @@ function showHelp(back) {
   $('helpOk').onclick = () => back ? back() : closeOv();
 }
 function showResult() {
-  const st = ui.st, r = ui.result, sc = r.sc, b = ui.base[st.id] || { jam: '?', avgT: 0 };
+  const st = ui.st, r = ui.result, sc = r.sc, b = ui.base[st.id] || { jam: '?', avgT: 0 }, m = ui.mode;
   const ok = r.stars > 0;
-  const next = ui.si + 1 < J.STAGES.length;
-  const lines = !ok ? ['うーん、まだ詰まってるね。', '混雑表示（H）で、どこで止まってるか見てみて。交差点？ 踏切？ 橋？']
-    : r.stars === 3 ? ['完璧！ 予算も残ってるし、言うことなし。', '市民から感謝の電話が鳴りやまないよ。'] : r.stars === 2 ? ['いいね、渋滞がほどけた！', 'もうひと工夫で★3も狙えるかも。'] : ['ギリギリだけど、なんとか通った！', '市民の声は「まあマシになった」くらいかな。'];
-  const text = `『渋滞ほどき』STAGE${ui.si + 1}「${st.name}」\n渋滞度 ${b.jam}% → ${sc.jam}%　${'★'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)}\n予算 ${yen(st.budget - r.used)} 残し\n#渋滞ほどき #REDFREEGAMES`;
+  const next = m === 'stage' && ui.si + 1 < J.STAGES.length;
+  let lines, text = '', url = GAME_URL, btns = '';
+  const starTxt = `${'★'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)}`;
+  if (m === 'check') {
+    lines = ok ? ['自分の問題、ちゃんと解けたね！', `作者の記録は ${yen(r.used)}。これで挑戦状を出せるよ。`] : ['あれ、作者でも解けない…？', '解き方を探すか、エディタで予算・目標・交通量を見直してみて。'];
+    btns = `${ok ? '<button class="pri" id="rShare">📤 挑戦状をシェア</button>' : ''}<button id="rBack">🛠 ${ok ? 'もっと安く解く' : '設計を続ける'}</button><button id="rEdit">✏️ エディタに戻る</button>`;
+  } else if (m === 'chal') {
+    const cb = st.cb;
+    lines = !ok ? ['うーん、まだ詰まってるね。', '混雑表示（H）で、どこで止まってるか見てみて。'] : cb == null ? ['挑戦状、クリア！'] : r.used < cb ? ['作者より安く解いちゃった！', 'これは作者に教えてあげないと。'] : r.used === cb ? ['作者とまったく同じ予算！', '考えることは同じだったみたい。'] : ['クリア！ でも作者はもっと安く解いたみたい。', 'まだ削れるところがあるかも？'];
+    text = `📮『渋滞ほどき』挑戦状「${st.name}」${ok ? 'をクリア！' : 'に挑戦中…'}\n渋滞度 ${b.jam}% → ${sc.jam}%　${starTxt}\n使った予算 ${yen(r.used)}${cb != null ? `（作者は ${yen(cb)}）` : ''}\n#渋滞ほどき #渋滞ほどき挑戦状`;
+    url = ui.pzUrl || GAME_URL;
+    btns = `<button id="rBack">🛠 設計を続ける</button><button id="rMake">✏️ 自分も作る</button><button id="rChal">📮 ほかの挑戦状</button><a class="x" href="https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}" target="_blank" rel="noopener">𝕏 結果をポスト</a>`;
+  } else {
+    lines = !ok ? ['うーん、まだ詰まってるね。', '混雑表示（H）で、どこで止まってるか見てみて。交差点？ 踏切？ 橋？']
+      : r.stars === 3 ? ['完璧！ 予算も残ってるし、言うことなし。', '市民から感謝の電話が鳴りやまないよ。'] : r.stars === 2 ? ['いいね、渋滞がほどけた！', 'もうひと工夫で★3も狙えるかも。'] : ['ギリギリだけど、なんとか通った！', '市民の声は「まあマシになった」くらいかな。'];
+    text = `『渋滞ほどき』STAGE${ui.si + 1}「${st.name}」\n渋滞度 ${b.jam}% → ${sc.jam}%　${starTxt}\n予算 ${yen(st.budget - r.used)} 残し\n#渋滞ほどき #REDFREEGAMES`;
+    btns = `<button id="rBack">🛠 設計を続ける</button>${ok && next ? '<button class="pri" id="rNext">次の案件へ ▶</button>' : ''}${ok && !next ? '<button class="pri" id="rAll">案件一覧へ</button>' : ''}<a class="x" href="https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}" target="_blank" rel="noopener">𝕏 結果をポスト</a>`;
+  }
+  const verdict = m === 'check' ? (ok ? '作者チェック、合格！' : 'まだ渋滞してる…') : ok ? '渋滞、ほどけた！' : 'まだ渋滞してる…';
+  const bestTxt = r.best ? (m === 'check' ? '作者の記録を更新！' : m === 'chal' ? '自己ベスト更新！' : 'ベスト更新！') : '';
   openOv(`<div class="card result">
-    <div class="verdict ${ok ? 'ok' : 'ng'}">${ok ? '渋滞、ほどけた！' : 'まだ渋滞してる…'}</div>
-    <div class="stars">${starStr(r.stars)}</div>${r.best ? '<p style="text-align:center;font-weight:900;color:var(--warn)">ベスト更新！</p>' : ''}
+    ${m === 'chal' ? `<p style="text-align:center;font-size:12px;font-weight:900;color:var(--teal)">📮 挑戦状「${esc(st.name)}」</p>` : m === 'check' ? `<p style="text-align:center;font-size:12px;font-weight:900;color:var(--teal)">作者チェック「${esc(st.name)}」</p>` : ''}
+    <div class="verdict ${ok ? 'ok' : 'ng'}">${verdict}</div>
+    <div class="stars">${starStr(r.stars)}</div>${bestTxt ? `<p style="text-align:center;font-weight:900;color:var(--warn)">${bestTxt}</p>` : ''}
     <div class="cmp"><div><small>工事前の渋滞度</small><b style="color:var(--ng)">${b.jam}%</b></div><div class="arr">→</div><div><small>工事後（目標 ${st.target}%以下）</small><b style="color:${ok ? 'var(--ok)' : 'var(--ng)'}">${sc.jam}%</b></div></div>
-    <div class="cmp"><div><small>平均の所要時間</small><b>${Math.round(b.avgT)}分</b></div><div class="arr">→</div><div><small>工事後</small><b>${Math.round(sc.avgT)}分</b></div></div>
+    ${m === 'chal' && st.cb != null ? `<div class="cmp"><div><small>作者の記録</small><b>${yen(st.cb)}</b></div><div class="arr">vs</div><div><small>あなた</small><b style="color:${ok && r.used <= st.cb ? 'var(--gold)' : 'var(--ink)'}">${ok ? yen(r.used) : '-'}</b></div></div>`
+      : `<div class="cmp"><div><small>平均の所要時間</small><b>${Math.round(b.avgT)}分</b></div><div class="arr">→</div><div><small>工事後</small><b>${Math.round(sc.avgT)}分</b></div></div>`}
     <div class="crit">
       <div><span>渋滞度 ${st.target}% 以下（クリア）</span><span class="${ok ? 'y' : 'n'}">${ok ? '★ 達成' : '未達成'}</span></div>
       <div><span>渋滞度 ${Math.floor(st.target / 2)}% 以下</span><span class="${ok && sc.jam <= Math.floor(st.target / 2) ? 'y' : 'n'}">${ok && sc.jam <= Math.floor(st.target / 2) ? '★ 達成' : '未達成'}</span></div>
@@ -2015,20 +2351,558 @@ function showResult() {
       <div><span>到着した車 ／ 諦めて引き返した車</span><span>${sc.arrived}台 ／ ${sc.giveup}台</span></div>
     </div>
     <div class="boss"><div class="av">👩‍💼</div><div class="say"><b>道路課 課長</b>${lines.map(esc).join('<br>')}</div></div>
-    <div class="share">
-      <button id="rBack">🛠 設計を続ける</button>
-      ${ok && next ? '<button class="pri" id="rNext">次の案件へ ▶</button>' : ''}
-      ${ok && !next ? '<button class="pri" id="rAll">案件一覧へ</button>' : ''}
-      <a class="x" href="https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(GAME_URL)}" target="_blank" rel="noopener">𝕏 結果をポスト</a>
-    </div>
-    ${ok && !next ? '<p class="note" style="font-size:13px;font-weight:800;color:var(--ink)">全案件クリア、おつかれさま！ ★3を集めて、最小予算の設計を探してみて。</p>' : ''}
-    <div class="links"><button data-act="copy">🔗 URLをコピー</button><a href="${FEEDBACK_URL}" target="_blank" rel="noopener">💬 要望・バグ報告</a><a href="${TOP_URL}" target="_blank" rel="noopener">🎮 他のゲーム</a></div>
+    <div class="share">${btns}</div>
+    ${m === 'stage' && ok && !next ? '<p class="note" style="font-size:13px;font-weight:800;color:var(--ink)">全案件クリア、おつかれさま！ ★3を集めるか、🛠 自分で問題を作って挑戦状を出してみて。</p>' : ''}
+    <div class="links">${m === 'stage' ? '<button data-act="maker">🛠 問題を作る</button>' : ''}<button data-act="copy">🔗 URLをコピー</button><a href="${FEEDBACK_URL}" target="_blank" rel="noopener">💬 要望・バグ報告</a><a href="${TOP_URL}" target="_blank" rel="noopener">🎮 他のゲーム</a></div>
     <p class="note">このゲームはフィクションです。交通の動きはゲーム用に単純化しています。<br>実況・配信・動画投稿・収益化OK</p>
   </div>`, 'result', backToBuild);
-  bindLinks();
+  bindLinks(m === 'chal' ? url : GAME_URL);
   $('rBack').onclick = backToBuild;
   if ($('rNext')) $('rNext').onclick = () => { closeOv(); loadStage(ui.si + 1); };
   if ($('rAll')) $('rAll').onclick = showStages;
+  if ($('rShare')) $('rShare').onclick = () => showShare(ed.draftId, showResult);
+  if ($('rEdit')) $('rEdit').onclick = backToEditor;
+  if ($('rMake')) $('rMake').onclick = showMaker;
+  if ($('rChal')) $('rChal').onclick = () => showChalHome();
+}
+
+/* ===================== 問題を作る（エディタ）と挑戦状 =====================
+   作った問題は「問題データ」（__JH__.sanitizePuzzle の形）で持ち、URL の ?c= に圧縮して入れる。
+   作者が自分で予算内にクリアした問題だけシェアできる（作者の記録 cb が載る）。 */
+const ED_TOOLS = [
+  { k: 'road', ic: '🛣️', name: '道路', tip: 'ドラッグで最初からある道を引く' },
+  { k: 'unroad', ic: '🧽', name: '道路を消す', tip: 'なぞった道を消す' },
+  { k: 'bldg', ic: '🏠', name: '建物', tip: '解く人は立ち退き（高い）で道にできる' },
+  { k: 'water', ic: '🌊', name: '川', tip: '解く人は橋（高い）でしか渡れない' },
+  { k: 'deco', ic: '🌳', name: '林・施設', tip: '解く人が工事できない土地' },
+  { k: 'grass', ic: '🟩', name: '空き地', tip: 'なぞった所を空き地に戻す' },
+  { k: 'rail', ic: '🚃', name: '線路', tip: 'クリックで端から端まで1本置く' },
+  { k: 'port', ic: '🚪', name: '出入口', tip: '地図の端をドラッグして置く' },
+];
+const DECO_OPT = [['T', '🌳 林'], ['P', '🌷 公園'], ['S', '🏫 学校'], ['H', '🏥 病院'], ['F', '🏭 工場'], ['J', '⛩️ 神社']];
+const BUDGET_OPT = [10000, 15000, 20000, 30000, 40000, 50000, 60000, 80000, 100000, 120000, 150000, 180000, 200000, 250000, 300000];
+const TARGET_OPT = [15, 20, 25, 30, 35];
+const EDGE_NAME = ['北', '東', '南', '西'];
+const ed = { p: null, g: null, l: null, tool: 'road', deco: 'T', brush: 1, railAx: 'h', undo: [], redo: [], draftId: null, dirty: false, sel: -1 };
+const lsList = key => ({
+  get() { try { const v = JSON.parse(localStorage.getItem(key)); return Array.isArray(v) ? v : []; } catch (e) { return []; } },
+  set(v) { try { localStorage.setItem(key, JSON.stringify(v.slice(0, 40))); } catch (e) { toast('保存できませんでした（ブラウザの保存容量がいっぱいです）'); } },
+});
+const drafts = lsList('jh_maker_v1');     // [{ id, p, ok:{sig,cb,cj}|null, upd }]
+const chalHist = lsList('jh_chal_v1');    // [{ id, code, n, a, w, h, stars, used, at }]
+const curDraft = () => drafts.get().find(d => d.id === ed.draftId) || null;
+const ovBack = () => ui.phase === 'title' ? showTitle() : ui.phase === 'result' ? showResult() : closeOv();
+function clearUrl() { try { if (location.search) history.replaceState(null, '', location.pathname); } catch (e) { } }
+function leaveEditor() {
+  if (ui.phase === 'edit') saveDraftNow();
+  document.body.classList.remove('editing');
+}
+
+/* ---------- 問題データの組み立てと保存 ---------- */
+function edPuzzle() {
+  const p = ed.p;
+  return { v: 1, w: p.w, h: p.h, g: ed.g.join(''), l: Array.from(ed.l, x => x.toString(16)).join(''), r: p.r, p: p.p, f: p.f, b: p.b, t: p.t, n: p.n, a: p.a, c: p.c };
+}
+function saveDraftNow() {
+  if (!ed.p) return;
+  clearTimeout(ed.saveH);
+  const list = drafts.get(), k = list.findIndex(d => d.id === ed.draftId), old = k >= 0 ? list[k] : null;
+  if (k >= 0) list.splice(k, 1);
+  list.unshift({ id: ed.draftId, p: edPuzzle(), ok: old ? old.ok : null, upd: Date.now() });
+  drafts.set(list);
+}
+const saveDraftSoon = () => { clearTimeout(ed.saveH); ed.saveH = setTimeout(saveDraftNow, 600); };
+function pName(k) {   // 出入口の表示名（同じ種類が2つ目なら「住宅街2」）
+  const q = ed.p.p[k]; if (!q) return '?';
+  const T = J.PORT_TYPES[q[0]]; let n = 0;
+  for (let j = 0; j <= k; j++) if (ed.p.p[j][0] === q[0]) n++;
+  return `${T.icon}${T.name}${n > 1 ? n : ''}`;
+}
+
+/* ---------- エディタを開く・閉じる ---------- */
+function openEditor(p, id, keep) {
+  closeOv(); clearUrl();
+  if (!keep) {
+    ed.p = JSON.parse(JSON.stringify(p)); ed.g = p.g.split(''); ed.l = Uint8Array.from(p.l.split(''), c => parseInt(c, 16));
+    ed.undo = []; ed.redo = []; ed.sel = -1;
+    ed.draftId = id || ('d' + Date.now().toString(36) + Math.floor(Math.random() * 1e4));
+  }
+  ui.mode = 'edit'; ui.phase = 'edit'; ui.si = -1; ui.used = 0; ui.undo = []; ui.redo = []; ui.drag = null; ui.result = null; ui.hot = [];
+  ui.speed = 1; ui.paused = false; syncSpeed();
+  $('testHud').classList.remove('on'); $('bTest').disabled = false; $('bTest').style.opacity = 1;
+  document.body.classList.add('editing');
+  $('voice').innerHTML = ''; $('modeText').textContent = 'エディタ'; $('clk').textContent = '試運転中';
+  edRebuild(true); fitCam(); edPanel(); setEdTool(ed.tool); saveDraftNow();
+}
+function backToEditor() {
+  if (!ed.p) return showMaker();
+  openEditor(null, ed.draftId, true);
+}
+function edRebuild(now) {
+  const p = edPuzzle();
+  ui.st = J.puzzleToStage(p); ui.net = J.makeNet(ui.st); ui.cacheVer = -1;
+  clearTimeout(ed.simH);
+  const go = () => { if (ui.phase !== 'edit') return; ui.sim = J.createSim(ui.st, ui.net, { mode: 'preview', seed: 5 }); ui.hist = []; ui.histT = 0; ui.gv = 0; };
+  if (now) go(); else { ui.sim = null; ed.simH = setTimeout(go, 450); }
+  $('stageLabel').textContent = '🛠 ' + (p.n || '無題の問題');
+  edSteps(); refreshSide(); updateHover();
+}
+function edChange() { ed.dirty = true; saveDraftSoon(); }
+
+/* ---------- 戻す・やり直す ---------- */
+const edSnap = () => ({ g: ed.g.slice(), l: ed.l.slice(), r: JSON.stringify(ed.p.r), p: JSON.stringify(ed.p.p), f: JSON.stringify(ed.p.f) });
+function edPush() { ed.undo.push(edSnap()); if (ed.undo.length > 80) ed.undo.shift(); ed.redo = []; }
+function edRestore(s) { ed.g = s.g; ed.l = s.l; ed.p.r = JSON.parse(s.r); ed.p.p = JSON.parse(s.p); ed.p.f = JSON.parse(s.f); ed.sel = -1; edChange(); edPanel(); }
+function edUndo() { const s = ed.undo.pop(); if (!s) { toast('これ以上戻せません'); return; } ed.redo.push(edSnap()); edRestore(s); toast('ひとつ前に戻しました'); }
+function edRedo() { const s = ed.redo.pop(); if (!s) { toast('やり直せる操作がありません'); return; } ed.undo.push(edSnap()); edRestore(s); toast('やり直しました'); }
+
+/* ---------- 盤面の小物 ---------- */
+function railAt(x, y) {
+  let h = false, v = false;
+  for (const [ax, at] of ed.p.r) { if (ax === 'h' && at === y) h = true; if (ax === 'v' && at === x) v = true; }
+  return h && v ? 'x' : h ? 'h' : v ? 'v' : '';
+}
+function edgeAt(i) {
+  const x = i % W, y = i / W | 0;
+  if (x === 0 && y > 0 && y < H - 1) return 3; if (x === W - 1 && y > 0 && y < H - 1) return 1;
+  if (y === 0 && x > 0 && x < W - 1) return 0; if (y === H - 1 && x > 0 && x < W - 1) return 2;
+  return -1;
+}
+const edgeK = (i, e) => e % 2 ? (i / W | 0) : i % W;
+function portIdxAt(i) { const e = edgeAt(i); if (e < 0) return -1; const k = edgeK(i, e); return ed.p.p.findIndex(q => q[1] === e && k >= q[2] && k <= q[3]); }
+function maskOK(i, m) {   // そのマスにこのつながりを置けるか（川・線路の上はまっすぐだけ）
+  if (portIdxAt(i) >= 0) return true;
+  const ra = railAt(i % W, i / W | 0);
+  if (ra === 'x') return m === 0;
+  if (ra === 'h') return (m & 10) === 0;
+  if (ra === 'v') return (m & 5) === 0;
+  if (ed.g[i] === '~') return !((m & 5) && (m & 10));
+  return true;
+}
+function clearLinks(i) { for (let d = 0; d < 4; d++) if (ed.l[i] >> d & 1) { const j = J.nb(i, d); if (j >= 0) ed.l[j] &= ~(1 << J.OPP(d)); } ed.l[i] = 0; }
+function stripLinks(i, mask) { for (let d = 0; d < 4; d++) if ((mask >> d & 1) && (ed.l[i] >> d & 1)) { const j = J.nb(i, d); if (j >= 0) ed.l[j] &= ~(1 << J.OPP(d)); ed.l[i] &= ~(1 << d); } }
+function brushTiles(i) {
+  const b = ed.brush, o = b === 3 ? 1 : 0, x0 = i % W - o, y0 = (i / W | 0) - o, out = [];
+  for (let y = y0; y < y0 + b; y++) for (let x = x0; x < x0 + b; x++) if (x >= 0 && y >= 0 && x < W && y < H) out.push(J.idx(x, y));
+  return out;
+}
+
+/* ---------- 道具 ---------- */
+const PAINT = { grass: '.', bldg: '#', water: '~' };
+function edPaint(i) {
+  let ch = 0;
+  for (const t of brushTiles(i)) {
+    if (ed.tool === 'unroad') { if (ed.l[t]) { clearLinks(t); ch++; } continue; }
+    if (railAt(t % W, t / W | 0) || portIdxAt(t) >= 0) continue;
+    const c = ed.tool === 'deco' ? ed.deco : PAINT[ed.tool];
+    if (ed.g[t] !== c) { ed.g[t] = c; ch++; }
+    if (ed.l[t] && (ed.tool === 'grass' || c === '#' || ed.tool === 'deco' || (c === '~' && !maskOK(t, ed.l[t])))) { clearLinks(t); ch++; }
+  }
+  if (ch) { ed.dragChanged = true; edChange(); }
+}
+function edRoad(path) {
+  if (path.length < 2) { toast('ドラッグして道を引きます'); return false; }
+  const l2 = ed.l.slice(); let ok = 0;
+  for (let k = 1; k < path.length; k++) {
+    const a = path[k - 1], b = path[k], d = J.dirTo(a, b);
+    if (J.nb(a, d) !== b) break;
+    const ma = l2[a] | (1 << d), mb = l2[b] | (1 << J.OPP(d));
+    if (!maskOK(a, ma) || !maskOK(b, mb)) break;
+    l2[a] = ma; l2[b] = mb; ok = k;
+  }
+  if (!ok) { toast('ここには道を引けません（川・線路の上はまっすぐだけ）'); return false; }
+  edPush(); ed.l = l2;
+  for (let k = 0; k <= ok; k++) if ('#TPSJHF'.includes(ed.g[path[k]])) ed.g[path[k]] = '.';
+  if (ok < path.length - 1) toast('途中から先は引けませんでした（川・線路の上はまっすぐだけ）');
+  const t0 = performance.now() / 1000; path.slice(0, ok + 1).forEach((i, k) => ui.fx.push({ i, t0: t0 + k * 0.015 }));
+  edChange(); return true;
+}
+function edRail(i) {
+  const x = i % W, y = i / W | 0, ax = ed.railAx, at = ax === 'h' ? y : x, max = ax === 'h' ? H - 1 : W - 1, r = ed.p.r;
+  const k = r.findIndex(q => q[0] === ax && q[1] === at);
+  const line = []; for (let j = 0; j <= (ax === 'h' ? W - 1 : H - 1); j++) line.push(ax === 'h' ? J.idx(j, at) : J.idx(at, j));
+  if (k >= 0) {
+    if (r[k][2] < J.RAIL_LV.length - 1) { r[k][2]++; toast(`踏切の閉まる長さ：${J.RAIL_LV[r[k][2]].name}${r[k][2] === J.RAIL_LV.length - 1 ? '（もう一度クリックで線路を外す）' : ''}`); return true; }
+    r.splice(k, 1);
+    for (const t of line) if (!railAt(t % W, t / W | 0)) ed.g[t] = '.';
+    toast('線路を外しました'); return true;
+  }
+  if (at < 1 || at >= max) { toast('地図の端には線路を置けません'); return false; }
+  if (r.length >= J.PZ.rails) { toast(`線路は${J.PZ.rails}本までです`); return false; }
+  if (ed.p.p.some(q => (ax === 'h' && q[1] % 2 === 1 && at >= q[2] && at <= q[3]) || (ax === 'v' && q[1] % 2 === 0 && at >= q[2] && at <= q[3]))) { toast('出入口と重なる場所には線路を置けません'); return false; }
+  r.push([ax, at, 0]);
+  for (const t of line) { ed.g[t] = '='; const ra = railAt(t % W, t / W | 0); if (ra === 'x') clearLinks(t); else stripLinks(t, ax === 'h' ? 10 : 5); }
+  toast('線路を置きました。同じ線路をクリックすると、踏切の閉まる時間が長くなります');
+  return true;
+}
+function edAddPort(e, a, b) {
+  const P = ed.p.p;
+  if (P.length >= J.PZ.ports) { toast(`出入口は${J.PZ.ports}つまでです`); return false; }
+  if (P.some(q => q[1] === e && !(b < q[2] || a > q[3]))) { toast('ほかの出入口と重なっています'); return false; }
+  if (ed.p.r.some(([ax, at]) => ((e % 2 === 1 && ax === 'h') || (e % 2 === 0 && ax === 'v')) && at >= a && at <= b)) { toast('線路の端とは重ねられません'); return false; }
+  const used = new Set(P.map(q => q[0])); let ti = 0; while (used.has(ti) && ti < J.PORT_TYPES.length - 1) ti++;
+  edPush(); P.push([ti, e, a, b]); ed.sel = P.length - 1;
+  edChange(); edPanel();
+  toast(`${J.PORT_TYPES[ti].icon} ${J.PORT_TYPES[ti].name}の出入口を置きました。道をつなぎ、種類は左のパネルで変えられます`);
+  return true;
+}
+function edDelPort(k) {
+  edPush();
+  ed.p.p.splice(k, 1);
+  ed.p.f = ed.p.f.filter(f => f[0] !== k && f[1] !== k).map(([a, b, r]) => [a > k ? a - 1 : a, b > k ? b - 1 : b, r]);
+  ed.sel = -1; edChange(); edPanel();
+}
+
+/* ---------- マウス ---------- */
+function edDown(i) {
+  const t = ed.tool;
+  if (t === 'rail') { edPush(); if (edRail(i)) edChange(); else ed.undo.pop(); return; }
+  if (t === 'road') { ui.drag = { tool: 'edroad', path: [i] }; return; }
+  if (t === 'port') {
+    const k = portIdxAt(i);
+    if (k >= 0) { ed.sel = k; edPanel(); toast('この出入口の種類の変更・削除は、左のパネルでできます'); return; }
+    const e = edgeAt(i); if (e < 0) { toast('出入口は地図の端（角を除く）に置きます'); return; }
+    ui.drag = { tool: 'edport', e, a: edgeK(i, e), b: edgeK(i, e) }; return;
+  }
+  edPush(); ed.dragChanged = false; ui.drag = { tool: 'edpaint', last: i }; edPaint(i);
+}
+function edMove(i) {
+  const d = ui.drag; if (!d) return;
+  if (d.tool === 'edroad') { extendPath(d.path, i); return; }
+  if (d.tool === 'edport') { if (edgeAt(i) === d.e) d.b = Math.max(d.a - J.PZ.span + 1, Math.min(d.a + J.PZ.span - 1, edgeK(i, d.e))); return; }
+  if (d.tool === 'edpaint' && i !== d.last) { const path = [d.last]; extendPath(path, i); for (let k = 1; k < path.length; k++) edPaint(path[k]); d.last = i; }
+}
+function edUp() {
+  const d = ui.drag; ui.drag = null; if (!d) return;
+  if (d.tool === 'edpaint') { if (!ed.dragChanged) ed.undo.pop(); return; }
+  if (d.tool === 'edroad') { edRoad(d.path); return; }
+  if (d.tool === 'edport') edAddPort(d.e, Math.min(d.a, d.b), Math.max(d.a, d.b));
+}
+function edDraw() {
+  const d = ui.drag;
+  if (d && d.tool === 'edroad') for (const i of d.path) { ctx.fillStyle = 'rgba(255,213,74,.6)'; ctx.fillRect((i % W) * TS + 6, (i / W | 0) * TS + 6, TS - 12, TS - 12); }
+  if (d && d.tool === 'edport') for (const i of J.portSpanTiles(W, H, d.e, Math.min(d.a, d.b), Math.max(d.a, d.b))) { ctx.fillStyle = 'rgba(255,213,74,.65)'; ctx.fillRect((i % W) * TS + 2, (i / W | 0) * TS + 2, TS - 4, TS - 4); }
+  if (ui.hover >= 0 && !d) {
+    const t = ed.tool, x = ui.hover % W, y = ui.hover / W | 0;
+    if (t === 'rail') { ctx.fillStyle = 'rgba(255,213,74,.22)'; if (ed.railAx === 'h') ctx.fillRect(0, y * TS, W * TS, TS); else ctx.fillRect(x * TS, 0, TS, H * TS); }
+    else if (t === 'port') tileRect(ui.hover, edgeAt(ui.hover) >= 0 ? '#ffd54a' : '#ff6b6b', 2.5);
+    else if (t === 'road') tileRect(ui.hover, '#fff', 2);
+    else for (const i of brushTiles(ui.hover)) tileRect(i, '#fff', 1.5);
+  }
+  if (ed.sel >= 0 && ed.p.p[ed.sel]) { const q = ed.p.p[ed.sel]; for (const i of J.portSpanTiles(W, H, q[1], q[2], q[3])) tileRect(i, '#ffd54a', 2.5); }
+}
+
+/* ---------- パネル ---------- */
+function setEdTool(t) {
+  ed.tool = t;
+  document.querySelectorAll('#edTools .tool').forEach(b => b.classList.toggle('on', b.dataset.et === t));
+  const brush = 'ブラシ ' + [1, 2, 3].map(b => `<button data-br="${b}" class="${ed.brush === b ? 'on' : ''}">${b === 1 ? '1マス' : b + '×' + b}</button>`).join('');
+  let h = '';
+  if (t === 'road') h = 'ドラッグで道を引く（解く人には最初からある道）。川・線路の上はまっすぐだけ＝橋・踏切になります';
+  else if (t === 'rail') h = `向き <button data-ax="h" class="${ed.railAx === 'h' ? 'on' : ''}">━ 横</button><button data-ax="v" class="${ed.railAx === 'v' ? 'on' : ''}">┃ 縦</button><span class="sep">｜</span>置いた線路をもう一度クリック → 踏切が長く閉まる（${J.PZ.rails}本まで）`;
+  else if (t === 'port') h = '地図の端をドラッグして出入口を置く（8つまで）。道をつないで、左のパネルで種類と交通の流れを決めます';
+  else if (t === 'deco') h = DECO_OPT.map(([c, n]) => `<button data-dc="${c}" class="${ed.deco === c ? 'on' : ''}">${n}</button>`).join('') + '<span class="sep">｜</span>' + brush;
+  else h = brush;
+  $('edOpts').innerHTML = h;
+  updateHover();
+}
+function edPanel() {
+  if (!ed.p) return;
+  const p = ed.p, T = J.PORT_TYPES;
+  if (document.activeElement !== $('eName')) $('eName').value = p.n;
+  if (document.activeElement !== $('eAuthor')) $('eAuthor').value = p.a;
+  if (document.activeElement !== $('eComment')) $('eComment').value = p.c;
+  const opt = (arr, cur, fmt) => [...new Set(arr.concat([cur]))].sort((a, b) => a - b).map(v => `<option value="${v}" ${v === cur ? 'selected' : ''}>${fmt(v)}</option>`).join('');
+  $('eBudget').innerHTML = opt(BUDGET_OPT, p.b, yen);
+  $('eTarget').innerHTML = opt(TARGET_OPT, p.t, v => `${v}% 以下`);
+  $('ePorts').innerHTML = p.p.length ? p.p.map(([ti, e], k) => `<div class="pr ${k === ed.sel ? 'sel' : ''}"><i style="background:${J.PORT_COLORS[k % J.PORT_COLORS.length]}"></i><select data-pi="${k}">${T.map((t, j) => `<option value="${j}" ${j === ti ? 'selected' : ''}>${t.icon} ${t.name}</option>`).join('')}</select><small>${EDGE_NAME[e]}の端</small><button class="xb" data-pdel="${k}" title="この出入口を消す">✕</button></div>`).join('')
+    : '<div class="none">まだありません。下の「🚪 出入口」を選んで、地図の端をドラッグしてください</div>';
+  $('eFlows').innerHTML = p.f.length ? p.f.map(([a, b, r], k) => `<div class="fr"><span class="ft"><i style="background:${J.PORT_COLORS[b % J.PORT_COLORS.length]}"></i>${esc(pName(a))} → ${esc(pName(b))}</span><button class="xb" data-fdel="${k}" title="この流れを消す">✕</button><span class="fv"><input type="range" min="${J.PZ.rateMin}" max="${J.PZ.rateMax}" step="5" value="${r}" data-fi="${k}"><b>${r}台</b></span></div>`).join('')
+    : `<div class="none">${p.p.length < 2 ? '出入口を2つ置くと、交通の流れを作れます' : '下で「どこから → どこへ」を選んで追加します。車の色は行き先の色です'}</div>`;
+  const po = p.p.map((q, k) => `<option value="${k}">${esc(pName(k))}</option>`).join('');
+  const fv = $('eFrom').value, tv = $('eTo').value;
+  $('eFrom').innerHTML = po; $('eTo').innerHTML = po;
+  if (fv && +fv < p.p.length) $('eFrom').value = fv;
+  $('eTo').value = tv && +tv < p.p.length && tv !== $('eFrom').value ? tv : String(p.p.length > 1 ? (+$('eFrom').value === 0 ? 1 : 0) : 0);
+  $('eAddRow').style.display = p.p.length >= 2 ? '' : 'none';
+  const tot = p.f.reduce((s, f) => s + f[2], 0);
+  $('eTotal').innerHTML = `合計 <b style="color:${tot > J.PZ.total ? 'var(--ng)' : 'var(--ink)'}">${tot}台/分</b>（上限 ${J.PZ.total}）`;
+  edSteps();
+}
+function edSteps() {
+  if (!ed.p) return;
+  const p = edPuzzle(), iss = J.puzzleIssues(p), d = curDraft(), ok = !!(d && d.ok && d.ok.sig === J.puzzleSig(p));
+  const loose = ed.p.p.map((q, k) => k).filter(k => !J.portSpanTiles(p.w, p.h, ed.p.p[k][1], ed.p.p[k][2], ed.p.p[k][3]).some(i => ed.l[i]));
+  const s1 = iss.length ? iss[0] : loose.length ? `${pName(loose[0])}に道がつながっていません（解く人につながせるならOK）` : `出入口 ${p.p.length}つ・流れ ${p.f.length}本`;
+  const named = !!p.n.trim();
+  $('edSteps').innerHTML = `<div class="stp ${iss.length ? '' : 'done'}"><b>1</b>街と交通を作る<small>${esc(s1)}</small></div>
+    <div class="stp ${named ? 'done' : ''}"><b>2</b>題名をつける<small>${named ? esc(p.n) : '左上のパネルで入力'}</small></div>
+    <div class="stp ${ok ? 'done' : ''}"><b>3</b>作者チェック<small>${ok ? `${yen(d.ok.cb)}でクリア済み（渋滞度${d.ok.cj}%）` : d && d.ok ? '街を変えたので、もう一度解いてください' : '自分で予算内に解けたらシェアできます'}</small></div>`;
+  $('eShare').disabled = !(ok && named);
+  $('eShare').title = !ok ? '先に作者チェックでクリアしてください' : !named ? '題名を入れてください' : '';
+  $('eUndo').disabled = !ed.undo.length; $('eRedo').disabled = !ed.redo.length;
+}
+
+/* ---------- 作者チェック ---------- */
+function edCheck() {
+  const p = edPuzzle(), iss = J.puzzleIssues(p);
+  if (iss.length) { toast(iss[0]); return; }
+  saveDraftNow();
+  openOv(`<div class="card"><h2><small>作者チェック</small>工事前の渋滞を計測しています…</h2><p class="note">ラッシュの2時間を早回ししています。数秒かかります</p></div>`, 'wait');
+  setTimeout(() => {
+    const st = J.puzzleToStage(p), b = J.runTest(st, J.makeNet(st)); ui.base[st.id] = b;
+    J.useDims(ui.st);
+    if (b.jam <= p.t) {
+      openOv(`<div class="card"><h2><small>作者チェック</small>まだ渋滞が足りません</h2>
+        <div class="goalbox"><div><small>工事前の渋滞度</small><b>${b.jam}%</b></div><div><small>目標</small><b>${p.t}% 以下</b></div><div><small>状態</small><b style="color:var(--ng)">解く前にクリア</b></div></div>
+        <p class="hint">工事しなくても目標を満たしてしまいます。交通の流れを増やす・道を減らす・踏切を長くする・目標を厳しくする、などで渋滞させてください。</p>
+        <div class="btns"><button class="cta" id="ckBack">エディタに戻る</button></div></div>`, 'wait', closeOv);
+      $('ckBack').onclick = closeOv; return;
+    }
+    ui.pz = p;
+    startPlay(st, { mode: 'check', pz: p, label: '作者チェック：' + (p.n || '無題の問題') });
+  }, 60);
+}
+
+/* ---------- 問題の絵（一覧のサムネイルとシェア画像） ---------- */
+const PZC = { '.': '#8fcf6e', '~': '#4aa3df', '=': '#9a8f7c', '#': '#c7a98a', T: '#4f9a43', P: '#86c96a', S: '#e8d8ad', J: '#a9cf8c', H: '#e3ebf2', F: '#c9c2b6' };
+function pzDraw(g, p, s) {
+  const st = J.puzzleToStage(p), w = p.w, h = p.h, n = w * h, ch = p.g.split('');
+  for (const [ax, at] of p.r) for (let k = 0; k < (ax === 'h' ? w : h); k++) ch[ax === 'h' ? at * w + k : k * w + at] = '=';
+  const portAt = new Int8Array(n).fill(-1);
+  p.p.forEach(([, e, a, b], k) => J.portSpanTiles(w, h, e, a, b).forEach(i => portAt[i] = k));
+  for (let i = 0; i < n; i++) {
+    let c = PZC[ch[i]] || PZC['.'];
+    if (ch[i] === '#') c = ROOF[Math.floor(hash(i, 4) * ROOF.length)];
+    if (portAt[i] >= 0) c = J.PORT_COLORS[portAt[i] % J.PORT_COLORS.length];
+    g.fillStyle = c; g.fillRect((i % w) * s, (i / w | 0) * s, s, s);
+  }
+  const L = st.links, rw = Math.max(1, s * 0.62), o = (s - rw) / 2;
+  g.fillStyle = '#4b525c';
+  for (let i = 0; i < n; i++) if (L[i]) {
+    const x = (i % w) * s, y = (i / w | 0) * s;
+    g.fillRect(x + o, y + o, rw, rw);
+    if (L[i] & 1) g.fillRect(x + o, y, rw, o + rw); if (L[i] & 4) g.fillRect(x + o, y + o, rw, s - o);
+    if (L[i] & 2) g.fillRect(x + o, y + o, s - o, rw); if (L[i] & 8) g.fillRect(x, y + o, o + rw, rw);
+  }
+  return st;
+}
+function pzThumb(p) { const c = document.createElement('canvas'); c.width = p.w * 3; c.height = p.h * 3; pzDraw(c.getContext('2d'), p, 3); return c.toDataURL(); }
+function wrapText(g, text, maxW, maxLines) {
+  const lines = []; let cur = '';
+  for (const ch of text) { if (g.measureText(cur + ch).width > maxW && cur) { lines.push(cur); cur = ch; } else cur += ch; }
+  if (cur) lines.push(cur);
+  if (lines.length > maxLines) { lines.length = maxLines; let l = lines[maxLines - 1]; while (l && g.measureText(l + '…').width > maxW) l = l.slice(0, -1); lines[maxLines - 1] = l + '…'; }
+  return lines;
+}
+function cardImage(p) {
+  const c = document.createElement('canvas'); c.width = 1200; c.height = 630;
+  const g = c.getContext('2d');
+  const grd = g.createLinearGradient(0, 0, 1200, 630); grd.addColorStop(0, '#173039'); grd.addColorStop(1, '#0b1418');
+  g.fillStyle = grd; g.fillRect(0, 0, 1200, 630);
+  const s = Math.floor(Math.min(620 / p.w, 520 / p.h)), mw = p.w * s, mh = p.h * s, mx = 40 + (620 - mw) / 2, my = 55 + (520 - mh) / 2;
+  g.save(); g.translate(mx, my);
+  g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(8, 10, mw, mh);
+  const st = pzDraw(g, p, s);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  st.ports.forEach(q => {
+    const t = J.portSpanTiles(p.w, p.h, q.edge, q.from, q.to), m = t[t.length >> 1], d = s * 1.6, r = Math.max(14, s * 1.2);
+    let x = (m % p.w + 0.5) * s, y = ((m / p.w | 0) + 0.5) * s;
+    if (q.edge === 3) x += d; if (q.edge === 1) x -= d; if (q.edge === 0) y += d; if (q.edge === 2) y -= d;
+    g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    g.strokeStyle = q.color; g.lineWidth = Math.max(3, r * 0.2); g.stroke();
+    g.font = `${Math.round(r * 1.15)}px ${EMOJI}`; g.fillStyle = '#000'; g.fillText(q.icon, x, y + 1);
+  });
+  g.restore();
+  const X = 700;
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  g.fillStyle = '#ff8a8d'; g.font = `900 22px ${FONT}`; g.fillText('RED FREE GAMES ／ 渋滞ほどき', X, 86);
+  g.font = `48px ${EMOJI}`; g.fillText('📮', X, 152);
+  g.fillStyle = '#ffd54a'; g.font = `900 50px ${FONT}`; g.fillText('挑戦状', X + 62, 150);
+  g.fillStyle = '#ffffff'; g.font = `900 44px ${FONT}`;
+  const tl = wrapText(g, `「${p.n}」`, 460, 2); tl.forEach((l, k) => g.fillText(l, X, 218 + k * 54));
+  let y = 218 + tl.length * 54 - 12;
+  g.fillStyle = '#9fb3bd'; g.font = `800 22px ${FONT}`; g.fillText(`${p.a ? p.a + ' さん' : '名無しの道路マニアさん'}より`, X, y + 4);
+  y += 48;
+  const row = (label, val, col) => { g.fillStyle = '#9fb3bd'; g.font = `800 20px ${FONT}`; g.fillText(label, X, y); g.fillStyle = col; g.font = `900 34px ${FONT}`; g.fillText(val, X + 150, y + 2); y += 52; };
+  row('工事予算', yen(p.b), '#ffffff');
+  row('目標', `渋滞度 ${p.t}% 以下`, '#ffffff');
+  if (p.cb != null) row('作者の記録', yen(p.cb), '#ffd54a');
+  g.fillStyle = '#2fd0b5'; g.font = `900 24px ${FONT}`; g.fillText('#渋滞ほどき挑戦状', X, 566);
+  g.fillStyle = '#9fb3bd'; g.font = `700 18px ${FONT}`; g.fillText('red-freegames.github.io/jutai-hodoki', X, 598);
+  return c.toDataURL('image/png');
+}
+
+/* ---------- URL への詰め込み（deflate → base64url） ---------- */
+const b64u = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+async function pipeBytes(bytes, stream) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
+async function encodePz(p) {
+  const raw = new TextEncoder().encode(JSON.stringify(p));
+  if (typeof CompressionStream === 'function') { try { return 'z' + b64u(await pipeBytes(raw, new CompressionStream('deflate-raw'))); } catch (e) { } }
+  return 'j' + b64u(raw);
+}
+async function decodePz(code) {
+  if (typeof code !== 'string' || code.length < 10 || code.length > 30000 || !/^[zj][A-Za-z0-9_-]+$/.test(code)) throw new Error('URLの形式が違います');
+  let bytes;
+  try { bytes = unb64u(code.slice(1)); } catch (e) { throw new Error('URLが壊れています'); }
+  if (code[0] === 'z') {
+    if (typeof DecompressionStream !== 'function') throw new Error('このブラウザは挑戦状の読み込みに対応していません。新しいChrome・Edge・Safari・Firefoxで開いてください');
+    try { bytes = await pipeBytes(bytes, new DecompressionStream('deflate-raw')); } catch (e) { throw new Error('URLが途中で切れているようです'); }
+  }
+  if (bytes.length > 80000) throw new Error('データが大きすぎます');
+  let raw; try { raw = JSON.parse(new TextDecoder().decode(bytes)); } catch (e) { throw new Error('URLが壊れています'); }
+  return J.sanitizePuzzle(raw);
+}
+
+/* ---------- シェア ---------- */
+async function showShare(draftId, back) {
+  if (ui.phase === 'edit') saveDraftNow();
+  back = back || ovBack;
+  const d = drafts.get().find(x => x.id === draftId);
+  if (!d || !d.ok || d.ok.sig !== J.puzzleSig(d.p)) { toast('先に作者チェックでクリアしてください'); return; }
+  if (!String(d.p.n || '').trim()) { toast('題名を入れてください'); return; }
+  let p;
+  try { p = J.sanitizePuzzle({ ...d.p, cb: d.ok.cb, cj: d.ok.cj }); } catch (e) { toast('問題データが壊れています：' + e.message); return; }
+  openOv('<div class="card"><h2><small>SHARE</small>挑戦状を準備しています…</h2></div>', 'wait');
+  const code = await encodePz(p), url = GAME_URL + '?c=' + code, img = cardImage(p);
+  const text = `📮『渋滞ほどき』挑戦状「${p.n}」\n予算${yen(p.b)}で、渋滞度を${p.t}%以下にできる？\n作者は${yen(p.cb)}でクリア済み\n#渋滞ほどき #渋滞ほどき挑戦状`;
+  const xu = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(url);
+  openOv(`<div class="card"><h2><small>SHARE</small>📤 挑戦状をシェア</h2>
+    <img class="cardimg" src="${img}" alt="挑戦状の画像">
+    <div class="share">
+      <a class="x" href="${xu}" target="_blank" rel="noopener">𝕏 挑戦状をポスト</a>
+      <button id="sCopy">🔗 URLをコピー</button>
+      <a id="sImg" href="${img}" download="jutai-hodoki-chosenjo.png">🖼 画像を保存</a>
+      ${navigator.share ? '<button id="sNative">📱 ほかのアプリで共有</button>' : ''}
+    </div>
+    <p class="hint">💡 画像を保存してポストに添付すると、タイムラインで目立ちます。URLを開いた人は、すぐこの問題で遊べます（問題はURLの中に入っているので、消えることはありません）。</p>
+    <div class="urlbox">${esc(url)}</div>
+    <div class="btns" style="margin-top:12px"><button class="cta sub" id="sTry">▶ 解く人の画面で確かめる</button><button class="cta sub" id="sBack">閉じる</button></div></div>`, 'share', back);
+  $('sCopy').onclick = () => copyUrl(url);
+  $('sBack').onclick = back;
+  $('sTry').onclick = () => openChallenge(code);
+  if ($('sNative')) $('sNative').onclick = async () => {
+    try {
+      const blob = await (await fetch(img)).blob(), file = new File([blob], 'jutai-hodoki-chosenjo.png', { type: 'image/png' }), data = { text, url };
+      if (navigator.canShare && navigator.canShare({ files: [file] })) data.files = [file];
+      await navigator.share(data);
+    } catch (e) { }
+  };
+}
+
+/* ---------- 挑戦状を開く ---------- */
+async function openChallenge(code) {
+  let p;
+  try { p = await decodePz(code); } catch (e) { showChalHome(`挑戦状を読み込めませんでした。${e.message}`); return; }
+  const st = J.puzzleToStage(p);
+  ui.pzCode = code; ui.pzUrl = GAME_URL + '?c=' + code;
+  try { if (!location.search.includes(code)) history.replaceState(null, '', location.pathname + '?c=' + code); } catch (e) { }
+  const h = chalHist.get(), k = h.findIndex(x => x.id === st.id), e0 = k >= 0 ? h.splice(k, 1)[0] : { id: st.id, stars: 0, used: null };
+  Object.assign(e0, { code, n: p.n, a: p.a, w: p.w, h: p.h, at: Date.now() });
+  h.unshift(e0); chalHist.set(h);
+  startPlay(st, { mode: 'chal', pz: p, label: '📮 ' + p.n });
+}
+function showChalHome(err) {
+  const h = chalHist.get();
+  const rows = h.slice(0, 15).map((x, k) => `<div class="mkrow noimg"><div><b>${esc(x.n)}</b><small>${x.a ? esc(x.a) + ' さん作・' : ''}${x.w}×${x.h}マス</small><small class="${x.stars ? 'ok' : ''}">${x.stars ? `${'★'.repeat(x.stars)} クリア（${yen(x.used)}）` : '未クリア'}</small></div><div class="mkbtns"><button class="pri" data-open="${k}">遊ぶ</button></div></div>`).join('');
+  openOv(`<div class="card"><h2><small>CHALLENGE</small>📮 挑戦状を解く</h2>
+    ${err ? `<p class="hint err">⚠ ${esc(err)}</p>` : ''}
+    <p style="font-size:13px;color:var(--sub);margin-top:6px">だれかが作った「渋滞する街」に挑戦します。SNSなどで見つけた挑戦状のURLを開けば、そのまま遊べます。</p>
+    <div class="paste"><input id="cIn" placeholder="挑戦状のURLを貼り付け" autocomplete="off"><button id="cGo">開く</button></div>
+    <div class="links"><a class="x" href="https://x.com/search?q=${encodeURIComponent('#渋滞ほどき挑戦状')}&f=live" target="_blank" rel="noopener">𝕏 で #渋滞ほどき挑戦状 を探す</a><button data-act="maker">🛠 自分で作る</button></div>
+    <div class="sect">最近遊んだ挑戦状</div>
+    ${rows || '<div class="none" style="margin-top:4px">まだありません</div>'}
+    <div class="btns" style="margin-top:14px"><button class="cta sub" id="cBack">戻る</button></div></div>`, 'chal', ovBack);
+  bindLinks();
+  const go = () => {
+    const v = $('cIn').value.trim(), m = v.match(/[?&]c=([A-Za-z0-9_-]+)/) || v.match(/^([zj][A-Za-z0-9_-]{10,})$/);
+    if (!m) { toast('挑戦状のURLを貼り付けてください'); return; }
+    openChallenge(m[1]);
+  };
+  $('cGo').onclick = go;
+  $('cIn').onkeydown = e => { if (e.key === 'Enter') go(); };
+  $('cBack').onclick = ovBack;
+  document.querySelectorAll('#ov [data-open]').forEach(b => b.onclick = () => openChallenge(h[+b.dataset.open].code));
+}
+
+/* ---------- 問題を作る（一覧） ---------- */
+function showMaker() {
+  if (ui.phase === 'edit') saveDraftNow();
+  const list = drafts.get(), pr = store.get();
+  const rows = list.map((d, k) => {
+    const ok = !!(d.ok && d.ok.sig === J.puzzleSig(d.p));
+    let th = ''; try { th = pzThumb(d.p); } catch (e) { }
+    return `<div class="mkrow"><img src="${th}" alt=""><div><b>${esc(d.p.n || '無題の問題')}</b><small>${d.p.w}×${d.p.h}マス・出入口${d.p.p.length}・流れ${d.p.f.length}</small><small class="${ok ? 'ok' : ''}">${ok ? `✓ シェアできます（作者の記録 ${yen(d.ok.cb)}）` : '作りかけ'}</small></div><div class="mkbtns"><button class="pri" data-ed="${k}">編集</button>${ok ? `<button data-sh="${k}">📤 シェア</button>` : ''}<button data-del="${k}" title="削除">🗑</button></div></div>`;
+  }).join('');
+  const stOpts = J.STAGES.map((s, i) => { const open = i === 0 || (pr.stars[J.STAGES[i - 1].id] || 0) > 0; return `<option value="${i}" ${open ? '' : 'disabled'}>STAGE ${i + 1}　${open ? esc(s.name) : '🔒 まだ開いていません'}</option>`; }).join('');
+  openOv(`<div class="card"><h2><small>MAKER</small>🛠 問題を作る</h2>
+    <p style="font-size:13px;color:var(--sub);margin-top:6px">渋滞する街を作って、挑戦状としてシェアしよう。<b style="color:var(--ink)">作者が自分で予算内に解けた問題だけ</b>がシェアできます。解いた予算は「作者の記録」として問題に載ります。</p>
+    <div class="sect">新しく作る</div>
+    <div class="sizes"><button data-sz="0">🏘 小さな町<small>30×20マス</small></button><button data-sz="1">🏙 大きな街<small>40×26マス</small></button><button data-sz="3">🌆 大都市<small>50×32マス</small></button></div>
+    <div class="sect">ステージを下敷きにして作る</div>
+    <div class="paste"><select id="mTpl">${stOpts}</select><button id="mTplGo">これで作る</button></div>
+    <div class="sect">作った問題（このブラウザに保存されます）</div>
+    ${rows || '<div class="none" style="margin-top:4px">まだありません</div>'}
+    <div class="btns" style="margin-top:14px"><button class="cta sub" id="mHelp">作り方</button><button class="cta sub" id="mBack">戻る</button></div></div>`, 'maker', ovBack);
+  document.querySelectorAll('#ov [data-sz]').forEach(b => b.onclick = () => { const [w, h] = J.PZ_SIZES[+b.dataset.sz]; openEditor(J.blankPuzzle(w, h)); showEdHelp(closeOv, true); });
+  $('mTplGo').onclick = () => { const st = J.STAGES[+$('mTpl').value], keep = ui.st; const p = J.stageToPuzzle(st); if (keep) J.useDims(keep); openEditor(p); };
+  document.querySelectorAll('#ov [data-ed]').forEach(b => b.onclick = () => { const d = list[+b.dataset.ed]; openEditor(d.p, d.id); });
+  document.querySelectorAll('#ov [data-sh]').forEach(b => b.onclick = () => showShare(list[+b.dataset.sh].id, showMaker));
+  document.querySelectorAll('#ov [data-del]').forEach(b => b.onclick = () => {
+    const d = list[+b.dataset.del]; if (!confirm(`「${d.p.n || '無題の問題'}」を削除します。よろしいですか？\n（シェア済みのURLは、そのまま遊べます）`)) return;
+    drafts.set(drafts.get().filter(x => x.id !== d.id)); showMaker();
+  });
+  $('mHelp').onclick = () => showEdHelp(showMaker);
+  $('mBack').onclick = () => ui.phase === 'edit' ? closeOv() : ovBack();
+}
+function showEdHelp(back, first) {
+  back = back || closeOv;
+  openOv(`<div class="card help"><h2><small>HOW TO MAKE</small>${first ? 'さっそく作ってみよう' : '問題の作り方'}</h2>
+    <p>渋滞する街を作って、ほかの人に解いてもらう問題（挑戦状）にします。<b>作りながら車が走る</b>ので、渋滞の様子を見ながら調整できます。</p>
+    <table>
+      <tr><td>① 🚪 出入口</td><td>地図の端をドラッグして置きます。左のパネルで種類（住宅街・駅など）を選びます</td></tr>
+      <tr><td>② 🛣️ 道路</td><td>ドラッグで「最初からある道」を引き、出入口につなげます。川・線路の上はまっすぐだけ（橋・踏切になります）</td></tr>
+      <tr><td>③ 🚗 交通の流れ</td><td>左のパネルで「どこから → どこへ、何台/分」を追加します。多いほど渋滞します</td></tr>
+      <tr><td>🏠 🌊 🌳</td><td>建物は立ち退き（高い）、川は橋（高い）でしか越えられません。林・施設は工事できない壁です</td></tr>
+      <tr><td>🚃 線路</td><td>クリックで端から端まで1本。同じ線路をもう一度クリックすると、踏切が長く閉まるようになります</td></tr>
+      <tr><td><kbd>1</kbd>〜<kbd>8</kbd> <kbd>[</kbd><kbd>]</kbd></td><td>道具を選ぶ／ブラシの大きさ。<kbd>Ctrl</kbd>+<kbd>Z</kbd> で戻す</td></tr>
+    </table>
+    <p style="font-size:13px">できたら右下の <b>▶ 作者チェック</b> で自分で解きます。予算内に目標の渋滞度まで下げられたら、<b>📤 シェア</b> できるようになります。<br>💡 「一見どうしようもないけど、うまい一手で解ける」問題がいい問題です。予算はギリギリに、目標は厳しめに。</p>
+    <div class="btns"><button class="cta" id="ehOk">${first ? '作りはじめる' : 'わかった'}</button></div></div>`, 'help', back);
+  $('ehOk').onclick = back;
+}
+
+/* ---------- エディタの部品をつなぐ（起動時に1回） ---------- */
+function initEditorUI() {
+  $('edTools').innerHTML = ED_TOOLS.map((t, k) => `<button class="tool" data-et="${t.k}"><kbd>${k + 1}</kbd><span class="ic">${t.ic}</span><b>${t.name}</b></button>`).join('');
+  $('edTools').onclick = e => { const b = e.target.closest('[data-et]'); if (b) setEdTool(b.dataset.et); };
+  $('edOpts').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.br) ed.brush = +b.dataset.br; if (b.dataset.dc) ed.deco = b.dataset.dc; if (b.dataset.ax) ed.railAx = b.dataset.ax;
+    setEdTool(ed.tool);
+  };
+  const txt = (id, key, n) => $(id).addEventListener('input', () => { ed.p[key] = $(id).value.slice(0, n); saveDraftSoon(); edSteps(); if (key === 'n') $('stageLabel').textContent = '🛠 ' + (ed.p.n || '無題の問題'); });
+  txt('eName', 'n', J.PZ.name); txt('eAuthor', 'a', J.PZ.author); txt('eComment', 'c', J.PZ.comment);
+  $('eBudget').onchange = () => { ed.p.b = +$('eBudget').value; edChange(); edSteps(); };
+  $('eTarget').onchange = () => { ed.p.t = +$('eTarget').value; edChange(); edSteps(); };
+  $('ePorts').onchange = e => { const k = e.target.dataset.pi; if (k == null) return; edPush(); ed.p.p[+k][0] = +e.target.value; ed.sel = +k; edChange(); edPanel(); };
+  $('ePorts').onclick = e => { const k = e.target.dataset.pdel; if (k != null) edDelPort(+k); };
+  $('eFlows').oninput = e => { if (e.target.dataset.fi != null) e.target.nextElementSibling.textContent = e.target.value + '台'; };
+  $('eFlows').onchange = e => { const k = e.target.dataset.fi; if (k == null) return; edPush(); ed.p.f[+k][2] = +e.target.value; edChange(); edPanel(); };
+  $('eFlows').onclick = e => { const k = e.target.dataset.fdel; if (k != null) { edPush(); ed.p.f.splice(+k, 1); edChange(); edPanel(); } };
+  $('eFrom').onchange = () => edPanel();
+  $('eAdd').onclick = () => {
+    const a = +$('eFrom').value, b = +$('eTo').value;
+    if (a === b) { toast('出発と行き先が同じです'); return; }
+    if (ed.p.f.length >= J.PZ.flows) { toast(`交通の流れは${J.PZ.flows}本までです`); return; }
+    if (ed.p.f.some(f => f[0] === a && f[1] === b)) { toast('同じ流れがもうあります（台数はスライダーで変えられます）'); return; }
+    edPush(); ed.p.f.push([a, b, 30]); edChange(); edPanel();
+  };
+  $('eCheck').onclick = edCheck;
+  $('eShare').onclick = () => showShare(ed.draftId, closeOv);
+  $('eUndo').onclick = edUndo; $('eRedo').onclick = edRedo;
+  $('eExit').onclick = () => { saveDraftNow(); toast('保存しました'); showMaker(); };
 }
 
 /* ---------- ボタン ---------- */
@@ -2045,16 +2919,21 @@ $('dRedo').onclick = redo;
 $('bReset').onclick = resetNet;
 $('bSkip').onclick = () => { if (ui.phase === 'test') finishTest(true); };
 $('bStages').onclick = () => { if (ui.phase === 'test') return toast('本番テスト中です'); showStages(); };
-$('bHelp').onclick = () => showHelp(ui.phase === 'title' ? showTitle : null);
+$('bHelp').onclick = () => ui.phase === 'edit' ? showEdHelp(null) : showHelp(ui.phase === 'title' ? showTitle : null);
 $('bFull').onclick = toggleFull;
 $('bMenu').onclick = showMenu;
 
+initEditorUI();
 resize();
 syncSpeed();
-showTitle();
+{
+  const m = location.search.match(/[?&]c=([A-Za-z0-9_-]+)/);   // 挑戦状のURLなら、タイトルを飛ばしてその問題を開く
+  showTitle();
+  if (m) openChallenge(m[1]);
+}
 refreshSide();
 requestAnimationFrame(frame);
-globalThis.__JH_UI__ = { ui, cam, fitCam, focusTile, drawMini, closeOv, loadStage, startTest, finishTest, backToBuild, setTool, endDrag, extendPath, render, showStages };
+globalThis.__JH_UI__ = { ui, cam, fitCam, focusTile, drawMini, closeOv, loadStage, startTest, finishTest, backToBuild, setTool, endDrag, extendPath, render, showStages, ed, openEditor, edPuzzle, edAddPort, edRoad, edCheck, setEdTool, encodePz, decodePz, openChallenge, showShare, showMaker, showChalHome, drafts, chalHist, cardImage };
 </script>
 </body>
 </html>

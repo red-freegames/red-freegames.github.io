@@ -6,4 +6,6 @@ echo '--- logic / balance ---'
 node check.js
 echo '--- ui smoke (playwright) ---'
 node ui-smoke.js
+echo '--- maker smoke (playwright) ---'
+node maker-smoke.js
 echo 'ALL SUITES DONE'
