@@ -36,6 +36,31 @@
     ck('ambush +0.5 at drill>=60, siege -1 when food<150', D.tacticBonus(G, 'ambush') === 0.5 && D.tacticBonus(G, 'siege') === -1);
   }
 
+  /* 従属：戦力差で成功率が変わる／拒否されたら討伐戦、勝てば滅亡させて全領地を得る */
+  {
+    D.setRng(D.mulberry32(9));
+    const G = D.newGame(0, 'ieyasu', 'mil');
+    const e = G.enemies[0], tot = D.totalPower(G);
+    e.power = tot * 0.2; const hi = D.vassalChance(G, e);
+    e.power = tot * 0.5; const md = D.vassalChance(G, e);
+    e.power = tot * 0.74; const lo = D.vassalChance(G, e);
+    ck('vassal chance falls as the target gets stronger (0.2x / 0.5x / 0.74x)', hi > md && md > lo, [hi, md, lo].map(v => Math.round(v * 100) + '%').join(' / '));
+    D.setRng(() => 0.999);   /* 必ず拒否される */
+    e.power = tot * 0.3; G.food = 500;
+    G.pending = [{ kind: 'opp_dip', title: 't', targets: [e.id], choices: [{ label: 'v', special: 'vassal', target: e.id }] }];
+    D.choose(G, 0);
+    const d = G.pending[0];
+    ck('refusal offers conquest', !!d && d.choices[0].special === 'conquer' && d.choices[1].label === '今は見逃す');
+    const prov0 = G.prov, eprov = e.prov;
+    D.choose(G, 0);
+    const b = G.pending[0];
+    ck('conquest opens a battle in conquer mode', b && b.kind === 'battle' && b.mode === 'conquer');
+    b.adv = 10; b.rounds = [{}, {}];
+    D.setRng(D.mulberry32(3));
+    D.battleRound(G, 'hold');
+    ck('winning the conquest destroys the house and annexes all its provinces', e.state === 'dead' && G.prov === prov0 + eprov, 'prov ' + prov0 + '->' + G.prov + ' (+' + eprov + ')');
+  }
+
   /* §14 受け入れ基準 */
   const res = {};
   for (const s of ['good', 'idle', 'sloppy', 'aidonly']){

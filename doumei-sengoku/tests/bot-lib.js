@@ -40,6 +40,7 @@ function decide(G, s, rnd){
   else if (d.kind === 'warning') pick = (good || rnd() < sk && sk < 1) ? (idx(c => c.special === 'nonagg') ?? 1) : 1;
   else if (d.kind === 'opp_war') pick = (good || s === 'aidonly' || rnd() < (s === 'medium' ? 0.85 : s === 'casual' ? 0.7 : 0)) ? (idx(c => c.special === 'attack') ?? skip()) : skip();
   else if (d.kind === 'opp_dip') pick = (good || (sk < 1 && rnd() < sk)) ? (idx(c => c.special === 'vassal') ?? idx(c => c.special === 'alliance')) : skip();
+  else if (d.choices.some(c => c.special === 'conquer')) pick = (good || s === 'aidonly' || (sk < 1 && rnd() < sk + 0.2)) ? (idx(c => c.special === 'conquer') ?? idx(c => c.label === '今は見逃す')) : idx(c => c.label === '今は見逃す');
   else if (d.request) pick = s === 'sloppy' || (sk < 1 && rnd() > 0.7) ? idx(c => c.special === 'reqng') : (idx(c => c.special === 'reqok') ?? idx(c => c.special === 'reqng'));
   else if (s === 'sloppy') pick = okc[Math.floor(rnd() * okc.length)].i;
   else if (sk < 1 && rnd() > sk) pick = (okc.find(x => !(x.c.fx && x.c.fx.leave)) || okc[0]).i;

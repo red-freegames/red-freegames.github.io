@@ -33,7 +33,7 @@ async function playThrough(p, stageIdx){
     const idx = await p.evaluate(() => {
       const G = __DS_UI__.S.G, d = G.pending[0];
       const ok = (c) => !c.disabled && __DS__.canAfford(G, c.need) && !(c.fx && c.fx.leave);
-      let i = d.choices.findIndex(c => (c.special === 'attack' || c.special === 'vassal' || c.special === 'reqok' || c.special === 'marry') && ok(c));
+      let i = d.choices.findIndex(c => (c.special === 'attack' || c.special === 'conquer' || c.special === 'vassal' || c.special === 'reqok' || c.special === 'marry') && ok(c));
       if (i < 0) i = d.choices.findIndex(ok);
       return i;
     });

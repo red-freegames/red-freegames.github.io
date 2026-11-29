@@ -968,18 +968,33 @@ function warOpp(G, elig){
 function vassalLimit(G){ return share(G) >= 0.4 ? 1.05 : G.policy === 'eco' ? 0.9 : 0.75; }
 const DIP_POLICY_BONUS = 0.1;   /* 外交方針は同盟・従属の成功率+10% */
 function allianceChance(G, e){ return clamp(0.42 + (G.allyActive ? ally(G).dip : 0) / 100 + (totalPower(G) > e.power ? 0.15 : -0.12) + (G.policy === 'dip' ? DIP_POLICY_BONUS : 0), 0.05, 0.95); }
-function vassalChance(G){ return clamp(0.6 + (G.allyActive ? ally(G).dip : 0) / 100 + (G.policy === 'dip' ? DIP_POLICY_BONUS : 0), 0.05, 0.95); }
+/* 従属の成功率は戦力差で決まる。相手が自国の2割なら約8割、半分なら約5割、0.75倍なら約3割
+   （＋同盟相手の外交補正、外交方針+10%） */
+function vassalChance(G, e){
+  const r = clamp(e.power / Math.max(1, totalPower(G)), 0, 1.2);
+  return clamp(0.95 - r * 0.85 + (G.allyActive ? ally(G).dip : 0) / 100 + (G.policy === 'dip' ? DIP_POLICY_BONUS : 0), 0.05, 0.95);
+}
 function canVassal(G, e){ return e.power < totalPower(G) * vassalLimit(G); }
 function dipOpp(G, e){
   const ch = [
     { label: '同盟を申し入れる（成功' + Math.round(allianceChance(G, e) * 100) + '%）', special: 'alliance', target: e.id },
-    { label: '従属を迫る（成功' + Math.round(vassalChance(G) * 100) + '%）', special: 'vassal', target: e.id, disabled: !canVassal(G, e), why: '相手が強すぎる' },
+    { label: '従属を迫る（成功' + Math.round(vassalChance(G, e) * 100) + '%）', special: 'vassal', target: e.id, disabled: !canVassal(G, e), why: '相手が強すぎる' },
     { label: '不可侵を結ぶ（金100・成功80%）', special: 'nonagg', target: e.id, need: { gold: 100 }, disabled: e.state === 'nonagg', why: '既に不可侵' },
     { label: '見送る', fx: {} },
   ];
   return { kind: 'opp_dip', title: '外交の好機', speaker: 'narr', targets: [e.id],
     text: e.name + 'の使者が来ている。今なら話ができそうだ。' + (share(G) >= 0.4 ? '\n（国力が天下の4割を超え、従属を迫れる相手が広がっている）' : ''),
     choices: ch };
+}
+
+/* 従属を拒まれた：攻め滅ぼすか、見逃すか */
+function refusalDecision(G, e){
+  return { kind: 'event', kicker: '外交決裂', title: e.house + '家、従属を拒む', speaker: 'narr', targets: [e.id],
+    text: e.name + '「誰が膝など屈するものか！」\n使者は追い返された。今なら討伐の大義名分が立つ。勝てば' + e.house + '家を滅ぼし、領地' + e.prov + '国をすべて手に入れる。',
+    choices: [
+      { label: '攻め滅ぼす（討伐戦・食料60）', special: 'conquer', target: e.id, need: { food: 60 } },
+      { label: '今は見逃す', fx: {} },
+    ] };
 }
 
 /* ── 変革の時（14季ごと） ── */
@@ -1008,8 +1023,9 @@ function choose(G, idx){
   const e = c.target ? G.enemies.find(x => x.id === c.target) : null;
   switch (c.special){
     case 'attack':
+    case 'conquer':
       G.food -= 60; normalize(G);
-      G.pending.unshift(newBattle(G, e, 'attack'));
+      G.pending.unshift(newBattle(G, e, c.special));
       return { reply: e.house + '家へ出陣！', battle: true };
     case 'alliance': {
       ok = R() < allianceChance(G, e);
@@ -1017,15 +1033,16 @@ function choose(G, idx){
       else { reply = e.house + '家は同盟を断ってきた。'; addLog(G, reply, 'dim'); }
       break; }
     case 'vassal': {
-      ok = R() < vassalChance(G);
+      ok = R() < vassalChance(G, e);
       if (ok){
         const how = share(G) >= 0.4 && e.power >= totalPower(G) * 0.75 ? 'eco' : (share(G) >= 0.4 && G.policy === 'eco' ? 'eco' : 'dip');
         e.state = 'vassal'; e.resolved = how; G.lastResolve = how;
         if (G.invasion && G.invasion.id === e.id) G.invasion = null;
         reply = e.house + '家が従属した。毎季、金30が入る。'; addLog(G, reply, 'good');
       } else {
-        e.state = 'hostile'; e.power *= 1.06;
-        reply = e.house + '家は激怒し、敵対を強めた。'; addLog(G, reply, 'bad');
+        e.state = 'hostile';
+        reply = e.house + '家は従属を拒んだ。'; addLog(G, reply, 'bad');
+        G.pending.unshift(refusalDecision(G, e));
       }
       break; }
     case 'nonagg': {
@@ -1096,7 +1113,7 @@ function rebel(G, key){
 function newBattle(G, e, mode){
   const own = ownPower(G), aid = aidPower(G), total = own + aid;
   const init = clamp((total / Math.max(1, e.power) - 1) * 2.5, -2.5, 2.5);
-  return { kind: 'battle', mode, enemyId: e.id, title: (mode === 'attack' ? e.house + '家への出陣' : e.house + '家の侵攻'),
+  return { kind: 'battle', mode, enemyId: e.id, title: (mode === 'attack' ? e.house + '家への出陣' : mode === 'conquer' ? e.house + '家討伐' : e.house + '家の侵攻'),
     own, aid, total, enemyPower: e.power, init, adv: init, rounds: [], outcome: null };
 }
 function drawStance(e){
@@ -1132,7 +1149,14 @@ function finishBattle(G, b, e){
   const res = b.adv > 0.4 ? 'win' : b.adv < -0.4 ? 'lose' : 'draw';
   b.outcome = res;
   const s0 = G.soldiers;
-  if (b.mode === 'attack'){
+  if (b.mode === 'conquer' && res === 'win'){
+    /* 討伐戦に勝てば、その家を滅ぼして領地をすべて奪う */
+    const n = e.prov;
+    G.soldiers *= 0.84; G.stats.won++;
+    G.prov += n; G.stats.conquered += n;
+    addLog(G, e.house + '家を討伐！ 領地' + n + '国をすべて手に入れた。（領国' + G.prov + '）', 'good');
+    destroy(G, e, 'war');
+  } else if (b.mode === 'attack' || b.mode === 'conquer'){
     if (res === 'win'){
       G.soldiers *= 0.84; e.power *= 0.75; G.stats.won++;
       addLog(G, e.house + '家との戦に勝利！', 'good');
@@ -1490,7 +1514,7 @@ function showDecision(){
   const G = S.G, d = G.pending[0];
   if (d.kind === 'battle'){ showBattle(); return; }
   let kick = KICK[d.kind] || '';
-  if (d.crisis) kick = '危機'; else if (d.request) kick = '要請'; else if (d.story) kick = D.ALLIES[G.ally].name + ' 固有の物語'; else if (d.common) kick = '国内の出来事';
+  if (d.kicker) kick = d.kicker; else if (d.crisis) kick = '危機'; else if (d.request) kick = '要請'; else if (d.story) kick = D.ALLIES[G.ally].name + ' 固有の物語'; else if (d.common) kick = '国内の出来事';
   let extra = '';
   if (d.kind === 'opp_war' || d.kind === 'opp_dip'){
     const total = D.totalPower(G);
@@ -1547,8 +1571,9 @@ function showBattle(){
   if (G.food < 150) bonusNote.push('<span class="dn">食料150未満：兵糧攻め-1</span>');
   let ctl;
   if (b.outcome){
-    const word = { win: b.mode === 'attack' ? '勝利' : '撃退', lose: b.mode === 'attack' ? '敗北' : '敗北', draw: '引き分け' }[b.outcome];
-    const res = b.mode === 'attack'
+    const word = { win: b.mode === 'defense' ? '撃退' : '勝利', lose: '敗北', draw: '引き分け' }[b.outcome];
+    const res = b.mode === 'conquer' && b.outcome === 'win' ? { win: e.house + '家を滅ぼし、領地をすべて手に入れた。' }
+      : b.mode !== 'defense'
       ? { win: e.house + '家から1国を奪った。' + (e.state === 'dead' ? e.house + '家は滅亡した。' : '敵の戦力は75%に。'), lose: '兵の32%を失い、練兵度-4。', draw: '双方に損害。敵の戦力は88%に。' }[b.outcome]
       : { win: '敵の戦力は70%に落ちた。', lose: '1国を奪われた。', draw: '双方に損害。敵の戦力は88%に。' }[b.outcome];
     ctl = '<div class="outcome ' + b.outcome + '">' + word + '</div><div class="narr" style="text-align:center">' + res + '<br>自軍の損害：兵' + fmt(b.lost) + '</div><button class="btn pri" onclick="UI.closeBattle()">続ける</button>';
@@ -1559,7 +1584,7 @@ function showBattle(){
   }
   const mt = '<details class="mt"><summary>作戦の相性表（行：自軍、列：敵の構え）</summary><table class="mtab"><tr><th></th>' + D.TACTIC_KEYS.map(k => '<th>' + D.TACTICS[k] + '</th>').join('') + '</tr>' +
     D.TACTIC_KEYS.map(r => '<tr><th>' + D.TACTICS[r] + '</th>' + D.TACTIC_KEYS.map(c => { const v = D.MATCHUP[r][c]; return '<td class="' + (v > 0 ? 'p' : v < 0 ? 'm' : '') + '">' + (v > 0 ? '+' : '') + v + '</td>'; }).join('') + '</tr>').join('') + '</table></details>';
-  openOv('<div class="kicker">' + (b.mode === 'attack' ? '出陣' : '防衛戦') + '</div><h2>' + esc(b.title) + '</h2>' +
+  openOv('<div class="kicker">' + ({ attack: '出陣', conquer: '討伐戦（勝てば滅亡させ全領地を得る）', defense: '防衛戦' }[b.mode]) + '</div><h2>' + esc(b.title) + '</h2>' +
     '<div class="vs"><div class="side"><div class="k">自軍＋援軍</div><div class="v num">' + fmt(b.total) + '</div><div class="s">' + fmt(b.own) + ' ＋ ' + fmt(b.aid) + '</div></div><div class="x">VS</div>' +
     '<div class="side"><div class="k">' + esc(e.name) + '</div><div class="v num">' + fmt(b.enemyPower) + '</div><div class="s">' + e.prov + '国</div></div></div>' +
     '<div class="hintbox">敵の傾向：<b>' + esc(e.hint) + '</b><br><span style="font-size:11px">' + bonusNote.join('／') + '</span></div>' +
