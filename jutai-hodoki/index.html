@@ -223,9 +223,11 @@ body.editing #quest,body.editing #dock,body.editing #bTest,body.editing #mini,bo
 .fr input{flex:1;min-width:0;accent-color:var(--teal)}
 .fr b{width:40px;text-align:right;font-variant-numeric:tabular-nums}
 .fr .xb{grid-row:1/3;grid-column:2;align-self:center}
-.addf{display:grid;grid-template-columns:1fr auto 1fr auto;gap:4px;align-items:center;margin-top:6px;font-size:12px}
+.addf{display:grid;gap:5px;margin-top:6px;font-size:12px;background:rgba(255,255,255,.04);border:1px dashed var(--line);border-radius:9px;padding:7px}
+.addf label{display:grid;grid-template-columns:44px 1fr;align-items:center;font-size:11px;font-weight:800;color:var(--sub)}
+.addf select{margin-top:0}
 .addf button:disabled{background:var(--panel2);color:var(--sub)}
-.addf button{background:var(--teal);color:#05221d;font-weight:900;border-radius:7px;padding:5px 8px;white-space:nowrap}
+.addf button{background:var(--teal);color:#05221d;font-weight:900;border-radius:7px;padding:7px 8px;white-space:nowrap;font-size:13px}
 #eTotal{font-size:11px;color:var(--sub);margin-top:5px}
 .none{color:var(--sub);font-size:11.5px}
 #edDock{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);flex-direction:column;align-items:center;gap:8px;z-index:5}
@@ -376,7 +378,7 @@ body.editing.coaching #toast{top:252px}
   <div id="ePorts"></div>
   <div class="sect">🚗 交通の流れ（台/分）</div>
   <div id="eFlows"></div>
-  <div class="addf" id="eAddRow"><select id="eFrom"></select><span>→</span><select id="eTo"></select><button id="eAdd">＋追加</button></div>
+  <div class="addf" id="eAddRow"><label>出発<select id="eFrom"></select></label><label>行き先<select id="eTo"></select></label><button id="eAdd">＋ この流れを追加</button></div>
   <div id="eTotal"></div>
 </aside>
 <div id="edDock">
@@ -2406,6 +2408,8 @@ const DECO_OPT = [['T', '🌳 林'], ['P', '🌷 公園'], ['S', '🏫 学校'],
 const BUDGET_OPT = [10000, 15000, 20000, 30000, 40000, 50000, 60000, 80000, 100000, 120000, 150000, 180000, 200000, 250000, 300000];
 const TARGET_OPT = [15, 20, 25, 30, 35];
 const EDGE_NAME = ['北', '東', '南', '西'];
+const CIRC = ['🔵', '🔴', '🟢', '🟠', '🟣', '🔷', '💗', '🟤'];   // PORT_COLORS と同じ順の色の丸
+const pMark = k => CIRC[k % CIRC.length];
 const ed = { tut: -1, p: null, g: null, l: null, tool: 'road', deco: 'T', brush: 1, railAx: 'h', undo: [], redo: [], draftId: null, dirty: false, sel: -1 };
 const lsList = key => ({
   get() { try { const v = JSON.parse(localStorage.getItem(key)); return Array.isArray(v) ? v : []; } catch (e) { return []; } },
@@ -2564,9 +2568,9 @@ function edAddPort(e, a, b) {
   if (P.some(q => q[1] === e && !(b < q[2] || a > q[3]))) { toast('ほかの出入口と重なっています'); return false; }
   if (ed.p.r.some(([ax, at]) => ((e % 2 === 1 && ax === 'h') || (e % 2 === 0 && ax === 'v')) && at >= a && at <= b)) { toast('線路の端とは重ねられません'); return false; }
   const used = new Set(P.map(q => q[0])); let ti = 0; while (used.has(ti) && ti < J.PORT_TYPES.length - 1) ti++;
-  edPush(); P.push([ti, e, a, b]); ed.sel = P.length - 1;
+  edPush(); P.push([ti, e, a, b]); ed.sel = P.length - 1; if (P.length >= 2) ed.newFrom = P.length - 1;
   edChange(); edPanel();
-  toast(`${J.PORT_TYPES[ti].icon} ${J.PORT_TYPES[ti].name}の出入口を置きました。道をつなぎ、種類は左のパネルで変えられます`);
+  toast(`${pMark(P.length - 1)} ${J.PORT_TYPES[ti].icon} ${J.PORT_TYPES[ti].name}の出入口を置きました。道をつなぎ、種類は左のパネルで変えられます`);
   return true;
 }
 function edDelPort(k) {
@@ -2638,17 +2642,18 @@ function edPanel() {
   const opt = (arr, cur, fmt) => [...new Set(arr.concat([cur]))].sort((a, b) => a - b).map(v => `<option value="${v}" ${v === cur ? 'selected' : ''}>${fmt(v)}</option>`).join('');
   $('eBudget').innerHTML = opt(BUDGET_OPT, p.b, yen);
   $('eTarget').innerHTML = opt(TARGET_OPT, p.t, v => `${v}% 以下`);
-  $('ePorts').innerHTML = p.p.length ? p.p.map(([ti, e], k) => `<div class="pr ${k === ed.sel ? 'sel' : ''}"><i style="background:${J.PORT_COLORS[k % J.PORT_COLORS.length]}"></i><select data-pi="${k}">${T.map((t, j) => `<option value="${j}" ${j === ti ? 'selected' : ''}>${t.icon} ${t.name}</option>`).join('')}</select><small>${EDGE_NAME[e]}の端</small><button class="xb" data-pdel="${k}" title="この出入口を消す">✕</button></div>`).join('')
+  $('ePorts').innerHTML = p.p.length ? p.p.map(([ti, e], k) => `<div class="pr ${k === ed.sel ? 'sel' : ''}"><i style="background:${J.PORT_COLORS[k % J.PORT_COLORS.length]}"></i><select data-pi="${k}">${T.map((t, j) => `<option value="${j}" ${j === ti ? 'selected' : ''}>${j === ti ? esc(pName(k)) : t.icon + ' ' + t.name}</option>`).join('')}</select><small>${EDGE_NAME[e]}の端</small><button class="xb" data-pdel="${k}" title="この出入口を消す">✕</button></div>`).join('')
     : '<div class="none">まだありません。下の「🚪 出入口」を選んで、地図の端をドラッグしてください</div>';
-  $('eFlows').innerHTML = p.f.length ? p.f.map(([a, b, r], k) => `<div class="fr"><span class="ft"><i style="background:${J.PORT_COLORS[b % J.PORT_COLORS.length]}"></i>${esc(pName(a))} → ${esc(pName(b))}</span><button class="xb" data-fdel="${k}" title="この流れを消す">✕</button><span class="fv"><input type="range" min="${J.PZ.rateMin}" max="${J.PZ.rateMax}" step="5" value="${r}" data-fi="${k}"><b>${r}台</b></span></div>`).join('')
+  $('eFlows').innerHTML = p.f.length ? p.f.map(([a, b, r], k) => `<div class="fr"><span class="ft">${pMark(a)}${esc(pName(a))} → ${pMark(b)}${esc(pName(b))}</span><button class="xb" data-fdel="${k}" title="この流れを消す">✕</button><span class="fv"><input type="range" min="${J.PZ.rateMin}" max="${J.PZ.rateMax}" step="5" value="${r}" data-fi="${k}"><b>${r}台</b></span></div>`).join('')
     : `<div class="none">${p.p.length < 2 ? '出入口を2つ置くと、交通の流れを作れます' : '下で「どこから → どこへ」を選んで追加します。車の色は行き先の色です'}</div>`;
-  const po = p.p.map((q, k) => `<option value="${k}">${esc(pName(k))}</option>`).join('');
-  const fv = $('eFrom').value, tv = $('eTo').value;
+  const po = p.p.map((q, k) => `<option value="${k}">${pMark(k)} ${esc(pName(k))}（${EDGE_NAME[q[1]]}の端）</option>`).join('');
+  let fv = $('eFrom').value, tv = $('eTo').value;
+  if (ed.newFrom != null) { fv = String(ed.newFrom); tv = ''; ed.newFrom = null; }   // 置いたばかりの出入口を出発地に
   $('eFrom').innerHTML = po; $('eTo').innerHTML = po;
   if (fv && +fv < p.p.length) $('eFrom').value = fv;
   $('eTo').value = tv && +tv < p.p.length && tv !== $('eFrom').value ? tv : String(p.p.length > 1 ? (+$('eFrom').value === 0 ? 1 : 0) : 0);
   $('eAdd').disabled = $('eFrom').disabled = $('eTo').disabled = p.p.length < 2;
-  $('eAdd').textContent = p.p.length < 2 ? `出入口あと${2 - p.p.length}つ` : '＋追加';
+  $('eAdd').textContent = p.p.length < 2 ? `出入口をあと${2 - p.p.length}つ置くと追加できます` : '＋ この流れを追加';
   const tot = p.f.reduce((s, f) => s + f[2], 0);
   $('eTotal').innerHTML = `合計 <b style="color:${tot > J.PZ.total ? 'var(--ng)' : 'var(--ink)'}">${tot}台/分</b>（上限 ${J.PZ.total}）`;
   edSteps();
