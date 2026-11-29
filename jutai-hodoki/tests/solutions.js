@@ -44,8 +44,11 @@ module.exports = {
     southArtery: { fn: c => { c.line([[0, 11], [1, 11], [1, 21], [41, 21], [41, 27]]); c.line([[43, 18], [41, 18], [41, 21]]); } },
   },
   s10: {
+    southFlyOnly: { fn: c => c.fly(25, 24) },
+    bothFly: { fn: c => { c.fly(25, 24); c.fly(34, 8); } },
     north: { fn: c => c.line([[0, 7], [42, 7]]) },
     northFly: { pass: true, fn: c => { c.line([[0, 7], [42, 7]]); c.fly(25, 24); } },
+    bothFlyWiden: { pass: true, fn: c => { c.fly(25, 24); c.fly(34, 8); for (let x = 0; x <= 25; x++) c.tool('widen', x, 8); } },
     northSouth: { fn: c => { c.line([[0, 7], [42, 7]]); c.fly(25, 24); c.line([[0, 25], [13, 25]]); } },
   },
 };
