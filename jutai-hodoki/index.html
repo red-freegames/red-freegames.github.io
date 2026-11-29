@@ -123,7 +123,7 @@ a{color:inherit}
 @keyframes vin{from{opacity:0;transform:translateY(6px)}}
 #tipc{position:fixed;pointer-events:none;font-size:12px;font-weight:800;background:rgba(10,18,22,.92);color:#fff;border:1px solid var(--line);border-radius:6px;padding:2px 8px;white-space:nowrap;display:none;transform:translate(16px,16px);z-index:6}
 #tipc.ng{background:rgba(200,30,48,.95)}
-#toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:rgba(10,18,22,.94);border:1px solid var(--line);color:#fff;font-weight:800;font-size:14px;border-radius:10px;padding:8px 18px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:7}
+#toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:rgba(10,18,22,.94);border:1px solid var(--line);color:#fff;font-weight:800;font-size:14px;border-radius:10px;padding:8px 18px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30}
 #toast.on{opacity:1}
 /* モーダル */
 #ov{position:fixed;inset:0;display:none;background:rgba(6,12,15,.6);z-index:10;padding:24px;overflow-y:auto}
@@ -2791,12 +2791,32 @@ async function decodePz(code) {
 }
 
 /* ---------- シェア ---------- */
+function askTitle(d, next, back) {   // 題名がないままシェアしようとしたら、その場で入れてもらう
+  openOv(`<div class="card"><h2><small>SHARE</small>挑戦状に名前をつけよう</h2>
+    <p style="font-size:13px;color:var(--sub);margin-top:6px">シェアするには題名が必要です。SNSの投稿文と画像にも入ります。</p>
+    <label class="fl">題名（必須）<input id="tN" maxlength="${J.PZ.name}" placeholder="例：地獄の一本道" autocomplete="off"></label>
+    <label class="fl">作者名（なくてもOK）<input id="tA" maxlength="${J.PZ.author}" value="${esc(d.p.a || '')}" autocomplete="off"></label>
+    <label class="fl">ひとこと（解く人へ・なくてもOK）<input id="tC" maxlength="${J.PZ.comment}" value="${esc(d.p.c || '')}" autocomplete="off"></label>
+    <div class="btns" style="margin-top:14px"><button class="cta" id="tOk">この名前でシェア</button><button class="cta sub" id="tBack">戻る</button></div></div>`, 'share', back);
+  $('tN').focus();
+  const ok = () => {
+    const n = $('tN').value.trim(); if (!n) { $('tN').focus(); toast('題名を入れてください'); return; }
+    const list = drafts.get(), x = list.find(y => y.id === d.id); if (!x) return;
+    x.p.n = n; x.p.a = $('tA').value.trim(); x.p.c = $('tC').value.trim(); drafts.set(list);
+    if (ed.p && ed.draftId === d.id) { ed.p.n = x.p.n; ed.p.a = x.p.a; ed.p.c = x.p.c; }   // 開いているエディタにも反映
+    if (ui.st && ui.pz && ed.draftId === d.id) { ui.st.name = n; ui.pz.n = n; }
+    next();
+  };
+  $('tOk').onclick = ok;
+  $('tN').onkeydown = e => { if (e.key === 'Enter') ok(); };
+  $('tBack').onclick = back;
+}
 async function showShare(draftId, back) {
   if (ui.phase === 'edit') saveDraftNow();
   back = back || ovBack;
   const d = drafts.get().find(x => x.id === draftId);
   if (!d || !d.ok || d.ok.sig !== J.puzzleSig(d.p)) { toast('先に作者チェックでクリアしてください'); return; }
-  if (!String(d.p.n || '').trim()) { toast('題名を入れてください'); return; }
+  if (!String(d.p.n || '').trim()) { askTitle(d, () => showShare(draftId, back), back); return; }
   let p;
   try { p = J.sanitizePuzzle({ ...d.p, cb: d.ok.cb, cj: d.ok.cj }); } catch (e) { toast('問題データが壊れています：' + e.message); return; }
   openOv('<div class="card"><h2><small>SHARE</small>挑戦状を準備しています…</h2></div>', 'wait');
