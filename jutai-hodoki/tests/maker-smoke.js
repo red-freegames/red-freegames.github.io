@@ -37,15 +37,15 @@ const out = process.argv[2];
   await p.mouse.click(...at(5, 15)); await p.waitForTimeout(100);
   await p.keyboard.press('3');                       // 建物
   await drag([3, 3], [10, 3]);
-  await p.selectOption('#eFrom', '0'); await p.selectOption('#eTo', '1'); await p.click('#eAdd'); await p.waitForTimeout(100);
+  await p.click('#eFlowNew'); await p.waitForTimeout(100); await p.selectOption('[data-ffrom="0"]', '0'); await p.waitForTimeout(100); await p.selectOption('[data-fto="0"]', '1'); await p.waitForTimeout(100);
   await p.waitForTimeout(400); const t3 = await tut();
   check(t1 === 1 && t2 === 2 && t3 >= 3, `チュートリアルが自動で進む（${t1}→${t2}→${t3}）`);
   await p.fill('#eName', 'テストの街');
   await p.waitForTimeout(1500);
   await shot(p, 'editor');
-  const st1 = await p.evaluate(() => { const U = __JH_UI__, q = U.edPuzzle(); return { ports: q.p.length, flows: q.f.length, rails: q.r.length, road: [...q.l].filter(c => c !== '0').length, bridge: q.g[10 * 30 + 20] === '~' && q.l[10 * 30 + 20] !== '0', name: q.n }; });
-  check(st1.ports === 2 && st1.flows === 1 && st1.rails === 1 && st1.road > 35 && st1.bridge && st1.name === 'テストの街', `エディタの操作（出入口${st1.ports}・流れ${st1.flows}・線路${st1.rails}・道${st1.road}マス・橋${st1.bridge}）`);
-  await p.evaluate(() => document.activeElement.blur()); await p.keyboard.press('Control+z'); await p.waitForTimeout(100);
+  const st1 = await p.evaluate(() => { const U = __JH_UI__, q = U.edPuzzle(); return { fl: JSON.stringify(q.f), ports: q.p.length, flows: q.f.length, rails: q.r.length, road: [...q.l].filter(c => c !== '0').length, bridge: q.g[10 * 30 + 20] === '~' && q.l[10 * 30 + 20] !== '0', name: q.n }; });
+  check(st1.fl === '[[0,1,30]]' && st1.ports === 2 && st1.flows === 1 && st1.rails === 1 && st1.road > 35 && st1.bridge && st1.name === 'テストの街', `エディタの操作（出入口${st1.ports}・流れ${st1.flows}・線路${st1.rails}・道${st1.road}マス・橋${st1.bridge}）`);
+  await p.evaluate(() => document.activeElement.blur()); await p.keyboard.press('Control+z'); await p.keyboard.press('Control+z'); await p.waitForTimeout(100);
   const und = await p.evaluate(() => __JH_UI__.edPuzzle().f.length);
   check(und === 0, '戻す（Ctrl+Z）で直前の操作が消える');
 

@@ -216,16 +216,27 @@ body.editing #quest,body.editing #dock,body.editing #bTest,body.editing #mini,bo
 .pr.sel{outline:2px solid var(--gold);border-radius:6px}
 .xb{flex:none;width:22px;height:22px;border-radius:6px;background:var(--panel2);color:var(--sub);font-weight:900;font-size:11px}
 .xb:hover{background:rgba(255,90,103,.35);color:#fff}
-.fr{display:grid;grid-template-columns:1fr 22px;gap:2px 6px;background:rgba(255,255,255,.04);border-radius:7px;padding:4px 6px;font-size:12px}
+.fr{display:grid;grid-template-columns:1fr 22px;gap:3px 6px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:9px;padding:6px 7px;font-size:12px}
+.fr.new{animation:frNew 1.4s ease-out}
+@keyframes frNew{0%{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,213,74,.35)}100%{border-color:var(--line);box-shadow:none}}
+.fr .fsel{display:grid;gap:3px}
+.fr .fsel label{display:grid;grid-template-columns:38px 1fr;align-items:center;font-size:10.5px;font-weight:800;color:var(--sub)}
+.fr select{min-width:0;width:100%;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:6px;color:var(--ink);font:inherit;font-size:12.5px;font-weight:700;padding:3px 4px}
+.fr select option{background:#15232d;color:var(--ink)}
+.fr .fv{grid-column:1/3}
+.fnew{display:block;width:100%;margin-top:6px;background:var(--teal);color:#05221d;font-weight:900;font-size:13.5px;border-radius:9px;padding:9px}
+.fnew:disabled{background:var(--panel2);color:var(--sub);font-size:12px}
 .fr .ft{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fr .ft i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:2px}
 .fr .fv{display:flex;align-items:center;gap:6px}
 .fr input{flex:1;min-width:0;accent-color:var(--teal)}
-.fr b{width:40px;text-align:right;font-variant-numeric:tabular-nums}
-.fr .xb{grid-row:1/3;grid-column:2;align-self:center}
-.addf{display:grid;grid-template-columns:1fr auto 1fr auto;gap:4px;align-items:center;margin-top:6px;font-size:12px}
+.fr b{width:62px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fr .xb{grid-row:1;grid-column:2;align-self:start}
+.addf{display:grid;gap:5px;margin-top:6px;font-size:12px;background:rgba(255,255,255,.04);border:1px dashed var(--line);border-radius:9px;padding:7px}
+.addf label{display:grid;grid-template-columns:44px 1fr;align-items:center;font-size:11px;font-weight:800;color:var(--sub)}
+.addf select{margin-top:0}
 .addf button:disabled{background:var(--panel2);color:var(--sub)}
-.addf button{background:var(--teal);color:#05221d;font-weight:900;border-radius:7px;padding:5px 8px;white-space:nowrap}
+.addf button{background:var(--teal);color:#05221d;font-weight:900;border-radius:7px;padding:7px 8px;white-space:nowrap;font-size:13px}
 #eTotal{font-size:11px;color:var(--sub);margin-top:5px}
 .none{color:var(--sub);font-size:11.5px}
 #edDock{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);flex-direction:column;align-items:center;gap:8px;z-index:5}
@@ -376,7 +387,7 @@ body.editing.coaching #toast{top:252px}
   <div id="ePorts"></div>
   <div class="sect">🚗 交通の流れ（台/分）</div>
   <div id="eFlows"></div>
-  <div class="addf" id="eAddRow"><select id="eFrom"></select><span>→</span><select id="eTo"></select><button id="eAdd">＋追加</button></div>
+  <button id="eFlowNew" class="fnew">＋ 交通の流れを新規追加</button>
   <div id="eTotal"></div>
 </aside>
 <div id="edDock">
@@ -892,7 +903,7 @@ function sanitizePuzzle(raw) {
     tot += f[2]; p.f.push([f[0], f[1], f[2]]);
   }
   if (tot > PZ.total) bad('交通量が多すぎます');
-  if (!isInt(raw.b, 1000, 500000) || !isInt(raw.t, 5, 60)) bad('予算か目標が壊れています');
+  if (!isInt(raw.b, 1000, 1000000) || !isInt(raw.t, 5, 60)) bad('予算か目標が壊れています');
   p.b = raw.b; p.t = raw.t;
   p.n = cleanText(raw.n, PZ.name) || '名もなき渋滞'; p.a = cleanText(raw.a, PZ.author); p.c = cleanText(raw.c, PZ.comment);
   if (raw.cb != null) { if (!isInt(raw.cb, 0, p.b)) bad('作者の記録が壊れています'); p.cb = raw.cb; }
@@ -2403,9 +2414,11 @@ const ED_TOOLS = [
   { k: 'port', ic: '🚪', name: '出入口', tip: '地図の端をドラッグして置く' },
 ];
 const DECO_OPT = [['T', '🌳 林'], ['P', '🌷 公園'], ['S', '🏫 学校'], ['H', '🏥 病院'], ['F', '🏭 工場'], ['J', '⛩️ 神社']];
-const BUDGET_OPT = [10000, 15000, 20000, 30000, 40000, 50000, 60000, 80000, 100000, 120000, 150000, 180000, 200000, 250000, 300000];
+const BUDGET_OPT = [10000, 15000, 20000, 30000, 40000, 50000, 60000, 80000, 100000, 120000, 150000, 180000, 200000, 250000, 300000, 400000, 500000, 600000, 800000, 1000000];   // 1億〜100億円
 const TARGET_OPT = [15, 20, 25, 30, 35];
 const EDGE_NAME = ['北', '東', '南', '西'];
+const CIRC = ['🔵', '🔴', '🟢', '🟠', '🟣', '🔷', '💗', '🟤'];   // PORT_COLORS と同じ順の色の丸
+const pMark = k => CIRC[k % CIRC.length];
 const ed = { tut: -1, p: null, g: null, l: null, tool: 'road', deco: 'T', brush: 1, railAx: 'h', undo: [], redo: [], draftId: null, dirty: false, sel: -1 };
 const lsList = key => ({
   get() { try { const v = JSON.parse(localStorage.getItem(key)); return Array.isArray(v) ? v : []; } catch (e) { return []; } },
@@ -2566,7 +2579,7 @@ function edAddPort(e, a, b) {
   const used = new Set(P.map(q => q[0])); let ti = 0; while (used.has(ti) && ti < J.PORT_TYPES.length - 1) ti++;
   edPush(); P.push([ti, e, a, b]); ed.sel = P.length - 1;
   edChange(); edPanel();
-  toast(`${J.PORT_TYPES[ti].icon} ${J.PORT_TYPES[ti].name}の出入口を置きました。道をつなぎ、種類は左のパネルで変えられます`);
+  toast(`${pMark(P.length - 1)} ${J.PORT_TYPES[ti].icon} ${J.PORT_TYPES[ti].name}の出入口を置きました。道をつなぎ、種類は左のパネルで変えられます`);
   return true;
 }
 function edDelPort(k) {
@@ -2638,17 +2651,14 @@ function edPanel() {
   const opt = (arr, cur, fmt) => [...new Set(arr.concat([cur]))].sort((a, b) => a - b).map(v => `<option value="${v}" ${v === cur ? 'selected' : ''}>${fmt(v)}</option>`).join('');
   $('eBudget').innerHTML = opt(BUDGET_OPT, p.b, yen);
   $('eTarget').innerHTML = opt(TARGET_OPT, p.t, v => `${v}% 以下`);
-  $('ePorts').innerHTML = p.p.length ? p.p.map(([ti, e], k) => `<div class="pr ${k === ed.sel ? 'sel' : ''}"><i style="background:${J.PORT_COLORS[k % J.PORT_COLORS.length]}"></i><select data-pi="${k}">${T.map((t, j) => `<option value="${j}" ${j === ti ? 'selected' : ''}>${t.icon} ${t.name}</option>`).join('')}</select><small>${EDGE_NAME[e]}の端</small><button class="xb" data-pdel="${k}" title="この出入口を消す">✕</button></div>`).join('')
+  $('ePorts').innerHTML = p.p.length ? p.p.map(([ti, e], k) => `<div class="pr ${k === ed.sel ? 'sel' : ''}"><i style="background:${J.PORT_COLORS[k % J.PORT_COLORS.length]}"></i><select data-pi="${k}">${T.map((t, j) => `<option value="${j}" ${j === ti ? 'selected' : ''}>${j === ti ? esc(pName(k)) : t.icon + ' ' + t.name}</option>`).join('')}</select><small>${EDGE_NAME[e]}の端</small><button class="xb" data-pdel="${k}" title="この出入口を消す">✕</button></div>`).join('')
     : '<div class="none">まだありません。下の「🚪 出入口」を選んで、地図の端をドラッグしてください</div>';
-  $('eFlows').innerHTML = p.f.length ? p.f.map(([a, b, r], k) => `<div class="fr"><span class="ft"><i style="background:${J.PORT_COLORS[b % J.PORT_COLORS.length]}"></i>${esc(pName(a))} → ${esc(pName(b))}</span><button class="xb" data-fdel="${k}" title="この流れを消す">✕</button><span class="fv"><input type="range" min="${J.PZ.rateMin}" max="${J.PZ.rateMax}" step="5" value="${r}" data-fi="${k}"><b>${r}台</b></span></div>`).join('')
-    : `<div class="none">${p.p.length < 2 ? '出入口を2つ置くと、交通の流れを作れます' : '下で「どこから → どこへ」を選んで追加します。車の色は行き先の色です'}</div>`;
-  const po = p.p.map((q, k) => `<option value="${k}">${esc(pName(k))}</option>`).join('');
-  const fv = $('eFrom').value, tv = $('eTo').value;
-  $('eFrom').innerHTML = po; $('eTo').innerHTML = po;
-  if (fv && +fv < p.p.length) $('eFrom').value = fv;
-  $('eTo').value = tv && +tv < p.p.length && tv !== $('eFrom').value ? tv : String(p.p.length > 1 ? (+$('eFrom').value === 0 ? 1 : 0) : 0);
-  $('eAdd').disabled = $('eFrom').disabled = $('eTo').disabled = p.p.length < 2;
-  $('eAdd').textContent = p.p.length < 2 ? `出入口あと${2 - p.p.length}つ` : '＋追加';
+  const psel = (k, cur, attr) => `<select ${attr}="${k}">${p.p.map((q, j) => `<option value="${j}" ${j === cur ? 'selected' : ''}>${pMark(j)} ${esc(pName(j))}（${EDGE_NAME[q[1]]}）</option>`).join('')}</select>`;
+  $('eFlows').innerHTML = p.f.length ? p.f.map(([a, b, r], k) => `<div class="fr ${k === ed.newFlow ? 'new' : ''}"><div class="fsel"><label>出発${psel(k, a, 'data-ffrom')}</label><label>行き先${psel(k, b, 'data-fto')}</label></div><button class="xb" data-fdel="${k}" title="この流れを消す">✕</button><span class="fv"><input type="range" min="${J.PZ.rateMin}" max="${J.PZ.rateMax}" step="5" value="${r}" data-fi="${k}"><b>${r}台/分</b></span></div>`).join('')
+    : `<div class="none">${p.p.length < 2 ? '出入口を2つ置くと、交通の流れを作れます' : '下の「＋ 新規追加」で流れを作り、出発・行き先・台数を決めます。車の色は行き先の色です'}</div>`;
+  if (ed.newFlow != null) { const el = $('eFlows').children[ed.newFlow]; if (el) el.scrollIntoView({ block: 'nearest' }); ed.newFlow = null; }
+  $('eFlowNew').disabled = p.p.length < 2 || p.f.length >= J.PZ.flows;
+  $('eFlowNew').textContent = p.p.length < 2 ? `出入口をあと${2 - p.p.length}つ置くと追加できます` : p.f.length >= J.PZ.flows ? `交通の流れは${J.PZ.flows}本までです` : '＋ 交通の流れを新規追加';
   const tot = p.f.reduce((s, f) => s + f[2], 0);
   $('eTotal').innerHTML = `合計 <b style="color:${tot > J.PZ.total ? 'var(--ng)' : 'var(--ink)'}">${tot}台/分</b>（上限 ${J.PZ.total}）`;
   edSteps();
@@ -2910,7 +2920,7 @@ function portsConnected() {   // すべての出入口が、道路で1つにつ�
 const TUT = [
   { id: 'ports', t: '出入口を2つ置こう', d: () => '車がやってくる<b>出発地</b>と、向かう<b>行き先</b>です。下の「🚪 出入口」を選んで、地図の<b>左の端</b>と<b>右の端</b>を、それぞれ縦にドラッグしてください（光っている所）。', tool: 'port', hi: '#edTools [data-et="port"]', done: () => ed.p.p.length >= 2, prog: () => `${Math.min(2, ed.p.p.length)} / 2` },
   { id: 'road', t: '道路でつなごう', d: () => '「🛣️ 道路」を選んで、左の出入口から右の出入口まで<b>ドラッグで道を引きます</b>。途中で曲がってもOK。出入口の色の帯に道が届けばつながります。', tool: 'road', hi: '#edTools [data-et="road"]', done: portsConnected },
-  { id: 'flow', t: '交通の流れを作ろう', d: () => '左のパネルの「🚗 交通の流れ」で、<b>出発地 → 行き先</b> を選んで「＋追加」を押します。車が走り出します（車の色は行き先の色）。', hi: '#eAddRow', done: () => ed.p.f.length >= 1 },
+  { id: 'flow', t: '交通の流れを作ろう', d: () => '左のパネルの<b>「＋ 交通の流れを新規追加」</b>を押すと、流れが1本できます。その中で<b>出発</b>と<b>行き先</b>を選び、スライダーで<b>台数</b>を決めます。車が走り出します（車の色は行き先の色）。', hi: '#eFlowNew', done: () => ed.p.f.length >= 1 },
   { id: 'rail', t: '線路を引いて踏切を作ろう', d: () => 'まっすぐな道だけでは渋滞しません。渋滞は<b>踏切や交差点</b>で起きます。「🚃 線路」を選んで、道路を横切るように<b>縦の線路をクリックで置きましょう</b>（光っている列など）。道と線路が交わる所が踏切になり、電車が来るたびに車が待たされます。', tool: 'rail', start: () => { ed.railAx = 'v'; setEdTool('rail'); }, hi: '#edTools [data-et="rail"]', done: () => { for (let i = 0; i < W * H; i++) if (ed.l[i] && railAt(i % W, i / W | 0)) return true; return false; } },
   { id: 'jam', t: '渋滞させよう', d: () => `上の<b>渋滞度が ${ed.p.t + 5}% を超えるまで</b>混ませます。足りなければ、流れのスライダーで<b>台数を増やす</b>か、置いた線路を<b>もう一度クリック</b>して踏切を長く閉まるようにします。`, hi: '#eFlows', done: () => ui.sim && ui.sim.t > 6 && ui.lastJam * 100 > ed.p.t + 5, prog: () => ui.sim && ui.sim.t > 3 ? `いま ${Math.round(ui.lastJam * 100)}%` : '計測中…' },
   { id: 'name', t: '題名をつけよう', d: () => '左上の「題名」に、問題の名前を入れます（例：地獄の一本道）。作者名と、解く人へのひとことは、なくてもOK。', hi: '#eName', done: () => ed.p.n.trim().length > 0 },
@@ -2974,16 +2984,27 @@ function initEditorUI() {
   $('eTarget').onchange = () => { ed.p.t = +$('eTarget').value; edChange(); edSteps(); };
   $('ePorts').onchange = e => { const k = e.target.dataset.pi; if (k == null) return; edPush(); ed.p.p[+k][0] = +e.target.value; ed.sel = +k; edChange(); edPanel(); };
   $('ePorts').onclick = e => { const k = e.target.dataset.pdel; if (k != null) edDelPort(+k); };
-  $('eFlows').oninput = e => { if (e.target.dataset.fi != null) e.target.nextElementSibling.textContent = e.target.value + '台'; };
-  $('eFlows').onchange = e => { const k = e.target.dataset.fi; if (k == null) return; edPush(); ed.p.f[+k][2] = +e.target.value; edChange(); edPanel(); };
+  $('eFlows').oninput = e => { if (e.target.dataset.fi != null) e.target.nextElementSibling.textContent = e.target.value + '台/分'; };
+  $('eFlows').onchange = e => {
+    const t = e.target, d = t.dataset;
+    if (d.fi != null) { edPush(); ed.p.f[+d.fi][2] = +t.value; edChange(); edPanel(); return; }
+    const k = d.ffrom != null ? +d.ffrom : d.fto != null ? +d.fto : -1; if (k < 0) return;
+    const f = ed.p.f[k];
+    let a = d.ffrom != null ? +t.value : f[0], b = d.fto != null ? +t.value : f[1];
+    if (a === b) { if (d.ffrom != null) b = f[0]; else a = f[1]; }   // 同じ所を選んだら、出発と行き先を入れ替える
+    if (a === f[0] && b === f[1]) return;
+    if (ed.p.f.some((g, j) => j !== k && g[0] === a && g[1] === b)) { toast('同じ流れがもうあります。台数はスライダーで変えられます'); edPanel(); return; }
+    edPush(); f[0] = a; f[1] = b; edChange(); edPanel();
+  };
   $('eFlows').onclick = e => { const k = e.target.dataset.fdel; if (k != null) { edPush(); ed.p.f.splice(+k, 1); edChange(); edPanel(); } };
-  $('eFrom').onchange = () => edPanel();
-  $('eAdd').onclick = () => {
-    const a = +$('eFrom').value, b = +$('eTo').value;
-    if (a === b) { toast('出発と行き先が同じです'); return; }
-    if (ed.p.f.length >= J.PZ.flows) { toast(`交通の流れは${J.PZ.flows}本までです`); return; }
-    if (ed.p.f.some(f => f[0] === a && f[1] === b)) { toast('同じ流れがもうあります（台数はスライダーで変えられます）'); return; }
-    edPush(); ed.p.f.push([a, b, 30]); edChange(); edPanel();
+  $('eFlowNew').onclick = () => {
+    const P = ed.p.p, F = ed.p.f; if (P.length < 2 || F.length >= J.PZ.flows) return;
+    const has = (a, b) => F.some(f => f[0] === a && f[1] === b);
+    let pick = null;   // まだない組み合わせを、新しく置いた出入口から探す（行き先はなるべく別の種類）
+    for (const diff of [true, false]) for (let a = P.length - 1; a >= 0 && !pick; a--) for (let b = 0; b < P.length && !pick; b++) if (a !== b && !has(a, b) && (!diff || P[a][0] !== P[b][0])) pick = [a, b];
+    if (!pick) { toast('すべての組み合わせの流れがもうあります'); return; }
+    edPush(); F.push([pick[0], pick[1], 30]); ed.newFlow = F.length - 1; edChange(); edPanel();
+    toast('流れを追加しました。出発・行き先・台数を決めてください');
   };
   $('eCheck').onclick = edCheck;
   $('eTut').onclick = () => ed.tut >= 0 ? tutStop() : tutStart();
