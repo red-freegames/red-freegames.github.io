@@ -19,15 +19,18 @@ const out = process.argv[2];
   await p.click('#goMaker'); await p.waitForTimeout(200);
   await shot(p, 'maker');
   await p.click('[data-sz="0"]'); await p.waitForTimeout(300);
-  await shot(p, 'edhelp');
-  await p.click('#ehOk'); await p.waitForTimeout(300);
+  await shot(p, 'tut1');
+  const tut = () => p.evaluate(() => __JH_UI__.ed.tut);
+  check(await tut() === 0 && await p.evaluate(() => document.getElementById('edCoach').classList.contains('on')), 'チュートリアルが始まる');
   const cam = await p.evaluate(() => ({ ...__JH_UI__.cam }));
   const at = (x, y) => [cam.x + (x + 0.5) * 32 * cam.z, cam.y + (y + 0.5) * 32 * cam.z];
   const drag = async (a, z, steps = 10) => { await p.mouse.move(...at(...a)); await p.mouse.down(); await p.mouse.move(...at(...z), { steps }); await p.mouse.up(); await p.waitForTimeout(120); };
   await p.keyboard.press('8');                       // 出入口
   await drag([0, 8], [0, 12]); await drag([29, 6], [29, 11]);
+  await p.waitForTimeout(400); const t1 = await tut();
   await p.keyboard.press('1');                       // 道路
   await drag([0, 10], [29, 10], 20); await drag([14, 10], [14, 19], 10);
+  await p.waitForTimeout(400); const t2 = await tut(); await shot(p, 'tut3');
   await p.keyboard.press('4');                       // 川
   await drag([20, 0], [20, 19], 20);
   await p.keyboard.press('7');                       // 線路（横）
@@ -35,6 +38,8 @@ const out = process.argv[2];
   await p.keyboard.press('3');                       // 建物
   await drag([3, 3], [10, 3]);
   await p.selectOption('#eFrom', '0'); await p.selectOption('#eTo', '1'); await p.click('#eAdd'); await p.waitForTimeout(100);
+  await p.waitForTimeout(400); const t3 = await tut();
+  check(t1 === 1 && t2 === 2 && t3 >= 3, `チュートリアルが自動で進む（${t1}→${t2}→${t3}）`);
   await p.fill('#eName', 'テストの街');
   await p.waitForTimeout(1500);
   await shot(p, 'editor');
