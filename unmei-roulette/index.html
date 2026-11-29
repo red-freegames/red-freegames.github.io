@@ -87,7 +87,7 @@ a{color:inherit}
 .board .tm small{display:block;font-size:11px;color:var(--sub);font-weight:700}
 .board .sc{font-size:42px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:.05em}
 .bouts{margin-top:10px}
-.bout{display:grid;grid-template-columns:24px 1fr 90px 24px;align-items:center;gap:6px;font-size:13px;padding:5px 0;border-top:1px solid var(--line);opacity:.25;transition:opacity .2s}
+.bout{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) 22px;align-items:center;gap:6px;font-size:13px;padding:5px 0;border-top:1px solid var(--line);opacity:.25;transition:opacity .2s}
 .bout.done{opacity:1}
 .bout .w{font-weight:900;text-align:center}
 .bout .w.win{color:var(--gold)}
@@ -258,7 +258,7 @@ const pick = a => a[rand(a.length)];
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 /* ── データ ── */
-// 開催国モンブラン共和国の代表。並びはルーレットの表示順（上段：女子、下段：男子）
+// 開催国モンブラン共和国の代表（相手国の選手は ROUNDS の players）。並びはルーレットの表示順（上段：女子、下段：男子）
 const CLASSES = [
   { k: "57kg", s: "女子", p: "リナ・ショコラ" },
   { k: "70kg", s: "女子", p: "エマ・ブリオッシュ" },
@@ -275,15 +275,15 @@ const ACE_R = RING.indexOf(ACE);
 // strong：相手が得意な階級。aceP：ゴリアテの勝率、base：ふつうの階級の勝率、strongP：相手の得意階級での勝率
 // ゴリアテは必ず勝つ。それ以外は勝ち進むほど勝てなくなる
 const ROUNDS = [
-  { name: "1回戦", opp: "ノルデン", em: "🐻‍❄️", strong: [3], aceP: 1, base: 0.65, strongP: 0.25, ext: 4,
+  { name: "1回戦", opp: "ノルデン", players: ["リヴ・フロスティ", "アストリッド・ブリザード", "ヘルガ・グレイシア", "ビョルン・ツンドラ", "オーラフ・ノルドストローム", "スヴェン・フィヨルド"], em: "🐻‍❄️", strong: [3], aceP: 1, base: 0.65, strongP: 0.25, ext: 4,
     pres: ["いよいよ地元開催の団体戦だ。決勝まで5試合ある。", "代表戦になったら、ルーレットは君が回す。わかっているね？ <b>男子90kg超、ゴリアテ</b>だ。"] },
-  { name: "2回戦", opp: "ザンベリア", em: "🦁", strong: [2], aceP: 1, base: 0.5, strongP: 0.18, ext: 7,
+  { name: "2回戦", opp: "ザンベリア", players: ["アマニ・サバンナ", "ザラ・バオバブ", "ンゴジ・アカシア", "ジャバリ・シンバ", "カトゥ・ライオネル", "オバ・キリンジャロ"], em: "🦁", strong: [2], aceP: 1, base: 0.5, strongP: 0.18, ext: 7,
     pres: ["見事だった。……で、今日もたぶん3-3になる。", "ザンベリアは女子70kg超が強い。<b>あそこだけは出すな</b>。"] },
-  { name: "準々決勝", opp: "カルパティア", em: "🐺", strong: [0, 4], aceP: 1, base: 0.4, strongP: 0.12, ext: 10,
+  { name: "準々決勝", opp: "カルパティア", players: ["ミレナ・ヴォルコヴァ", "イリナ・ストルム", "ドラガナ・カルスト", "ボグダン・ヴォルフ", "ラドゥ・グラニト", "ヴラド・ベルクマン"], em: "🐺", strong: [0, 4], aceP: 1, base: 0.4, strongP: 0.12, ext: 10,
     pres: ["ここからは強豪ばかりだ。", "カルパティアは<b>女子57kgと男子90kg</b>に世界王者がいる。ゴリアテ以外で勝てると思うな。"] },
-  { name: "準決勝", opp: "セレスタ", em: "🐉", strong: [1, 3], aceP: 1, base: 0.25, strongP: 0.07, ext: 13,
+  { name: "準決勝", opp: "セレスタ", players: ["ステラ・ノヴァ", "ルナ・セレスティア", "ヴェガ・オリオン", "シリウス・ドラコ", "アルタイル・ゼノ", "レグルス・ドラグーン"], em: "🐉", strong: [1, 3], aceP: 1, base: 0.25, strongP: 0.07, ext: 13,
     pres: ["あと2つだ。", "セレスタは<b>女子70kgと男子73kg</b>が怪物だ。ほかの階級でも楽には勝てん。……わかるね？"] },
-  { name: "決勝", opp: "オルドニア", em: "🦅", strong: [4, 2], aceP: 1, base: 0.1, strongP: 0.03, ext: 16,
+  { name: "決勝", opp: "オルドニア", players: ["アウレリア・インペリオ", "ヴィクトリア・オルド", "マグナ・セプテム", "マクシムス・アクイラ", "ガイウス・トリウンフ", "ティタン・オルドネス"], em: "🦅", strong: [4, 2], aceP: 1, base: 0.1, strongP: 0.03, ext: 16,
     pres: ["決勝だ。国王陛下もご覧になっている。", "オルドニアは全階級が強い。ゴリアテ以外では、まず勝てん。<b>金メダル以外はいらない。</b>"] },
 ];
 const LAST = ROUNDS.length - 1;
@@ -447,7 +447,7 @@ G.bouts = async () => {
   render(`<div class="scene">団 体 戦</div>
     <div class="card"><div class="board">
       <div class="tm">🌰 モンブラン</div><div class="sc"><span id="sA">0</span>-<span id="sB">0</span></div><div class="tm">${r.em} ${r.opp}</div></div>
-      <div class="bouts">${order.map((c, i) => `<div class="bout" id="bt${i}"><span class="w" id="wa${i}"></span><span class="cl">${CLASSES[c].p}<br>${cname(c)}</span><span class="cl">${r.opp}代表</span><span class="w" id="wb${i}"></span></div>`).join("")}</div>
+      <div class="bouts">${order.map((c, i) => `<div class="bout" id="bt${i}"><span class="w" id="wa${i}"></span><span class="cl">${CLASSES[c].p}<br>${cname(c)}</span><span class="cl">${r.players[c]}<br>${cname(c)}</span><span class="w" id="wb${i}"></span></div>`).join("")}</div>
       <div id="tie"></div>
     </div>
     <button class="btn sub" id="skip" onclick="G.skip=true">早送り ⏩</button>
@@ -643,7 +643,7 @@ G.match = async () => {
   render(`<div class="scene">代 表 戦</div>
     <div class="card match"><span class="cls">${cname(cls)}</span>
       <div class="vs"><div class="f"><span class="em">${cls === ACE ? "🦍" : "🥋"}</span>${c.p}<small>モンブラン</small></div><i>VS</i>
-      <div class="f"><span class="em">${r.em}</span>${r.opp}代表<small>${isStrong(cls, r) ? "世界ランク1位" : r.opp}</small></div></div>
+      <div class="f"><span class="em">${r.em}</span>${r.players[cls]}<small>${r.opp}${isStrong(cls, r) ? "・世界ランク1位" : ""}</small></div></div>
       <div class="call" id="call">はじめ！</div><div id="res"></div></div>
     <div id="after"></div>
     ${feedCard()}`);
