@@ -28,6 +28,7 @@ module.exports = {
     flyH: { pass: true, fn: c => { c.fly(8, 12); c.fly(8, 13); c.fly(31, 12); c.fly(31, 13); } },
     flyWestV: { fn: c => { c.fly(8, 12); c.fly(8, 13); c.fly(20, 5); c.fly(20, 20); } },
     flyEastV: { fn: c => { c.fly(31, 12); c.fly(31, 13); c.fly(20, 5); c.fly(20, 20); } },
+    flyEastCutWest: { pass: true, fn: c => { c.fly(31, 12); c.fly(31, 13); c.tool('remove', 8, 12); c.tool('remove', 8, 13); c.fly(20, 5); c.fly(20, 20); } },
   },
   s8: {
     westBridges: { pass: true, fn: c => { c.line([[10, 4], [10, 14]]); c.line([[10, 14], [10, 23]]); } },
