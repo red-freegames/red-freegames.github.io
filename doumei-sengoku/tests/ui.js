@@ -26,14 +26,19 @@ async function playThrough(p, stageIdx){
   for (let i = 0; i < 3000; i++){
     const st = await p.evaluate(() => { const S = __DS_UI__.S, G = S.G; if (!G) return 'none'; if (G.result) return 'result'; if (S.reply) return 'reply'; const d = G.pending[0]; return d ? d.kind + (d.outcome ? ':done' : '') : 'run'; });
     if (st === 'result') break;
-    if (st === 'run'){ await p.evaluate(() => __DS_UI__.step()); continue; }
+    if (st === 'run'){
+      /* 軍令：出陣できて有利な相手がいれば、軍令の画面から攻める */
+      const tgt = await p.evaluate(() => { const G = __DS_UI__.S.G; if (G.orderUsed || !__DS__.armyReady(G) || G.food < 100) return null; let best = null, bv = 0.6; for (const e of __DS__.hostiles(G)){ const v = __DS__.attackPreview(G, e); if (v > bv){ bv = v; best = e.id; } } return best; });
+      if (tgt){ await p.click('#bOrd'); await p.click('button[onclick="UI.order(\'attack\',\'' + tgt + '\')"]'); continue; }
+      await p.evaluate(() => __DS_UI__.step()); continue;
+    }
     if (st === 'reply' || st === 'battle:done'){ await p.click('#sheet .btn.pri'); continue; }
     if (st === 'battle'){ await p.click('.tacs .btn >> nth=2'); continue; }     /* 奇襲 */
     /* 好機は乗る。それ以外は押せる最初の選択肢（誘いに乗る は避ける） */
     const idx = await p.evaluate(() => {
       const G = __DS_UI__.S.G, d = G.pending[0];
-      const ok = (c) => !c.disabled && __DS__.canAfford(G, c.need) && !(c.fx && c.fx.leave);
-      let i = d.choices.findIndex(c => (c.special === 'attack' || c.special === 'conquer' || c.special === 'vassal' || c.special === 'reqok' || c.special === 'marry') && ok(c));
+      const ok = (c) => !__DS__.choiceBlock(G, c) && !(c.fx && c.fx.leave);
+      let i = d.choices.findIndex(c => (c.special === 'attack' || c.special === 'conquer' || c.special === 'vassal' || c.special === 'reqok' || c.special === 'marry' || c.special === 'twofront') && ok(c));
       if (i < 0) i = d.choices.findIndex(ok);
       return i;
     });
@@ -99,6 +104,35 @@ async function playThrough(p, stageIdx){
     await p.waitForTimeout(1500);
     const r = await p.evaluate(() => ({ t: __DS_UI__.S.G.turn, pend: __DS_UI__.S.G.pending.length }));
     ck('1年進む advances 1-4 seasons, stopping at a decision', r.t - t0 >= 1 && r.t - t0 <= 4 && (r.t - t0 === 4 || r.pend > 0), JSON.stringify(r) + ' from ' + t0);
+    await p.close();
+  }
+  /* 4c. 軍令の画面・二正面・物見 */
+  {
+    const p = await newPage(browser);
+    await p.evaluate(() => localStorage.setItem('drs_clears_v1', JSON.stringify({ 1: true })));
+    await p.reload();
+    await p.click('.stage >> nth=1');
+    await p.waitForSelector('#rlRes .btn', { timeout: 10000 });
+    await p.click('#rlRes .btn');
+    await p.click('#sheet .choices .btn >> nth=0');
+    ck('order button is highlighted when an order is available', await p.evaluate(() => document.getElementById('bOrd').classList.contains('ready')));
+    await p.click('#bOrd');
+    ck('order sheet lists recruit/drill and every hostile house with attack/envoy/scheme', await p.locator('.ocard').count() === 6 && await p.locator('.ocard .obtns .btn').count() === 18 && await p.locator('text=徴兵').count() > 0);
+    await p.click('button[onclick="UI.order(\'recruit\')"]');
+    await p.click('#sheet .btn.pri');
+    ck('after an order the button shows 済 and a second order is refused', (await p.textContent('#bOrdSub')) === '済' && await p.evaluate(() => __DS__.orderBlock(__DS_UI__.S.G, 'drill') !== ''));
+    /* 二正面を作って表示を確かめる */
+    await p.evaluate(() => { const G = __DS_UI__.S.G; G.turn = 9; G.pending = []; G.invasions = [{ id: 'takeda', at: 10 }, { id: 'uesugi', at: 10 }]; G.enemies[0].power = G.enemies[1].power = __DS__.totalPower(G) * 1.2; __DS_UI__.step(); });
+    await p.waitForSelector('text=二正面の危機');
+    ck('two-front decision shows allocation choices with previews', await p.locator('#sheet .choices .btn').count() >= 3 && (await p.textContent('#sheet .choices')).includes('見込み：'));
+    await p.click('#sheet .choices .btn >> nth=0');
+    ck('first front battle opens', (await p.textContent('#sheet .kicker')).includes('第1戦線'));
+    await p.evaluate(() => { __DS_UI__.S.G.gold = 500; });
+    await p.click('text=物見を放つ');
+    ck('scout report appears', await p.locator('.scout').count() === 1 && await p.locator('text=物見を放つ').count() === 0);
+    await p.click('.tacs .btn >> nth=1');
+    ck('round log marks whether the scout was right', /物見的中|偽の報せ/.test(await p.textContent('.rlog')));
+    ck('no page errors (orders / two fronts)', p.errors.length === 0, p.errors.join(' | '));
     await p.close();
   }
   /* 4b. ルーレットは引き直せる */

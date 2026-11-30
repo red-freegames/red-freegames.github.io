@@ -61,6 +61,98 @@
     ck('winning the conquest destroys the house and annexes all its provinces', e.state === 'dead' && G.prov === prov0 + eprov, 'prov ' + prov0 + '->' + G.prov + ' (+' + eprov + ')');
   }
 
+
+  /* ── 軍令（2026-11-30）：攻めるタイミングは自分で決める ── */
+  {
+    D.setRng(D.mulberry32(41));
+    const G = D.newGame(0, 'nobunaga', 'mil');
+    const e = G.enemies[5];
+    ck('attack order is available on turn 0 against any hostile house', D.orderBlock(G, 'attack', G.enemies[0]) === '' && D.orderBlock(G, 'attack', e) === '');
+    const f0 = G.food;
+    const r = D.order(G, 'attack', e.id);
+    ck('attack order opens a battle and costs food 60', r && r.battle && G.pending[0].kind === 'battle' && G.food === f0 - 60);
+    ck('only one order per season', D.orderBlock(G, 'recruit') !== '' && (D.battleRound(G, null), D.closeBattle(G), D.orderBlock(G, 'recruit') === '今季の軍令はもう使った'));
+    G.pending = []; D.advance(G); G.pending = [];
+    ck('army rests after marching (military: next attack 3 seasons later)', /休養中/.test(D.orderBlock(G, 'attack', G.enemies[0])) && D.orderBlock(G, 'recruit') === '', D.orderBlock(G, 'attack', G.enemies[0]));
+    ck('defence is 20% weaker the season after marching', D.isTired(G) && Math.abs(D.defensePower(G) - D.totalPower(G) * 0.8) < 1e-6);
+    G.pending = []; D.advance(G); G.pending = []; D.advance(G); G.pending = [];
+    ck('army ready again after the rest', D.orderBlock(G, 'attack', G.enemies[0]) === '' && !D.isTired(G));
+    const g0 = G.gold; G.gold = 500;
+    D.order(G, 'envoy', G.enemies[0].id);
+    const d = G.pending[0];
+    ck('envoy order opens own diplomacy at -20%', d.own && d.choices[0].label.includes(Math.round(D.allianceChance(G, G.enemies[0], true) * 100) + '%') && D.allianceChance(G, G.enemies[0], true) < D.allianceChance(G, G.enemies[0]));
+    D.choose(G, d.choices.findIndex(c => c.special === 'cancelOrder'));
+    ck('cancelling the envoy refunds the order and the gift', !G.orderUsed && G.gold === 500 && G.enemies[0].dipCd === 0);
+    void g0;
+  }
+  /* 二正面：同じ季に2家が来たら兵を割り振る */
+  {
+    D.setRng(D.mulberry32(42));
+    const G = D.newGame(1, 'masayuki', 'mil');
+    G.turn = 10; G.pending = [];
+    const [a, b] = [G.enemies[0], G.enemies[1]];
+    G.invasions = [{ id: a.id, at: 11 }, { id: b.id, at: 11 }];
+    a.power = b.power = D.totalPower(G) * 0.95;
+    D.advance(G);
+    const d = G.pending.find(x => x.kind === 'twofront');
+    ck('two invasions in the same season become a two-front decision', !!d && d.choices.length >= 3, d && d.choices.map(c => c.label).join(' / '));
+    G.pending = [d];
+    const split = d.choices.findIndex(c => c.alloc[0].own === 0.5);
+    const conc = d.choices.findIndex(c => c.alloc[0].own === 0.75);
+    ck('splitting halves the strength on each front (preview worse than full)', d.choices[split].preview[0] < d.choices[conc].preview[0] && d.choices[conc].preview[1] < d.choices[split].preview[1], JSON.stringify(d.choices.map(c => c.preview.map(v => Math.round(v * 10) / 10))));
+    D.choose(G, split);
+    ck('two defence battles follow, each with half the army', G.pending.length >= 2 && G.pending[0].kind === 'battle' && G.pending[1].kind === 'battle' && Math.abs(G.pending[0].total - D.totalPower(G) * 0.5) < 1);
+  }
+  /* 侵攻の兆し：先手を打って勝てば止まる／離間・籠城 */
+  {
+    D.setRng(D.mulberry32(43));
+    const G = D.newGame(0, 'nobunaga', 'mil');
+    G.turn = 8; const e = G.enemies[3];
+    G.invasions = [{ id: e.id, at: 10 }];
+    G.pending = [{ kind: 'warning', choices: [{ label: 'p', special: 'preempt', target: e.id, need: { food: 60 }, order: true, army: true }] }];
+    D.choose(G, 0);
+    const b = G.pending[0]; b.adv = 10; b.rounds = [{}, {}]; D.battleRound(G, 'hold');
+    ck('a won preemptive strike cancels the invasion', !D.plannedInvasion(G, e.id) && G.orderUsed);
+    G.invasions = [{ id: G.enemies[4].id, at: 10 }]; G.pending = [{ kind: 'warning', choices: [{ label: 'f', special: 'fort', target: G.enemies[4].id, need: { food: 80 } }] }];
+    G.food = 500; D.choose(G, 0);
+    ck('fortifying gives the defence battle +1.5', G.invasions[0].fort === true && D.battleSetup(G, G.enemies[4], 'defense', { fort: true }).init - D.battleSetup(G, G.enemies[4], 'defense').init === 1.5);
+  }
+  /* 包囲網：国力が4割を超えると強い2家が組む */
+  {
+    D.setRng(D.mulberry32(44));
+    const G = D.newGame(1, 'masayuki', 'mil');
+    G.turn = 30; G.nextCoalitionAt = 0; G.soldiers = 6000; G.pending = [];
+    D.advance(G);
+    const d = G.pending.find(x => x.kind === 'coalition');
+    const co = G.invasions.filter(v => v.coalition);
+    ck('coalition forms against a dominant player: two houses, same season', !!d && co.length === 2 && co[0].at === co[1].at, D.share(G).toFixed(2));
+  }
+  /* 合戦の読み合い */
+  {
+    D.setRng(D.mulberry32(45));
+    const G = D.newGame(0, 'nobunaga', 'mil');
+    const e = G.enemies.find(x => x.id === 'otomo');
+    const w0 = D.stanceWeights(G, null, e).hold;
+    G.habit.ambush = 4;
+    ck('enemies counter your habit (ambush -> more hold)', D.counterOf('ambush') === 'hold' && D.stanceWeights(G, null, e).hold > w0 && D.habitOf(G) === 'ambush');
+    G.habit.ambush = 0;
+    const b = { rounds: [{ stance: 'hold', m: 1 }] };
+    ck('a stance that lost the round is dropped (x0.3)', Math.abs(D.stanceWeights(G, b, e).hold - e.w.hold * 0.3) < 1e-9);
+    b.rounds[0].m = -1;
+    ck('a stance that won the round is repeated (x2.5)', Math.abs(D.stanceWeights(G, b, e).hold - e.w.hold * 2.5) < 1e-9);
+    let hitN = 0, hitM = 0;
+    for (let i = 0; i < 400; i++){
+      for (const [id, ctr] of [['otomo', 0], ['mori', 1]]){
+        const H = D.newGame(0, 'nobunaga', 'mil'); H.gold = 100;
+        const x = H.enemies.find(y => y.id === id);
+        H.pending = [D.battleSetup && Object.assign({}, { kind: 'battle', mode: 'attack', enemyId: x.id, rounds: [], outcome: null, next: 'charge', adv: 0 })];
+        const r = D.scout(H);
+        if (r.truth){ if (ctr) hitM++; else hitN++; }
+      }
+    }
+    ck('scout is right ~75% (mori, a schemer, ~50%)', hitN / 400 > 0.68 && hitN / 400 < 0.82 && hitM / 400 > 0.42 && hitM / 400 < 0.58, (hitN / 4) + '% / ' + (hitM / 4) + '%');
+  }
+
   /* §14 受け入れ基準 */
   const res = {};
   for (const s of ['good', 'idle', 'sloppy', 'aidonly']){
@@ -81,7 +173,7 @@
 
   /* 陶晴賢：条件を満たせば必ず謀反、対策で防げる */
   const runTo = (G, until, onDecision) => { let g = 0; while (!G.result && G.turn < until && g++ < 3000){ if (G.pending.length) onDecision(G, G.pending[0]); else D.advance(G); } };
-  const pickBy = (G, d, pred) => { if (d.kind === 'battle'){ if (d.outcome) D.closeBattle(G); else D.battleRound(G, null); return; } let i = d.choices.findIndex(c => pred(c) && !c.disabled && D.canAfford(G, c.need)); if (i < 0) i = d.choices.findIndex(c => !c.disabled && D.canAfford(G, c.need)); if (d.kind === 'battle'){ if (d.outcome) D.closeBattle(G); else D.battleRound(G, null); return; } D.choose(G, i); };
+  const pickBy = (G, d, pred) => { if (d.kind === 'battle'){ if (d.outcome) D.closeBattle(G); else D.battleRound(G, null); return; } let i = d.choices.findIndex(c => pred(c) && !D.choiceBlock(G, c)); if (i < 0) i = d.choices.findIndex(c => !D.choiceBlock(G, c)); D.choose(G, i); };
   {
     let fired = 0;
     for (let i = 0; i < 20; i++){
