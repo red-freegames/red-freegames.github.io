@@ -82,6 +82,11 @@ a{color:inherit}
 .ev input[type=text]{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:15px;font-weight:700;color:var(--ink);padding:4px 2px;outline:none}
 .ev .tm{font-size:10.5px;color:var(--ink2);font-weight:800;flex:none;white-space:nowrap}
 .ev .x{font-size:15px;color:#b49b6a;padding:2px 6px;flex:none}
+.kws{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.kwc{font-size:12px;font-weight:800;color:#b49b6a;border:1.5px solid #e6d8b4;border-radius:99px;padding:1px 9px;background:#fff}
+.kwc b{font-weight:900}
+.kwc.on{color:#fff;background:#c08a20;border-color:#c08a20}
+.kwb{font-size:10px;font-weight:900;color:#fff;background:#c08a20;border-radius:5px;padding:0 5px;flex:none}
 .addev{margin-top:8px;font-size:13px;font-weight:900;color:var(--gold2);border:1.5px dashed #d6c08a;border-radius:10px;padding:7px;width:100%}
 textarea{width:100%;min-height:200px;border:1.5px solid #e6d8b4;border-radius:10px;padding:10px;font:inherit;font-size:15px;color:var(--ink);background:#fff;resize:vertical;margin-top:8px;outline:none}
 .hint{font-size:11.5px;color:var(--ink2);font-weight:700;margin-top:6px;line-height:1.7}
@@ -210,11 +215,17 @@ textarea{width:100%;min-height:200px;border:1.5px solid #e6d8b4;border-radius:10
 const CATS = [
   { id: 'diplo', emoji: '🤝', label: '外交', side: 'work', title: '外交官', pre: '話し上手な',
     desc: '人と人のあいだに橋をかける人。あなたが顔を出すだけで、話がまとまっていく。',
-    words: ['商談', '客先', '訪問', '来客', '来訪', '先方', '提案', 'プレゼン', '営業', 'アポ', '接待', '顧客', 'お客様', 'クライアント', '取引先', '交渉', '契約', '挨拶', '表敬', 'client', 'sales', 'pitch', '業者', 'ベンダー'] },
+    words: ['社外', '商談', '客先', '訪問', '来客', '来訪', '先方', '提案', 'プレゼン', '営業', 'アポ', '接待', '顧客', 'お客様', 'クライアント', '取引先', '交渉', '契約', '挨拶', '表敬', 'client', 'sales', 'pitch', '業者', 'ベンダー'] },
   { id: 'meet', emoji: '🗣️', label: '会議', side: 'work', title: '会議室の調律師', pre: '段取り上手な',
     desc: 'ばらばらな意見を、ひとつのハーモニーに整える人。あなたがいる会議は、ちゃんと前に進む。',
     words: ['会議', 'mtg', 'ミーティング', '定例', '打ち合わせ', '打合せ', '打ち合せ', '1on1', '1on1', 'zoom', 'teams', 'meet', '朝会', '夕会', '共有会', '報告会', '全体会', 'キックオフ', 'sync', 'standup', 'スタンドアップ', '相談', 'ブレスト', '会合', '部会', '役員会', '週次', '月次', '進捗'] },
-  { id: 'guard', emoji: '🛡️', label: '守り', side: 'work', title: '会社の守護者', pre: '頼れる',
+  { id: 'inner', emoji: '🏢', label: '社内', side: 'work', title: '会社の守護者', pre: 'チームに頼られる',
+    desc: 'チームの内側を、しっかり支えている人。社内の予定が多い日は、それだけ誰かに頼りにされている証拠。',
+    words: ['社内', '部内', '課内', 'チーム内'] },
+  { id: 'task', emoji: '✅', label: 'タスク', side: 'work', title: 'タスクの達人', pre: '手際のいい',
+    desc: 'やるべきことを、ひとつずつ確実に片づける人。チェックが増えるたびに、明日の自分がちょっと楽になっている。',
+    words: ['やること', 'チェックリスト', 'todoリスト'] },
+  { id: 'guard', emoji: '🛡️', label: '守り', side: 'work', title: '縁の下の守護神', pre: '頼れる',
     desc: 'トラブルもチェックも、静かに引き受ける人。あなたのおかげで、今日もみんなが安心して働けている。',
     words: ['対応', '障害', 'トラブル', '確認', '監査', 'チェック', 'レビュー', '承認', '経理', '総務', '精算', '当番', '保守', '運用', '監視', 'セキュリティ', '問い合わせ', '問合せ', 'クレーム', '棚卸', '検品', '法務', '労務', '給与', '請求', '入金', '見積', '稟議', '決裁', '在庫', '品質'] },
   { id: 'shift', emoji: '👷', label: '勤務', side: 'work', title: '現場のエース', pre: '働き者の',
@@ -267,12 +278,26 @@ const MISC = { id: 'misc', emoji: '✨', label: 'ひみつ', side: 'misc', title
   desc: '予定表からは読みきれない、奥深さを持つ人。きっとその一つひとつに、あなたなりの意味がある。', words: [] };
 const EMPTY = { id: 'empty', emoji: '🕊️', label: '余白', side: 'misc', title: '余白の達人', pre: '自由気ままな',
   desc: '何もない日は、何でもできる日。予定を入れない勇気も、立派な才能です。', words: [] };
+/* 重点キーワード。OCRの読み違い（夕スク・eXt・内 部・T0do など）も拾う。cat はこのキーワードがあった時の称号カテゴリ */
+const KW = [
+  { id: 'ext', label: 'ext.', cat: 'diplo', re: /(^|[^a-z])[eé][xk%][tf+]\s*[.,:;・。、]|(^|[^a-z])e[xk]t(?=\s|[^\x00-\x7f]|$)/i },
+  { id: 'gaibu', label: '外部', cat: 'diplo', re: /外\s*[部都郎陪]/ },
+  { id: 'int', label: 'int.', cat: 'inner', re: /(^|[^a-z])[il1|!]t?[nmr][tf+]\s*[.,:;・。、]|(^|[^a-z])[il1|!]n[tf](?=\s|[^\x00-\x7f]|$)/i },
+  { id: 'naibu', label: '内部', cat: 'inner', re: /内\s*[部都郎陪]/ },
+  { id: 'task', label: 'タスク', cat: 'task', re: /[タ夕]\s*ス\s*[クグケ]/ },
+  { id: 'todo', label: 'Todo', cat: 'task', re: /(^|[^a-z])t\s*[o0]\s*[-_ ]?\s*d\s*[o0](?![a-z])/i },
+  { id: 'kaigi', label: '会議', cat: 'meet', re: /会\s*[議義儀譲護識]|[合今]\s*議/ },
+];
+const KW_BY_ID = Object.fromEntries(KW.map(k => [k.id, k]));
+function findKW(line) { const t = String(line || '').normalize('NFKC'); return KW.filter(k => k.re.test(t)).map(k => k.id); }
 const CAT_BY_ID = Object.fromEntries(CATS.concat([MISC, EMPTY]).map(c => [c.id, c]));
 const WORDS = [];
 for (const c of CATS) for (const w of c.words) WORDS.push([w.normalize('NFKC').toLowerCase(), c.id]);
 WORDS.sort((a, b) => b[0].length - a[0].length);
 
 function classify(title) {
+  const kw = findKW(title);
+  if (kw.length) return KW_BY_ID[kw[0]].cat;
   const t = String(title || '').normalize('NFKC').toLowerCase();
   for (const [w, id] of WORDS) if (t.includes(w)) return id;
   return 'misc';
@@ -348,7 +373,7 @@ function drawReward(level, topCats, alcoholOK, rnd) {
 }
 
 /* ===== OCR テキストの解析 ===== */
-const STOP = new Set(['今日', '明日', '昨日', '終日', '予定', '予定なし', '予定はありません', 'カレンダー', 'google', 'googleカレンダー', 'スケジュール', '日', '週', '月', '年', '新規', '作成', '検索', '設定', '通知', 'today', 'todo', 'タスク', 'gmt', 'jst', '午前', '午後', 'am', 'pm', '戻る', '編集', '完了', 'キャンセル', 'すべて', '一覧', '招待', '繰り返し', 'lte', '5g', '4g', 'wi-fi', 'wifi', 'カレンダーを表示', '日表示', '週表示', '月表示', 'リスト', '予定を追加', '追加', 'イベント', 'outlook', 'timetree', '受信', 'メール', '時刻', '日付', 'リマインダー', '本日', 'ok', 'all day', 'today', 'tomorrow']);
+const STOP = new Set(['今日', '明日', '昨日', '終日', '予定', '予定なし', '予定はありません', 'カレンダー', 'google', 'googleカレンダー', 'スケジュール', '日', '週', '月', '年', '新規', '作成', '検索', '設定', '通知', 'today', 'gmt', 'jst', '午前', '午後', 'am', 'pm', '戻る', '編集', '完了', 'キャンセル', 'すべて', '一覧', '招待', '繰り返し', 'lte', '5g', '4g', 'wi-fi', 'wifi', 'カレンダーを表示', '日表示', '週表示', '月表示', 'リスト', '予定を追加', '追加', 'イベント', 'outlook', 'timetree', '受信', 'メール', '時刻', '日付', 'リマインダー', '本日', 'ok', 'all day', 'today', 'tomorrow']);
 const HALLU = '癌症誠還間生語本靖放衣剖剛昌導瑞騙表計王疹訓関聡曝蝶醸騰霧';
 const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 const MEAN = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}A-Za-z]/gu;
@@ -388,6 +413,7 @@ function parseLine(raw) {
   const toks = s.trim().split(/\s+/).filter(Boolean);
   if (toks.length >= 4 && toks.filter(t => t.length === 1 && CJK.test(t)).length / toks.length >= 0.75) return null;
   s = joinCJK(s);
+  const kw = findKW(s);
   let start = null, end = null, ranged = false, m;
   if ((m = s.match(RE_RANGE))) {
     [start, end] = fixRange(toH(m[1] || m[4], m[2], m[3]), toH(m[5] || m[8] || m[1] || m[4], m[6], m[7]));
@@ -419,7 +445,8 @@ function parseLine(raw) {
     .replace(/[|｜*^<>"'`_=+#\[\]{}\\@$%;]/g, ' ')
     .replace(/\s+/g, ' ').trim()
     .replace(/^(?:\d{1,2}|[!！lI])\s+/, '')
-    .replace(/^[\s、,。.・…~〜ー一\-:/()（）「」『』]+|[\s、,。.・…~〜ー一\-:/(（「『ゝ!！]+$/g, '').trim();
+    .replace(/^[\s、,。.・…~〜ー一\-:/()（）「」『』]+|[\s、,。.・…~〜一\-:/(（「『ゝ!！]+$/g, '').trim();
+  if (!/[(（]/.test(s)) s = s.replace(/\s*[)）]+\s*$/, '');
   let title = s.slice(0, 32);
   const total = title.replace(/\s/g, '').length, mean = (title.match(MEAN) || []).length;
   let ok = mean >= 2 && mean / Math.max(1, total) >= 0.5 && !STOP.has(title.toLowerCase());
@@ -429,7 +456,8 @@ function parseLine(raw) {
     if (cjk.length >= 3 && cjk.filter(ch => HALLU.includes(ch)).length / cjk.length >= 0.5) ok = false;
     if (/^[a-z]{2,3}$/i.test(title) && classify(title) === 'misc') ok = false; // 「Mu」「iu」等の英字ノイズ
   }
-  return { title: ok ? title : '', start, end, ranged, allDay };
+  if (!ok && kw.length) { ok = true; if ((title.match(MEAN) || []).length < 2) title = KW_BY_ID[kw[0]].label; }
+  return { title: ok ? title : '', start, end, ranged, allDay, kw };
 }
 
 function parseText(text) {
@@ -439,7 +467,7 @@ function parseText(text) {
     const p = parseLine(ln);
     if (!p) return;
     if (p.title) {
-      const ev = { title: p.title, start: p.start, end: p.end, allDay: p.allDay, i };
+      const ev = { title: p.title, start: p.start, end: p.end, allDay: p.allDay, kw: p.kw, i };
       if (ev.start == null && pending && i - pending.i <= 2) { ev.start = pending.start; ev.end = pending.end; }
       pending = null;
       out.push(ev); last = ev;
@@ -452,7 +480,7 @@ function parseText(text) {
   for (const e of out) {
     const k = e.title.toLowerCase().replace(/\s/g, '');
     if (seen.has(k)) continue;
-    seen.add(k); res.push({ title: e.title, start: e.start, end: e.end, allDay: !!e.allDay });
+    seen.add(k); res.push({ title: e.title, start: e.start, end: e.end, allDay: !!e.allDay, kw: e.kw || [] });
   }
   return res.slice(0, 24);
 }
@@ -477,6 +505,8 @@ function analyze(events) {
     } else d = e.allDay ? 0 : 1;
     totalH += d; hours[e.cat] = (hours[e.cat] || 0) + d;
   }
+  const kwCounts = {};
+  for (const e of evs) for (const id of findKW(e.title)) kwCounts[id] = (kwCounts[id] || 0) + 1;
   const work = evs.filter(e => CAT_BY_ID[e.cat].side === 'work').length;
   const life = evs.filter(e => CAT_BY_ID[e.cat].side === 'life').length;
   const hard = evs.filter(e => /締切|〆切|締め切り|障害|トラブル|残業|徹夜|納期|クレーム|deadline/i.test(e.title.normalize('NFKC'))).length;
@@ -521,7 +551,7 @@ function analyze(events) {
 
   return {
     events: evs, n, counts, ranked: ranked.filter(r => r.id !== 'misc' || ranked.length === 1), totalH: Math.round(totalH * 10) / 10,
-    earliest, latest, work, life, other: n - work - life, score, level, main, pre, praise, hard,
+    earliest, latest, work, life, other: n - work - life, score, level, main, pre, praise, hard, kwCounts,
     draws: drawsFor(level), topCats: ranked.slice(0, 3).map(r => r.id),
   };
 }
@@ -534,7 +564,7 @@ const SAMPLE = `09:00-10:00 週次定例ミーティング
 17:30-18:00 保育園お迎え
 20:00-21:00 ジム`;
 
-globalThis.__OK__ = { CATS, CAT_BY_ID, MISC, EMPTY, LEVELS, REWARDS, RARITY, ODDS, classify, parseLine, parseText, analyze, drawReward, levelOf, drawsFor, fmtH, SAMPLE, joinCJK };
+globalThis.__OK__ = { KW, KW_BY_ID, findKW, CATS, CAT_BY_ID, MISC, EMPTY, LEVELS, REWARDS, RARITY, ODDS, classify, parseLine, parseText, analyze, drawReward, levelOf, drawsFor, fmtH, SAMPLE, joinCJK };
 })();
 </script>
 
@@ -620,24 +650,27 @@ async function getWorker() {
   return worker;
 }
 
-/* 背景（予定ブロックの色）を推定して、背景からの色の差を黒い文字に揃える。白文字・黒文字・ダークモードを同じ形にする */
-function prepCanvas(src) {
+/* 画像の下ごしらえ。
+   1) 背景（予定ブロックの色）を推定し、背景からの色の差を黒い文字に揃える（白文字・黒文字・ダークモードを同じ形にする）
+   2) ページ背景と違う色の長方形＝予定ブロックを検出する。ブロックは1つずつ切り出して読むと精度が大きく上がる */
+function scaleCanvas(src) {
   let W = src.width, H = src.height, sc = 1;
   if (W < 900) sc = Math.min(3, 1200 / W);
   if (W * sc > 1800) sc = 1800 / W;
   if (H * sc > 6000) sc = Math.min(sc, 6000 / H);
   W = Math.max(1, Math.round(W * sc)); H = Math.max(1, Math.round(H * sc));
   const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const x = c.getContext('2d', { willReadFrequently: true });
-  x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, W, H);
+  const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, W, H);
+  return c;
+}
+function analyzeImage(src) {
+  const c = scaleCanvas(src), W = c.width, H = c.height, x = c.getContext('2d', { willReadFrequently: true });
   const id = x.getImageData(0, 0, W, H), p = id.data;
   const S = Math.max(4, Math.round(W / 160)), cw = Math.ceil(W / S), ch = Math.ceil(H / S);
   const cr = new Float32Array(cw * ch * 3), cell = [];
   for (let cy = 0; cy < ch; cy++) for (let cx = 0; cx < cw; cx++) {
     cell.length = 0;
-    for (let y = cy * S; y < Math.min(H, cy * S + S); y++) for (let xx = cx * S; xx < Math.min(W, cx * S + S); xx++) {
-      const i = (y * W + xx) * 4; cell.push(((p[i] * 299 + p[i + 1] * 587 + p[i + 2] * 114) / 1000 | 0) * 16777216 + i);
-    }
+    for (let y = cy * S; y < Math.min(H, cy * S + S); y++) for (let xx = cx * S; xx < Math.min(W, cx * S + S); xx++) { const i = (y * W + xx) * 4; cell.push(((p[i] * 299 + p[i + 1] * 587 + p[i + 2] * 114) / 1000 | 0) * 16777216 + i); }
     cell.sort((a, b) => a - b);
     const i = cell[cell.length >> 1] % 16777216, k = (cy * cw + cx) * 3; cr[k] = p[i]; cr[k + 1] = p[i + 1]; cr[k + 2] = p[i + 2];
   }
@@ -647,6 +680,9 @@ function prepCanvas(src) {
     for (let dy = -R; dy <= R; dy++) { const yy = cy + dy; if (yy < 0 || yy >= ch) continue; for (let dx = -R; dx <= R; dx++) { const xx = cx + dx; if (xx < 0 || xx >= cw) continue; tmp.push(cr[(yy * cw + xx) * 3 + ci]); } }
     tmp.sort((a, b) => a - b); bg[(cy * cw + cx) * 3 + ci] = tmp[tmp.length >> 1];
   }
+  // 文字を黒・背景を白に揃えた画像
+  const out = document.createElement('canvas'); out.width = W; out.height = H;
+  const oid = new ImageData(W, H), o = oid.data;
   for (let y = 0; y < H; y++) {
     const cy = Math.min(ch - 1, y / S | 0);
     for (let xx = 0; xx < W; xx++) {
@@ -656,11 +692,42 @@ function prepCanvas(src) {
         for (let dx = -1; dx <= 1; dx++) { const xc = cx + dx; if (xc < 0 || xc >= cw) continue; const k = (yy * cw + xc) * 3;
           const dr = p[i] - bg[k], dg = p[i + 1] - bg[k + 1], db = p[i + 2] - bg[k + 2], e = dr * dr + dg * dg + db * db; if (e < d) d = e; } }
       const v = 255 - Math.min(255, Math.max(0, (Math.sqrt(d) - 20) * 2.5));
-      p[i] = p[i + 1] = p[i + 2] = v; p[i + 3] = 255;
+      o[i] = o[i + 1] = o[i + 2] = v; o[i + 3] = 255;
     }
   }
-  x.putImageData(id, 0, 0);
-  return c;
+  out.getContext('2d').putImageData(oid, 0, 0);
+  // ページ背景色＝いちばん多いセル色
+  const hist = new Map(); let best = 0, pb = [255, 255, 255];
+  for (let i = 0; i < cw * ch; i++) { const k = (bg[i * 3] >> 4) * 256 + (bg[i * 3 + 1] >> 4) * 16 + (bg[i * 3 + 2] >> 4); const v = (hist.get(k) || 0) + 1; hist.set(k, v); if (v > best) { best = v; pb = [bg[i * 3], bg[i * 3 + 1], bg[i * 3 + 2]]; } }
+  const dist = (a, b) => Math.hypot(bg[a * 3] - bg[b * 3], bg[a * 3 + 1] - bg[b * 3 + 1], bg[a * 3 + 2] - bg[b * 3 + 2]);
+  const isB = new Uint8Array(cw * ch);
+  for (let i = 0; i < cw * ch; i++) isB[i] = Math.hypot(bg[i * 3] - pb[0], bg[i * 3 + 1] - pb[1], bg[i * 3 + 2] - pb[2]) > 32 ? 1 : 0;
+  const lab = new Int32Array(cw * ch).fill(-1), rects = [];
+  for (let s = 0; s < cw * ch; s++) {
+    if (!isB[s] || lab[s] >= 0) continue;
+    const st = [s]; lab[s] = s; let x0 = cw, y0 = ch, x1 = 0, y1 = 0, n = 0;
+    while (st.length) {
+      const a = st.pop(), ax = a % cw, ay = a / cw | 0; n++;
+      if (ax < x0) x0 = ax; if (ax > x1) x1 = ax; if (ay < y0) y0 = ay; if (ay > y1) y1 = ay;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const bx = ax + dx, by = ay + dy; if (bx < 0 || by < 0 || bx >= cw || by >= ch) continue;
+        const b2 = by * cw + bx; if (!isB[b2] || lab[b2] >= 0 || dist(a, b2) > 28) continue;
+        lab[b2] = s; st.push(b2);
+      }
+    }
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    if (bw >= cw * 0.25 && bh >= 3 && n >= bw * bh * 0.6 && bh * bw < cw * ch * 0.5) rects.push({ x: x0 * S, y: y0 * S, w: bw * S, h: bh * S });
+  }
+  rects.sort((a, b) => a.y - b.y);
+  return { canvas: out, rects, W, H };
+}
+function cropFor(c, r) {
+  const pad = 2, sc = r.h < 90 ? 2 : 1;
+  const x0 = Math.max(0, r.x + pad), y0 = Math.max(0, r.y + pad), w = Math.min(c.width - x0, r.w - pad * 2), h = Math.min(c.height - y0, r.h - pad * 2);
+  const o = document.createElement('canvas'); o.width = w * sc + 40; o.height = h * sc + 40;
+  const x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); x.imageSmoothingQuality = 'high';
+  x.drawImage(c, x0, y0, w, h, 20, 20, w * sc, h * sc);
+  return o;
 }
 
 const READ_LINES = ['ほう…ほうほう…', 'ふむ、なかなか詰まっておるな…', 'この予定は…なるほど…', '鑑定の水晶が光っておる…', 'もう少しじゃ…'];
@@ -678,7 +745,7 @@ async function readImage(file) {
   let li = 0; const lt = setInterval(() => { const el = $('#rl'); if (el) el.textContent = READ_LINES[li++ % READ_LINES.length]; }, 1800);
   const setP = (v, t) => { const b = $('#pb'), tt = $('#pt'); if (b) b.style.width = Math.round(v * 100) + '%'; if (tt && t) tt.textContent = t; };
   progCb = m => {
-    if (m.status === 'recognizing text') setP(0.4 + m.progress * 0.6, `予定を読んでいます… ${Math.round(m.progress * 100)}%`);
+    if (m.status === 'recognizing text') { if (!S.ocrPhase) setP(0.4 + m.progress * 0.3, `予定を読んでいます… ${Math.round(m.progress * 100)}%`); }
     else if (/traineddata/.test(m.status)) setP(0.08 + (m.progress || 0) * 0.27, '文字を読むためのデータを準備中…（初回のみ）');
     else if (/core/.test(m.status)) setP(0.05, '鑑定の道具を準備中…');
     else if (/initializ/.test(m.status)) setP(0.36, '鑑定の道具を準備中…');
@@ -687,12 +754,30 @@ async function readImage(file) {
     const img = new Image(); img.src = S.imgURL; await img.decode();
     setP(0.03, '画像を整えています…');
     await new Promise(r => setTimeout(r, 30));
-    const pc = prepCanvas(img);
+    const A = analyzeImage(img);
     const w = await getWorker();
     setP(0.4, '予定を読んでいます…');
-    const r = await w.recognize(pc);
+    S.ocrPhase = 0;
+    await w.setParameters({ tessedit_pageseg_mode: '6' });
+    const full = await w.recognize(A.canvas, {}, { text: true, blocks: true });
+    // ブロックの中の行は、ブロック単体で読み直した結果を使う
+    const inside = bb => A.rects.some(r => { const cx = (bb.x0 + bb.x1) / 2, cy = (bb.y0 + bb.y1) / 2; return cx > r.x && cx < r.x + r.w && cy > r.y && cy < r.y + r.h; });
+    const segs = [];
+    for (const bl of full.data.blocks || []) for (const pa of bl.paragraphs || []) for (const ln of pa.lines || []) if (!inside(ln.bbox)) segs.push({ y: ln.bbox.y0, t: ln.text });
+    if (!full.data.blocks) segs.push({ y: 0, t: full.data.text });
+    for (let i = 0; i < A.rects.length; i++) {
+      S.ocrPhase = 1;
+      setP(0.7 + 0.3 * i / A.rects.length, `予定ブロックを1つずつ読んでいます… ${i + 1} / ${A.rects.length}`);
+      const r = A.rects[i];
+      segs.push({ y: r.y, t: (await w.recognize(cropFor(A.canvas, r))).data.text });
+    }
+    S.ocrPhase = 0;
+    segs.sort((a, b) => a.y - b.y);
     clearInterval(lt);
-    S.events = K.parseText(r.data.text);
+    // 別のブロック同士で時刻がくっつかないよう、間を3行あける
+    S.events = K.parseText(segs.map(x => x.t.trim()).join('\n\n\n\n'));
+    // キーワードも既知のカテゴリも無い行は読み違いの可能性が高いので、最初はオフにしておく
+    for (const e of S.events) if (!e.kw.length && K.classify(e.title) === 'misc') e.off = true;
     confirmScreen('image');
   } catch (e) {
     clearInterval(lt);
@@ -711,18 +796,25 @@ function evRow(e, i) {
     <input type="checkbox" ${e.off ? '' : 'checked'} aria-label="この予定を使う">
     <span class="em">${c.emoji}</span>
     <input type="text" value="${esc(e.title)}" placeholder="予定のタイトル" maxlength="40">
-    <span class="tm">${tm}</span>
+    ${kwBadge(e.title)}<span class="tm">${tm}</span>
     <button class="x" aria-label="削除">✕</button></div>`;
+}
+function kwBadge(t) { const k = K.findKW(t); return k.length ? `<span class="kwb">${esc(K.KW_BY_ID[k[0]].label)}</span>` : ''; }
+function kwSummary() {
+  const c = {}; for (const e of S.events) if (!e.off) for (const id of K.findKW(e.title)) c[id] = (c[id] || 0) + 1;
+  return K.KW.map(k => `<span class="kwc${c[k.id] ? ' on' : ''}">${esc(k.label)} <b>${c[k.id] || 0}</b></span>`).join('');
 }
 function confirmScreen(from) {
   const n = S.events.length;
   const msg = from === 'image'
-    ? (n ? `ほう、<b>${n}件</b>の予定が見えたぞ。<br>読み間違いは直しておくれ。関係ない文字は ✕ かチェックを外せばよい。` : 'むむ…予定がうまく読めなんだ。<br>下の「＋ 予定を追加」から、予定のタイトルを入れておくれ。<b>予定ゼロの日</b>なら、そのまま鑑定もできるぞ。')
+    ? (n ? `ほう、<b>${n}件</b>の予定が見えたぞ。<br>とくに<b>会議・int.・ext.・外部・内部・タスク・Todo</b> に注目して読んだ。読み間違いは直しておくれ。` : 'むむ…予定がうまく読めなんだ。<br>下の「＋ 予定を追加」から、予定のタイトルを入れておくれ。<b>予定ゼロの日</b>なら、そのまま鑑定もできるぞ。')
     : 'この予定で鑑定するぞ。直したいところがあれば直しておくれ。';
   main.innerHTML = `
   ${owl(msg)}
   <div class="paper">
     <h2>読み取った予定 <small>タイトルはこの画面だけで使います</small></h2>
+    <div class="kws" id="kws">${kwSummary()}</div>
+    ${from === 'image' && S.events.some(e => e.off) ? '<p class="hint">キーワードが無く、読み取りがあやしい行はオフにしてあります。合っていればチェックを入れてね。</p>' : ''}
     <div class="evs" id="evs">${S.events.map(evRow).join('')}</div>
     <button class="addev" id="add">＋ 予定を追加</button>
     ${S.imgURL && from === 'image' ? `<button class="peek" id="peek">元の画像を見る</button><img class="peekimg hidden" id="peekimg" src="${S.imgURL}" alt="">` : ''}
@@ -732,15 +824,20 @@ function confirmScreen(from) {
   const box = $('#evs');
   box.oninput = e => {
     const row = e.target.closest('.ev'); if (!row) return; const i = +row.dataset.i;
-    if (e.target.type === 'text') { S.events[i].title = e.target.value; row.querySelector('.em').textContent = K.CAT_BY_ID[K.classify(e.target.value)].emoji; }
+    if (e.target.type === 'text') {
+      S.events[i].title = e.target.value; row.querySelector('.em').textContent = K.CAT_BY_ID[K.classify(e.target.value)].emoji;
+      const b = row.querySelector('.kwb'), k = K.findKW(e.target.value);
+      if (b && !k.length) b.remove(); else if (k.length) { if (b) b.textContent = K.KW_BY_ID[k[0]].label; else row.querySelector('.tm').insertAdjacentHTML('beforebegin', kwBadge(e.target.value)); }
+      $('#kws').innerHTML = kwSummary();
+    }
   };
   box.onchange = e => {
     const row = e.target.closest('.ev'); if (!row || e.target.type !== 'checkbox') return;
-    S.events[+row.dataset.i].off = !e.target.checked; row.classList.toggle('off', !e.target.checked);
+    S.events[+row.dataset.i].off = !e.target.checked; row.classList.toggle('off', !e.target.checked); $('#kws').innerHTML = kwSummary();
   };
   box.onclick = e => {
     if (!e.target.classList.contains('x')) return;
-    const i = +e.target.closest('.ev').dataset.i; S.events.splice(i, 1); box.innerHTML = S.events.map(evRow).join('');
+    const i = +e.target.closest('.ev').dataset.i; S.events.splice(i, 1); box.innerHTML = S.events.map(evRow).join(''); $('#kws').innerHTML = kwSummary();
   };
   $('#add').onclick = () => {
     S.events.push({ title: '', start: null, end: null }); box.innerHTML = S.events.map(evRow).join('');
@@ -808,6 +905,7 @@ function result(evs) {
   </div>
   ${R.n ? `<div class="paper reveal" style="animation-delay:1.5s">
     <h2>今日の内訳</h2>
+    <div class="kws">${K.KW.map(k => `<span class="kwc${R.kwCounts[k.id] ? ' on' : ''}">${esc(k.label)} <b>${R.kwCounts[k.id] || 0}</b></span>`).join('')}</div>
     <div class="bars">${top.map(r => { const c = K.CAT_BY_ID[r.id]; return `<div class="bar"><span class="t">${c.emoji} ${esc(c.label)}</span><span class="b"><i style="width:${r.n / maxN * 100}%;background:${c.side === 'work' ? 'var(--work)' : c.side === 'life' ? 'var(--life)' : '#b9a6e0'}"></i></span><span class="n">${r.n}件</span></div>`; }).join('')}</div>
     <div class="ratio"><i style="width:${R.work / tot * 100}%;background:var(--work)"></i><i style="width:${R.life / tot * 100}%;background:var(--life)"></i><i style="width:${R.other / tot * 100}%;background:#b9a6e0"></i></div>
     <div class="ratiol"><span>💼 仕事 ${R.work}</span><span>${R.other ? `✨ ひみつ ${R.other}　` : ''}🏠 暮らし ${R.life}</span></div>
@@ -1057,7 +1155,7 @@ function zukan() {
   scrollTop();
 }
 
-globalThis.UI = { title, manual, sample, zukan, readImage, state: () => S, result, prepCanvas };
+globalThis.UI = { title, manual, sample, zukan, readImage, state: () => S, result, analyzeImage };
 title();
 })();
 </script>
