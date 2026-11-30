@@ -710,9 +710,6 @@ function afterLand(cls) {
 
 G.decide = () => {
   const r = rd(), cls = S.land, p = winP(cls, r);
-  // 実況の盛り上げは1試合に1回、結果が出たところで自動で入る
-  const mcNow = !S.mcRound;
-  if (mcNow) { S.mcRound = true; addSus(-10); }
   const isAce = cls === ACE;
   const pres = isAce ? ["よし……よし。", "それでいい。"] : isStrong(cls, r) ? ["き、君……何をしている……！", "そこだけは出すなと言ったはずだ。"] : ["……ふむ。", "わかっているね？"];
   render(`<div class="scene">代 表 戦 ル ー レ ッ ト</div>
@@ -726,10 +723,6 @@ G.decide = () => {
     ${feedCard()}`);
   light(RING.indexOf(cls), isAce ? "hit" : "hitbad");
   hud();
-  if (mcNow) {
-    post("🎤【実況】さあ運命の代表戦！！この会場の熱気！！歴史が、いま、動きます！！（怪しさ −10）", "sys");
-    setTimeout(() => post(pick(SAY.mc)), 400);
-  }
 };
 G.trouble = () => {
   addSus(cost.trouble()); S.cnt.trouble++;
@@ -741,6 +734,9 @@ G.trouble = () => {
 G.match = async () => {
   const r = rd(), cls = S.land, p = winP(cls, r);
   S.streak = cls === ACE ? S.streak + 1 : 0;
+  // 実況の盛り上げは代表戦が始まるときに自動で入る（回し直すかどうかを決めるときにはまだ下がっていない）
+  const mcNow = !S.mcRound;
+  if (mcNow) { S.mcRound = true; addSus(-10); }
   const c = CLASSES[cls];
   render(`<div class="scene">代 表 戦</div>
     <div class="card match"><span class="cls">${cname(cls)}</span>
@@ -750,6 +746,10 @@ G.match = async () => {
     <div id="after"></div>
     ${feedCard()}`);
   window.scrollTo(0, 0);
+  if (mcNow) {
+    post("🎤【実況】さあ運命の代表戦！！この会場の熱気！！歴史が、いま、動きます！！（怪しさ −10）", "sys");
+    setTimeout(() => post(pick(SAY.mc)), 400);
+  }
   beep(600, 0.2, "sawtooth", 0.05);
   await wait(900); $("call").textContent = "……"; await wait(900);
   const win = Math.random() < p;
