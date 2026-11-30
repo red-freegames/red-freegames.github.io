@@ -380,7 +380,10 @@ const LEVELS = [
   { name: '伝説級の1日', sub: 'もはや歴史に残るレベル。', color: '#ff6bd0', pre: '伝説の',
     close: '今日を乗りきったあなたは、もう伝説です。何があっても、今日はあなたの勝ち。' },
 ];
-const levelOf = (score, n) => n === 0 ? 0 : score < 25 ? 1 : score < 45 ? 2 : score < 68 ? 3 : score < 95 ? 4 : 5;
+/* 忙しさ度のしきい値。ふつうの勤務日（会議3〜5件・4〜5時間）が「ほどよく充実」に収まるよう調整
+   目安：〜2件=ゆっくり／3〜5件・5時間まで=ほどよく／6〜8件・6〜8時間=忙しい／10件・10時間前後=大忙し／12件以上・早朝〜深夜=伝説 */
+const LV_TH = [22, 56, 90, 108];
+const levelOf = (score, n) => n === 0 ? 0 : score < LV_TH[0] ? 1 : score < LV_TH[1] ? 2 : score < LV_TH[2] ? 3 : score < LV_TH[3] ? 4 : 5;
 const drawsFor = lv => lv >= 5 ? 3 : lv === 4 ? 2 : lv === 3 ? 1 : 0;
 
 /* ご褒美ガチャ [id, rarity, emoji, name, line, forCats, alcohol]。forCats は種類（ext/int/task/move/off）かプライベートの中身（family など） */
@@ -581,16 +584,24 @@ function analyze(events) {
   const work = evs.filter(e => side(e.type) === 'work').length;
   const life = evs.filter(e => side(e.type) === 'life').length;
   const hard = evs.filter(e => /締切|〆切|締め切り|障害|トラブル|残業|徹夜|納期|クレーム|deadline/i.test(e.title.normalize('NFKC'))).length;
-  let score;
-  if (timed >= Math.ceil(n / 2) && timed > 0) score = n * 7 + totalH * 3;
-  else score = n * 10;
-  if (earliest != null && earliest < 8) score += 6;
-  if (latest != null && latest >= 21) score += 6;
-  score += Math.min(12, hard * 6);
-  // 休みとプライベートだけの日は、予定が多くても「忙しい」に寄せすぎない
-  if (n > 0 && work === 0) score *= 0.6;
-  score = Math.max(n ? 6 : 0, Math.min(100, Math.round(score)));
-  const level = levelOf(score, n);
+  // 忙しさ度：予定が入っている時間（重なりは1回だけ数える）×6 ＋ 件数×3 ＋ 早朝・深夜・長丁場・締切の加点。休みは負荷に数えない
+  const load = evs.filter(e => e.type !== 'off');
+  const iv = load.filter(e => e.start != null && !e.allDay).map(e => [e.start, e.end != null ? Math.min(e.end, e.start + 12) : e.start + 1]).sort((a, b) => a[0] - b[0]);
+  let booked = 0, cs = null, ce = null;
+  for (const [a, b] of iv) { if (cs == null || a > ce) { if (cs != null) booked += ce - cs; cs = a; ce = b; } else ce = Math.max(ce, b); }
+  if (cs != null) booked += ce - cs;
+  let raw;
+  if (iv.length >= Math.ceil(load.length / 2) && iv.length > 0) raw = booked * 6 + load.length * 3 + (load.length - iv.length) * 6;
+  else raw = load.length * 8;
+  if (earliest != null && earliest < 8) raw += 4;
+  if (latest != null && latest >= 21) raw += 4;
+  if (earliest != null && latest != null && latest - earliest > 10) raw += Math.min(12, (latest - earliest - 10) * 3);
+  raw += Math.min(8, hard * 4);
+  // 仕事の予定が無い日は、予定が多くても「忙しい」に寄せすぎない
+  if (n > 0 && work === 0) raw *= 0.6;
+  raw = Math.round(raw);
+  const level = levelOf(raw, n);
+  const score = Math.max(n ? 4 : 0, Math.min(100, raw));
 
   // 内訳（画面の種類ごと）
   const order = id => { const i = TYPES.findIndex(t => t.id === id); return i < 0 ? 99 : i; };
@@ -629,7 +640,7 @@ function analyze(events) {
 
   const topCats = byCat.slice(0, 3).map(r => r.id).concat(ranked.slice(0, 2).map(r => r.id));
   return {
-    events: evs, n, counts, subCounts, ranked, totalH: Math.round(totalH * 10) / 10,
+    events: evs, n, counts, subCounts, ranked, totalH: Math.round(totalH * 10) / 10, booked: Math.round(booked * 10) / 10, raw,
     earliest, latest, work, life, other: n - work - life, score, level, main, pre, praise, hard, kwCounts,
     draws: drawsFor(level), topCats,
   };
