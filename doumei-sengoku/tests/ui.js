@@ -101,6 +101,21 @@ async function playThrough(p, stageIdx){
     ck('1年進む advances 1-4 seasons, stopping at a decision', r.t - t0 >= 1 && r.t - t0 <= 4 && (r.t - t0 === 4 || r.pend > 0), JSON.stringify(r) + ' from ' + t0);
     await p.close();
   }
+  /* 4b. ルーレットは引き直せる */
+  {
+    const p = await newPage(browser);
+    await p.click('.stage >> nth=0');
+    await p.waitForSelector('#rlRes .btn', { timeout: 10000 });
+    const seen = new Set();
+    for (let i = 0; i < 12 && seen.size < 3; i++){
+      seen.add(await p.textContent('.cand3.win .nm'));
+      await p.click('text=引き直す');
+      await p.waitForSelector('#rlRes .btn', { timeout: 10000 });
+    }
+    ck('reroll button redraws the ally (all 3 candidates seen)', seen.size === 3, [...seen].join('・'));
+    ck('no page errors (reroll)', p.errors.length === 0, p.errors.join(' | '));
+    await p.close();
+  }
   /* 5. 幅360pxで横スクロールしない */
   {
     const p = await newPage(browser, { w: 360 });
