@@ -423,6 +423,7 @@ function parseLine(raw) {
   let title = s.slice(0, 32);
   const total = title.replace(/\s/g, '').length, mean = (title.match(MEAN) || []).length;
   let ok = mean >= 2 && mean / Math.max(1, total) >= 0.5 && !STOP.has(title.toLowerCase());
+  if (/^[\d\s年月日今明昨本曜火水木金土自目()（）/.\-]*$/.test(title)) ok = false; // 「今日 11月30日」のような日付だけの行
   if (ok) {
     const cjk = [...title].filter(ch => CJK.test(ch));
     if (cjk.length >= 3 && cjk.filter(ch => HALLU.includes(ch)).length / cjk.length >= 0.5) ok = false;
