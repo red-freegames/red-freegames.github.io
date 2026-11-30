@@ -75,18 +75,34 @@ a{color:inherit}
 .paper h2{font-size:15px;font-weight:900;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .paper h2 small{font-size:11px;color:var(--ink2);font-weight:700}
 .evs{margin-top:8px;display:flex;flex-direction:column;gap:6px}
-.ev{display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid #e6d8b4;border-radius:10px;padding:5px 6px}
-.ev.off{opacity:.4}
+.ev{background:#fff;border:1.5px solid #e6d8b4;border-radius:10px;padding:5px 6px 6px}
+.ev.off{opacity:.45}
+.evtop{display:flex;align-items:center;gap:6px}
 .ev input[type=checkbox]{width:20px;height:20px;accent-color:#c08a20;flex:none}
-.ev .em{width:26px;text-align:center;font-size:18px;flex:none}
-.ev input[type=text]{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:15px;font-weight:700;color:var(--ink);padding:4px 2px;outline:none}
-.ev .tm{font-size:10.5px;color:var(--ink2);font-weight:800;flex:none;white-space:nowrap}
+.ev input[type=text]{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:16px;font-weight:700;color:var(--ink);padding:3px 2px;outline:none}
+.evbot{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 0 26px}
+.ev .tm{font-size:10.5px;color:var(--ink2);font-weight:800;white-space:nowrap;margin-left:auto}
 .ev .x{font-size:15px;color:#b49b6a;padding:2px 6px;flex:none}
+.typ{font-size:12.5px;font-weight:900;color:#fff;border-radius:99px;padding:4px 11px;white-space:nowrap;line-height:1.4}
+.typ small{font-size:9.5px;font-weight:800;opacity:.85;margin-left:4px;background:rgba(255,255,255,.25);border-radius:4px;padding:0 4px}
+.typ.sm{font-size:11px;padding:1px 8px;display:inline-block}
+.badges{display:inline-flex;gap:4px}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px 26px;padding-top:8px;border-top:1px dashed #e6d8b4}
+.pick button{font-size:13px;font-weight:800;border:2px solid var(--c,#e6d8b4);color:var(--ink);border-radius:99px;padding:5px 11px;background:#fff}
+.pick button.on{background:var(--c);color:#fff}
+.pick button.auto{border-color:#d6c08a;color:var(--ink2);font-size:12px}
+.rules{margin-top:12px;font-size:12.5px;color:var(--ink)}
+.rules summary{font-weight:900;cursor:pointer;padding:6px 0;color:var(--gold2)}
+.rules ol{padding-left:20px;margin-top:6px;display:flex;flex-direction:column;gap:8px}
+.rules li{line-height:1.7}
+.rules code{font-family:inherit;font-size:11.5px;font-weight:800;background:#f3ead2;border-radius:4px;padding:0 5px;margin-right:2px;white-space:nowrap}
+.rules .rn{font-size:11px;color:var(--ink2);font-weight:700}
 .kws{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 .kwc{font-size:12px;font-weight:800;color:#b49b6a;border:1.5px solid #e6d8b4;border-radius:99px;padding:1px 9px;background:#fff}
 .kwc b{font-weight:900}
-.kwc.on{color:#fff;background:#c08a20;border-color:#c08a20}
-.kwb{font-size:10px;font-weight:900;color:#fff;background:#c08a20;border-radius:5px;padding:0 5px;flex:none}
+.kwc.on{color:#fff;background:var(--c,#c08a20);border-color:var(--c,#c08a20)}
+.kwb{font-size:10px;font-weight:900;color:#c08a20;border:1.5px solid #c08a20;border-radius:5px;padding:0 5px;flex:none}
+.kwb.tent{color:#8f8a7a;border-color:#b9b2a0}
 .addev{margin-top:8px;font-size:13px;font-weight:900;color:var(--gold2);border:1.5px dashed #d6c08a;border-radius:10px;padding:7px;width:100%}
 textarea{width:100%;min-height:200px;border:1.5px solid #e6d8b4;border-radius:10px;padding:10px;font:inherit;font-size:15px;color:var(--ink);background:#fff;resize:vertical;margin-top:8px;outline:none}
 .hint{font-size:11.5px;color:var(--ink2);font-weight:700;margin-top:6px;line-height:1.7}
@@ -211,97 +227,143 @@ textarea{width:100%;min-height:200px;border:1.5px solid #e6d8b4;border-radius:10
 (function () {
 'use strict';
 
-/* 予定のカテゴリ。words は小文字・NFKC で照合し、いちばん長く一致した言葉のカテゴリになる */
-const CATS = [
-  { id: 'diplo', emoji: '🤝', label: '外交', side: 'work', title: '外交官', pre: '話し上手な',
-    desc: '人と人のあいだに橋をかける人。あなたが顔を出すだけで、話がまとまっていく。',
-    words: ['社外', '商談', '客先', '訪問', '来客', '来訪', '先方', '提案', 'プレゼン', '営業', 'アポ', '接待', '顧客', 'お客様', 'クライアント', '取引先', '交渉', '契約', '挨拶', '表敬', 'client', 'sales', 'pitch', '業者', 'ベンダー'] },
-  { id: 'meet', emoji: '🗣️', label: '会議', side: 'work', title: '会議室の調律師', pre: '段取り上手な',
-    desc: 'ばらばらな意見を、ひとつのハーモニーに整える人。あなたがいる会議は、ちゃんと前に進む。',
-    words: ['会議', 'mtg', 'ミーティング', '定例', '打ち合わせ', '打合せ', '打ち合せ', '1on1', '1on1', 'zoom', 'teams', 'meet', '朝会', '夕会', '共有会', '報告会', '全体会', 'キックオフ', 'sync', 'standup', 'スタンドアップ', '相談', 'ブレスト', '会合', '部会', '役員会', '週次', '月次', '進捗'] },
-  { id: 'inner', emoji: '🏢', label: '社内', side: 'work', title: '会社の守護者', pre: 'チームに頼られる',
-    desc: 'チームの内側を、しっかり支えている人。社内の予定が多い日は、それだけ誰かに頼りにされている証拠。',
-    words: ['社内', '部内', '課内', 'チーム内'] },
-  { id: 'task', emoji: '✅', label: 'タスク', side: 'work', title: 'タスクの達人', pre: '手際のいい',
-    desc: 'やるべきことを、ひとつずつ確実に片づける人。チェックが増えるたびに、明日の自分がちょっと楽になっている。',
-    words: ['やること', 'チェックリスト', 'todoリスト'] },
-  { id: 'guard', emoji: '🛡️', label: '守り', side: 'work', title: '縁の下の守護神', pre: '頼れる',
-    desc: 'トラブルもチェックも、静かに引き受ける人。あなたのおかげで、今日もみんなが安心して働けている。',
-    words: ['対応', '障害', 'トラブル', '確認', '監査', 'チェック', 'レビュー', '承認', '経理', '総務', '精算', '当番', '保守', '運用', '監視', 'セキュリティ', '問い合わせ', '問合せ', 'クレーム', '棚卸', '検品', '法務', '労務', '給与', '請求', '入金', '見積', '稟議', '決裁', '在庫', '品質'] },
-  { id: 'shift', emoji: '👷', label: '勤務', side: 'work', title: '現場のエース', pre: '働き者の',
-    desc: '今日もちゃんと現場に立つ人。あなたがいるから、お店も職場も今日も開いている。',
-    words: ['シフト', '出勤', '勤務', 'バイト', 'アルバイト', '仕事', '出社', '在宅', 'リモート', '夜勤', '日勤', '早番', '遅番', '中番', '現場', '店番', 'レジ', '配達', '配送', '残業', '業務', '休日出勤', 'パート'] },
-  { id: 'dead', emoji: '🔥', label: '締切', side: 'work', title: '締切の勇者', pre: '粘り強い',
-    desc: '迫りくる締切に、真正面から立ち向かう人。逃げずに向き合ったその姿勢が、もう勝ち。',
-    words: ['締切', '〆切', '締め切り', 'しめきり', '提出', '納期', '納品', '資料', '企画書', '報告書', '提案書', '見積書', 'リリース', '申請', '入稿', '校了', 'deadline', 'due', 'レポート', '論文', '課題', '宿題', '〆', '作成'] },
-  { id: 'grow', emoji: '🌱', label: '育成', side: 'work', title: '未来の庭師', pre: '面倒見のいい',
-    desc: '人の可能性に水をやる人。あなたが今日まいた種は、いつか誰かの大きな花になる。',
-    words: ['面接', '研修', '採用', '新人', 'ojt', '勉強会', '講師', '教育', '評価', 'フィードバック', 'メンター', '育成', '指導', '説明会', 'オリエン', 'インターン', '後輩', '部下', '面談'] },
-  { id: 'craft', emoji: '🛠️', label: '集中作業', side: 'work', title: '没頭の職人', pre: '職人気質の',
-    desc: 'ひとつのことに深く潜れる人。あなたの集中は、静かだけど確かに世界を前に進めている。',
-    words: ['作業', '集中', '開発', '実装', '設計', 'デザイン', '執筆', '制作', '編集', '撮影', '分析', '調査', 'リサーチ', 'コーディング', 'テスト', 'デバッグ', 'dev', 'design', 'もくもく', '原稿', '録音', '収録', '準備', '仕込み'] },
-  { id: 'trip', emoji: '🚄', label: '移動', side: 'work', title: '旅する仕事人', pre: 'フットワーク軽い',
-    desc: 'どこへでも駆けつける人。移動中の時間まで、ちゃんと誰かのための時間になっている。',
-    words: ['出張', '移動', '新幹線', '飛行機', 'フライト', '空港', '羽田', '成田', '伊丹', '関空', '直行', '直帰', '現地', '視察', '外出'] },
-  { id: 'family', emoji: '🏠', label: '家族', side: 'life', title: '大黒柱', pre: '家族思いの',
+/* ===== 予定の振り分けルール =====
+   一般的なカレンダーの書き方に合わせる：
+   ・予定名の先頭に種類のタグを付ける（【社外】【社内】 [EXT] [INT] [1:1] [ALL]、略記の ext. / int.）
+   ・タグが無ければ「社外の人が参加するか」で外部／社内を分ける（会社名・様・先方・商談・面接など＝外部、それ以外の会議＝社内）
+   ・（仮）【仮】[Tentative] [Hold] は「仮押さえ」の印で、種類の判定には使わない
+   ・休み／不在（有給・OOO 等）、移動・外出、タスク・作業時間（Focus time 等）は会議と別の種類
+   RULES を上から順に当て、最初に当たったもので決まる。画面の「書き方ルール」もこの RULES から作る */
+const TYPES = [
+  { id: 'ext', emoji: '🤝', label: '外部MTG', side: 'work', title: '外交官', pre: '話し上手な',
+    desc: '社外の人と向き合い、橋をかける人。あなたが顔を出すだけで、話がまとまっていく。' },
+  { id: 'int', emoji: '🏢', label: '社内MTG', side: 'work', title: '会社の守護者', pre: 'チームに頼られる',
+    desc: 'チームの内側を、しっかり支えている人。社内の会議が多い日は、それだけ頼りにされている証拠。' },
+  { id: 'task', emoji: '✅', label: 'タスク・作業', side: 'work', title: 'タスクの達人', pre: '手際のいい',
+    desc: 'やるべきことを、ひとつずつ確実に片づける人。チェックが増えるたびに、明日の自分がちょっと楽になっている。' },
+  { id: 'move', emoji: '🚄', label: '移動・外出', side: 'work', title: '旅する仕事人', pre: 'フットワーク軽い',
+    desc: 'どこへでも駆けつける人。移動中の時間まで、ちゃんと誰かのための時間になっている。' },
+  { id: 'priv', emoji: '🏠', label: 'プライベート', side: 'life', title: '暮らしの主人公', pre: '自分らしく生きる',
+    desc: '仕事の外にある自分の時間を、ちゃんと持っている人。その時間が、あなたの明日をつくっている。' },
+  { id: 'off', emoji: '🌴', label: '休み', side: 'life', title: '休み上手', pre: '自分を甘やかせる',
+    desc: 'ちゃんと休める人は、ちゃんと頑張れる人。休みを予定に入れられるあなたは、とても賢い。' },
+  { id: 'misc', emoji: '✨', label: '未分類', side: 'misc', title: 'ミステリアスな実力者', pre: '底知れない',
+    desc: '予定表からは読みきれない、奥深さを持つ人。きっとその一つひとつに、あなたなりの意味がある。' },
+];
+/* プライベートの中身（称号を細かく出し分けるため。画面で選ぶのは TYPES だけ） */
+const SUBS = [
+  { id: 'family', emoji: '🏠', label: '家族', title: '大黒柱', pre: '家族思いの',
     desc: '家のまんなかで、みんなを支えている人。あなたがいるだけで、誰かが安心して笑える。',
-    words: ['保育園', '幼稚園', '送迎', 'お迎え', '迎え', '送り', '子ども', '子供', 'こども', '息子', '娘', '授業参観', '参観', '学校', 'pta', '家族', '実家', '帰省', '両親', '母', '父', '夫', '妻', '旦那', '家事', '買い物', '買い出し', '掃除', '洗濯', '料理', '夕飯', '晩ごはん', '弁当', '介護', '面会', '運動会', '発表会', '習い事', '送り迎え', '七五三', 'お宮参り', '法事', '保護者会', '懇談'] },
-  { id: 'body', emoji: '💪', label: 'からだ', side: 'life', title: 'からだの番人', pre: '自分を大切にする',
+    words: ['保育園', '幼稚園', '送迎', 'お迎え', '迎え', '送り', '子ども', '子供', 'こども', '息子', '娘', '授業参観', '参観', '学校', 'pta', '家族', '実家', '帰省', '両親', '母', '父', '夫', '妻', '旦那', '家事', '買い物', '買い出し', '掃除', '洗濯', '料理', '夕飯', '晩ごはん', '弁当', '介護', '運動会', '発表会', '習い事', '七五三', 'お宮参り', '法事', '保護者会', '懇談'] },
+  { id: 'body', emoji: '💪', label: 'からだ', title: 'からだの番人', pre: '自分を大切にする',
     desc: '自分の体をちゃんと気づかえる人。それは、明日の自分へのいちばんのプレゼント。',
     words: ['病院', '歯医者', '歯科', '通院', '健診', '検診', '人間ドック', 'クリニック', 'ジム', 'ヨガ', 'ランニング', 'ラン', '筋トレ', 'ピラティス', '散歩', 'ウォーキング', '整体', 'マッサージ', '鍼', '整骨院', '診察', 'プール', '水泳', 'テニス', 'フットサル', 'サッカー', '野球', 'バスケ', 'トレーニング', 'ストレッチ', 'ダンス', 'gym', 'yoga', '眼科', '皮膚科'] },
-  { id: 'learn', emoji: '📚', label: '学び', side: 'life', title: '知の探究者', pre: '学び続ける',
+  { id: 'learn', emoji: '📚', label: '学び', title: '知の探究者', pre: '学び続ける',
     desc: '知らないことを、知りたいと思える人。その好奇心が、あなたをずっと強くしている。',
-    words: ['勉強', '英語', '英会話', '講座', 'セミナー', '資格', '試験', '読書', 'レッスン', '塾', '授業', '講義', 'ゼミ', '受験', '模試', '復習', '予習', 'toeic', '簿記', 'ウェビナー', 'webinar', 'スクール', '教室', '図書館'] },
-  { id: 'social', emoji: '🍻', label: '交流', side: 'life', title: '場を照らす太陽', pre: 'みんなに愛される',
+    words: ['英語', '英会話', '講座', '資格', '試験', '読書', 'レッスン', '塾', '授業', '講義', 'ゼミ', '受験', '模試', '復習', '予習', 'toeic', '簿記', 'スクール', '教室', '図書館', '勉強'] },
+  { id: 'social', emoji: '🍻', label: '交流', title: '場を照らす太陽', pre: 'みんなに愛される',
     desc: '人が集まる場所を、ぱっと明るくする人。あなたと過ごした誰かは、きっと今日を少し好きになってる。',
-    words: ['飲み', '飲み会', 'ランチ', 'ディナー', 'カフェ', '女子会', '男子会', '宴会', '忘年会', '新年会', '歓迎会', '送別会', '懇親会', '打ち上げ', '誕生日', '友達', '友人', '同期', '食事', '会食', 'お茶', 'bbq', 'パーティ', 'パーティー', 'オフ会', '同窓会', '集まり', 'ご飯', 'ごはん', '飯', '合コン', '結婚式', '二次会', 'lunch', 'dinner', '呑み'] },
-  { id: 'love', emoji: '💞', label: 'ときめき', side: 'life', title: 'ときめきの番人', pre: 'ときめきを忘れない',
+    words: ['飲み', '飲み会', 'ランチ', 'ディナー', 'カフェ', '女子会', '男子会', '宴会', '忘年会', '新年会', '歓迎会', '送別会', '懇親会', '打ち上げ', '誕生日', '友達', '友人', '同期', '食事', 'お茶', 'bbq', 'パーティ', 'パーティー', 'オフ会', '同窓会', '集まり', 'ご飯', 'ごはん', '飯', '合コン', '結婚式', '二次会', 'lunch', 'dinner', '呑み'] },
+  { id: 'love', emoji: '💞', label: 'ときめき', title: 'ときめきの番人', pre: 'ときめきを忘れない',
     desc: '大切な人との時間を、ちゃんと大切にできる人。その気持ちが、毎日をやさしく色づけている。',
-    words: ['デート', '記念日', '彼氏', '彼女', '恋人', 'パートナー', 'プロポーズ', '顔合わせ', '婚活', 'お見合い', 'date'] },
-  { id: 'oshi', emoji: '🎤', label: '推し・趣味', side: 'life', title: '好きを貫く人', pre: '好きに一途な',
+    words: ['デート', '記念日', '彼氏', '彼女', '恋人', 'パートナーと', 'プロポーズ', '顔合わせ', '婚活', 'お見合い', 'date'] },
+  { id: 'oshi', emoji: '🎤', label: '推し・趣味', title: '好きを貫く人', pre: '好きに一途な',
     desc: '「好き」をちゃんと大事にできる人。その熱量が、あなたの毎日をきらきらさせている。',
-    words: ['ライブ', '推し', 'コンサート', '舞台', '観劇', '映画', '美術館', '博物館', '展示', '展覧会', 'ゲーム', '配信', 'イベント', '握手会', 'フェス', '遠征', '釣り', 'ゴルフ', 'キャンプ', 'カラオケ', '漫画', 'アニメ', 'コミケ', '即売会', '撮影会', '聖地', '観戦', '試合', '手芸', 'ピアノ', 'ギター', 'バンド', '練習', 'live', 'チケット'] },
-  { id: 'rest', emoji: '🛁', label: '自分時間', side: 'life', title: '休み上手', pre: '自分を甘やかせる',
-    desc: 'ちゃんと休める人は、ちゃんと頑張れる人。自分をいたわる予定を入れられるあなたは、とても賢い。',
-    words: ['休み', '休暇', '有給', '有休', '休日', 'off', 'オフ', '昼寝', '美容院', '美容室', 'ヘアカット', 'ネイル', 'まつげ', 'まつエク', 'エステ', 'スパ', '温泉', 'サウナ', '岩盤浴', '銭湯', '旅行', '旅', 'ホテル', 'ゆっくり', 'のんびり', 'ひとり時間', '自分時間', 'リフレッシュ', '休憩', '散髪'] },
-  { id: 'chores', emoji: '🧾', label: '暮らしの用事', side: 'life', title: '暮らしの整備士', pre: '暮らし上手な',
+    words: ['ライブ', '推し', 'コンサート', '舞台', '観劇', '映画', '美術館', '博物館', '展示', '展覧会', 'ゲーム', '配信', '握手会', 'フェス', '遠征', '釣り', 'ゴルフ', 'キャンプ', 'カラオケ', '漫画', 'アニメ', 'コミケ', '即売会', '撮影会', '聖地', '観戦', '手芸', 'ピアノ', 'ギター', 'バンド', 'live', 'チケット'] },
+  { id: 'rest', emoji: '🛁', label: '自分時間', title: 'ごほうび上手', pre: '自分をいたわれる',
+    desc: '自分をいたわる予定を、ちゃんと入れられる人。その余裕が、まわりにもやさしさを配っている。',
+    words: ['昼寝', '美容院', '美容室', 'ヘアカット', 'ネイル', 'まつげ', 'まつエク', 'エステ', 'スパ', '温泉', 'サウナ', '岩盤浴', '銭湯', '旅行', '旅', 'ホテル', 'ゆっくり', 'のんびり', 'ひとり時間', '自分時間', 'リフレッシュ', '散髪'] },
+  { id: 'chores', emoji: '🧾', label: '暮らしの用事', title: '暮らしの整備士', pre: '暮らし上手な',
     desc: '面倒な用事も、後回しにせず片づける人。あなたが整えた毎日は、とても気持ちがいい。',
-    words: ['銀行', '役所', '市役所', '区役所', '手続き', '支払い', '振込', '郵便', '宅配', '荷物', '受け取り', '受取', '修理', '更新', '引っ越し', '引越', '内見', '車検', '点検', 'クリーニング', 'ゴミ', 'ごみ', '粗大ごみ', '免許', 'パスポート', '確定申告', '年末調整', '保険', '工事', '立ち会い', '立会い', '予約', '家計'] },
-  { id: 'pet', emoji: '🐾', label: 'もふもふ', side: 'life', title: 'もふもふの守り神', pre: '動物に好かれる',
+    words: ['銀行', '役所', '市役所', '区役所', '手続き', '支払い', '振込', '郵便', '宅配', '荷物', '受け取り', '受取', '修理', '引っ越し', '引越', '内見', '車検', 'クリーニング', 'ゴミ', 'ごみ', '粗大ごみ', '免許', 'パスポート', '確定申告', '保険', '工事', '立ち会い', '立会い', '家計'] },
+  { id: 'pet', emoji: '🐾', label: 'もふもふ', title: 'もふもふの守り神', pre: '動物に好かれる',
     desc: '小さな命を、まっすぐ守れる人。あなたのやさしさは、言葉の通じない相手にもちゃんと届いている。',
     words: ['動物病院', 'トリミング', '犬', '猫', 'ペット', 'わんこ', 'にゃんこ', 'ドッグラン', 'ペットホテル'] },
-  { id: 'town', emoji: '🏮', label: '地域', side: 'life', title: 'まちの縁の下', pre: 'まちに頼られる',
+  { id: 'town', emoji: '🏮', label: '地域', title: 'まちの縁の下', pre: 'まちに頼られる',
     desc: '誰かのために、そっと手を貸せる人。あなたのような人がいるから、まちはあたたかい。',
     words: ['町内会', '自治会', 'ボランティア', '地域', '祭り', 'お祭り', '清掃活動', '消防団', '子ども会', '理事会', '教会', 'お寺', '神社', '参拝', '初詣', '墓参り'] },
 ];
-const MISC = { id: 'misc', emoji: '✨', label: 'ひみつ', side: 'misc', title: 'ミステリアスな実力者', pre: '底知れない',
-  desc: '予定表からは読みきれない、奥深さを持つ人。きっとその一つひとつに、あなたなりの意味がある。', words: [] };
 const EMPTY = { id: 'empty', emoji: '🕊️', label: '余白', side: 'misc', title: '余白の達人', pre: '自由気ままな',
-  desc: '何もない日は、何でもできる日。予定を入れない勇気も、立派な才能です。', words: [] };
-/* 重点キーワード。OCRの読み違い（夕スク・eXt・内 部・T0do など）も拾う。cat はこのキーワードがあった時の称号カテゴリ */
+  desc: '何もない日は、何でもできる日。予定を入れない勇気も、立派な才能です。' };
+const TYPE_BY_ID = Object.fromEntries(TYPES.map(t => [t.id, t]));
+const CAT_BY_ID = Object.fromEntries(TYPES.concat(SUBS.map(s => Object.assign({ side: 'life' }, s)), [EMPTY]).map(c => [c.id, c]));
+
+/* 重点キーワード。OCRの読み違い（夕スク・eXt・ITnt・内 部・T0do など）も拾う */
 const KW = [
-  { id: 'ext', label: 'ext.', cat: 'diplo', re: /(^|[^a-z])[eé][xk%][tf+]\s*[.,:;・。、]|(^|[^a-z])e[xk]t(?=\s|[^\x00-\x7f]|$)/i },
-  { id: 'gaibu', label: '外部', cat: 'diplo', re: /外\s*[部都郎陪]/ },
-  { id: 'int', label: 'int.', cat: 'inner', re: /(^|[^a-z])[il1|!]t?[nmr][tf+]\s*[.,:;・。、]|(^|[^a-z])[il1|!]n[tf](?=\s|[^\x00-\x7f]|$)/i },
-  { id: 'naibu', label: '内部', cat: 'inner', re: /内\s*[部都郎陪]/ },
-  { id: 'task', label: 'タスク', cat: 'task', re: /[タ夕]\s*ス\s*[クグケ]/ },
-  { id: 'todo', label: 'Todo', cat: 'task', re: /(^|[^a-z])t\s*[o0]\s*[-_ ]?\s*d\s*[o0](?![a-z])/i },
-  { id: 'kaigi', label: '会議', cat: 'meet', re: /会\s*[議義儀譲護識]|[合今]\s*議/ },
+  { id: 'ext', label: 'ext.', type: 'ext', re: /(^|[^a-z])[eé][xk%][tf+]\s*[.,:;・。、]|(^|[^a-z])e[xk]t(?=\s|[^\x00-\x7f]|$)/i },
+  { id: 'gaibu', label: '外部', type: 'ext', re: /外\s*[部都郎陪]/ },
+  { id: 'int', label: 'int.', type: 'int', re: /(^|[^a-z])[il1|!]t?[nmr][tf+]\s*[.,:;・。、]|(^|[^a-z])[il1|!]n[tf](?=\s|[^\x00-\x7f]|$)/i },
+  { id: 'naibu', label: '内部', type: 'int', re: /内\s*[部都郎陪]/ },
+  { id: 'task', label: 'タスク', type: 'task', re: /[タ夕]\s*ス\s*[クグケ]/ },
+  { id: 'todo', label: 'Todo', type: 'task', re: /(^|[^a-z])t\s*[o0]\s*[-_ ]?\s*d\s*[o0](?![a-z])/i },
+  { id: 'kaigi', label: '会議', type: 'int', re: /会\s*[議義儀譲護識]|[合今]\s*議/ },
 ];
 const KW_BY_ID = Object.fromEntries(KW.map(k => [k.id, k]));
 function findKW(line) { const t = String(line || '').normalize('NFKC'); return KW.filter(k => k.re.test(t)).map(k => k.id); }
-const CAT_BY_ID = Object.fromEntries(CATS.concat([MISC, EMPTY]).map(c => [c.id, c]));
-const WORDS = [];
-for (const c of CATS) for (const w of c.words) WORDS.push([w.normalize('NFKC').toLowerCase(), c.id]);
-WORDS.sort((a, b) => b[0].length - a[0].length);
 
-function classify(title) {
-  const kw = findKW(title);
-  if (kw.length) return KW_BY_ID[kw[0]].cat;
-  const t = String(title || '').normalize('NFKC').toLowerCase();
-  for (const [w, id] of WORDS) if (t.includes(w)) return id;
-  return 'misc';
+const TENTATIVE = /【\s*仮\s*】|[(（]\s*仮\s*[)）]|\[\s*(tentative|hold|placeholder)\s*\]|仮押さえ|^\s*仮\s*[:：]/i;
+const norm = s => String(s || '').normalize('NFKC').toLowerCase();
+const has = (t, words) => words.some(w => t.includes(w));
+// 会社名らしさ：○○社（本社・社内・会社・入社などは除く）、株式会社、(株)、様、御中
+const COMPANY = /株式会社|有限会社|合同会社|\(株\)|㈱|御中|[^\s本自当弊入退出帰会神寮御支]社(?![内員長会宅外])|[^仕模同皆多異\s]様(?![々子式])/;
+const TAG_EXT = /^\s*(\[\s*ext[^\]]*\]|【\s*(社外|外部|外)\s*】|[(（]\s*(社外|外部|外)\s*[)）]|<\s*(社外|外部|外)\s*>)/i;
+const TAG_INT = /^\s*(\[\s*(int|all|team|1:1|1on1)[^\]]*\]|【\s*(社内|内部|内|全社)\s*】|[(（]\s*(社内|内部|内)\s*[)）]|<\s*(社内|内部|内)\s*>)/i;
+
+const RULES = [
+  { type: 'ext', name: '社外タグ', note: 'タイトルの先頭に付けると最優先で「外部MTG」',
+    show: ['【社外】', '【外部】', '[EXT]', 'ext.', '(外)'], ex: ['【社外】A社 定例', 'ext. 打ち合わせ', '外部MTG'],
+    test: (t, raw) => TAG_EXT.test(t) || firstKW(raw, ['ext', 'gaibu', 'int', 'naibu']) === 'ext' || (t.includes('社外') && !t.includes('社内')) },
+  { type: 'int', name: '社内タグ', note: 'タイトルの先頭に付けると最優先で「社内MTG」',
+    show: ['【社内】', '【内部】', '[INT]', 'int.', '[ALL]', '[1:1]', '(内)'], ex: ['【社内】週次定例', 'int. 1on1', '内部レビュー'],
+    test: (t, raw) => TAG_INT.test(t) || firstKW(raw, ['ext', 'gaibu', 'int', 'naibu']) === 'int' || has(t, ['社内', '部内', '課内', 'チーム内', '全社']) },
+  { type: 'off', name: '休み・不在', note: '1日まるごと・半日の休みや不在',
+    show: ['有給', '休み', '半休', '代休', 'OOO', '不在'],
+    words: ['有給', '有休', '休暇', '全休', '半休', '午前休', '午後休', '代休', '振休', '夏休み', '冬休み', '年末年始休', '休日', '休み', 'ooo', 'out of office', '不在', 'おやすみ'], ex: ['有給', '午後休'] },
+  { type: 'ext', name: '社外の相手', note: 'タグが無くても、社外の人が参加する予定は「外部MTG」',
+    show: ['会社名（○○社・株式会社）', '○○様', '先方', '商談', '訪問', '来社', '面接', '会食'],
+    words: ['先方', '客先', '顧客', 'お客様', '得意先', 'クライアント', '取引先', '商談', '営業', '訪問', '来訪', '来客', '来社', '面接', '候補者', 'カジュアル面談', '接待', '会食', '表敬', 'ベンダー', '協力会社', 'client', 'customer', 'vendor', 'external', 'ext:'],
+    re: COMPANY, ex: ['A社 商談', '田中様 来社', '先方定例', '採用面接'] },
+  { type: 'move', name: '移動・外出', note: '移動や外出そのものの予定',
+    show: ['移動', '外出', '出張', '直行', '直帰', '新幹線'],
+    words: ['移動', '外出', '出張', '直行', '直帰', '帰社', '新幹線', '飛行機', 'フライト', '空港', '羽田', '成田', '伊丹', '関空', 'travel', 'commute'], ex: ['移動', '大阪出張'] },
+  { type: 'task', name: 'タスク・作業（はっきり）', note: '会議の準備や資料作りは、会議ではなくタスク',
+    show: ['タスク', 'Todo', '作業', '資料作成', '準備', '締切', '提出', 'Focus time'],
+    words: ['タスク', 'todo', 'to do', 'to-do', '作業', '資料作成', '作成', '準備', '締切', '〆切', '締め切り', '提出', '納品', '入稿', '対応', '返信', 'メール', '精算', '経費', '申請', 'focus time', 'フォーカスタイム', '集中タイム', '集中作業', '作業ブロック'],
+    kw: ['task', 'todo'], ex: ['タスク整理', 'Todo: 経費精算', '定例の資料作成', '企画書の締切'] },
+  { type: 'int', name: '会議（社内）', note: '社外の相手が書かれていない会議は「社内MTG」',
+    show: ['会議', 'MTG', '打ち合わせ', '定例', '1on1', '朝会', 'キックオフ'],
+    words: ['会議', 'mtg', 'ミーティング', '打ち合わせ', '打合せ', '打ち合せ', '打合わせ', '定例', '1on1', '1:1', '1対1', 'ワンオンワン', '朝会', '夕会', '朝礼', '終礼', '全体会', '共有会', '報告会', '部会', '課会', 'キックオフ', 'sync', 'standup', 'スタンドアップ', 'ブレスト', '相談', '面談', '研修', '勉強会', '説明会', 'レビュー会', '振り返り', 'レトロ', 'retro', '会合', 'zoom', 'teams', 'meet', '進捗', '週次', '月次', '役員会'],
+    kw: ['kaigi'], ex: ['経営会議', '週次定例ミーティング', '1on1 田中さん'] },
+  { type: 'task', name: 'タスク・作業（作業系の言葉）', note: '会議の言葉が無ければ作業とみなす',
+    show: ['レビュー', '確認', '開発', '執筆', '調査', '勤務'],
+    words: ['レビュー', '確認', 'チェック', '集中', 'focus', '開発', '実装', '設計', '執筆', '調査', '分析', '制作', '編集', '原稿', '撮影', '収録', 'デザイン', '企画', '資料', '整理', '棚卸', '検品', '監査', '承認', '当番', 'シフト', '出勤', '勤務', '業務', '残業', '仕事', '出社', '在宅', 'リモート', 'バイト'],
+    ex: ['コードレビュー', '原稿執筆'] },
+  { type: 'priv', name: 'プライベート', note: '家族・からだ・交流・趣味・用事など',
+    show: ['お迎え', 'ジム', 'ランチ', '飲み会', '歯医者', '美容院', 'ライブ'],
+    test: t => !!subOf(t), ex: ['保育園お迎え', 'ジム', '同期とランチ'] },
+];
+function firstKW(raw, ids) {
+  const t = String(raw || '').normalize('NFKC'); let best = null, at = 1e9;
+  for (const id of ids) { const m = KW_BY_ID[id].re.exec(t); if (m && m.index < at) { at = m.index; best = KW_BY_ID[id].type; } }
+  return best;
 }
+function subOf(t) {
+  let best = null, len = 0;
+  for (const s of SUBS) for (const w of s.words) if (w.length > len && t.includes(w)) { best = s.id; len = w.length; }
+  return best;
+}
+/* 予定タイトル → { type, sub, rule, tentative } */
+function classify(title) {
+  const raw = String(title || ''), tentative = TENTATIVE.test(raw.normalize('NFKC'));
+  const t = norm(raw).replace(TENTATIVE, ' ').trim(), tj = t.replace(/\s+/g, '');
+  for (const r of RULES) {
+    const hit = r.test ? r.test(t, raw)
+      : (r.words && (has(t, r.words) || has(tj, r.words))) || (r.re && r.re.test(tj)) || (r.kw && r.kw.some(id => KW_BY_ID[id].re.test(raw.normalize('NFKC'))));
+    if (hit) return { type: r.type, sub: r.type === 'priv' ? subOf(t) : null, rule: r.name, tentative };
+  }
+  return { type: 'misc', sub: null, rule: '', tentative };
+}
+const typeOf = title => classify(title).type;
 
 /* 忙しさのレベル */
 const LEVELS = [
@@ -321,7 +383,8 @@ const LEVELS = [
 const levelOf = (score, n) => n === 0 ? 0 : score < 25 ? 1 : score < 45 ? 2 : score < 68 ? 3 : score < 95 ? 4 : 5;
 const drawsFor = lv => lv >= 5 ? 3 : lv === 4 ? 2 : lv === 3 ? 1 : 0;
 
-/* ご褒美ガチャ [id, rarity, emoji, name, line, forCats, alcohol] */
+/* ご褒美ガチャ [id, rarity, emoji, name, line, forCats, alcohol]。forCats は種類（ext/int/task/move/off）かプライベートの中身（family など） */
+const FOR_MAP = { diplo: 'ext', meet: 'int', inner: 'int', grow: 'int', guard: 'task', dead: 'task', craft: 'task', shift: 'task', trip: 'move' };
 const REWARDS = [
   ['ice', 'N', '🍨', 'コンビニの高いほうのアイス', 'いつもは選ばない、ちょっといい方を。今日はそれが許される日。', []],
   ['cocoa', 'N', '☕', 'あったかいココア', '両手で包んで、ふうっとひと息。体の芯からほどけていく。', []],
@@ -355,7 +418,7 @@ const REWARDS = [
   ['spa', 'SSR', '🌿', 'ごほうびスパ', 'ここでは、誰もあなたに予定を入れない。', ['rest', 'body', 'guard']],
   ['yukyu', 'UR', '🏝️', '明日、有給', '伝説のご褒美。……取れたら、最高。', []],
   ['allok', 'UR', '👑', '今日だけ全部OK', '食べたいもの、飲みたいもの、寝たいだけ。今日のあなたには全部許されています。', []],
-].map(r => ({ id: r[0], rar: r[1], emoji: r[2], name: r[3], line: r[4], for: r[5], alc: !!r[6] }));
+].map(r => ({ id: r[0], rar: r[1], emoji: r[2], name: r[3], line: r[4], for: [...new Set(r[5].map(c => FOR_MAP[c] || c))], alc: !!r[6] }));
 const RARITY = { N: { color: '#8f8a7a', rank: 0 }, R: { color: '#4f8fe6', rank: 1 }, SR: { color: '#b05be0', rank: 2 }, SSR: { color: '#e6a323', rank: 3 }, UR: { color: '#ff4f9a', rank: 4 } };
 const ODDS = { // N R SR SSR UR（%）
   low: [52, 30, 13, 4, 1], 3: [40, 33, 18, 7, 2], 4: [30, 32, 24, 10, 4], 5: [18, 30, 30, 15, 7] };
@@ -454,7 +517,7 @@ function parseLine(raw) {
   if (ok) {
     const cjk = [...title].filter(ch => CJK.test(ch));
     if (cjk.length >= 3 && cjk.filter(ch => HALLU.includes(ch)).length / cjk.length >= 0.5) ok = false;
-    if (/^[a-z]{2,3}$/i.test(title) && classify(title) === 'misc') ok = false; // 「Mu」「iu」等の英字ノイズ
+    if (/^[a-z]{2,3}$/i.test(title) && typeOf(title) === 'misc') ok = false; // 「Mu」「iu」等の英字ノイズ
   }
   if (!ok && kw.length) { ok = true; if ((title.match(MEAN) || []).length < 2) title = KW_BY_ID[kw[0]].label; }
   return { title: ok ? title : '', start, end, ranged, allDay, kw };
@@ -489,12 +552,18 @@ function parseText(text) {
 const fmtH = h => { if (h == null) return ''; const hh = Math.floor(h) % 24, mm = Math.round((h - Math.floor(h)) * 60); return hh + ':' + String(mm).padStart(2, '0'); };
 
 function analyze(events) {
-  const evs = events.map(e => Object.assign({}, e, { cat: classify(e.title) }));
+  // 画面で選んだ種類（e.type）があればそれを使い、無ければルールで振り分ける
+  const evs = events.map(e => {
+    const c = classify(e.title), type = e.type || c.type;
+    const sub = type === 'priv' ? (e.type ? (c.sub || null) : c.sub) : null;
+    return Object.assign({}, e, { type, sub, cat: sub || type, tentative: c.tentative });
+  });
   const n = evs.length;
-  const counts = {}, hours = {};
+  const counts = {}, hours = {}, subCounts = {}, catCounts = {}, catHours = {};
   let totalH = 0, earliest = null, latest = null, timed = 0;
   for (const e of evs) {
-    counts[e.cat] = (counts[e.cat] || 0) + 1;
+    counts[e.type] = (counts[e.type] || 0) + 1;
+    if (e.sub) subCounts[e.sub] = (subCounts[e.sub] || 0) + 1;
     let d = 0;
     if (e.start != null && !e.allDay) {
       timed++;
@@ -503,12 +572,14 @@ function analyze(events) {
       if (earliest == null || e.start < earliest) earliest = e.start;
       if (latest == null || end > latest) latest = end;
     } else d = e.allDay ? 0 : 1;
-    totalH += d; hours[e.cat] = (hours[e.cat] || 0) + d;
+    totalH += d; hours[e.type] = (hours[e.type] || 0) + d;
+    catCounts[e.cat] = (catCounts[e.cat] || 0) + 1; catHours[e.cat] = (catHours[e.cat] || 0) + d;
   }
   const kwCounts = {};
   for (const e of evs) for (const id of findKW(e.title)) kwCounts[id] = (kwCounts[id] || 0) + 1;
-  const work = evs.filter(e => CAT_BY_ID[e.cat].side === 'work').length;
-  const life = evs.filter(e => CAT_BY_ID[e.cat].side === 'life').length;
+  const side = id => TYPE_BY_ID[id].side;
+  const work = evs.filter(e => side(e.type) === 'work').length;
+  const life = evs.filter(e => side(e.type) === 'life').length;
   const hard = evs.filter(e => /締切|〆切|締め切り|障害|トラブル|残業|徹夜|納期|クレーム|deadline/i.test(e.title.normalize('NFKC'))).length;
   let score;
   if (timed >= Math.ceil(n / 2) && timed > 0) score = n * 7 + totalH * 3;
@@ -516,19 +587,23 @@ function analyze(events) {
   if (earliest != null && earliest < 8) score += 6;
   if (latest != null && latest >= 21) score += 6;
   score += Math.min(12, hard * 6);
-  const restOnly = n > 0 && evs.every(e => ['rest', 'oshi', 'social', 'love'].includes(e.cat));
-  if (restOnly) score *= 0.6;
+  // 休みとプライベートだけの日は、予定が多くても「忙しい」に寄せすぎない
+  if (n > 0 && work === 0) score *= 0.6;
   score = Math.max(n ? 6 : 0, Math.min(100, Math.round(score)));
   const level = levelOf(score, n);
 
-  // 称号：件数＋時間で重み付け（「ひみつ」は他が無い時だけ）
-  const ranked = Object.keys(counts).map(id => ({ id, n: counts[id], w: counts[id] + (hours[id] || 0) * 0.3 + (id === 'misc' ? -100 : 0) }))
-    .sort((a, b) => b.w - a.w || CATS.findIndex(c => c.id === a.id) - CATS.findIndex(c => c.id === b.id));
-  const main = n === 0 ? EMPTY : CAT_BY_ID[ranked[0].id];
-  const second = ranked.find((r, i) => i > 0 && r.id !== 'misc');
+  // 内訳（画面の種類ごと）
+  const order = id => { const i = TYPES.findIndex(t => t.id === id); return i < 0 ? 99 : i; };
+  const rank = (cnt, hrs) => Object.keys(cnt).map(id => ({ id, n: cnt[id], w: cnt[id] + (hrs[id] || 0) * 0.3 + (id === 'misc' ? -100 : 0) }))
+    .sort((a, b) => b.w - a.w || order(a.id) - order(b.id));
+  const ranked = rank(counts, hours);
+  // 称号：仕事は種類ごと、プライベートは中身（家族・からだ…）ごとに数えて、いちばん多いもの（未分類は他が無い時だけ）
+  const byCat = rank(catCounts, catHours);
+  const main = n === 0 ? EMPTY : CAT_BY_ID[byCat[0].id];
+  const second = byCat.find((r, i) => i > 0 && r.id !== 'misc');
   const distinct = ranked.filter(r => r.id !== 'misc').length;
   let pre = second ? CAT_BY_ID[second.id].pre : LEVELS[level].pre;
-  if (distinct >= 6) pre = '八面六臂の';
+  if (distinct >= 5) pre = '八面六臂の';
   if (n === 0) pre = '';
 
   // やさしい評価
@@ -538,21 +613,25 @@ function analyze(events) {
     else if (work) praise.push('今日は仕事に全振りの日。帰ったら、自分のこともちゃんと甘やかしてあげてね。');
     else if (life) praise.push('今日は自分と大切な人のための日。こういう時間が、いちばん人生をつくってる。');
     const extra = [];
+    if ((counts.ext || 0) >= 2) extra.push(`外部との予定が${counts.ext}件。社外の人と向き合うのは、それだけで気力を使うもの。本当におつかれさま。`);
+    if ((counts.int || 0) >= 3) extra.push(`社内の会議が${counts.int}件。あなたの一言を待っている人が、それだけいるということ。`);
+    if ((counts.task || 0) >= 2) extra.push(`会議の合間に、タスクの時間を${counts.task}つ。自分の仕事を守る時間をとれるのは、プロの証。`);
+    if (counts.ext && counts.int && counts.task) extra.push('外とも内とも話して、手も動かす。今日のあなたは、ひとりで何役もこなしている。');
     if (earliest != null && earliest < 8) extra.push(`朝${Math.floor(earliest)}時から動き出してる。その時点で、もうえらい。`);
     if (latest != null && latest >= 21) extra.push(`夜${Math.floor(latest) % 24 || 24}時まで予定あり。遅くまで、本当におつかれさま。`);
     if (earliest != null && latest != null && latest - earliest >= 10) extra.push(`朝から夜まで${Math.round(latest - earliest)}時間の長丁場。もはや鉄人です。`);
     if (hard) extra.push('締切やトラブルの気配も。プレッシャーの中で踏ん張ったあなたに、拍手を。');
     if (n >= 6) extra.push(`${n}件の予定をさばく姿は、もはや一人で一部署。`);
     if (n <= 2) extra.push(`予定は${n}件。少ないからこそ、ひとつひとつを丁寧に味わえる日。`);
-    if (distinct >= 5) extra.push(`${distinct}種類もの顔を使い分ける一日。あなたはきっと、いろんな人に頼られている。`);
     praise.push(...extra.slice(0, 2));
   }
   praise.push(LEVELS[level].close);
 
+  const topCats = byCat.slice(0, 3).map(r => r.id).concat(ranked.slice(0, 2).map(r => r.id));
   return {
-    events: evs, n, counts, ranked: ranked.filter(r => r.id !== 'misc' || ranked.length === 1), totalH: Math.round(totalH * 10) / 10,
+    events: evs, n, counts, subCounts, ranked, totalH: Math.round(totalH * 10) / 10,
     earliest, latest, work, life, other: n - work - life, score, level, main, pre, praise, hard, kwCounts,
-    draws: drawsFor(level), topCats: ranked.slice(0, 3).map(r => r.id),
+    draws: drawsFor(level), topCats,
   };
 }
 
@@ -564,7 +643,7 @@ const SAMPLE = `09:00-10:00 週次定例ミーティング
 17:30-18:00 保育園お迎え
 20:00-21:00 ジム`;
 
-globalThis.__OK__ = { KW, KW_BY_ID, findKW, CATS, CAT_BY_ID, MISC, EMPTY, LEVELS, REWARDS, RARITY, ODDS, classify, parseLine, parseText, analyze, drawReward, levelOf, drawsFor, fmtH, SAMPLE, joinCJK };
+globalThis.__OK__ = { KW, KW_BY_ID, findKW, TYPES, TYPE_BY_ID, SUBS, RULES, CAT_BY_ID, EMPTY, typeOf, LEVELS, REWARDS, RARITY, ODDS, classify, parseLine, parseText, analyze, drawReward, levelOf, drawsFor, fmtH, SAMPLE, joinCJK };
 })();
 </script>
 
@@ -613,6 +692,7 @@ function title() {
     <button class="btn sub" onclick="UI.sample()">🎲 サンプルで試す</button>
   </div>
   <div class="safe">🔒 <b>スクショはこの端末の中だけで読み取ります。</b>画像も予定の中身も、どこにも送信されません（初回だけ、文字を読むためのデータ約5MBをダウンロードします）。シェアする鑑定書は、予定のタイトルが<b>黒塗り</b>になります。</div>
+  <div class="paper" style="padding:4px 14px">${rulesHTML()}</div>
   <button class="btn sub" onclick="UI.zukan()">🎁 ご褒美図鑑 <small>${Object.keys(SAVE.zukan).length} / ${K.REWARDS.length} 種</small></button>
   <a class="fb" href="${fbUrl}" target="_blank" rel="noopener">💬 要望・バグ報告</a>
   <p class="note">鑑定はすべて、予定のタイトルに含まれる言葉から楽しく判定するものです。<br>どんな予定の日も、あなたはえらい。</p>`;
@@ -777,7 +857,7 @@ async function readImage(file) {
     // 別のブロック同士で時刻がくっつかないよう、間を3行あける
     S.events = K.parseText(segs.map(x => x.t.trim()).join('\n\n\n\n'));
     // キーワードも既知のカテゴリも無い行は読み違いの可能性が高いので、最初はオフにしておく
-    for (const e of S.events) if (!e.kw.length && K.classify(e.title) === 'misc') e.off = true;
+    for (const e of S.events) if (!e.kw.length && K.typeOf(e.title) === 'misc') e.off = true;
     confirmScreen('image');
   } catch (e) {
     clearInterval(lt);
@@ -789,63 +869,93 @@ async function readImage(file) {
 }
 
 /* ---------- 確認 ---------- */
+/* 種類の色（画面・鑑定書で共通） */
+const TYPE_COLOR = { ext: '#3f7be0', int: '#2a9d8f', task: '#c08a20', move: '#7a62d6', priv: '#e0668a', off: '#2fa86a', misc: '#8f8a7a' };
+const typeColor = id => TYPE_COLOR[id] || TYPE_COLOR[(K.CAT_BY_ID[id] || {}).side === 'life' ? 'priv' : 'misc'];
+S.pick = null;
+function rowType(e) { const c = K.classify(e.title); return { type: e.type || c.type, auto: !e.type, c }; }
+function typeBtn(e) {
+  const { type, auto } = rowType(e), T = K.TYPE_BY_ID[type];
+  return `<button class="typ" data-act="pick" style="background:${TYPE_COLOR[type]}" aria-label="種類を変える">${T.emoji} ${esc(T.label)}${auto ? '<small>自動</small>' : ''} ▾</button>`;
+}
 function evRow(e, i) {
-  const c = K.CAT_BY_ID[K.classify(e.title)];
+  const { type, c } = rowType(e);
   const tm = e.start != null ? K.fmtH(e.start) + (e.end != null ? '–' + K.fmtH(e.end) : '') : (e.allDay ? '終日' : '');
   return `<div class="ev${e.off ? ' off' : ''}" data-i="${i}">
-    <input type="checkbox" ${e.off ? '' : 'checked'} aria-label="この予定を使う">
-    <span class="em">${c.emoji}</span>
-    <input type="text" value="${esc(e.title)}" placeholder="予定のタイトル" maxlength="40">
-    ${kwBadge(e.title)}<span class="tm">${tm}</span>
-    <button class="x" aria-label="削除">✕</button></div>`;
+    <div class="evtop">
+      <input type="checkbox" ${e.off ? '' : 'checked'} aria-label="この予定を使う">
+      <input type="text" value="${esc(e.title)}" placeholder="予定のタイトル" maxlength="40">
+      <button class="x" aria-label="削除">✕</button>
+    </div>
+    <div class="evbot"><span class="tb">${typeBtn(e)}</span><span class="badges">${badges(e.title)}</span><span class="tm">${tm}</span></div>
+    ${S.pick === i ? `<div class="pick">${K.TYPES.map(t => `<button data-type="${t.id}" class="${t.id === type ? 'on' : ''}" style="--c:${TYPE_COLOR[t.id]}">${t.emoji} ${esc(t.label)}</button>`).join('')}
+      ${e.type ? `<button data-type="" class="auto">↺ 自動（${esc(K.TYPE_BY_ID[c.type].label)}）に戻す</button>` : ''}</div>` : ''}
+  </div>`;
 }
-function kwBadge(t) { const k = K.findKW(t); return k.length ? `<span class="kwb">${esc(K.KW_BY_ID[k[0]].label)}</span>` : ''; }
-function kwSummary() {
-  const c = {}; for (const e of S.events) if (!e.off) for (const id of K.findKW(e.title)) c[id] = (c[id] || 0) + 1;
-  return K.KW.map(k => `<span class="kwc${c[k.id] ? ' on' : ''}">${esc(k.label)} <b>${c[k.id] || 0}</b></span>`).join('');
+function badges(t) {
+  const k = K.findKW(t), tent = K.classify(t).tentative;
+  return (k.length ? `<span class="kwb">${esc(K.KW_BY_ID[k[0]].label)}</span>` : '') + (tent ? '<span class="kwb tent">仮</span>' : '');
+}
+function typeSummary() {
+  const c = {}; for (const e of S.events) if (!e.off && e.title.trim()) { const t = rowType(e).type; c[t] = (c[t] || 0) + 1; }
+  return K.TYPES.map(t => `<span class="kwc${c[t.id] ? ' on' : ''}" style="--c:${TYPE_COLOR[t.id]}">${t.emoji} ${esc(t.label)} <b>${c[t.id] || 0}</b></span>`).join('');
+}
+/* 書き方ルール（RULES から作るので、自動の振り分けと必ず一致する） */
+function rulesHTML() {
+  return `<details class="rules"><summary>📝 予定の書き方ルール（自動の振り分け方）</summary>
+    <p class="hint">上から順に当てはめて、最初に当たった種類になります。いちばん確実なのは、予定名の<b>先頭にタグ</b>を付けること。</p>
+    <ol>${K.RULES.map(r => { const T = K.TYPE_BY_ID[r.type]; return `<li><span class="typ sm" style="background:${TYPE_COLOR[r.type]}">${T.emoji} ${esc(T.label)}</span> <b>${esc(r.name)}</b><br>
+      <span class="rw">${r.show.map(w => `<code>${esc(w)}</code>`).join(' ')}</span><br><span class="rn">${esc(r.note)}　例：${r.ex.map(esc).join('／')}</span></li>`; }).join('')}
+      <li><span class="typ sm" style="background:${TYPE_COLOR.misc}">✨ 未分類</span> どれにも当たらない予定</li></ol>
+    <p class="hint"><code>（仮）</code><code>【仮】</code><code>[Tentative]</code><code>[Hold]</code> は仮押さえの印として「仮」と表示し、種類の判定には使いません。自動の振り分けは、読み取り後の画面でいつでも変えられます。</p>
+  </details>`;
 }
 function confirmScreen(from) {
   const n = S.events.length;
+  S.pick = null;
   const msg = from === 'image'
-    ? (n ? `ほう、<b>${n}件</b>の予定が見えたぞ。<br>とくに<b>会議・int.・ext.・外部・内部・タスク・Todo</b> に注目して読んだ。読み間違いは直しておくれ。` : 'むむ…予定がうまく読めなんだ。<br>下の「＋ 予定を追加」から、予定のタイトルを入れておくれ。<b>予定ゼロの日</b>なら、そのまま鑑定もできるぞ。')
-    : 'この予定で鑑定するぞ。直したいところがあれば直しておくれ。';
+    ? (n ? `ほう、<b>${n}件</b>の予定が見えたぞ。<br>それぞれ<b>外部MTG・社内MTG・タスク・プライベート</b>などに振り分けておいた。違っていたら<b>色のボタン</b>を押して変えておくれ。` : 'むむ…予定がうまく読めなんだ。<br>下の「＋ 予定を追加」から、予定のタイトルを入れておくれ。<b>予定ゼロの日</b>なら、そのまま鑑定もできるぞ。')
+    : 'この予定で鑑定するぞ。種類が違っていたら、<b>色のボタン</b>を押して変えておくれ。';
   main.innerHTML = `
   ${owl(msg)}
   <div class="paper">
     <h2>読み取った予定 <small>タイトルはこの画面だけで使います</small></h2>
-    <div class="kws" id="kws">${kwSummary()}</div>
+    <div class="kws" id="kws">${typeSummary()}</div>
     ${from === 'image' && S.events.some(e => e.off) ? '<p class="hint">キーワードが無く、読み取りがあやしい行はオフにしてあります。合っていればチェックを入れてね。</p>' : ''}
     <div class="evs" id="evs">${S.events.map(evRow).join('')}</div>
     <button class="addev" id="add">＋ 予定を追加</button>
     ${S.imgURL && from === 'image' ? `<button class="peek" id="peek">元の画像を見る</button><img class="peekimg hidden" id="peekimg" src="${S.imgURL}" alt="">` : ''}
+    ${rulesHTML()}
   </div>
   <button class="btn" id="go">🔮 この予定で鑑定する</button>
   <button class="btn sub" onclick="UI.title()">やりなおす</button>`;
   const box = $('#evs');
+  const redraw = () => { box.innerHTML = S.events.map(evRow).join(''); $('#kws').innerHTML = typeSummary(); };
   box.oninput = e => {
-    const row = e.target.closest('.ev'); if (!row) return; const i = +row.dataset.i;
-    if (e.target.type === 'text') {
-      S.events[i].title = e.target.value; row.querySelector('.em').textContent = K.CAT_BY_ID[K.classify(e.target.value)].emoji;
-      const b = row.querySelector('.kwb'), k = K.findKW(e.target.value);
-      if (b && !k.length) b.remove(); else if (k.length) { if (b) b.textContent = K.KW_BY_ID[k[0]].label; else row.querySelector('.tm').insertAdjacentHTML('beforebegin', kwBadge(e.target.value)); }
-      $('#kws').innerHTML = kwSummary();
-    }
+    const row = e.target.closest('.ev'); if (!row || e.target.type !== 'text') return; const i = +row.dataset.i;
+    S.events[i].title = e.target.value;
+    row.querySelector('.tb').innerHTML = typeBtn(S.events[i]);
+    row.querySelector('.badges').innerHTML = badges(e.target.value);
+    $('#kws').innerHTML = typeSummary();
   };
   box.onchange = e => {
     const row = e.target.closest('.ev'); if (!row || e.target.type !== 'checkbox') return;
-    S.events[+row.dataset.i].off = !e.target.checked; row.classList.toggle('off', !e.target.checked); $('#kws').innerHTML = kwSummary();
+    S.events[+row.dataset.i].off = !e.target.checked; row.classList.toggle('off', !e.target.checked); $('#kws').innerHTML = typeSummary();
   };
   box.onclick = e => {
-    if (!e.target.classList.contains('x')) return;
-    const i = +e.target.closest('.ev').dataset.i; S.events.splice(i, 1); box.innerHTML = S.events.map(evRow).join(''); $('#kws').innerHTML = kwSummary();
+    const row = e.target.closest('.ev'); if (!row) return; const i = +row.dataset.i;
+    if (e.target.closest('.x')) { S.events.splice(i, 1); S.pick = null; redraw(); return; }
+    if (e.target.closest('[data-act=pick]')) { S.pick = S.pick === i ? null : i; redraw(); return; }
+    const tb = e.target.closest('[data-type]');
+    if (tb) { S.events[i].type = tb.dataset.type || undefined; S.events[i].off = false; S.pick = null; redraw(); track('ok_type', { type: tb.dataset.type || 'auto' }); }
   };
   $('#add').onclick = () => {
-    S.events.push({ title: '', start: null, end: null }); box.innerHTML = S.events.map(evRow).join('');
+    S.events.push({ title: '', start: null, end: null }); S.pick = null; redraw();
     const ins = box.querySelectorAll('input[type=text]'); ins[ins.length - 1].focus();
   };
   const pk = $('#peek'); if (pk) pk.onclick = () => $('#peekimg').classList.toggle('hidden');
   $('#go').onclick = () => {
-    const evs = S.events.filter(e => !e.off && e.title.trim()).map(e => ({ title: e.title.trim(), start: e.start, end: e.end, allDay: e.allDay }));
+    const evs = S.events.filter(e => !e.off && e.title.trim()).map(e => ({ title: e.title.trim(), start: e.start, end: e.end, allDay: e.allDay, type: e.type }));
     result(evs);
   };
   scrollTop();
@@ -906,9 +1016,9 @@ function result(evs) {
   ${R.n ? `<div class="paper reveal" style="animation-delay:1.5s">
     <h2>今日の内訳</h2>
     <div class="kws">${K.KW.map(k => `<span class="kwc${R.kwCounts[k.id] ? ' on' : ''}">${esc(k.label)} <b>${R.kwCounts[k.id] || 0}</b></span>`).join('')}</div>
-    <div class="bars">${top.map(r => { const c = K.CAT_BY_ID[r.id]; return `<div class="bar"><span class="t">${c.emoji} ${esc(c.label)}</span><span class="b"><i style="width:${r.n / maxN * 100}%;background:${c.side === 'work' ? 'var(--work)' : c.side === 'life' ? 'var(--life)' : '#b9a6e0'}"></i></span><span class="n">${r.n}件</span></div>`; }).join('')}</div>
+    <div class="bars">${top.map(r => { const c = K.CAT_BY_ID[r.id]; return `<div class="bar"><span class="t">${c.emoji} ${esc(c.label)}</span><span class="b"><i style="width:${r.n / maxN * 100}%;background:${typeColor(r.id)}"></i></span><span class="n">${r.n}件</span></div>`; }).join('')}</div>
     <div class="ratio"><i style="width:${R.work / tot * 100}%;background:var(--work)"></i><i style="width:${R.life / tot * 100}%;background:var(--life)"></i><i style="width:${R.other / tot * 100}%;background:#b9a6e0"></i></div>
-    <div class="ratiol"><span>💼 仕事 ${R.work}</span><span>${R.other ? `✨ ひみつ ${R.other}　` : ''}🏠 暮らし ${R.life}</span></div>
+    <div class="ratiol"><span>💼 仕事 ${R.work}</span><span>${R.other ? `✨ 未分類 ${R.other}　` : ''}🏠 暮らし ${R.life}</span></div>
   </div>` : ''}
   <div class="sec">🎁 ご褒美ガチャ</div>
   <div id="gacha"></div>
@@ -1070,7 +1180,7 @@ function drawCert() {
     const cc = K.CAT_BY_ID[r.id], y = PY + 92 + i * 46;
     x.fillStyle = '#3a2a14'; x.font = `800 23px ${SANS}`; x.fillText(`${cc.emoji} ${cc.label}`, QX + 22, y);
     rr(x, QX + 210, y - 18, 150, 16, 8); x.fillStyle = '#ece0c2'; x.fill();
-    rr(x, QX + 210, y - 18, Math.max(16, 150 * r.n / mx), 16, 8); x.fillStyle = cc.side === 'work' ? '#5b8def' : cc.side === 'life' ? '#f0937a' : '#b9a6e0'; x.fill();
+    rr(x, QX + 210, y - 18, Math.max(16, 150 * r.n / mx), 16, 8); x.fillStyle = typeColor(r.id); x.fill();
     x.fillStyle = '#7a6040'; x.font = `800 21px ${SANS}`; x.textAlign = 'right'; x.fillText(`${r.n}件`, QX + QW - 20, y); x.textAlign = 'left';
   });
   const tot = R.work + R.life + R.other;
