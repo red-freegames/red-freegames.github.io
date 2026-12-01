@@ -140,31 +140,72 @@ input{font-family:inherit}
 .turn b{font-size:26px;color:#fff;display:block;line-height:1.3}
 .msg{text-align:center;font-weight:900;font-size:18px;margin-top:8px;min-height:1.6em}
 
-/* ねこ起こし */
-.cat{display:block;margin:12px auto 0;width:210px;height:210px;border-radius:50%;position:relative;font-size:104px;line-height:210px;
-  background:radial-gradient(circle,#1b2a17,#0c0b18 70%);border:2px solid var(--muscat);box-shadow:0 0 24px rgba(141,255,90,.35)}
-.cat:disabled{opacity:.6}
-.cat .zz{position:absolute;top:14px;right:22px;font-size:32px;line-height:1;animation:zz 2s infinite}
-@keyframes zz{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(-8px);opacity:1}}
-.cat.shake{animation:shake .45s}
-@keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-9deg)}60%{transform:rotate(9deg)}}
-.cat.wake{border-color:var(--pink);box-shadow:0 0 30px rgba(255,46,136,.7)}
-.taps{display:flex;justify-content:center;gap:10px;margin-top:12px}
+/* ねこ起こし（3D） */
+.nekostage{position:relative;height:330px;margin-top:8px;border-radius:24px;overflow:hidden;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;
+  background:radial-gradient(ellipse 80% 55% at 50% 78%,rgba(255,46,136,.28),transparent 70%),radial-gradient(ellipse 70% 50% at 50% 10%,rgba(155,92,255,.25),transparent 70%),#0b0916;
+  border:1.5px solid var(--line);transition:border-color .2s,box-shadow .2s}
+.nekostage canvas{display:block;width:100%;height:100%}
+.nekostage .zz{position:absolute;top:52px;right:92px;width:10px;height:10px;pointer-events:none}
+.nekostage .zz i{position:absolute;left:0;top:0;font-style:normal;font-weight:900;color:#fff;font-size:22px;text-shadow:0 0 10px var(--cyan);opacity:0;animation:zrise 2.7s infinite}
+.nekostage .zz i:nth-child(2){animation-delay:.9s;font-size:26px}
+.nekostage .zz i:nth-child(3){animation-delay:1.8s;font-size:30px}
+@keyframes zrise{0%{opacity:0;transform:translate(0,0) scale(.6)}25%{opacity:1}100%{opacity:0;transform:translate(30px,-56px) scale(1.2)}}
+.nekostage .hint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:12px;font-weight:900;color:var(--sub);pointer-events:none}
+.nekostage .bang{position:absolute;top:22px;left:0;right:0;text-align:center;font-size:42px;font-weight:900;font-style:italic;color:#fff;text-shadow:0 0 12px var(--pink),0 0 26px var(--pink);opacity:0;pointer-events:none}
+.nekostage.woke{border-color:var(--pink);box-shadow:0 0 34px rgba(255,46,136,.7);cursor:default}
+.nekostage.woke .bang{opacity:1;animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+.nekostage.woke .zz,.nekostage.woke .hint{display:none}
+.nekostage.flash{animation:flash .5s}
+@keyframes flash{0%{background-color:#ff2e88}100%{background-color:#0b0916}}
+.nekostage .fallback{position:absolute;inset:0;display:grid;place-items:center;font-size:110px}
+.tapfx{position:absolute;pointer-events:none;font-size:20px;font-weight:900;color:#fff;text-shadow:0 0 8px var(--lemon);animation:tapfx .7s forwards;white-space:nowrap}
+@keyframes tapfx{from{opacity:1;transform:translate(-50%,-50%) scale(.7)}to{opacity:0;transform:translate(-50%,-160%) scale(1.25)}}
+.taps{display:flex;justify-content:center;gap:10px;margin-top:10px}
 .taps i{width:18px;height:18px;border-radius:50%;border:2px solid var(--muscat)}
 .taps i.on{background:var(--muscat);box-shadow:0 0 10px var(--muscat)}
 
-/* すごろく */
-.board{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:12px}
-.cell{background:var(--panel);border:1.5px solid var(--line);border-radius:10px;min-height:68px;padding:3px 2px;text-align:center;font-size:9.5px;font-weight:800;color:var(--sub);line-height:1.25}
-.cell .ci{font-size:17px;display:block;line-height:1.3}
-.cell.st,.cell.gl{border-color:var(--lemon);color:var(--lemon)}
-.cell.hit{border-color:var(--pink);box-shadow:0 0 12px rgba(255,46,136,.6);color:#fff}
-.toks{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:2px}
-.tok{width:16px;height:16px;border-radius:50%;font-size:9px;line-height:16px;color:#000;font-weight:900;background:var(--c);box-shadow:0 0 6px var(--c);overflow:hidden}
-.legend{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:center;margin-top:8px;font-size:12px;font-weight:800;color:var(--sub)}
-.legend span{display:flex;align-items:center;gap:4px}
-.legend .now{color:#fff}
-.dice{font-size:60px;text-align:center;line-height:1.1;margin-top:6px}
+/* すごろく（1本道） */
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 2px;margin-top:4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:99px;background:var(--panel);border:1.5px solid var(--line);font-size:12px;font-weight:900;color:var(--sub);transition:all .2s}
+.chip small{font-size:10px;color:var(--sub);font-weight:800}
+.chip.now{color:#fff;border-color:var(--c);box-shadow:0 0 10px var(--c)}
+.av{width:22px;height:22px;border-radius:50%;background:var(--c);color:#000;font-size:11px;font-weight:900;display:grid;place-items:center;flex:none}
+.road{position:relative;height:440px;overflow-y:auto;overflow-x:hidden;margin-top:8px;border-radius:24px;border:1.5px solid var(--line);scrollbar-width:none;
+  background:radial-gradient(ellipse at 50% 0%,rgba(255,231,74,.12),transparent 40%),linear-gradient(#120d24,#0a0814)}
+.road::-webkit-scrollbar{display:none}
+.road .in{position:relative;width:100%}
+.road svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+.node{position:absolute;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;display:grid;place-items:center;font-size:24px;z-index:1;
+  background:radial-gradient(circle at 35% 30%,#3b2d60,#150f26);border:2.5px solid var(--nc);box-shadow:0 0 14px color-mix(in srgb,var(--nc) 70%,transparent)}
+.node.big{width:72px;height:72px;margin:-36px 0 0 -36px;font-size:30px}
+.node .no{position:absolute;top:-7px;left:-5px;font-size:10px;font-weight:900;background:#000;border-radius:99px;padding:0 5px;color:var(--sub);border:1px solid var(--line);line-height:1.5}
+.node .lb{position:absolute;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:11.5px;font-weight:900;color:#fff;background:rgba(10,8,20,.85);padding:2px 9px;border-radius:99px;border:1.5px solid var(--nc)}
+.node .lb.r{left:62px}.node .lb.l{right:62px}
+.node.big .lb.r{left:80px}.node.big .lb.l{right:80px}
+.node.land{animation:land .6s}
+@keyframes land{40%{transform:scale(1.3);box-shadow:0 0 30px var(--nc)}}
+.tk{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:var(--c);color:#000;font-size:13px;font-weight:900;display:grid;place-items:center;z-index:3;
+  border:2.5px solid #fff;box-shadow:0 0 10px var(--c),0 4px 0 rgba(0,0,0,.45);transition:left .2s ease,top .2s ease}
+.tk.now{z-index:4;animation:bob 1s infinite}
+.tk.hop{animation:hop .2s}
+@keyframes hop{50%{transform:translateY(-16px) scale(1.12)}}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.dicebar{display:flex;align-items:center;gap:14px;margin-top:12px}
+.dicebar .btn{margin:0;flex:1}
+.cube-wrap{width:62px;height:62px;perspective:320px;flex:none}
+.cube{width:62px;height:62px;position:relative;transform-style:preserve-3d;transition:transform 1s cubic-bezier(.15,.85,.3,1)}
+.face{position:absolute;inset:0;background:linear-gradient(145deg,#fff,#e9e3f5);border-radius:12px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:7px;border:1px solid #cfc6e4}
+.face i{width:11px;height:11px;border-radius:50%;background:#1a1426;align-self:center;justify-self:center}
+.face.f1 i{background:var(--pink);width:17px;height:17px;box-shadow:0 0 6px var(--pink)}
+.f1{transform:translateZ(31px)}.f6{transform:rotateY(180deg) translateZ(31px)}.f3{transform:rotateY(90deg) translateZ(31px)}
+.f4{transform:rotateY(-90deg) translateZ(31px)}.f5{transform:rotateX(90deg) translateZ(31px)}.f2{transform:rotateX(-90deg) translateZ(31px)}
+.modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,3,12,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:fadein .2s}
+.modal .in{width:100%;max-width:420px}
+.modal .head{text-align:center;font-size:15px;font-weight:900;color:var(--sub)}
+.modal .head b{display:block;font-size:24px;color:#fff}
+.modal .plain{text-align:center;font-size:22px;font-weight:900;padding:22px 10px;margin-top:12px;border-radius:20px;background:var(--panel);border:1.5px solid var(--line)}
+@keyframes fadein{from{opacity:0}}
 .order.mini{min-height:0}
 .order.mini .txt{font-size:19px}
 
@@ -192,6 +233,7 @@ input{font-family:inherit}
   <p class="foot">20歳未満の飲酒は法律で禁止されています。飲酒運転は絶対にやめましょう。<br>無理に食べさせない・食べない。飲めない人はジュースやお菓子で参加OK。</p>
 </div>
 
+<script src="three.min.js"></script>
 <script>
 /* ============ データ ============ */
 const FLAVORS = [
@@ -467,10 +509,10 @@ const App = {
     clearTimers(); nav(true);
     main.innerHTML = `<div class="card${nCls()}"><h2>🐈 ねこ起こし</h2>
       <div class="rules${nCls()}">
-        ① 寝ているねこを、順番に<b>1〜3回</b>つつく<br>
+        ① 寝ているねこを、順番に<b>1〜3回</b>タップしてつつく<br>
         ② 何回で起きるかはねこの気分しだい<br>
         ③ 起こした人の負け。${isC() ? "<b>ひとつ前の人と食べさせ合い</b>" : "<b>ひとつ前の人からあーん</b>"}<br>
-        ④ ねこがむにゃむにゃしたら、起きそうなサインかも…？
+        ④ ねこがもぞもぞしたら、起きそうなサインかも…？
       </div>
       <button class="btn" id="nkgo">${esc(S.players[0])}からスタート</button></div>`;
     $("#nkgo").onclick = () => nekoStart(0);
@@ -481,7 +523,7 @@ const App = {
     clearTimers(); nav(true);
     main.innerHTML = `<div class="card${nCls()}"><h2>🎲 あるちゅーるすごろく</h2>
       <div class="rules${nCls()}">
-        ① 順番にサイコロを振って進む<br>
+        ① 順番にサイコロを振って、1本道を進む<br>
         ② 止まったマスのイベントは<b>必ずやる</b><br>
         ③ 一番にゴールした人が<b>王様</b>。最後に命令して終わり
       </div>
@@ -496,153 +538,354 @@ const App = {
       <div class="rules${nCls()}">
         ① 次のカードが今より<b>上（HIGH）か下（LOW）か</b>を当てる<br>
         ② 当たったら次の人へ。<b>同じ数字は外れ</b><br>
-        ③ 外した人には、それまで<b>当て続けた人たちが1本ずつあーん</b>（最大3本）${isC() ? "<br>　最後に当てた人とは<b>食べさせ合い</b>" : ""}<br>
-        ④ 誰も当ててないうちに外したら、ひとつ前の人からあーん
+        ③ 外した人だけが食べる。本数は<b>それまで続いた当たりの数</b>（1〜3本）<br>
+        ④ 当たりが続くほど、次に外した人がキツくなる
       </div>
       <button class="btn" id="hlgo">${esc(S.players[0])}からスタート</button></div>`;
     $("#hlgo").onclick = hiloStart;
   },
 };
 
+/* ===== ねこ（3D） ===== */
+const NEKO3D = (() => {
+  let R = null, scene, cam, canvas, ok = true;
+  const P = {};
+  let poke = 0, stir = 0, wakeT = -1, running = false, clock0 = 0;
+  const toon = c => new THREE.MeshToonMaterial({ color: c });
+  function sph(r, m, x, y, z, sx, sy, sz) {
+    const o = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 20), m);
+    o.position.set(x, y, z); if (sx) o.scale.set(sx, sy, sz); return o;
+  }
+  function build() {
+    scene = new THREE.Scene();
+    cam = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+    scene.add(new THREE.HemisphereLight(0xffe0f4, 0x2a1850, 0.55));
+    const d = new THREE.DirectionalLight(0xffffff, 0.6); d.position.set(2, 6, 5); scene.add(d);
+    const p1 = new THREE.PointLight(0xff2e88, 0.9, 14); p1.position.set(-3.5, 2.5, -1.5); scene.add(p1);
+    const p2 = new THREE.PointLight(0x22d3ff, 0.8, 14); p2.position.set(3.5, 1.8, -1.5); scene.add(p2);
+
+    // クッション
+    const cush = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.5, 0.45, 56), toon(0x3d148f)); cush.position.y = 0.22; scene.add(cush);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.35, 0.14, 56), toon(0x6a32d8)); top.position.y = 0.5; scene.add(top);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.48, 0.05, 8, 80), new THREE.MeshBasicMaterial({ color: 0xff2e88 }));
+    ring.rotation.x = Math.PI / 2; ring.position.y = 0.3; scene.add(ring);
+
+    // ねこ本体
+    const fur = toon(0xfffaf5), patch = toon(0xff8a2a), pink = toon(0xff8fb8), dark = new THREE.MeshBasicMaterial({ color: 0x1a1426 });
+    const cat = new THREE.Group(); cat.position.y = 0.56; scene.add(cat); P.cat = cat;
+    const body = new THREE.Group(); cat.add(body); P.body = body;
+    body.add(sph(1, fur, -0.25, 0.66, 0, 1.38, 0.74, 1.0));
+    body.add(sph(0.72, patch, -0.55, 1.08, -0.05, 1.05, 0.5, 0.85));
+    body.add(sph(0.22, fur, 0.75, 0.14, 0.62, 1.5, 0.62, 1.0)); // 前足
+    body.add(sph(0.22, fur, 0.25, 0.14, 0.72, 1.5, 0.62, 1.0));
+
+    // しっぽ（クッションに沿って前にくるっと）
+    const tail = new THREE.Group(); tail.position.set(-1.55, 0.35, 0.05); cat.add(tail); P.tail = tail;
+    for (let k = 0; k < 9; k++) {
+      const a = k * 0.26;
+      const s = sph(0.16 - k * 0.004, k > 6 ? patch : fur, -Math.sin(a) * 0.55 + 0.05, 0.02 * k, Math.cos(a) * 0.55 - 0.55 + k * 0.17, 0, 0, 0);
+      tail.add(s);
+    }
+
+    // 頭
+    const head = new THREE.Group(); head.position.set(1.0, 0.6, 0.32); cat.add(head); P.head = head;
+    head.add(sph(0.64, fur, 0, 0, 0, 1.08, 0.94, 1.0));
+    head.add(sph(0.42, patch, -0.12, 0.3, -0.22, 1.1, 0.6, 1.0));
+    const earGeo = new THREE.ConeGeometry(0.23, 0.44, 20), inEarGeo = new THREE.ConeGeometry(0.13, 0.28, 16);
+    P.ears = [];
+    [-1, 1].forEach(sd => {
+      const e = new THREE.Group(); e.position.set(sd * 0.36, 0.48, -0.02); e.rotation.z = -sd * 0.38; head.add(e);
+      e.add(new THREE.Mesh(earGeo, sd < 0 ? patch : fur));
+      const ie = new THREE.Mesh(inEarGeo, pink); ie.position.set(0, -0.04, 0.09); e.add(ie);
+      P.ears.push(e);
+    });
+    // 閉じた目（∪）
+    const closed = new THREE.Group(); head.add(closed); P.closed = closed;
+    [-1, 1].forEach(sd => {
+      const t = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.022, 6, 20, Math.PI), dark);
+      t.rotation.z = Math.PI; t.position.set(sd * 0.24, 0.06, 0.6); closed.add(t);
+    });
+    // 開いた目
+    const open = new THREE.Group(); open.visible = false; head.add(open); P.open = open;
+    [-1, 1].forEach(sd => {
+      open.add(sph(0.14, new THREE.MeshBasicMaterial({ color: 0xffffff }), sd * 0.24, 0.07, 0.55));
+      open.add(sph(0.085, dark, sd * 0.24, 0.07, 0.66));
+      open.add(sph(0.03, new THREE.MeshBasicMaterial({ color: 0xffffff }), sd * 0.24 + 0.04, 0.11, 0.74));
+    });
+    head.add(sph(0.06, pink, 0, -0.06, 0.66)); // 鼻
+    [-1, 1].forEach(sd => {
+      const c = new THREE.Mesh(new THREE.CircleGeometry(0.1, 20), new THREE.MeshBasicMaterial({ color: 0xff5fa0, transparent: true, opacity: 0.55 }));
+      c.position.set(sd * 0.4, -0.1, 0.58); c.rotation.y = sd * 0.5; head.add(c);
+      const wm = new THREE.LineBasicMaterial({ color: 0xffffff });
+      for (let w = 0; w < 3; w++) {
+        const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(sd * 0.32, -0.08 + (w - 1) * 0.06, 0.6), new THREE.Vector3(sd * 0.85, -0.05 + (w - 1) * 0.12, 0.52)]);
+        head.add(new THREE.Line(g, wm));
+      }
+    });
+    // 首輪とハート
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.06, 10, 36), toon(0xff2e88));
+    collar.position.set(-0.05, -0.48, -0.05); collar.rotation.x = Math.PI / 2 + 0.2; head.add(collar);
+    const hs = new THREE.Shape(); hs.moveTo(0, -0.1); hs.bezierCurveTo(-0.16, 0.02, -0.08, 0.14, 0, 0.06); hs.bezierCurveTo(0.08, 0.14, 0.16, 0.02, 0, -0.1);
+    const heart = new THREE.Mesh(new THREE.ExtrudeGeometry(hs, { depth: 0.04, bevelEnabled: false }), toon(0xffe74a));
+    heart.position.set(0, -0.62, 0.5); head.add(heart);
+  }
+  function pose(t) {
+    const awake = wakeT >= 0;
+    const w = awake ? Math.min(1, (t - wakeT) / 0.25) : 0;
+    const br = Math.sin(t * 2.1);
+    P.body.scale.set(1, 1 + (awake ? 0 : 0.035 * br), 1);
+    P.cat.scale.set(1 + poke * 0.07, 1 - poke * 0.13, 1 + poke * 0.07);
+    const jump = awake ? Math.max(0, Math.sin(Math.min(1, (t - wakeT) / 0.55) * Math.PI)) * 1.1 : 0;
+    P.cat.position.y = 0.56 + jump;
+    P.head.position.y = 0.6 + w * 0.45 + (awake ? 0 : br * 0.02);
+    P.head.rotation.z = awake ? 0.12 : -0.18 + stir * 0.35 + Math.sin(t * 24) * stir * 0.06;
+    P.head.rotation.x = awake ? -0.15 : 0.12;
+    P.ears.forEach((e, k) => { e.rotation.x = Math.sin(t * 32 + k) * stir * 0.5 + (awake ? -0.25 : 0.1); });
+    P.tail.rotation.y = awake ? Math.sin(t * 18) * 0.35 : Math.sin(t * 1.1) * 0.12 + Math.sin(t * 14) * stir * 0.35;
+    P.tail.rotation.z = awake ? -0.5 : 0;
+    P.closed.visible = !awake; P.open.visible = awake;
+    poke *= 0.86; stir *= 0.965;
+    cam.position.set(0.3 + Math.sin(t * 0.35) * 0.5, 3.3, 7.9);
+    cam.lookAt(0, 0.85, 0);
+  }
+  function frame(now) {
+    if (!running) return;
+    if (!canvas.isConnected) { running = false; return; }
+    requestAnimationFrame(frame);
+    const t = (now - clock0) / 1000;
+    pose(t);
+    R.render(scene, cam);
+  }
+  return {
+    mount(el) {
+      if (!ok) return false;
+      try {
+        if (!R) { R = new THREE.WebGLRenderer({ antialias: true, alpha: true }); R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); canvas = R.domElement; build(); }
+      } catch (e) { ok = false; return false; }
+      el.prepend(canvas);
+      const w = el.clientWidth, h = el.clientHeight;
+      R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+      poke = 0; stir = 0; wakeT = -1;
+      if (!running) { running = true; clock0 = performance.now(); requestAnimationFrame(frame); }
+      return true;
+    },
+    poke() { poke = 1; },
+    stir() { stir = 1; },
+    wake() { wakeT = (performance.now() - clock0) / 1000; },
+  };
+})();
+
 /* ===== ねこ起こしの中身 ===== */
-const NK = { turn: 0, total: 0, limit: 0, taps: 0 };
+const NK = { turn: 0, total: 0, limit: 0, taps: 0, over: false };
 function nekoStart(i) {
   clearTimers();
   const n = S.players.length;
-  Object.assign(NK, { turn: i, total: 0, taps: 0, limit: 4 + rnd(5 + n * 2) });
-  nekoRender("すやすや…");
+  Object.assign(NK, { turn: i, total: 0, taps: 0, over: false, limit: 4 + rnd(5 + n * 2) });
+  main.innerHTML = `<div class="turn"><span>つつく番</span><b id="nkme"></b></div>
+    <div class="nekostage" id="stage"><div class="zz"><i>z</i><i>z</i><i>Z</i></div><div class="bang">にゃーーーッ！</div><div class="hint">ねこをタップしてつつく</div></div>
+    <div class="msg" id="nkmsg">すやすや…</div>
+    <div class="taps" id="nktaps"></div>
+    <p class="note" id="nktot" style="text-align:center"></p>
+    <div id="nkbot"><button class="btn" id="nknext"></button></div>`;
+  const stage = $("#stage");
+  if (!NEKO3D.mount(stage)) stage.insertAdjacentHTML("afterbegin", `<div class="fallback">🐈</div>`);
+  stage.onclick = nekoTap;
+  $("#nknext").onclick = () => { NK.turn = (NK.turn + 1) % S.players.length; NK.taps = 0; $("#nkmsg").textContent = "すやすや…"; nekoUpdate(); };
+  nekoUpdate();
 }
-function nekoRender(msg) {
-  const me = S.players[NK.turn];
-  main.innerHTML = `<div class="turn">${NK.taps ? "つつき中" : "つつく番"}<b>${esc(me)}</b></div>
-    <button class="cat" id="cat"><span>🐈</span><span class="zz">💤</span></button>
-    <div class="msg" id="nkmsg">${esc(msg)}</div>
-    <div class="taps">${[0, 1, 2].map(k => `<i class="${k < NK.taps ? "on" : ""}"></i>`).join("")}</div>
-    <p class="note" style="text-align:center">みんなで合計 ${NK.total}回つついた ・ 1人1〜3回</p>
-    <button class="btn" id="nknext" ${NK.taps ? "" : "disabled"}>${esc(S.players[(NK.turn + 1) % S.players.length])}にまわす</button>`;
-  const cat = $("#cat");
-  cat.disabled = NK.taps >= 3;
-  cat.onclick = nekoTap;
-  $("#nknext").onclick = () => { NK.turn = (NK.turn + 1) % S.players.length; NK.taps = 0; nekoRender("すやすや…"); };
+function nekoUpdate() {
+  const P = S.players;
+  $("#nkme").textContent = P[NK.turn];
+  $("#nktaps").innerHTML = [0, 1, 2].map(k => `<i class="${k < NK.taps ? "on" : ""}"></i>`).join("");
+  $("#nktot").textContent = `みんなで合計 ${NK.total}回つついた ・ 1人1〜3回`;
+  const nb = $("#nknext");
+  nb.textContent = NK.taps ? `${P[(NK.turn + 1) % P.length]}にまわす` : "まずは1回つついてね";
+  nb.disabled = !NK.taps;
+  $("#stage .hint").textContent = NK.taps >= 3 ? "もうつつけない！次の人へ" : "ねこをタップしてつつく";
 }
-function nekoTap() {
-  if (NK.taps >= 3) return;
+function nekoTap(e) {
+  if (NK.over || NK.taps >= 3) return;
+  const stage = $("#stage"), r = stage.getBoundingClientRect();
+  const fx = document.createElement("span");
+  fx.className = "tapfx"; fx.textContent = pick(["ツン", "ちょん", "つんつん", "ぷにっ"]);
+  fx.style.left = (e.clientX - r.left) + "px"; fx.style.top = (e.clientY - r.top) + "px";
+  stage.appendChild(fx); setTimeout(() => fx.remove(), 700);
   NK.taps++; NK.total++;
+  NEKO3D.poke();
   if (NK.total >= NK.limit) return nekoWake();
   const left = NK.limit - NK.total;
   const chance = left <= 2 ? 0.7 : left <= 4 ? 0.35 : 0.12;
   const stir = Math.random() < chance;
-  nekoRender(stir ? pick(["…むにゃ", "…んにゃ？", "（しっぽがピクッ）", "（耳がピクピク）"]) : pick(["すやすや…", "ぐーぐー…", "zzz…"]));
+  if (stir) NEKO3D.stir();
+  $("#nkmsg").textContent = stir ? pick(["…むにゃ", "…んにゃ？", "（しっぽがピクッ）", "（耳がピクピク）", "（もぞもぞ…）"]) : pick(["すやすや…", "ぐーぐー…", "zzz…"]);
   vib(stir ? 60 : 15);
-  if (stir) { const c = $("#cat"); c.classList.add("shake"); }
+  nekoUpdate();
 }
 function nekoWake() {
-  clearTimers(); vib([100, 50, 200]);
+  NK.over = true; vib([100, 50, 200]);
+  NEKO3D.wake();
+  const stage = $("#stage"); stage.classList.add("woke", "flash");
+  const fb = stage.querySelector(".fallback"); if (fb) fb.textContent = "🙀";
   const n = S.players.length;
   const me = S.players[NK.turn], prev = S.players[(NK.turn - 1 + n) % n];
-  main.innerHTML = `<div class="turn">${NK.total}回目で…</div>
-    <div class="cat wake shake" style="font-size:110px">🙀</div>
-    <div class="msg" style="font-size:30px;color:var(--pink)">にゃーーーッ！</div>
-    ${ahnHTML(isC() ? { kind: "mutual", a: prev, b: me, label: `${me}が起こした！` } : { kind: "one", a: prev, b: me, label: `${me}が起こした！` })}
-    <button class="btn" id="nkre">食べた！ ${esc(me)}からもう一回</button>
-    <button class="btn ghost" onclick="App.menu()">メニューにもどる</button>`;
-  $("#nkre").onclick = () => nekoStart(NK.turn);
+  $("#nkmsg").innerHTML = `<span style="color:var(--pink)">${esc(me)}が ${NK.total}回目で起こした！</span>`;
+  $("#nktaps").innerHTML = ""; $("#nktot").textContent = "";
+  $("#nkbot").innerHTML = "";
+  timers.push(setTimeout(() => {
+    $("#nkbot").innerHTML = `${ahnHTML(isC() ? { kind: "mutual", a: prev, b: me, label: "起こした罰" } : { kind: "one", a: prev, b: me, label: "起こした罰" })}
+      <button class="btn" id="nkre">食べた！ ${esc(me)}からもう一回</button>
+      <button class="btn ghost" onclick="App.menu()">メニューにもどる</button>`;
+    $("#nkre").onclick = () => nekoStart(NK.turn);
+  }, 900));
 }
 
 /* ===== すごろくの中身 ===== */
 const TOKC = ["#ff2e88", "#22d3ff", "#ffe74a", "#8dff5a", "#a066ff", "#ff9fcf", "#ff7a2e", "#ffffff"];
 const BOARD = [
-  { ic: "🚩", t: "START", type: "start" },
-  { ic: "🍡", t: "右隣にあーん", type: "feedR" },
-  { ic: "⏩", t: "2マス進む", type: "fwd2" },
-  { ic: "👉", t: "指名してあーん", type: "pick" },
-  { ic: "👑", t: "王様の命令", type: "king" },
-  { ic: "⏪", t: "3マス戻る", type: "back3" },
-  { ic: "🎉", t: "全員あーん", type: "all" },
-  { ic: "🥺", t: "指名してあーんされる", type: "getpick" },
-  { ic: "🔄", t: "トップと位置交換", type: "swap" },
-  { ic: "💞", t: "", type: "mutual" },
-  { ic: "💤", t: "1回休み", type: "rest" },
-  { ic: "👑", t: "王様の命令", type: "king" },
-  { ic: "🍡", t: "左隣からあーん", type: "feedL" },
-  { ic: "⏪", t: "3マス戻る", type: "back3" },
-  { ic: "🎉", t: "全員あーん", type: "all" },
-  { ic: "👉", t: "指名してあーん", type: "pick" },
-  { ic: "🎲", t: "もう1回振る", type: "again" },
-  { ic: "👑", t: "王様の命令", type: "king" },
-  { ic: "💞", t: "", type: "mutual" },
-  { ic: "🏁", t: "GOAL", type: "goal" },
+  { ic: "🚩", t: "START", type: "start", c: "#ffe74a" },
+  { ic: "🍡", t: "右隣にあーん", type: "feedR", c: "#ff2e88" },
+  { ic: "⏩", t: "2マス進む", type: "fwd2", c: "#8dff5a" },
+  { ic: "👉", t: "指名してあーん", type: "pick", c: "#ff2e88" },
+  { ic: "👑", t: "王様の命令", type: "king", c: "#ffe74a" },
+  { ic: "⏪", t: "3マス戻る", type: "back3", c: "#22d3ff" },
+  { ic: "🎉", t: "全員あーん", type: "all", c: "#a066ff" },
+  { ic: "🥺", t: "指名してあーんされる", type: "getpick", c: "#ff9fcf" },
+  { ic: "🔄", t: "トップと位置交換", type: "swap", c: "#8dff5a" },
+  { ic: "💞", t: "", type: "mutual", c: "#ff2e88" },
+  { ic: "💤", t: "1回休み", type: "rest", c: "#22d3ff" },
+  { ic: "👑", t: "王様の命令", type: "king", c: "#ffe74a" },
+  { ic: "🍡", t: "左隣からあーん", type: "feedL", c: "#ff9fcf" },
+  { ic: "⏪", t: "3マス戻る", type: "back3", c: "#22d3ff" },
+  { ic: "🎉", t: "全員あーん", type: "all", c: "#a066ff" },
+  { ic: "👉", t: "指名してあーん", type: "pick", c: "#ff2e88" },
+  { ic: "🎲", t: "もう1回振る", type: "again", c: "#8dff5a" },
+  { ic: "👑", t: "王様の命令", type: "king", c: "#ffe74a" },
+  { ic: "💞", t: "", type: "mutual", c: "#ff2e88" },
+  { ic: "🏁", t: "GOAL", type: "goal", c: "#ffe74a" },
 ];
 const GOAL = BOARD.length - 1;
-const DICE = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
-const SG = { pos: [], turn: 0, rest: [], hit: -1, busy: false };
+const SG = { pos: [], turn: 0, rest: [], busy: false, xy: [], spin: 0 };
+const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+const FACE_ROT = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 5: [-90, 0], 2: [90, 0] };
+const wait = ms => new Promise(r => timers.push(setTimeout(r, ms)));
 function cellLabel(c) { return c.type === "mutual" ? (isC() ? "右隣と食べさせ合い" : "右隣からあーん") : c.t; }
 function sugoStart() {
   clearTimers();
-  Object.assign(SG, { pos: S.players.map(() => 0), turn: 0, rest: [], hit: -1, busy: false });
-  sugoRender("", "サイコロを振ってね");
-}
-function boardHTML() {
-  return `<div class="board">${BOARD.map((c, k) => {
-    const row = Math.floor(k / 5), col = row % 2 ? 4 - (k % 5) : k % 5;
-    const toks = S.players.map((p, i) => (SG.pos[i] === k ? `<span class="tok" style="--c:${TOKC[i]}">${esc(p.slice(0, 1))}</span>` : "")).join("");
-    return `<div class="cell ${c.type === "start" ? "st" : c.type === "goal" ? "gl" : ""} ${SG.hit === k ? "hit" : ""}" style="grid-row:${row + 1};grid-column:${col + 1}">
-      <span class="ci">${c.ic}</span>${esc(cellLabel(c))}<div class="toks">${toks}</div></div>`;
-  }).join("")}</div>
-  <div class="legend">${S.players.map((p, i) => `<span class="${i === SG.turn ? "now" : ""}"><i class="tok" style="--c:${TOKC[i]}"></i>${esc(p)}</span>`).join("")}</div>`;
-}
-function sugoRender(eventHTML, msg) {
-  const me = S.players[SG.turn];
-  main.innerHTML = `${boardHTML()}<div id="sgev">${eventHTML}</div>
-    <div class="msg">${esc(msg || "")}</div>
-    <button class="btn" id="roll">🎲 ${esc(me)}がサイコロを振る</button>`;
+  Object.assign(SG, { pos: S.players.map(() => 0), turn: 0, rest: [], busy: false });
+  const cube = [1, 2, 3, 4, 5, 6].map(v => `<div class="face f${v}">${PIPS[v].map(p => `<i style="grid-row:${Math.ceil(p / 3)};grid-column:${(p - 1) % 3 + 1}"></i>`).join("")}</div>`).join("");
+  main.innerHTML = `<div class="chips" id="chips"></div>
+    <div class="road" id="road"><div class="in" id="roadin"></div></div>
+    <div class="dicebar"><div class="cube-wrap"><div class="cube" id="cube">${cube}</div></div><button class="btn" id="roll"></button></div>`;
+  const road = $("#road"), inn = $("#roadin");
+  const W = road.clientWidth, gap = 92, H = GOAL * gap + 150;
+  inn.style.height = H + "px";
+  SG.xy = BOARD.map((_, k) => [W / 2 + Math.sin(k * 0.82) * W * 0.25, H - 75 - k * gap]);
+  // 道（なめらかな曲線）
+  const pts = SG.xy;
+  let d = `M${pts[0][0]},${pts[0][1] + 60} L${pts[0][0]},${pts[0][1]}`;
+  for (let k = 0; k < pts.length - 1; k++) {
+    const p0 = pts[k - 1] || pts[k], p1 = pts[k], p2 = pts[k + 1], p3 = pts[k + 2] || p2;
+    d += ` C${p1[0] + (p2[0] - p0[0]) / 6},${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6},${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]},${p2[1]}`;
+  }
+  inn.innerHTML = `<svg viewBox="0 0 ${W} ${H}">
+      <defs><linearGradient id="rg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#22d3ff"/><stop offset=".5" stop-color="#9b5cff"/><stop offset="1" stop-color="#ff2e88"/></linearGradient></defs>
+      <path d="${d}" fill="none" stroke="url(#rg)" stroke-width="58" stroke-linecap="round" opacity=".28"/>
+      <path d="${d}" fill="none" stroke="#1d1734" stroke-width="44" stroke-linecap="round"/>
+      <path d="${d}" fill="none" stroke="url(#rg)" stroke-width="2" stroke-linecap="round" opacity=".9" transform="translate(-20,0)"/>
+      <path d="${d}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="10 12" stroke-linecap="round" opacity=".35"/>
+    </svg>
+    ${BOARD.map((c, k) => {
+      const [x, y] = pts[k], big = c.type === "start" || c.type === "goal";
+      return `<div class="node ${big ? "big" : ""}" id="nd${k}" style="left:${x}px;top:${y}px;--nc:${c.c}">${c.ic}${big ? "" : `<span class="no">${k}</span>`}<span class="lb ${x > W / 2 ? "l" : "r"}">${esc(cellLabel(c))}</span></div>`;
+    }).join("")}
+    ${S.players.map((p, i) => `<div class="tk" id="tk${i}" style="--c:${TOKC[i]}">${esc(p.slice(0, 1))}</div>`).join("")}`;
   $("#roll").onclick = sugoRoll;
+  sugoUI(); placeTokens(); follow(SG.turn, false);
 }
-function sugoRoll() {
+function placeTokens() {
+  const groups = {};
+  SG.pos.forEach((p, i) => (groups[p] = groups[p] || []).push(i));
+  Object.entries(groups).forEach(([p, ids]) => {
+    const [x, y] = SG.xy[p];
+    ids.forEach((i, k) => {
+      let dx = 22, dy = -22;
+      if (ids.length > 1) { const a = -Math.PI / 2 + (k / ids.length) * Math.PI * 2; dx = Math.cos(a) * 30; dy = Math.sin(a) * 30; }
+      const el = $("#tk" + i); el.style.left = x + dx + "px"; el.style.top = y + dy + "px";
+    });
+  });
+  S.players.forEach((_, i) => $("#tk" + i).classList.toggle("now", i === SG.turn));
+}
+function sugoUI() {
+  $("#chips").innerHTML = S.players.map((p, i) => `<span class="chip ${i === SG.turn ? "now" : ""}" style="--c:${TOKC[i]}"><span class="av">${esc(p.slice(0, 1))}</span>${esc(p)}<small>${SG.pos[i] === GOAL ? "GOAL" : SG.pos[i] + "マス"}${SG.rest.includes(i) ? "💤" : ""}</small></span>`).join("");
+  const nowChip = $("#chips .now"); if (nowChip) nowChip.scrollIntoView({ inline: "center", block: "nearest" });
+  $("#roll").textContent = `🎲 ${S.players[SG.turn]}が振る`;
+  $("#roll").disabled = SG.busy;
+}
+function follow(i, smooth) {
+  const road = $("#road"); if (!road) return;
+  road.scrollTo({ top: SG.xy[SG.pos[i]][1] - road.clientHeight / 2, behavior: smooth ? "smooth" : "auto" });
+}
+async function hop(i, to) {
+  const step = to > SG.pos[i] ? 1 : -1;
+  while (SG.pos[i] !== to) {
+    SG.pos[i] += step; placeTokens(); follow(i, true);
+    const el = $("#tk" + i); el.classList.remove("hop"); void el.offsetWidth; el.classList.add("hop");
+    vib(10); await wait(230);
+  }
+  const nd = $("#nd" + to); nd.classList.remove("land"); void nd.offsetWidth; nd.classList.add("land");
+}
+function modal(html, btn, onClose) {
+  const m = document.createElement("div");
+  m.className = "modal"; m.innerHTML = `<div class="in">${html}<button class="btn" id="mok">${esc(btn)}</button></div>`;
+  document.body.appendChild(m);
+  m.querySelector("#mok").onclick = () => { m.remove(); onClose && onClose(); };
+  return m;
+}
+async function sugoRoll() {
   if (SG.busy) return;
-  const i = SG.turn, me = S.players[i];
+  const P = S.players, n = P.length, i = SG.turn, me = P[i];
+  const next = () => { SG.busy = false; SG.turn = (i + 1) % n; sugoUI(); placeTokens(); follow(SG.turn, true); };
   if (SG.rest.includes(i)) {
     SG.rest = SG.rest.filter(x => x !== i);
-    SG.turn = (i + 1) % S.players.length; SG.hit = -1;
-    return sugoRender(`<div class="dice">💤</div>`, `${me}は1回休み`);
+    SG.busy = true; sugoUI();
+    return modal(`<div class="head">${esc(me)}</div><div class="plain">💤 1回休み</div>`, "OK", next);
   }
-  SG.busy = true; $("#roll").disabled = true;
-  const box = $("#sgev"); let n = 0;
+  SG.busy = true; sugoUI();
   const d = 1 + rnd(6);
-  const t = setInterval(() => {
-    box.innerHTML = `<div class="dice">${pick(DICE)}</div>`;
-    if (++n > 10) { clearInterval(t); box.innerHTML = `<div class="dice pop">${DICE[d - 1]}</div>`; vib(40); timers.push(setTimeout(() => sugoMove(i, d), 450)); }
-  }, 60);
-  timers.push(t);
-}
-function sugoMove(i, d) {
-  SG.busy = false;
-  const P = S.players, n = P.length, me = P[i];
-  SG.pos[i] = Math.min(GOAL, SG.pos[i] + d);
-  SG.hit = SG.pos[i];
+  SG.spin++;
+  const [rx, ry] = FACE_ROT[d];
+  $("#cube").style.transform = `rotateX(${rx + SG.spin * 720}deg) rotateY(${ry + SG.spin * 360}deg)`;
+  vib(30);
+  await wait(1050);
+  await hop(i, Math.min(GOAL, SG.pos[i] + d));
+  await wait(250);
   if (SG.pos[i] === GOAL) return sugoGoal(i);
   const c = BOARD[SG.pos[i]];
   const right = P[(i + 1) % n], left = P[(i - 1 + n) % n];
-  let ev = "", msg = `${d}が出た！`, again = false;
-  if (c.type === "feedR") ev = ahnHTML({ kind: "one", a: me, b: right });
-  else if (c.type === "feedL") ev = ahnHTML({ kind: "one", a: left, b: me });
-  else if (c.type === "pick") ev = ahnHTML({ kind: "one", a: me, b: "好きな人", note: "食べさせる相手を指名してね" });
-  else if (c.type === "getpick") ev = ahnHTML({ kind: "one", a: "好きな人", b: me, note: "食べさせてくれる人を指名してね" });
-  else if (c.type === "all") ev = ahnHTML({ kind: "all" });
-  else if (c.type === "mutual") ev = isC() ? ahnHTML({ kind: "mutual", a: me, b: right }) : ahnHTML({ kind: "one", a: right, b: me });
-  else if (c.type === "king") ev = kingCard(me);
-  else if (c.type === "fwd2") { SG.pos[i] = Math.min(GOAL - 1, SG.pos[i] + 2); msg += " さらに2マス進む"; }
-  else if (c.type === "back3") { SG.pos[i] = Math.max(0, SG.pos[i] - 3); msg += " 3マス戻る…"; }
-  else if (c.type === "rest") { SG.rest.push(i); msg += " 次は1回休み"; }
-  else if (c.type === "again") { again = true; msg += " もう1回振れる！"; }
+  let body = "", again = false;
+  const plain = s => `<div class="plain">${s}</div>`;
+  if (c.type === "feedR") body = ahnHTML({ kind: "one", a: me, b: right });
+  else if (c.type === "feedL") body = ahnHTML({ kind: "one", a: left, b: me });
+  else if (c.type === "pick") body = ahnHTML({ kind: "one", a: me, b: "好きな人", note: "食べさせる相手を指名してね" });
+  else if (c.type === "getpick") body = ahnHTML({ kind: "one", a: "好きな人", b: me, note: "食べさせてくれる人を指名してね" });
+  else if (c.type === "all") body = ahnHTML({ kind: "all" });
+  else if (c.type === "mutual") body = isC() ? ahnHTML({ kind: "mutual", a: me, b: right }) : ahnHTML({ kind: "one", a: right, b: me });
+  else if (c.type === "king") body = kingCard(me);
+  else if (c.type === "fwd2") { await hop(i, Math.min(GOAL - 1, SG.pos[i] + 2)); body = plain("⏩ 2マス進んだ！"); }
+  else if (c.type === "back3") { await hop(i, Math.max(0, SG.pos[i] - 3)); body = plain("⏪ 3マス戻った…"); }
+  else if (c.type === "rest") { SG.rest.push(i); body = plain("💤 次は1回休み"); }
+  else if (c.type === "again") { again = true; body = plain("🎲 もう1回振れる！"); }
   else if (c.type === "swap") {
     let top = -1; P.forEach((_, k) => { if (k !== i && (top < 0 || SG.pos[k] > SG.pos[top])) top = k; });
-    if (top >= 0 && SG.pos[top] > SG.pos[i]) { [SG.pos[i], SG.pos[top]] = [SG.pos[top], SG.pos[i]]; msg += ` ${P[top]}と位置交換！`; }
-    else msg += " もうトップだった";
+    if (top >= 0 && SG.pos[top] > SG.pos[i]) {
+      [SG.pos[i], SG.pos[top]] = [SG.pos[top], SG.pos[i]]; placeTokens(); follow(i, true); await wait(400);
+      body = plain(`🔄 ${esc(P[top])}と位置交換！`);
+    } else body = plain("🔄 もうトップだった！");
   }
-  if (!again) SG.turn = (i + 1) % n;
-  SG.hit = SG.pos[i];
-  sugoRender(ev, msg);
+  sugoUI();
+  modal(`<div class="head">${d}が出た！<b>${c.ic} ${esc(cellLabel(c))}</b></div>${body}`, again ? "もう1回振る" : "OK（次の人へ）", () => {
+    if (again) { SG.busy = false; sugoUI(); placeTokens(); } else next();
+  });
 }
 function kingCard(me) {
   const pool = KING.filter(k => k.lv <= 2 && (isC() || !k.c) && need(k.t) <= S.players.length);
@@ -653,58 +896,51 @@ function kingCard(me) {
   return `<div class="ahn order mini pop${nCls()}"><div class="crown">♛ 王様の命令 ♛</div><div class="txt">${html}</div></div>`;
 }
 function sugoGoal(i) {
-  clearTimers(); vib([60, 40, 60, 40, 150]);
+  vib([60, 40, 60, 40, 150]);
   const me = S.players[i];
-  main.innerHTML = `${boardHTML()}
-    <div class="topic" style="min-height:0;border-color:var(--lemon)"><div class="k">GOAL!</div><div class="t">👑 ${esc(me)} の勝ち！</div></div>
+  sugoUI();
+  const m = modal(`<div class="head">GOAL!<b>👑 ${esc(me)} の勝ち！</b></div>
     <div class="ahn order mini pop${nCls()}"><div class="crown">♛ 王様の最後の命令 ♛</div>
-      <div class="txt">${pnHTML(me)}が2人を指名。${isC() ? "その2人で" + flHTML(flavor()) + "を食べさせ合い" : "片方がもう片方に" + flHTML(flavor()) + "をあーん"}</div></div>
-    <button class="btn" id="sgre">もう一回あそぶ</button><button class="btn ghost" onclick="App.menu()">メニューにもどる</button>`;
-  $("#sgre").onclick = sugoStart;
+      <div class="txt">${pnHTML(me)}が2人を指名。${isC() ? "その2人で" + flHTML(flavor()) + "を食べさせ合い" : "片方がもう片方に" + flHTML(flavor()) + "をあーん"}</div></div>`, "もう一回あそぶ", sugoStart);
+  m.querySelector(".in").insertAdjacentHTML("beforeend", `<button class="btn ghost" id="mmenu">メニューにもどる</button>`);
+  m.querySelector("#mmenu").onclick = () => { m.remove(); App.menu(); };
 }
 
 /* ===== ハイ＆ローの中身 ===== */
-const HL = { turn: 0, card: null, hitters: [], busy: false };
+const HL = { turn: 0, card: null, streak: 0, busy: false };
 const SUITS = ["♥", "♦", "♠", "♣"];
 const RANK = ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
 const newCard = () => ({ v: 1 + rnd(13), s: pick(SUITS) });
+const hlCount = () => Math.min(3, Math.max(1, HL.streak));
 function cardHTML(c, cls) { return `<div class="pcard ${cls || ""} ${c.s === "♥" || c.s === "♦" ? "red" : ""}"><span class="v">${RANK[c.v]}</span><span class="s">${c.s}</span></div>`; }
-function hiloStart() { clearTimers(); Object.assign(HL, { turn: 0, card: newCard(), hitters: [], busy: false }); hiloRender("", null); }
+function hiloStart() { clearTimers(); Object.assign(HL, { turn: 0, card: newCard(), streak: 0, busy: false }); hiloRender("", null); }
 function hiloRender(msg, prev) {
   const me = S.players[HL.turn];
-  const stock = Math.min(HL.hitters.length, 3);
   main.innerHTML = `<div class="turn">当てる番<b>${esc(me)}</b></div>
     <div class="cards">${prev ? cardHTML(prev, "small") : ""}${cardHTML(HL.card, prev ? "flip" : "")}<div class="pcard back" id="nextc"><span class="s">？</span></div></div>
-    <div class="stock">外したら <b>${stock || 1}本</b>${stock ? `（${esc(lastHitters().join("・"))}から）` : "（ひとつ前の人から）"}</div>
+    <div class="stock">${HL.streak}連続当たり中 ・ 外したら <b>${hlCount()}本</b></div>
     <div class="msg">${esc(msg)}</div>
     <div class="btnrow"><button class="btn" data-d="hi">▲ HIGH</button><button class="btn cyan" data-d="lo">▼ LOW</button></div>`;
   main.querySelectorAll("[data-d]").forEach(el => el.onclick = () => hiloGuess(el.dataset.d));
 }
-function lastHitters() {
-  const out = [];
-  for (let k = HL.hitters.length - 1; k >= 0 && out.length < 3; k--) if (!out.includes(HL.hitters[k])) out.push(HL.hitters[k]);
-  return out;
-}
 function hiloGuess(d) {
   if (HL.busy) return; HL.busy = true;
-  const P = S.players, n = P.length, me = P[HL.turn];
+  const n = S.players.length, me = S.players[HL.turn];
   const prev = HL.card, next = newCard();
   const ok = d === "hi" ? next.v > prev.v : next.v < prev.v;
-  const nc = $("#nextc"); nc.outerHTML = cardHTML(next, "flip");
+  $("#nextc").outerHTML = cardHTML(next, "flip");
   main.querySelectorAll("[data-d]").forEach(el => (el.disabled = true));
   vib(ok ? 40 : [80, 60, 80]);
   timers.push(setTimeout(() => {
     HL.busy = false; HL.card = next;
-    if (ok) { HL.hitters.push(me); HL.turn = (HL.turn + 1) % n; return hiloRender(`${me} 当たり！`, prev); }
-    const feeders = lastHitters().filter(x => x !== me);
-    const ff = feeders.length ? feeders : [P[(HL.turn - 1 + n) % n]];
-    let ev;
-    if (isC()) ev = ahnHTML({ kind: "mutual", a: ff[0], b: me, label: "外れ！", note: ff.length > 1 ? `さらに ${ff.slice(1).join("・")} からもあーん` : "" });
-    else ev = ahnHTML({ kind: "one", a: ff.join("・"), b: me, label: "外れ！", note: ff.length > 1 ? "1人1本ずつ" : "" });
+    if (ok) { HL.streak++; HL.turn = (HL.turn + 1) % n; return hiloRender(`${me} 当たり！`, prev); }
+    const cnt = hlCount(), f = flavor();
     main.innerHTML = `<div class="cards">${cardHTML(prev, "small")}${cardHTML(next)}</div>
-      <div class="msg" style="color:var(--pink)">${esc(me)} ${next.v === prev.v ? "同じ数字で" : ""}外れ…</div>${ev}
+      <div class="msg" style="color:var(--pink)">${esc(me)} ${next.v === prev.v ? "同じ数字で" : ""}外れ…</div>
+      <div class="ahn pop${nCls()}"><div class="lbl">外れの罰</div><div class="who"><span class="nm">${esc(me)}</span></div>
+        <div class="say">${cnt}本 食べる！</div><div class="sub">${flHTML(f)}<br>${HL.streak ? HL.streak + "連続当たりのあとで外したので" + cnt + "本" : "いきなり外したので1本"}</div></div>
       <button class="btn" id="hlc">食べた！ 続ける</button>`;
-    $("#hlc").onclick = () => { HL.hitters = []; HL.turn = (HL.turn + 1) % n; hiloRender("", null); };
+    $("#hlc").onclick = () => { HL.streak = 0; HL.turn = (HL.turn + 1) % n; hiloRender("", null); };
   }, 700));
 }
 
