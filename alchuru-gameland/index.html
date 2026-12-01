@@ -511,7 +511,7 @@ const App = {
       <div class="rules${nCls()}">
         ① 寝ているねこを、順番に<b>1〜3回</b>タップしてつつく<br>
         ② 何回で起きるかはねこの気分しだい<br>
-        ③ 起こした人の負け。${isC() ? "<b>ひとつ前の人と食べさせ合い</b>" : "<b>ひとつ前の人からあーん</b>"}<br>
+        ③ 起こした人の負け。<b>起こした人だけが1本食べる</b><br>
         ④ ねこがもぞもぞしたら、起きそうなサインかも…？
       </div>
       <button class="btn" id="nkgo">${esc(S.players[0])}からスタート</button></div>`;
@@ -726,13 +726,13 @@ function nekoWake() {
   NEKO3D.wake();
   const stage = $("#stage"); stage.classList.add("woke", "flash");
   const fb = stage.querySelector(".fallback"); if (fb) fb.textContent = "🙀";
-  const n = S.players.length;
-  const me = S.players[NK.turn], prev = S.players[(NK.turn - 1 + n) % n];
+  const me = S.players[NK.turn];
   $("#nkmsg").innerHTML = `<span style="color:var(--pink)">${esc(me)}が ${NK.total}回目で起こした！</span>`;
   $("#nktaps").innerHTML = ""; $("#nktot").textContent = "";
   $("#nkbot").innerHTML = "";
   timers.push(setTimeout(() => {
-    $("#nkbot").innerHTML = `${ahnHTML(isC() ? { kind: "mutual", a: prev, b: me, label: "起こした罰" } : { kind: "one", a: prev, b: me, label: "起こした罰" })}
+    $("#nkbot").innerHTML = `<div class="ahn pop${nCls()}"><div class="lbl">起こした罰</div><div class="who"><span class="nm">${esc(me)}</span></div>
+        <div class="say">1本 食べる！</div><div class="sub">${flHTML(flavor())}</div></div>
       <button class="btn" id="nkre">食べた！ ${esc(me)}からもう一回</button>
       <button class="btn ghost" onclick="App.menu()">メニューにもどる</button>`;
     $("#nkre").onclick = () => nekoStart(NK.turn);
