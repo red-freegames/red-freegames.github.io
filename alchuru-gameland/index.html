@@ -304,7 +304,7 @@ const App = {
     main.innerHTML = `<div class="logo"><span class="tag">ショット型アルコールゼリー</span><h1>あるちゅーる</h1><div class="land">GAME LAND</div>${WHISKER}</div>
     <div class="card gate"><h2>あなたは20歳以上ですか？</h2>
       <p>このゲームはお酒（アルコールゼリー）を使って遊ぶ、20歳以上の方向けのパーティーゲームです。</p>
-      <ul><li>食べるのはムリのない範囲で。断ってもOK</li><li>飲めない人はジュースやお菓子で参加OK</li><li>お題がイヤなときは「チェンジ」で引き直し</li><li>飲んだら運転しない</li></ul>
+      <ul><li>食べるのはムリのない範囲で。断ってもOK</li><li>飲めない人はジュースやお菓子で参加OK</li><li>お題がイヤなときは飛ばしてOK</li><li>飲んだら運転しない</li></ul>
       <button class="btn" onclick="S.age=true;save();App.start()">はい、20歳以上です</button>
       <button class="btn ghost" onclick="App.under()">いいえ</button></div>`;
   },
@@ -371,14 +371,12 @@ const App = {
     if (!isC() && KS.lv > 2) KS.lv = 2;
     const levels = isC() ? [[1, "ゆるめ"], [2, "ふつう"], [3, "ドキドキ"]] : [[1, "ゆるめ"], [2, "ふつう"]];
     main.innerHTML = `<div class="card${nCls()}" style="text-align:center"><h2>👑 強制王様ゲーム</h2>
-      <p>王様はこの機械。番号はナシで、いきなり名指し。<br>無理なときは「チェンジ」で引き直してOK。</p>
+      <p>王様はこの機械。番号はナシで、いきなり名指し。<br>無理なときは「次の命令」で飛ばしてOK。</p>
       <div class="lvsel">${levels.map(([v, l]) => `<button class="${KS.lv === v ? "on" : ""}" data-lv="${v}">${l}</button>`).join("")}</div></div>
       <div class="ahn order${nCls()}" id="kbox"><div class="crown">♛ 王様の命令 ♛</div><div class="txt" style="color:var(--sub);font-size:18px">ボタンを押してお題を引いてね</div></div>
-      <button class="btn" id="kdraw">命令を引く</button>
-      <button class="btn ghost hidden" id="kchg">チェンジ（人と味を引き直す）</button>`;
+      <button class="btn" id="kdraw">命令を引く</button>`;
     main.querySelectorAll("[data-lv]").forEach(el => el.onclick = () => { KS.lv = +el.dataset.lv; App.king(); });
-    $("#kdraw").onclick = () => kingDraw(true);
-    $("#kchg").onclick = () => kingDraw(false);
+    $("#kdraw").onclick = kingDraw;
   },
 
   /* ---------- ルーレット ---------- */
@@ -436,29 +434,27 @@ function kingPool() {
   return KING.filter(k => k.lv <= KS.lv && (isC() || !k.c) && need(k.t) <= n);
 }
 function need(t) { return t.includes("{C}") ? 3 : t.includes("{B}") ? 2 : 1; }
-function kingDraw(newTopic) {
+function kingDraw() {
   clearTimers();
-  if (newTopic || !KS.cur) {
-    const pool = kingPool();
-    // 選んだレベルのお題を出やすくする
-    const weighted = pool.flatMap(k => (k.lv === KS.lv ? [k, k] : [k]));
-    let k, tries = 0;
-    do { k = pick(weighted); tries++; } while (KS.recent.includes(k) && tries < 30);
-    KS.cur = k; KS.recent.push(k); if (KS.recent.length > Math.min(15, pool.length - 1)) KS.recent.shift();
-  }
+  const pool = kingPool();
+  // 選んだレベルのお題を出やすくする
+  const weighted = pool.flatMap(k => (k.lv === KS.lv ? [k, k] : [k]));
+  let k, tries = 0;
+  do { k = pick(weighted); tries++; } while (KS.recent.includes(k) && tries < 30);
+  KS.cur = k; KS.recent.push(k); if (KS.recent.length > Math.min(15, pool.length - 1)) KS.recent.shift();
   const names = shuffle(S.players);
   const f = flavor();
   const map = { A: names[0], B: names[1], C: names[2] };
   const html = esc(KS.cur.t).replace(/\{([ABC])\}/g, (_, k) => pnHTML(map[k])).replace(/\{F\}/g, flHTML(f));
-  const box = $("#kbox"), btn = $("#kdraw"), chg = $("#kchg");
-  btn.disabled = chg.disabled = true;
+  const box = $("#kbox"), btn = $("#kdraw");
+  btn.disabled = true;
   let n = 0;
   const t = setInterval(() => {
     box.innerHTML = `<div class="crown">♛ 王様の命令 ♛</div><div class="roll">${esc(pick(S.players))}…？</div>`;
     if (++n > 12) {
       clearInterval(t); vib(60);
       box.innerHTML = `<div class="crown">♛ 王様の命令 ♛</div><div class="txt pop">${html}</div>`;
-      btn.disabled = chg.disabled = false; btn.textContent = "次の命令"; chg.classList.remove("hidden");
+      btn.disabled = false; btn.textContent = "次の命令";
     }
   }, 70);
   timers.push(t);
