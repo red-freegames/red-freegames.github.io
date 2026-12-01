@@ -17,6 +17,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://red-freegames.github.io/otsukare-kantei/og.png">
 <link rel="canonical" href="https://red-freegames.github.io/otsukare-kantei/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;800;900&family=Noto+Serif+JP:wght@700;800;900&display=swap" rel="stylesheet">
 <style>
 /* 夜の鑑定所。クリーム色の紙と、金のふち */
 :root{color-scheme:dark;--bg:#191733;--bg2:#24214a;--paper:#fbf4e3;--paper2:#f1e6cb;--ink:#3a2a14;--ink2:#7a6040;--gold:#e6b84f;--gold2:#a07a2a;--txt:#f4f0ff;--sub:#b5b0d6;--red:#d6453d;--line:#3b3770;--work:#5b8def;--life:#f0937a}
@@ -2082,8 +2085,8 @@ function spin() {
 }
 
 /* ---------- 鑑定書（canvas） ---------- */
-const SERIF = '"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP",serif';
-const SANS = '"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Noto Sans CJK JP","Yu Gothic",Meiryo,sans-serif';
+const SERIF = '"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP","Noto Sans JP",serif';
+const SANS = '"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","YuGothic",Meiryo,"Noto Sans JP","Noto Sans CJK JP",sans-serif';
 const CW = 1080, CH = 1640;
 function hash(s) { let h = 2166136261; for (const ch of String(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 function fitText(x, text, maxW, size, font, weight) {
@@ -2296,10 +2299,38 @@ function paintWeek(x) {
   } else { x.fillStyle = '#a08a60'; x.font = `800 24px ${SANS}`; x.fillText('まっさらな1週間', 572, 1280); }
   footer(x, A.main.desc);
 }
-function renderCert() {
+/* 鑑定書の文字は日本語フォントで描く（端末にない時は Web フォント）。
+   言語の指定がないと、中国語用のフォントで「今」「判」「護」などが中国式の字形になってしまう */
+function jaCanvas() {
+  const c = document.createElement('canvas'); c.width = CW; c.height = CH; c.lang = 'ja';
+  const x = c.getContext('2d'); try { x.lang = 'ja'; } catch (e) {}
+  return [c, x];
+}
+// 描く文字だけの Web フォントを先に読み込む（一度描いて、使う文字と書体を集める）
+const fontsDone = new Set();
+async function certFonts(paint) {
+  if (!document.fonts || !document.fonts.load) return;
+  const [, x] = jaCanvas(), used = new Map(), ft = x.fillText.bind(x);
+  x.fillText = (t, ...a) => { const f = x.font.replace(/\d+px/, '40px'); used.set(f, (used.get(f) || '') + t); return ft(t, ...a); };
+  try { paint(x); } catch (e) { return; }
+  const jobs = [];
+  for (const [f, t] of used) {
+    const chars = [...new Set(t)].filter(ch => !fontsDone.has(f + ch)).join('');
+    if (!chars) continue;
+    chars.split('').forEach(ch => fontsDone.add(f + ch));
+    for (const fam of ['"Noto Sans JP"', '"Noto Serif JP"']) jobs.push(document.fonts.load(f.replace(/(\d+px).*$/, '$1 ' + fam), chars).catch(() => {}));
+  }
+  await Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 4000))]);
+}
+let certSeq = 0;
+async function renderCert() {
   const el = $('#cert'); if (!el) return;
-  const c = document.createElement('canvas'); c.width = CW; c.height = CH;
-  try { (S.week ? paintWeek : paintDay)(c.getContext('2d')); } catch (e) { console.error(e); el.innerHTML = '<p class="note">鑑定書を作れませんでした</p>'; return; }
+  const paint = S.week ? paintWeek : paintDay, seq = ++certSeq;
+  if (!el.innerHTML) el.innerHTML = '<p class="note">鑑定書を書いています…</p>';
+  await certFonts(paint);
+  if (seq !== certSeq || !$('#cert')) return;
+  const [c, x0] = jaCanvas();
+  try { paint(x0); } catch (e) { console.error(e); el.innerHTML = '<p class="note">鑑定書を作れませんでした</p>'; return; }
   if (S.certURL) URL.revokeObjectURL(S.certURL);
   S.certURL = null; S.certBlob = null;
   const best = S.got.slice().sort((a, b) => K.RARITY[b.rar].rank - K.RARITY[a.rar].rank)[0];
