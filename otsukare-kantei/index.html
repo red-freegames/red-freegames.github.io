@@ -162,6 +162,15 @@ textarea{width:100%;min-height:200px;border:1.5px solid #e6d8b4;border-radius:10
 .tb small{display:block;font-size:10px;font-weight:700}
 .tb.on{border:1.5px solid #e0b84f;background:#fff8e2;color:var(--ink)}
 
+.odds{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:8px}
+.odds span{font-size:11px;font-weight:800;color:var(--sub);border:1.5px solid var(--c);border-radius:99px;padding:1px 8px}
+.odds b{color:var(--c);margin-right:4px;font-weight:900}
+.oddsn{font-size:11.5px;color:var(--sub);font-weight:700;margin-top:6px;text-align:center}
+.oddsn .gr{color:var(--gold)}
+.prize.r-LR{box-shadow:0 0 0 3px #ff5a3c,0 0 40px rgba(255,90,60,.7),0 0 80px rgba(255,215,94,.5)}
+.prize.r-LR:before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,#ff5a3c44,#ffd75e44,#6bcb7744,#4d96ff44,#c77dff44,#ff5a3c44);animation:spin 3s linear infinite;pointer-events:none}
+.prize.r-LR .rar{background:linear-gradient(90deg,#ff5a3c,#ffb000,#ff4f9a)!important}
+
 /* 結果 */
 .reveal{opacity:0;transform:translateY(14px);animation:rv .6s forwards}
 @keyframes rv{to{opacity:1;transform:none}}
@@ -613,16 +622,79 @@ const REWARDS = [
   ['spa', 'SSR', '🌿', 'ごほうびスパ', 'ここでは、誰もあなたに予定を入れない。', ['rest', 'body', 'guard']],
   ['yukyu', 'UR', '🏝️', '明日、有給', '伝説のご褒美。……取れたら、最高。', []],
   ['allok', 'UR', '👑', '今日だけ全部OK', '食べたいもの、飲みたいもの、寝たいだけ。今日のあなたには全部許されています。', []],
+  // --- 追加：ふだんのちいさなご褒美 ---
+  ['onigiri', 'N', '🍙', 'ちょっといいおにぎり', '具は迷わず、いちばん好きなやつで。', ['field', 'move']],
+  ['donut', 'N', '🍩', 'ドーナツをひとつ', '穴の分だけ、肩の力も抜けていく。', ['idea']],
+  ['snack', 'N', '🍿', '好きなお菓子をひと袋', '全部ひとりで食べていい。分けなくていい。', ['oshi']],
+  ['juice', 'N', '🧃', '果汁100%のジュース', 'ビタミンと一緒に、ちょっとだけ元気をチャージ。', ['body']],
+  ['eyemask', 'N', '😌', 'ホットアイマスク', '一日がんばった目を、あたためてあげて。', ['doc', 'check', 'make']],
+  ['stretch', 'N', '🧘', '寝る前の5分ストレッチ', '固まった背中を、ぐーっと伸ばして。', ['body', 'doc']],
+  ['notif', 'N', '📵', '今夜は通知オフ', 'もう誰にも呼ばれない。今夜はあなただけの時間。', ['care', 'fire', 'one']],
+  ['nightwalk', 'N', '🌙', '遠回りして夜のお散歩', '少しだけ寄り道。夜風が、今日をほどいてくれる。', ['town', 'pet']],
+  ['socks', 'N', '🧦', 'ふわふわの部屋着に着替える', '帰ったらすぐに。オフのスイッチを入れよう。', ['rest']],
+  ['candle', 'N', '🕯️', '部屋を暗くして間接照明', 'あかりを落とすと、心の音量も下がっていく。', ['love', 'rest']],
+  // --- 追加：ちょっとうれしい ---
+  ['gyoza', 'R', '🥟', '焼きたての餃子', 'パリッと羽根つき。タレは自分好みに。', ['sales', 'social']],
+  ['delivery', 'R', '🛵', 'デリバリーで好きなもの', '今日は玄関まで、ごはんに来てもらおう。', ['due', 'fire', 'family']],
+  ['cafe', 'R', '☕', 'カフェでケーキセット', 'いちばん大きいサイズで、ゆっくり座って。', ['one', 'idea', 'learn']],
+  ['flower', 'R', '💐', '自分に花を一輪', '机に花があるだけで、明日の朝がちょっといい。', ['love', 'beauty', 'chores']],
+  ['bathsalt', 'R', '🫧', 'ちょっといい入浴剤', '香りを選ぶところから、もうご褒美は始まっている。', ['body', 'beauty']],
+  ['book', 'R', '📖', '気になってた本を1冊', '本屋さんで、表紙に呼ばれた1冊を。', ['learn', 'teach', 'doc']],
+  ['game', 'R', '🎮', '罪悪感ゼロのゲーム1時間', '今日はもう、遊ぶことが仕事です。', ['make', 'oshi']],
+  ['parfait', 'R', '🍨', 'フルーツパフェ', 'てっぺんから底まで、全部ごほうび。', ['love', 'beauty']],
+  ['lemonsour', 'R', '🍋', '濃いめのレモンサワー', 'きゅっと酸っぱいのが、今日の締めくくり。', ['sales', 'field'], 1],
+  ['okonomi', 'R', '🥞', '熱々のお好み焼き', 'ソースとマヨの香りに、全部ゆだねよう。', ['family', 'social']],
+  // --- 追加：がんばった日に ---
+  ['shabu', 'SR', '🍲', 'しゃぶしゃぶ食べ放題', 'お肉を泳がせて、今日のことは水に流そう。', ['meet', 'teach', 'family']],
+  ['buffet', 'SR', '🍽️', 'ホテルのランチビュッフェ', 'ぜんぶ少しずつ、何周してもいい。', ['social', 'travel']],
+  ['headspa', 'SR', '💆‍♀️', 'ヘッドスパ', '頭の中のぐるぐるまで、ほぐしてもらおう。', ['idea', 'boss', 'beauty']],
+  ['taxi', 'SR', '🚕', '帰りはタクシー', '最後の移動くらい、誰かに運んでもらっていい。', ['field', 'fire', 'move']],
+  ['premiere', 'SR', '🎬', '映画館のプレミアムシート', 'ふかふかの椅子で、別の世界へ2時間。', ['oshi', 'love']],
+  ['stationery', 'SR', '🖋️', 'ずっと使える文房具', '書くたびに、今日のがんばりを思い出せる。', ['doc', 'check', 'learn']],
+  ['pillow', 'SR', '🛏️', 'いい枕を買う', '毎晩のご褒美を、まとめて手に入れる。', ['due', 'make']],
+  ['cocktail', 'SR', '🍸', 'バーでカクテル1杯', 'カウンターの静けさごと味わって。', ['sales', 'boss'], 1],
+  ['melon', 'SR', '🍈', '高級フルーツ', '箱に入ったやつ。自分のために買っていい。', ['care', 'family']],
+  ['hitokara', 'SR', '🎤', 'ひとりカラオケ2時間', '誰にも聞かれない。全力で歌っていい。', ['voice', 'oshi']],
+  // --- 追加：大忙しの日に ---
+  ['french', 'SSR', '🥂', 'フレンチのフルコース', '一皿ずつ運ばれてくるたびに、今日が報われていく。', ['boss', 'sales', 'love']],
+  ['kaiseki', 'SSR', '🍵', '料亭の懐石料理', '季節を一品ずつ。背すじを伸ばして、ゆっくりと。', ['diplo', 'boss', 'teach']],
+  ['teppan', 'SSR', '🍳', '目の前で焼く鉄板焼き', 'ジュッという音が、今日いちばんの拍手。', ['sales', 'fire']],
+  ['hotelstay', 'SSR', '🏨', 'ホテルでひとり贅沢ステイ', '洗い物も、明日の準備もない夜。', ['rest', 'due', 'travel']],
+  ['gadget', 'SSR', '🎧', 'ずっと欲しかったガジェット', 'カートに入れっぱなしだったあれ、買っちゃおう。', ['make', 'voice']],
+  ['wishlist', 'SSR', '👜', '欲しかったもの、買っちゃう', '理由はひとつ。今日のあなたががんばったから。', ['beauty', 'hire', 'care']],
+  ['whisky', 'SSR', '🥃', 'シングルモルトをバーで', '琥珀色をゆっくり傾けて。大人のご褒美。', ['boss', 'diplo'], 1],
+  ['glamping', 'SSR', '🏕️', 'グランピング', '星空の下で、何もしない贅沢を。', ['travel', 'family', 'field']],
+  // --- 追加：とびきりの日に ---
+  ['renkyu', 'UR', '🏖️', '有給をくっつけて3連休', '金曜も月曜も休む。そのくらい、がんばった。', ['due', 'fire']],
+  ['ryokan', 'UR', '🏯', '露天風呂つき客室の宿', '部屋から一歩も出なくていい。', ['family', 'love', 'travel']],
+  ['business', 'UR', '✈️', '次の旅はビジネスクラス', '空の上で、足をのばしてシャンパンを。', ['travel', 'sales', 'boss']],
+  ['chef', 'UR', '👨‍🍳', '出張シェフを家に呼ぶ', '台所に立つのは、今夜はあなたじゃない。', ['family', 'hire']],
+  // --- LR：伝説級の日だけ ---
+  ['island', 'LR', '🌺', '南の島で1週間のバカンス', '伝説の1日を越えたあなたへ。海とハンモックが待っている。', []],
+  ['cruise', 'LR', '🛳️', '豪華客船で世界の海へ', '朝起きたら、知らない国の港。そんな日々を。', []],
+  ['nothingweek', 'LR', '👑', '何もしなくていい1週間', '仕事も家事も、ぜんぶお休み。世界があなたを待ってくれる。', []],
+  ['starrest', 'LR', '🌟', '三つ星レストランのディナー', '一生の思い出になる一皿を、今日の自分に。', []],
+  ['dream', 'LR', '🌈', 'ずっと夢だったことを、ひとつ叶える', '伝説の日のご褒美は、あなたの夢そのもの。', []],
 ].map(r => ({ id: r[0], rar: r[1], emoji: r[2], name: r[3], line: r[4], for: [...new Set(r[5].map(c => FOR_MAP[c] || c))], alc: !!r[6] }));
-const RARITY = { N: { color: '#8f8a7a', rank: 0 }, R: { color: '#4f8fe6', rank: 1 }, SR: { color: '#b05be0', rank: 2 }, SSR: { color: '#e6a323', rank: 3 }, UR: { color: '#ff4f9a', rank: 4 } };
-const ODDS = { // N R SR SSR UR（%）
-  low: [52, 30, 13, 4, 1], 3: [40, 33, 18, 7, 2], 4: [30, 32, 24, 10, 4], 5: [18, 30, 30, 15, 7] };
-
-function drawReward(level, topCats, alcoholOK, rnd) {
+const RARITY = { N: { color: '#8f8a7a', rank: 0 }, R: { color: '#4f8fe6', rank: 1 }, SR: { color: '#b05be0', rank: 2 }, SSR: { color: '#e6a323', rank: 3 }, UR: { color: '#ff4f9a', rank: 4 }, LR: { color: '#e8361f', rank: 5 } };
+const RAR_KEYS = ['N', 'R', 'SR', 'SSR', 'UR', 'LR'];
+/* 忙しさのレベル（0 まっさら〜5 伝説級）ごとの出やすさ（%）。忙しいほど豪華に。LR は伝説級の日だけ */
+const ODDS = [
+  [64, 30, 6, 0, 0, 0],
+  [55, 33, 10, 2, 0, 0],
+  [40, 36, 18, 5, 1, 0],
+  [22, 34, 28, 12, 4, 0],
+  [8, 22, 35, 24, 11, 0],
+  [0, 8, 27, 33, 20, 12],
+];
+// 最初の1回の確定：大忙しは SR 以上、伝説級は SSR 以上
+const guaranteeFor = lv => lv >= 5 ? 3 : lv >= 4 ? 2 : 0;
+function drawReward(level, topCats, alcoholOK, rnd, minRank) {
   rnd = rnd || Math.random;
-  const odds = ODDS[level] || ODDS.low, keys = ['N', 'R', 'SR', 'SSR', 'UR'];
-  let r = rnd() * 100, rar = 'N';
-  for (let i = 0; i < 5; i++) { if (r < odds[i]) { rar = keys[i]; break; } r -= odds[i]; }
+  const odds = (ODDS[Math.max(0, Math.min(5, level | 0))] || ODDS[1]).map((v, i) => i < (minRank || 0) ? 0 : v);
+  const sum = odds.reduce((a, b) => a + b, 0);
+  let r = rnd() * sum, rar = RAR_KEYS[minRank || 0];
+  for (let i = 0; i < odds.length; i++) { if (r < odds[i]) { rar = RAR_KEYS[i]; break; } r -= odds[i]; }
   const pool = REWARDS.filter(x => x.rar === rar && (alcoholOK || !x.alc));
   const w = pool.map(x => x.for.some(c => topCats.includes(c)) ? 3 : 1);
   let t = rnd() * w.reduce((a, b) => a + b, 0);
@@ -1222,7 +1294,7 @@ const SAMPLE = `09:00-10:00 週次定例ミーティング
 17:30-18:00 保育園お迎え
 20:00-21:00 ジム`;
 
-globalThis.__OK__ = { WSUBS, ALL_TITLES, subFor, isWeekHead, eraiOf, eraiWeek, eraiText, RANKS, rankOf, morePraise, dateHint, planDays, setCustom, FATIGUE, HIDDEN_TIRED, specialsOf, DOW, dayStart, addDays, dkey, fromKey, mondayOf, daysBetween, mdLabel, parseICS, icsEventsOn, icsNearestDay, parseWeekText, analyzeWeek, WEEK_NAMES, SAMPLE_WEEK, KW, KW_BY_ID, findKW, TYPES, TYPE_BY_ID, SUBS, RULES, CAT_BY_ID, EMPTY, typeOf, LEVELS, REWARDS, RARITY, ODDS, classify, parseLine, parseText, analyze, drawReward, levelOf, drawsFor, fmtH, SAMPLE, joinCJK };
+globalThis.__OK__ = { WSUBS, ALL_TITLES, subFor, isWeekHead, eraiOf, eraiWeek, eraiText, RANKS, rankOf, morePraise, dateHint, planDays, setCustom, FATIGUE, HIDDEN_TIRED, specialsOf, DOW, dayStart, addDays, dkey, fromKey, mondayOf, daysBetween, mdLabel, parseICS, icsEventsOn, icsNearestDay, parseWeekText, analyzeWeek, WEEK_NAMES, SAMPLE_WEEK, KW, KW_BY_ID, findKW, TYPES, TYPE_BY_ID, SUBS, RULES, CAT_BY_ID, EMPTY, typeOf, LEVELS, REWARDS, RARITY, RAR_KEYS, ODDS, guaranteeFor, classify, parseLine, parseText, analyze, drawReward, levelOf, drawsFor, fmtH, SAMPLE, joinCJK };
 })();
 </script>
 
@@ -2122,9 +2194,13 @@ function renderGacha(last) {
   for (const s of G.specials) why.push(`${s.emoji}${s.name}`);
   if (G.streak) why.push(`🔥${G.streak}日連続鑑定ボーナス`);
   if (G.rankup) why.push(`🎉昇段祝い（${G.rankup.name}）`);
+  const odds = K.ODDS[Math.max(0, Math.min(5, G.level | 0))], gr = K.guaranteeFor(G.level);
+  const oddsHTML = `<div class="odds">${K.RAR_KEYS.map((k, i) => odds[i] ? `<span style="--c:${K.RARITY[k].color}"><b>${k}</b>${odds[i]}%</span>` : '').join('')}</div>
+    <p class="oddsn">${G.level >= 5 ? '🌈 伝説級の日だけの <b>LR</b> が出るかも！' : G.level >= 4 ? '✨ 大忙しの日は豪華なご褒美が出やすい' : '忙しい日ほど、豪華なご褒美が出やすくなります'}${gr && !S.got.length ? `　<b class="gr">1回目は${K.RAR_KEYS[gr]}以上確定！</b>` : ''}</p>`;
   const head = `<h3>${G.base ? `${G.week ? '今週' : '今日'}もおつかれさま！ご褒美ガチャ` : 'がんばったあなたに！ご褒美ガチャ'}</h3><p>「${esc(G.name)}」のあなたは <b style="color:var(--gold)">${total}回</b> 引けます。${G.level >= 4 ? 'レアが出やすくなっています✨' : G.base ? '忙しい日ほど、回数もレアも増えるぞ。' : ''}</p>${why.length ? `<p class="gwhy">${why.map(esc).join('・')}</p>` : ''}`;
   el.innerHTML = `<div class="gacha">
     ${head}
+    ${oddsHTML}
     <div class="machine" id="mc"><div class="globe">${globeCaps()}</div><div class="mbody"><div class="handle"></div><div class="slot"></div></div><div class="drop-cap cap-half" id="dc"></div></div>
     ${can ? `<button class="btn pink" id="spin">🎰 ガチャを回す（残り${S.drawsLeft}回）</button>` : ''}
     <div id="prize">${last ? prizeHTML(last) : ''}</div>
@@ -2148,17 +2224,17 @@ let spinning = false;
 function spin() {
   if (spinning || S.drawsLeft <= 0) return;
   spinning = true; S.drawsLeft--;
-  const g = K.drawReward(S.g.level, S.g.topCats, SAVE.alcohol);
+  const g = K.drawReward(S.g.level, S.g.topCats, SAVE.alcohol, null, S.got.length ? 0 : K.guaranteeFor(S.g.level));
   const mc = $('#mc'), dc = $('#dc'), sp = $('#spin');
   if (sp) sp.disabled = true;
   $('#prize').innerHTML = '';
-  dc.style.setProperty('--c1', K.RARITY[g.rar].rank >= 3 ? '#ffd75e' : CAP_COLORS[Math.floor(Math.random() * CAP_COLORS.length)]);
+  dc.style.setProperty('--c1', g.rar === 'LR' ? '#ff5a3c' : K.RARITY[g.rar].rank >= 3 ? '#ffd75e' : CAP_COLORS[Math.floor(Math.random() * CAP_COLORS.length)]);
   dc.className = 'drop-cap cap-half';
   mc.classList.remove('shake'); void mc.offsetWidth; mc.classList.add('shake');
   setTimeout(() => { dc.classList.add('go'); }, 950);
   setTimeout(() => {
     dc.classList.remove('go'); dc.classList.add('open');
-    if (K.RARITY[g.rar].rank >= 3) { const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); confetti(g.rar === 'UR' ? 160 : 90); }
+    if (K.RARITY[g.rar].rank >= 3) { const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); confetti(g.rar === 'LR' ? 240 : g.rar === 'UR' ? 160 : 90); }
     S.got.push(g);
     const z = SAVE.zukan[g.id] || 0; SAVE.zukan[g.id] = z + 1;
     const sk = SAVE.stamps[K.dkey(S.week ? today() : S.date)]; if (sk && (!sk.r || K.RARITY[g.rar].rank >= (sk.rr || 0))) { sk.r = g.emoji; sk.rr = K.RARITY[g.rar].rank; }
@@ -2453,7 +2529,7 @@ async function renderCert() {
 function zukan() {
   const got = Object.keys(SAVE.zukan).length;
   main.innerHTML = `
-  ${owl(`これまでに出たご褒美じゃ。<b>${got} / ${K.REWARDS.length}</b> 種。<br>忙しい日ほど、レアなご褒美が出やすいぞ。`)}
+  ${owl(`これまでに出たご褒美じゃ。<b>${got} / ${K.REWARDS.length}</b> 種。<br>忙しい日ほど、豪華なご褒美が出やすいぞ。<b>LR</b> は伝説級の日だけじゃ。`)}
   <div class="paper"><h2>🎁 ご褒美図鑑 <small>鑑定 ${SAVE.count || 0} 回</small></h2>
   <div class="zk">${K.REWARDS.map(r => SAVE.zukan[r.id]
     ? `<div><span class="r" style="background:${K.RARITY[r.rar].color}">${r.rar}</span><span class="e">${r.emoji}</span>${esc(r.name)}<span class="c">×${SAVE.zukan[r.id]}</span></div>`
