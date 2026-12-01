@@ -68,6 +68,17 @@ input{font-family:inherit}
 .modebtn small{display:block;font-size:11.5px;color:var(--sub);line-height:1.5;margin-top:4px}
 .modebtn.on.couple{border-color:var(--pink);box-shadow:0 0 14px rgba(255,46,136,.5);background:rgba(255,46,136,.12)}
 .modebtn.on.normal{border-color:var(--cyan);box-shadow:0 0 14px rgba(34,211,255,.45);background:rgba(34,211,255,.1)}
+.paces{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pacebtn{border:2px solid var(--line);border-radius:16px;padding:10px 6px;text-align:center;background:var(--panel2)}
+.pacebtn .pi{display:block;font-size:26px;line-height:1.2}
+.pacebtn b{display:block;font-size:13.5px;font-weight:900;line-height:1.3}
+.pacebtn small{display:block;font-size:10.5px;color:var(--sub);line-height:1.45;margin-top:4px}
+.pacebtn.on{border-color:var(--lemon);box-shadow:0 0 14px rgba(255,231,74,.45);background:rgba(255,231,74,.1)}
+.pacebtn.on.hard{border-color:#ff7a2e;box-shadow:0 0 16px rgba(255,122,46,.6);background:rgba(255,122,46,.14)}
+.modepill.pace{color:var(--lemon);border-color:var(--lemon)}
+.gauge{display:flex;align-items:center;gap:5px;font-size:15px}
+.gauge i{display:block;width:72px;height:10px;border-radius:99px;background:#241f3a;overflow:hidden;border:1px solid var(--line)}
+.gauge b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--lemon),var(--pink));box-shadow:0 0 8px var(--pink);transition:width .45s}
 .flavs{display:flex;flex-wrap:wrap;gap:8px}
 .flavbtn{border:2px solid var(--c);color:var(--c);border-radius:99px;padding:6px 14px;font-weight:900;font-size:14px;opacity:.35}
 .flavbtn.on{opacity:1;box-shadow:0 0 10px var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
@@ -258,6 +269,10 @@ const KING = [
   { lv: 1, t: "{B}は両手でハートを作って待つ。{A}が{F}をあーん" },
   { lv: 1, t: "{A}が{B}に{F}をあーん。{B}は食べたら食レポをひとこと" },
   { lv: 1, t: "全員、右隣の人に一斉に{F}をあーん" },
+  { lv: 1, t: "全員、左隣の人に一斉に{F}をあーん" },
+  { lv: 1, t: "{A}が乾杯の音頭をとる。そのあと全員で右隣に{F}をあーん" },
+  { lv: 2, t: "全員で目を閉じて、手さぐりで右隣に{F}をあーん" },
+  { lv: 2, t: "全員で立ち上がって乾杯。座ったら左隣に{F}をあーん" },
   { lv: 1, t: "この中で誕生日が一番近い人が、{A}に{F}をあーん" },
   { lv: 1, t: "{A}は次のお題まで「あーん係」。誰かが食べるときは{A}が食べさせる" },
   { lv: 1, t: "{A}は次のお題まで語尾が「にゃん」。言い忘れたら{B}が{F}をあーん" },
@@ -341,7 +356,7 @@ const SYNC = {
 
 /* ============ 状態 ============ */
 const LS = "alchuru_gameland_v1";
-let S = { age: false, players: [], flavors: FLAVORS.map(f => f.id), mode: "normal" };
+let S = { age: false, players: [], flavors: FLAVORS.map(f => f.id), mode: "normal", pace: "normal" };
 try { const s = JSON.parse(localStorage.getItem(LS) || "null"); if (s) S = Object.assign(S, s); } catch (e) {}
 function save() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }
 
@@ -368,9 +383,36 @@ const WHISKER = `<svg class="whisker" viewBox="0 0 220 34" fill="none" stroke="#
 <path d="M212 6 Q170 12 132 14"/><path d="M216 18 Q172 18 132 18"/><path d="M212 30 Q170 24 132 22"/>
 <path d="M110 27 C96 17 100 7 110 13 C120 7 124 17 110 27Z" fill="#ff2e88" stroke="#ff2e88"/></svg>`;
 
+/* 飲むペース
+   gauge: 乾杯ゲージの目盛り（人数×この値）。小さいほど全員乾杯が多い
+   hilo: ハイ＆ローの最大本数 */
+const PACES = [
+  { id: "slow", ic: "🐢", name: "ゆっくり", desc: "乾杯は少なめ。飲まないマスも多い", gauge: 3, hilo: 1 },
+  { id: "normal", ic: "🍹", name: "普通", desc: "ほどよく飲む", gauge: 2, hilo: 3 },
+  { id: "hard", ic: "🔥", name: "今日は飲む日", desc: "乾杯多め。ほぼ全部が飲みマス", gauge: 1, hilo: 5 },
+];
+const PACE = () => PACES.find(p => p.id === S.pace) || PACES[1];
+const KG = { v: 0 };
+const gaugeMax = () => Math.max(3, Math.round(S.players.length * PACE().gauge));
+function gaugeHTML() { return `<span class="gauge" title="乾杯ゲージ">🍻<i><b id="gaugeb" style="width:${Math.min(100, (KG.v / gaugeMax()) * 100)}%"></b></i></span>`; }
+/* 誰かが食べた本数ぶんゲージをためる。満タンで全員乾杯 */
+function gaugeAdd(k, delay) {
+  if (!k) return;
+  KG.v += k;
+  const g = $("#gaugeb"), m = gaugeMax();
+  if (KG.v >= m) { KG.v = 0; if (g) g.style.width = "100%"; setTimeout(kanpai, delay == null ? 1300 : delay); }
+  else if (g) g.style.width = (KG.v / m) * 100 + "%";
+}
+function kanpai() {
+  vib([80, 40, 80, 40, 200]);
+  const g = $("#gaugeb"); if (g) g.style.width = "0%";
+  modal(`<div class="head">乾杯ゲージ MAX！<b>🍻 乾杯タイム！</b></div>${ahnHTML({ kind: "all", label: "みんなで" })}`, "食べた！ 続ける");
+}
+
 function nav(back) {
+  window.scrollTo(0, 0);
   $("#nav").innerHTML = back
-    ? `<button onclick="App.menu()">◀ メニュー</button><span class="modepill ${S.mode}">${isC() ? "♥ 男女モード" : "🍻 普通の飲み会"}</span>`
+    ? `<button onclick="App.menu()">◀ メニュー</button>${gaugeHTML()}<span class="modepill ${S.mode}">${isC() ? "♥ 男女" : "🍻 普通"}・${PACE().ic}</span>`
     : "";
 }
 
@@ -413,17 +455,20 @@ const App = {
         <button class="modebtn couple ${S.mode === "couple" ? "on" : ""}" data-m="couple"><b>♥ 男女モード</b><small>食べさせ合いアリ。ドキドキ系のお題も出る</small></button>
         <button class="modebtn normal ${S.mode === "normal" ? "on" : ""}" data-m="normal"><b>🍻 普通の飲み会</b><small>食べさせ合いナシ。誰でも気まずくならないお題だけ</small></button>
       </div>
-      <div class="sec">② 参加する人（2〜8人）</div>
+      <div class="sec">② 飲むペース</div>
+      <div class="paces">${PACES.map(p => `<button class="pacebtn ${p.id} ${S.pace === p.id ? "on" : ""}" data-p="${p.id}"><span class="pi">${p.ic}</span><b>${p.name}</b><small>${p.desc}</small></button>`).join("")}</div>
+      <div class="sec">③ 参加する人（2〜8人）</div>
       <p class="note" style="margin-top:0">座っている順（時計回り）に入れてね。リレーの順番になります。</p>
       <div id="plist">${ps.map((p, i) => `<div class="prow"><span class="no">${i + 1}</span><input maxlength="8" placeholder="なまえ" value="${esc(p)}" data-i="${i}">${ps.length > 2 ? `<button data-del="${i}">×</button>` : ""}</div>`).join("")}</div>
       ${ps.length < 8 ? `<button class="addp" id="addp">＋ 追加</button>` : ""}
-      <div class="sec">③ 手元にある味</div>
+      <div class="sec">④ 手元にある味</div>
       <div class="flavs">${FLAVORS.map(f => `<button class="flavbtn ${S.flavors.includes(f.id) ? "on" : ""}" style="--c:${f.c}" data-f="${f.id}">${f.name}</button>`).join("")}</div>
       <div class="err" id="err"></div>
       <button class="btn" id="go">はじめる</button>`;
       main.querySelectorAll("input").forEach(el => el.oninput = () => { ps[+el.dataset.i] = el.value; });
       main.querySelectorAll("[data-del]").forEach(el => el.onclick = () => { ps.splice(+el.dataset.del, 1); draw(); });
       main.querySelectorAll("[data-m]").forEach(el => el.onclick = () => { S.mode = el.dataset.m; draw(); });
+      main.querySelectorAll("[data-p]").forEach(el => el.onclick = () => { S.pace = el.dataset.p; draw(); });
       main.querySelectorAll("[data-f]").forEach(el => el.onclick = () => {
         const id = el.dataset.f; S.flavors = S.flavors.includes(id) ? S.flavors.filter(x => x !== id) : S.flavors.concat(id); draw();
       });
@@ -433,7 +478,7 @@ const App = {
         if (names.length < 2) return ($("#err").textContent = "2人以上入れてね");
         if (new Set(names).size !== names.length) return ($("#err").textContent = "同じ名前があるよ。区別できるように変えてね");
         if (!S.flavors.length) return ($("#err").textContent = "味を1つ以上選んでね");
-        S.players = names; save(); App.menu();
+        S.players = names; KG.v = 0; save(); App.menu();
       };
     };
     draw();
@@ -443,8 +488,8 @@ const App = {
     clearTimers(); nav(false);
     const g = (id, ic, c, kind, name, desc) => `<button class="game" style="--c:${c}" onclick="App.${id}()"><span class="ic">${ic}</span><span><span class="kind">${kind}</span><b>${name}</b><small>${desc}</small></span></button>`;
     main.innerHTML = `<div class="logo small"><h1>あるちゅーる</h1><div class="land" style="font-size:15px">GAME LAND</div>${WHISKER}</div>
-    <div class="topnav" style="margin-top:6px"><span class="modepill ${S.mode}">${isC() ? "♥ 男女モード" : "🍻 普通の飲み会"}</span><button onclick="App.setup()">メンバー・モード変更</button></div>
-    <p class="note" style="text-align:center">${S.players.map(esc).join("・")}（${S.players.length}人）</p>
+    <div class="topnav" style="margin-top:6px"><span style="display:flex;gap:6px"><span class="modepill ${S.mode}">${isC() ? "♥ 男女モード" : "🍻 普通の飲み会"}</span><span class="modepill pace">${PACE().ic} ${PACE().name}</span></span><button onclick="App.setup()">設定変更</button></div>
+    <p class="note" style="text-align:center">${S.players.map(esc).join("・")}（${S.players.length}人）<br>🍻 乾杯ゲージ：誰かが1本食べるたびにたまって、MAX（${gaugeMax()}本）で全員乾杯あーん</p>
     <div class="games">
       ${g("king", "👑", "#ffe74a", "対戦", "強制王様ゲーム", "王様は機械。名指しでお題が飛んでくる")}
       ${g("relay", "🤲", "#22d3ff", "協力", "あーんリレー", "お題を言わずに隣へ伝える。ミスったらドボン")}
@@ -538,8 +583,8 @@ const App = {
       <div class="rules${nCls()}">
         ① 次のカードが今より<b>上（HIGH）か下（LOW）か</b>を当てる<br>
         ② 当たったら次の人へ。<b>同じ数字は外れ</b><br>
-        ③ 外した人だけが食べる。本数は<b>それまで続いた当たりの数</b>（1〜3本）<br>
-        ④ 当たりが続くほど、次に外した人がキツくなる
+        ${PACE().hilo === 1 ? "③ 外した人だけが<b>1本</b>食べる<br>" : `③ 外した人だけが食べる。本数は<b>それまで続いた当たりの数</b>（1〜${PACE().hilo}本）<br>`}
+        ${PACE().hilo === 1 ? "④ ゆっくりペースなので、何連続でも1本だけ" : "④ 当たりが続くほど、次に外した人がキツくなる"}
       </div>
       <button class="btn" id="hlgo">${esc(S.players[0])}からスタート</button></div>`;
     $("#hlgo").onclick = hiloStart;
@@ -680,7 +725,7 @@ const NK = { turn: 0, total: 0, limit: 0, taps: 0, over: false };
 function nekoStart(i) {
   clearTimers();
   const n = S.players.length;
-  Object.assign(NK, { turn: i, total: 0, taps: 0, over: false, limit: 4 + rnd(5 + n * 2) });
+  Object.assign(NK, { turn: i, total: 0, taps: 0, over: false, limit: { slow: 8 + rnd(6 + n * 2), normal: 4 + rnd(5 + n * 2), hard: 2 + rnd(3 + n) }[S.pace] || 6 });
   main.innerHTML = `<div class="turn"><span>つつく番</span><b id="nkme"></b></div>
     <div class="nekostage" id="stage"><div class="zz"><i>z</i><i>z</i><i>Z</i></div><div class="bang">にゃーーーッ！</div><div class="hint">ねこをタップしてつつく</div></div>
     <div class="msg" id="nkmsg">すやすや…</div>
@@ -724,6 +769,7 @@ function nekoTap(e) {
 function nekoWake() {
   NK.over = true; vib([100, 50, 200]);
   NEKO3D.wake();
+  gaugeAdd(1, 2400);
   const stage = $("#stage"); stage.classList.add("woke", "flash");
   const fb = stage.querySelector(".fallback"); if (fb) fb.textContent = "🙀";
   const me = S.players[NK.turn];
@@ -741,29 +787,32 @@ function nekoWake() {
 
 /* ===== すごろくの中身 ===== */
 const TOKC = ["#ff2e88", "#22d3ff", "#ffe74a", "#8dff5a", "#a066ff", "#ff9fcf", "#ff7a2e", "#ffffff"];
-const BOARD = [
-  { ic: "🚩", t: "START", type: "start", c: "#ffe74a" },
-  { ic: "🍡", t: "右隣にあーん", type: "feedR", c: "#ff2e88" },
-  { ic: "⏩", t: "2マス進む", type: "fwd2", c: "#8dff5a" },
-  { ic: "👉", t: "指名してあーん", type: "pick", c: "#ff2e88" },
-  { ic: "👑", t: "王様の命令", type: "king", c: "#ffe74a" },
-  { ic: "⏪", t: "3マス戻る", type: "back3", c: "#22d3ff" },
-  { ic: "🎉", t: "全員あーん", type: "all", c: "#a066ff" },
-  { ic: "🥺", t: "指名してあーんされる", type: "getpick", c: "#ff9fcf" },
-  { ic: "🔄", t: "トップと位置交換", type: "swap", c: "#8dff5a" },
-  { ic: "💞", t: "", type: "mutual", c: "#ff2e88" },
-  { ic: "💤", t: "1回休み", type: "rest", c: "#22d3ff" },
-  { ic: "👑", t: "王様の命令", type: "king", c: "#ffe74a" },
-  { ic: "🍡", t: "左隣からあーん", type: "feedL", c: "#ff9fcf" },
-  { ic: "⏪", t: "3マス戻る", type: "back3", c: "#22d3ff" },
-  { ic: "🎉", t: "全員あーん", type: "all", c: "#a066ff" },
-  { ic: "👉", t: "指名してあーん", type: "pick", c: "#ff2e88" },
-  { ic: "🎲", t: "もう1回振る", type: "again", c: "#8dff5a" },
-  { ic: "👑", t: "王様の命令", type: "king", c: "#ffe74a" },
-  { ic: "💞", t: "", type: "mutual", c: "#ff2e88" },
-  { ic: "🏁", t: "GOAL", type: "goal", c: "#ffe74a" },
-];
-const GOAL = BOARD.length - 1;
+const CELL = {
+  start: { ic: "🚩", t: "START", c: "#ffe74a" },
+  goal: { ic: "🏁", t: "GOAL", c: "#ffe74a" },
+  feedR: { ic: "🍡", t: "右隣にあーん", c: "#ff2e88" },
+  feedL: { ic: "🍡", t: "左隣からあーん", c: "#ff9fcf" },
+  pick: { ic: "👉", t: "指名してあーん", c: "#ff2e88" },
+  getpick: { ic: "🥺", t: "指名してあーんされる", c: "#ff9fcf" },
+  all: { ic: "🎉", t: "全員あーん", c: "#a066ff" },
+  mutual: { ic: "💞", t: "", c: "#ff2e88" },
+  king: { ic: "👑", t: "王様の命令", c: "#ffe74a" },
+  double: { ic: "🔥", t: "右隣から2本あーん", c: "#ff7a2e" },
+  fwd2: { ic: "⏩", t: "2マス進む", c: "#8dff5a" },
+  back3: { ic: "⏪", t: "3マス戻る", c: "#22d3ff" },
+  swap: { ic: "🔄", t: "トップと位置交換", c: "#8dff5a" },
+  rest: { ic: "💤", t: "1回休み", c: "#22d3ff" },
+  again: { ic: "🎲", t: "もう1回振る", c: "#8dff5a" },
+  safe: { ic: "😌", t: "セーフ", c: "#7d86b5" },
+};
+/* ペースごとの盤面（20マス）。ゆっくりはセーフ多め、飲む日はほぼ飲みマス */
+const BOARDS = {
+  slow: "start feedR safe fwd2 king safe pick back3 safe all rest feedL again safe mutual fwd2 king safe getpick goal",
+  normal: "start feedR fwd2 pick king back3 all getpick swap mutual rest king feedL back3 all pick again king mutual goal",
+  hard: "start feedR king all pick mutual double back3 all king feedL getpick all double mutual king feedR all king goal",
+};
+const GOAL = 19;
+const boardFor = () => (BOARDS[S.pace] || BOARDS.normal).split(" ").map(type => Object.assign({ type }, CELL[type]));
 const SG = { pos: [], turn: 0, rest: [], busy: false, xy: [], spin: 0 };
 const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
 const FACE_ROT = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 5: [-90, 0], 2: [90, 0] };
@@ -771,7 +820,7 @@ const wait = ms => new Promise(r => timers.push(setTimeout(r, ms)));
 function cellLabel(c) { return c.type === "mutual" ? (isC() ? "右隣と食べさせ合い" : "右隣からあーん") : c.t; }
 function sugoStart() {
   clearTimers();
-  Object.assign(SG, { pos: S.players.map(() => 0), turn: 0, rest: [], busy: false });
+  Object.assign(SG, { pos: S.players.map(() => 0), turn: 0, rest: [], busy: false, board: boardFor() });
   const cube = [1, 2, 3, 4, 5, 6].map(v => `<div class="face f${v}">${PIPS[v].map(p => `<i style="grid-row:${Math.ceil(p / 3)};grid-column:${(p - 1) % 3 + 1}"></i>`).join("")}</div>`).join("");
   main.innerHTML = `<div class="chips" id="chips"></div>
     <div class="road" id="road"><div class="in" id="roadin"></div></div>
@@ -779,7 +828,7 @@ function sugoStart() {
   const road = $("#road"), inn = $("#roadin");
   const W = road.clientWidth, gap = 92, H = GOAL * gap + 150;
   inn.style.height = H + "px";
-  SG.xy = BOARD.map((_, k) => [W / 2 + Math.sin(k * 0.82) * W * 0.25, H - 75 - k * gap]);
+  SG.xy = SG.board.map((_, k) => [W / 2 + Math.sin(k * 0.82) * W * 0.25, H - 75 - k * gap]);
   // 道（なめらかな曲線）
   const pts = SG.xy;
   let d = `M${pts[0][0]},${pts[0][1] + 60} L${pts[0][0]},${pts[0][1]}`;
@@ -794,7 +843,7 @@ function sugoStart() {
       <path d="${d}" fill="none" stroke="url(#rg)" stroke-width="2" stroke-linecap="round" opacity=".9" transform="translate(-20,0)"/>
       <path d="${d}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="10 12" stroke-linecap="round" opacity=".35"/>
     </svg>
-    ${BOARD.map((c, k) => {
+    ${SG.board.map((c, k) => {
       const [x, y] = pts[k], big = c.type === "start" || c.type === "goal";
       return `<div class="node ${big ? "big" : ""}" id="nd${k}" style="left:${x}px;top:${y}px;--nc:${c.c}">${c.ic}${big ? "" : `<span class="no">${k}</span>`}<span class="lb ${x > W / 2 ? "l" : "r"}">${esc(cellLabel(c))}</span></div>`;
     }).join("")}
@@ -860,7 +909,7 @@ async function sugoRoll() {
   await hop(i, Math.min(GOAL, SG.pos[i] + d));
   await wait(250);
   if (SG.pos[i] === GOAL) return sugoGoal(i);
-  const c = BOARD[SG.pos[i]];
+  const c = SG.board[SG.pos[i]];
   const right = P[(i + 1) % n], left = P[(i - 1 + n) % n];
   let body = "", again = false;
   const plain = s => `<div class="plain">${s}</div>`;
@@ -871,6 +920,8 @@ async function sugoRoll() {
   else if (c.type === "all") body = ahnHTML({ kind: "all" });
   else if (c.type === "mutual") body = isC() ? ahnHTML({ kind: "mutual", a: me, b: right }) : ahnHTML({ kind: "one", a: right, b: me });
   else if (c.type === "king") body = kingCard(me);
+  else if (c.type === "double") body = ahnHTML({ kind: "one", a: right, b: me, note: "2本つづけて！" });
+  else if (c.type === "safe") body = plain("😌 セーフ！なにもなし");
   else if (c.type === "fwd2") { await hop(i, Math.min(GOAL - 1, SG.pos[i] + 2)); body = plain("⏩ 2マス進んだ！"); }
   else if (c.type === "back3") { await hop(i, Math.max(0, SG.pos[i] - 3)); body = plain("⏪ 3マス戻った…"); }
   else if (c.type === "rest") { SG.rest.push(i); body = plain("💤 次は1回休み"); }
@@ -884,6 +935,7 @@ async function sugoRoll() {
   }
   sugoUI();
   modal(`<div class="head">${d}が出た！<b>${c.ic} ${esc(cellLabel(c))}</b></div>${body}`, again ? "もう1回振る" : "OK（次の人へ）", () => {
+    gaugeAdd({ feedR: 1, feedL: 1, pick: 1, getpick: 1, king: 1, double: 2, mutual: isC() ? 2 : 1 }[c.type] || 0, 350);
     if (again) { SG.busy = false; sugoUI(); placeTokens(); } else next();
   });
 }
@@ -911,7 +963,7 @@ const HL = { turn: 0, card: null, streak: 0, busy: false };
 const SUITS = ["♥", "♦", "♠", "♣"];
 const RANK = ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
 const newCard = () => ({ v: 1 + rnd(13), s: pick(SUITS) });
-const hlCount = () => Math.min(3, Math.max(1, HL.streak));
+const hlCount = () => Math.min(PACE().hilo, Math.max(1, HL.streak));
 function cardHTML(c, cls) { return `<div class="pcard ${cls || ""} ${c.s === "♥" || c.s === "♦" ? "red" : ""}"><span class="v">${RANK[c.v]}</span><span class="s">${c.s}</span></div>`; }
 function hiloStart() { clearTimers(); Object.assign(HL, { turn: 0, card: newCard(), streak: 0, busy: false }); hiloRender("", null); }
 function hiloRender(msg, prev) {
@@ -935,6 +987,7 @@ function hiloGuess(d) {
     HL.busy = false; HL.card = next;
     if (ok) { HL.streak++; HL.turn = (HL.turn + 1) % n; return hiloRender(`${me} 当たり！`, prev); }
     const cnt = hlCount(), f = flavor();
+    gaugeAdd(cnt, 1500);
     main.innerHTML = `<div class="cards">${cardHTML(prev, "small")}${cardHTML(next)}</div>
       <div class="msg" style="color:var(--pink)">${esc(me)} ${next.v === prev.v ? "同じ数字で" : ""}外れ…</div>
       <div class="ahn pop${nCls()}"><div class="lbl">外れの罰</div><div class="who"><span class="nm">${esc(me)}</span></div>
@@ -950,12 +1003,25 @@ function kingPool() {
   const n = S.players.length;
   return KING.filter(k => k.lv <= KS.lv && (isC() || !k.c) && need(k.t) <= n);
 }
+/* 出やすさ：選んだレベルは2倍。飲む日は全員お題が3倍、ゆっくりは飲まないお題が3倍 */
+function kingWeight(k) {
+  let w = k.lv === KS.lv ? 2 : 1;
+  const all = k.t.includes("全員"), feed = k.t.includes("{F}");
+  if (S.pace === "hard" && all) w *= 3;
+  if (S.pace === "slow" && !feed) w *= 3;
+  return w;
+}
+/* 乾杯ゲージに入る本数（全員お題・飲まないお題は0） */
+function kingGain(t) {
+  if (t.includes("全員") || !t.includes("{F}")) return 0;
+  return t.includes("食べさせ合い") ? 2 : 1;
+}
 function need(t) { return t.includes("{C}") ? 3 : t.includes("{B}") ? 2 : 1; }
 function kingDraw() {
   clearTimers();
   const pool = kingPool();
   // 選んだレベルのお題を出やすくする
-  const weighted = pool.flatMap(k => (k.lv === KS.lv ? [k, k] : [k]));
+  const weighted = pool.flatMap(k => Array(kingWeight(k)).fill(k));
   let k, tries = 0;
   do { k = pick(weighted); tries++; } while (KS.recent.includes(k) && tries < 30);
   KS.cur = k; KS.recent.push(k); if (KS.recent.length > Math.min(15, pool.length - 1)) KS.recent.shift();
@@ -972,6 +1038,7 @@ function kingDraw() {
       clearInterval(t); vib(60);
       box.innerHTML = `<div class="crown">♛ 王様の命令 ♛</div><div class="txt pop">${html}</div>`;
       btn.disabled = false; btn.textContent = "次の命令";
+      gaugeAdd(kingGain(KS.cur.t));
     }
   }, 70);
   timers.push(t);
@@ -1026,6 +1093,7 @@ function relayDobon(topic, timeout) {
   const [a, b] = relayPair();
   const st = RS.streak;
   RS.streak = 0; RS.i++;
+  gaugeAdd(2, 1500);
   main.innerHTML = `<div class="topic" style="min-height:0;border-color:var(--pink)"><div class="k">${timeout ? "時間切れ" : "ドボン"}！ ${st}連続でストップ</div><div class="t" style="font-size:22px">お題は「${esc(topic)}」</div></div>
     ${ahnHTML({ kind: isC() ? "mutual" : "pick", a, b, label: "ドボンの罰" })}
     <button class="btn cyan" id="cont">食べた！ ${esc(b)}から再スタート</button>`;
