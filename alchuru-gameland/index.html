@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>あるちゅーる ゲームランド</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="ショット型アルコールゼリー「あるちゅーる」で遊ぶ、飲み会用ミニゲーム集。スマホ1台をみんなで囲んで、2〜8人で遊べます。">
+<style>
+:root{color-scheme:dark;--bg:#07060d;--panel:#14111f;--panel2:#1d1830;--ink:#fff;--sub:#b3a9cf;--line:#2e2747;
+  --pink:#ff2e88;--cyan:#22d3ff;--purple:#9b5cff;--muscat:#8dff5a;--lemon:#ffe74a;--straw:#ff3f7f;--peach:#ff9fcf;--blue:#a066ff}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg)}
+body{color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;line-height:1.6;min-height:100vh;overflow-x:hidden;
+  background-image:radial-gradient(ellipse 70% 40% at 0% 0%,rgba(255,46,136,.28),transparent 70%),radial-gradient(ellipse 70% 40% at 100% 100%,rgba(34,211,255,.22),transparent 70%),radial-gradient(ellipse 60% 35% at 100% 10%,rgba(155,92,255,.22),transparent 70%);background-attachment:fixed}
+button{font-family:inherit;cursor:pointer;border:0;color:inherit;background:none}
+button:disabled{cursor:default;opacity:.45}
+input{font-family:inherit}
+#wrap{max-width:520px;margin:0 auto;padding:12px 16px 48px}
+.hidden{display:none!important}
+
+/* ロゴ */
+.logo{text-align:center;margin:18px 0 6px;position:relative}
+.logo .tag{display:inline-block;font-size:12px;font-weight:900;letter-spacing:.1em;color:#fff;background:linear-gradient(90deg,var(--pink),var(--purple),var(--cyan));padding:2px 12px;border-radius:99px;transform:skew(-10deg)}
+.logo h1{font-size:clamp(46px,14vw,68px);font-weight:900;font-style:italic;letter-spacing:-.02em;line-height:1.1;margin-top:4px;color:#fff;
+  text-shadow:0 0 6px #fff,0 0 14px var(--pink),0 0 28px var(--purple),3px 3px 0 var(--pink),-2px -2px 0 var(--cyan)}
+.logo .land{font-size:22px;font-weight:900;letter-spacing:.35em;margin-top:2px;background:linear-gradient(90deg,var(--pink),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.whisker{display:block;margin:6px auto 0;width:220px;height:34px}
+.logo.small h1{font-size:30px}
+.logo.small{margin:4px 0 2px}
+
+/* 上部ナビ */
+.topnav{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:30px}
+.topnav button{color:var(--sub);border:1.5px solid currentColor;border-radius:99px;padding:3px 12px;font-size:12px;font-weight:800}
+.modepill{font-size:11px;font-weight:900;padding:3px 10px;border-radius:99px;border:1.5px solid}
+.modepill.couple{color:var(--pink);border-color:var(--pink)}
+.modepill.normal{color:var(--cyan);border-color:var(--cyan)}
+
+/* 汎用 */
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:16px;margin-top:14px}
+.card h2{font-size:18px;font-weight:900;margin-bottom:8px}
+.card p{color:var(--sub);font-size:14px}
+.btn{display:block;width:100%;font-size:18px;font-weight:900;padding:15px;border-radius:16px;margin-top:12px;color:#fff;
+  background:linear-gradient(90deg,var(--pink),var(--purple));box-shadow:0 0 18px rgba(255,46,136,.45),inset 0 -3px 0 rgba(0,0,0,.25)}
+.btn:active{transform:translateY(2px)}
+.btn.cyan{background:linear-gradient(90deg,var(--cyan),var(--purple));box-shadow:0 0 18px rgba(34,211,255,.4),inset 0 -3px 0 rgba(0,0,0,.25)}
+.btn.ghost{background:var(--panel2);box-shadow:none;border:1.5px solid var(--line);font-size:15px;padding:12px}
+.btnrow{display:flex;gap:10px}
+.btnrow .btn{flex:1}
+.note{font-size:12px;color:var(--sub);margin-top:10px;line-height:1.7}
+.sec{font-size:13px;font-weight:900;color:var(--sub);margin:18px 0 6px;letter-spacing:.05em}
+
+/* 年齢確認 */
+.gate ul{list-style:none;margin-top:8px}
+.gate li{font-size:13.5px;color:var(--sub);padding-left:1.2em;text-indent:-1.2em;margin-top:4px}
+.gate li::before{content:"♥ ";color:var(--pink)}
+
+/* セットアップ */
+.prow{display:flex;gap:8px;margin-top:8px;align-items:center}
+.prow .no{width:22px;text-align:center;font-weight:900;color:var(--sub);font-size:13px}
+.prow input{flex:1;min-width:0;background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;color:#fff;font-size:17px;font-weight:800;padding:10px 12px;outline:none}
+.prow input:focus{border-color:var(--pink)}
+.prow button{width:40px;height:44px;border-radius:12px;background:var(--panel2);border:1.5px solid var(--line);color:var(--sub);font-size:18px;font-weight:900}
+.addp{margin-top:10px;width:100%;padding:10px;border-radius:12px;border:1.5px dashed var(--line);color:var(--sub);font-weight:900}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modebtn{border:2px solid var(--line);border-radius:16px;padding:12px 10px;text-align:left;background:var(--panel2)}
+.modebtn b{display:block;font-size:16px;font-weight:900}
+.modebtn small{display:block;font-size:11.5px;color:var(--sub);line-height:1.5;margin-top:4px}
+.modebtn.on.couple{border-color:var(--pink);box-shadow:0 0 14px rgba(255,46,136,.5);background:rgba(255,46,136,.12)}
+.modebtn.on.normal{border-color:var(--cyan);box-shadow:0 0 14px rgba(34,211,255,.45);background:rgba(34,211,255,.1)}
+.flavs{display:flex;flex-wrap:wrap;gap:8px}
+.flavbtn{border:2px solid var(--c);color:var(--c);border-radius:99px;padding:6px 14px;font-weight:900;font-size:14px;opacity:.35}
+.flavbtn.on{opacity:1;box-shadow:0 0 10px var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.err{color:var(--pink);font-weight:800;font-size:13px;margin-top:8px;min-height:1em}
+
+/* メニュー */
+.games{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
+.game{display:flex;gap:14px;align-items:center;text-align:left;background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:14px;position:relative;overflow:hidden}
+.game::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,color-mix(in srgb,var(--c) 22%,transparent),transparent 60%);pointer-events:none}
+.game .ic{flex:none;width:54px;height:54px;border-radius:14px;display:grid;place-items:center;font-size:30px;background:color-mix(in srgb,var(--c) 22%,#000);border:1.5px solid var(--c);box-shadow:0 0 12px color-mix(in srgb,var(--c) 60%,transparent)}
+.game b{display:block;font-size:17px;font-weight:900;position:relative}
+.game small{display:block;font-size:12.5px;color:var(--sub);line-height:1.5;position:relative}
+.game .kind{display:inline-block;font-size:10.5px;font-weight:900;color:var(--c);border:1px solid var(--c);border-radius:6px;padding:0 6px;margin-bottom:2px;position:relative}
+.game.soon{opacity:.45}
+.game.soon .kind{color:var(--sub);border-color:var(--sub)}
+
+/* あーんカード */
+.ahn{margin-top:14px;border-radius:22px;padding:20px 16px;text-align:center;position:relative;overflow:hidden;
+  background:linear-gradient(160deg,#1f0b1d,#120f26);border:2px solid var(--pink);box-shadow:0 0 24px rgba(255,46,136,.45),inset 0 0 30px rgba(255,46,136,.12)}
+.ahn.n{border-color:var(--cyan);box-shadow:0 0 24px rgba(34,211,255,.4),inset 0 0 30px rgba(34,211,255,.1)}
+.ahn .lbl{font-size:12px;font-weight:900;letter-spacing:.2em;color:var(--sub)}
+.ahn .who{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.ahn .nm{font-size:28px;font-weight:900;line-height:1.2;word-break:break-all}
+.ahn .arrow{font-size:26px;font-weight:900;color:var(--pink);text-shadow:0 0 10px var(--pink)}
+.ahn .say{font-size:30px;font-weight:900;font-style:italic;margin-top:8px;color:#fff;text-shadow:0 0 8px var(--pink),0 0 18px var(--pink)}
+.ahn.n .say{text-shadow:0 0 8px var(--cyan),0 0 18px var(--cyan)}
+.ahn .sub{font-size:14px;color:var(--sub);margin-top:6px;font-weight:700}
+.fl{display:inline-block;font-weight:900;color:var(--c);border:1.5px solid var(--c);border-radius:99px;padding:0 10px;margin:0 2px;box-shadow:0 0 8px color-mix(in srgb,var(--c) 70%,transparent);white-space:nowrap}
+.pn{font-weight:900;color:#fff;background:color-mix(in srgb,var(--pink) 30%,transparent);border-bottom:2px solid var(--pink);padding:0 4px;border-radius:4px;white-space:nowrap}
+.n .pn,.pn.n{background:color-mix(in srgb,var(--cyan) 25%,transparent);border-color:var(--cyan)}
+.pop{animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+
+/* 王様ゲーム */
+.lvsel{display:flex;gap:8px;margin-top:10px}
+.lvsel button{flex:1;padding:9px 4px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel2);font-weight:900;font-size:14px;color:var(--sub)}
+.lvsel button.on{color:#fff;border-color:var(--pink);background:rgba(255,46,136,.18);box-shadow:0 0 10px rgba(255,46,136,.4)}
+.order{min-height:230px;display:flex;flex-direction:column;justify-content:center}
+.order .crown{font-size:13px;font-weight:900;letter-spacing:.15em;color:var(--lemon)}
+.order .txt{font-size:23px;font-weight:900;line-height:1.75;margin-top:10px}
+.order .roll{font-size:34px;font-weight:900;color:var(--sub)}
+
+/* シンクロ */
+.rules{background:var(--panel2);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:13.5px;line-height:1.8}
+.rules b{color:var(--pink)}
+.n .rules b,.rules.n b{color:var(--cyan)}
+.topic{min-height:210px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px 12px;margin-top:14px;border-radius:22px;
+  background:linear-gradient(160deg,#14112a,#0c0b18);border:2px solid var(--purple);box-shadow:0 0 22px rgba(155,92,255,.45)}
+.topic .k{font-size:12px;font-weight:900;letter-spacing:.2em;color:var(--sub)}
+.topic .t{font-size:clamp(30px,9vw,42px);font-weight:900;line-height:1.3;margin-top:8px;text-shadow:0 0 12px rgba(155,92,255,.8)}
+.topic .cnt{font-size:96px;font-weight:900;font-style:italic;line-height:1;color:#fff;text-shadow:0 0 14px var(--pink),0 0 30px var(--pink)}
+.topic .say{font-size:44px}
+
+/* リレー */
+.score{display:flex;justify-content:space-around;margin-top:12px;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:8px}
+.score div{text-align:center;font-size:11px;font-weight:900;color:var(--sub)}
+.score b{display:block;font-size:26px;color:#fff;line-height:1.2}
+.pair{text-align:center;margin-top:14px}
+.pair .nm{font-size:26px;font-weight:900}
+.pair .r{font-size:13px;font-weight:900;color:var(--sub)}
+.timer{height:12px;border-radius:99px;background:#241f3a;overflow:hidden;margin-top:12px}
+.timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--pink),var(--lemon));transform-origin:left}
+.secret{font-size:12px;font-weight:900;color:var(--lemon);text-align:center;margin-top:6px}
+.ok{background:linear-gradient(90deg,#16c172,#22d3ff)!important;box-shadow:0 0 16px rgba(34,211,160,.45)!important}
+.ng{background:linear-gradient(90deg,#ff2e55,#ff7a2e)!important;box-shadow:0 0 16px rgba(255,46,85,.45)!important}
+.selrow{display:flex;gap:8px;margin-top:8px}
+.selrow button{flex:1;padding:8px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel2);font-weight:900;color:var(--sub)}
+.selrow button.on{color:#fff;border-color:var(--cyan);background:rgba(34,211,255,.15)}
+
+/* ルーレット */
+.reels{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px}
+.reel{background:#0d0b18;border:2px solid var(--line);border-radius:16px;padding:6px 4px;text-align:center;min-height:118px;display:flex;flex-direction:column;justify-content:center}
+.reel .h{font-size:10.5px;font-weight:900;color:var(--sub);letter-spacing:.05em}
+.reel .v{font-size:clamp(14px,4.2vw,18px);font-weight:900;line-height:1.3;margin-top:6px;word-break:keep-all;overflow-wrap:anywhere}
+.reel.spin .v{filter:blur(.6px);opacity:.75}
+.reel.done{border-color:var(--pink);box-shadow:0 0 14px rgba(255,46,136,.5)}
+.n .reel.done{border-color:var(--cyan);box-shadow:0 0 14px rgba(34,211,255,.45)}
+
+.foot{text-align:center;font-size:11px;color:var(--sub);margin-top:28px;line-height:1.8}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <nav class="topnav" id="nav"></nav>
+  <main id="main"></main>
+  <p class="foot">20歳未満の飲酒は法律で禁止されています。飲酒運転は絶対にやめましょう。<br>無理に食べさせない・食べない。飲めない人はジュースやお菓子で参加OK。</p>
+</div>
+
+<script>
+/* ============ データ ============ */
+const FLAVORS = [
+  { id: "muscat", name: "マスカット", c: "#8dff5a" },
+  { id: "lemon", name: "レモン", c: "#ffe74a" },
+  { id: "straw", name: "ストロベリー", c: "#ff3f7f" },
+  { id: "peach", name: "ピーチ", c: "#ff9fcf" },
+  { id: "blue", name: "ブルーベリー", c: "#a066ff" },
+];
+
+/* 強制王様ゲームのお題
+   lv: 1=ゆるめ 2=ふつう 3=ドキドキ（男女モードのみ）
+   c: true = 男女モードだけで出る（食べさせ合い・接近系）
+   {A}{B}{C} は機械が選ぶ名前、{F} は味 */
+const KING = [
+  // ゆるめ
+  { lv: 1, t: "{A}が{B}に{F}をあーん" },
+  { lv: 1, t: "{A}が{B}に「はい、あーん」と言ってから{F}を食べさせる" },
+  { lv: 1, t: "{A}が{B}を3回ほめてから{F}をあーん" },
+  { lv: 1, t: "{A}が好きな人をひとり指名して{F}をあーん" },
+  { lv: 1, t: "{A}と{B}でじゃんけん。負けた方が勝った方に{F}をあーん" },
+  { lv: 1, t: "{B}は両手でハートを作って待つ。{A}が{F}をあーん" },
+  { lv: 1, t: "{A}が{B}に{F}をあーん。{B}は食べたら食レポをひとこと" },
+  { lv: 1, t: "全員、右隣の人に一斉に{F}をあーん" },
+  { lv: 1, t: "この中で誕生日が一番近い人が、{A}に{F}をあーん" },
+  { lv: 1, t: "{A}は次のお題まで「あーん係」。誰かが食べるときは{A}が食べさせる" },
+  { lv: 1, t: "{A}は次のお題まで語尾が「にゃん」。言い忘れたら{B}が{F}をあーん" },
+  { lv: 1, t: "{A}が{B}のいいところを3つ言う。言えなかったら{B}から{F}をあーん" },
+  { lv: 1, t: "{A}と{B}で席を交換" },
+  { lv: 1, t: "{A}・{B}・{C}で輪になって、右回りに一斉に{F}をあーん" },
+  { lv: 1, t: "{A}がアニメ声で「あーん♡」と言いながら{B}に{F}を食べさせる" },
+  { lv: 1, t: "{A}が{B}に{F}をあーん。{B}はお返しに{C}に{F}をあーん" },
+  { lv: 1, t: "最後に手を挙げた人が、{A}から{F}をあーん" },
+  { lv: 1, t: "{A}と{B}で「せーの」で好きな味を言う。違ったら{C}が2人に{F}をあーん" },
+  { lv: 1, t: "{A}と{B}で{F}を食べさせ合い", c: true },
+  { lv: 1, t: "{A}と{B}で腕をクロスして、同時に{F}を食べさせ合い", c: true },
+  // ふつう
+  { lv: 2, t: "目を閉じた{B}に、{A}が{F}をあーん" },
+  { lv: 2, t: "{A}は{B}を「ご主人様」と呼んでから{F}をあーん" },
+  { lv: 2, t: "{A}が「〇〇ちゃん、お口あけて〜」と{B}の名前を入れて言ってから{F}をあーん" },
+  { lv: 2, t: "{B}が{A}に「食べさせて…？」とおねだり。上手に言えたら{A}が{F}をあーん" },
+  { lv: 2, t: "{A}が{B}と{C}の2人に、両手で同時に{F}をあーん" },
+  { lv: 2, t: "{A}と{B}でにらめっこ。先に笑った方が、もう1人に{F}をあーん" },
+  { lv: 2, t: "{A}は{B}に執事のように「お嬢様（お坊ちゃま）、どうぞ」と言って{F}をあーん" },
+  { lv: 2, t: "{B}は「あーん」の口のまま5秒待つ。{A}は5秒じらしてから{F}をあーん" },
+  { lv: 2, t: "{A}は次のお題まで{B}の隣に座る" },
+  { lv: 2, t: "目を閉じた{B}に{A}が食べさせる。{B}は何味か当てる。外れたらもう1本" },
+  { lv: 2, t: "{A}は{B}の名前を甘い声で呼んでから{F}をあーん", c: true },
+  { lv: 2, t: "{A}が{B}の目を見つめたまま5秒数えてから{F}をあーん", c: true },
+  { lv: 2, t: "{A}と{B}で見つめ合ったまま{F}を食べさせ合い", c: true },
+  { lv: 2, t: "{A}と{B}で{F}を食べさせ合い。食べたあと「おいしいね」と言い合う", c: true },
+  { lv: 2, t: "{A}と{B}は次のお題まで隣同士。次に何か食べるときは2人で食べさせ合い", c: true },
+  // ドキドキ（男女モードのみ）
+  { lv: 3, t: "{A}が{B}に、ひざまずいて王子様（お姫様）みたいに{F}をあーん", c: true },
+  { lv: 3, t: "{A}が{B}の手を握ったまま{F}をあーん", c: true },
+  { lv: 3, t: "{A}が{B}にあごクイしてから{F}をあーん", c: true },
+  { lv: 3, t: "{A}は{B}の耳元で「あーんして」とささやいてから{F}をあーん", c: true },
+  { lv: 3, t: "{A}は{B}に告白っぽいセリフを言ってから{F}をあーん", c: true },
+  { lv: 3, t: "{A}と{B}で5秒間恋人つなぎ。そのまま{F}を食べさせ合い", c: true },
+  { lv: 3, t: "{A}と{B}で食べさせ合い。食べ終わるまで目をそらしたら、そらした方がもう1本", c: true },
+  { lv: 3, t: "{A}が{B}に壁ドン（ソファドンでも可）してから{F}をあーん", c: true },
+  { lv: 3, t: "{B}は{A}のひざの上に手を置いて待つ。{A}が{F}をあーん", c: true },
+  { lv: 3, t: "{A}は{B}に「今日いちばんかわいい（かっこいい）」と言ってから{F}をあーん", c: true },
+  { lv: 3, t: "{A}と{B}でおでこをくっつけたまま3秒。そのあと{F}を食べさせ合い", c: true },
+];
+
+/* あーんリレーのお題（ジェスチャーで伝えやすいもの） */
+const GESTURE = ("ゴリラ,ペンギン,カニ,ねこ,ゾウ,カンガルー,ニワトリ,ヘビ,ウサギ,ライオン,カエル,タコ,フラミンゴ,ナマケモノ,イルカ,サル,ウマ,コアラ,ワニ,キリン,"
+ + "歯みがき,ボウリング,サーフィン,自撮り,ラーメンをすする,縄跳び,スキー,釣り,腕立て伏せ,寝坊,DJ,指揮者,ヨガ,満員電車,ゴルフ,バスケ,ボクシング,水泳,けん玉,綱引き,"
+ + "美容師,警察官,寿司職人,パイロット,カメラマン,マジシャン,ピッチャー,相撲取り,バスの運転手,忍者,アイドル,お医者さん,消防士,ウェイター,ゾンビ,ロボット,宇宙飛行士,侍,カウボーイ,赤ちゃん,"
+ + "傘,掃除機,ドライヤー,観覧車,ジェットコースター,自動ドア,扇風機,電子レンジ,ホッチキス,エレベーター,ピアノ,ギター,トランペット,カスタネット,洗濯機,"
+ + "告白,プロポーズ,花火,雪合戦,お化け屋敷,カラオケ,乾杯,あーん,猫じゃらし,壁ドン,しゃっくり,くしゃみ,ラジオ体操,運動会,結婚式,ハロウィン,温泉,二日酔い,写真撮影,寝返り").split(",");
+
+/* シンクロあーんのお題 */
+const COLORS = ["赤い", "青い", "黄色い", "緑の", "白い", "黒い", "茶色い", "オレンジ色の", "ピンクの", "紫の"];
+const CATS = ["食べ物", "飲み物", "果物", "野菜", "お菓子", "お酒", "動物", "花", "キャラクター", "乗り物", "服"];
+const NG_COMBO = ["青い野菜", "紫の乗り物", "黒い花", "青い花", "オレンジ色の服", "紫の動物", "ピンクの乗り物", "茶色い花", "紫のお酒", "青いお菓子", "黒い果物", "青い動物", "茶色い果物", "茶色いお酒"];
+const SYNC_PLAIN = ("ミスチルの曲,サザンの曲,B'zの曲,スピッツの曲,米津玄師の曲,ヒゲダンの曲,あいみょんの曲,宇多田ヒカルの曲,ジブリ映画,ディズニー映画,ピクサー映画,ポケモン,ドラえもんの道具,ワンピースのキャラ,"
+ + "鬼滅の刃のキャラ,夏の歌,冬の歌,卒業ソング,カラオケの十八番,アニメの主題歌,"
+ + "おにぎりの具,ラーメンの味,ピザの具,寿司ネタ,焼き鳥のメニュー,鍋の具,カレーの具,おでんの具,居酒屋で最初に頼むもの,飲み会の締めの料理,牛丼チェーン,ファミレス,ハンバーガーチェーン,"
+ + "アイスの味,ポテチの味,かき氷のシロップ,駄菓子,パンの種類,朝ごはん,給食のメニュー,カクテル,チューハイの味,コンビニスイーツ,二日酔いの朝に食べたいもの,"
+ + "あるちゅーるの味,ねこの種類,ねこにつけたい名前,犬の種類,"
+ + "都道府県,山手線の駅,大阪の名物,京都の観光地,沖縄といえば,北海道といえば,海外旅行先,テーマパーク,デートスポット,温泉地,"
+ + "干支,星座,曜日,好きな季節,1〜10の好きな数字,好きな色,スポーツ,オリンピック競技,球技,部活,学校の教科,文房具,家電,楽器,トランプのゲーム,血液型,戦国武将,歴史上の人物,"
+ + "お笑い芸人,昭和っぽいもの,平成っぽいもの,夏といえば,冬といえば,春といえば,秋といえば,クリスマスといえば,お正月といえば,雨の日といえば,"
+ + "初デートで行きたい場所,告白されたい場所,モテそうな職業,結婚式の余興,酔うとやること,終電を逃したら行く場所,宝くじが当たったら買うもの,無人島に持っていくもの,"
+ + "生まれ変わったらなりたい動物,子どもの頃の夢,冷蔵庫に入っているもの,よく使うアプリ,SNS,コンビニ,100円ショップで買うもの,"
+ + "じゃんけんで最初に出す手,三大珍味,七つの大罪,虹の色,方角,体の部位,顔のパーツ,丸いもの,四角いもの,冷たいもの,熱いもの,ふわふわしたもの,光るもの,"
+ + "日本一高いもの,ハンバーガーの具,サンドイッチの具,唐揚げの味付け,朝ドラ女優,魔法少女の決めゼリフ,飲み会でよく言うこと,上司に言われたくない言葉,お母さんの口ぐせ,"
+ + "誕生日にほしいもの,手みやげの定番,家にあるとうれしいもの,もらってうれしい花,ゆるキャラ,絵本,童話,おとぎ話の登場人物,ヒーロー,怪獣").split(",");
+
+/* ============ 状態 ============ */
+const LS = "alchuru_gameland_v1";
+let S = { age: false, players: [], flavors: FLAVORS.map(f => f.id), mode: "normal" };
+try { const s = JSON.parse(localStorage.getItem(LS) || "null"); if (s) S = Object.assign(S, s); } catch (e) {}
+function save() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }
+
+/* ============ ユーティリティ ============ */
+const $ = s => document.querySelector(s);
+const main = $("#main");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const isC = () => S.mode === "couple";
+const nCls = () => (isC() ? "" : " n");
+function flavor() { const ids = S.flavors.length ? S.flavors : FLAVORS.map(f => f.id); const id = pick(ids); return FLAVORS.find(f => f.id === id); }
+const flHTML = f => `<span class="fl" style="--c:${f.c}">${esc(f.name)}味</span>`;
+const pnHTML = n => `<span class="pn">${esc(n)}</span>`;
+/* 山札：使い切るまで同じものを出さない */
+function deck(src) { let d = []; return () => { if (!d.length) d = shuffle(src); return d.pop(); }; }
+let timers = [];
+function clearTimers() { timers.forEach(t => { clearInterval(t); clearTimeout(t); cancelAnimationFrame(t); }); timers = []; }
+function vib(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+
+const WHISKER = `<svg class="whisker" viewBox="0 0 220 34" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round">
+<path d="M8 6 Q50 12 88 14"/><path d="M4 18 Q48 18 88 18"/><path d="M8 30 Q50 24 88 22"/>
+<path d="M212 6 Q170 12 132 14"/><path d="M216 18 Q172 18 132 18"/><path d="M212 30 Q170 24 132 22"/>
+<path d="M110 27 C96 17 100 7 110 13 C120 7 124 17 110 27Z" fill="#ff2e88" stroke="#ff2e88"/></svg>`;
+
+function nav(back) {
+  $("#nav").innerHTML = back
+    ? `<button onclick="App.menu()">◀ メニュー</button><span class="modepill ${S.mode}">${isC() ? "♥ 男女モード" : "🍻 普通の飲み会"}</span>`
+    : "";
+}
+
+/* あーんカード
+   kind: "one"(AがBに) / "mutual"(食べさせ合い) / "all"(全員右隣) / "pick"(それぞれ指名してもらう) */
+function ahnHTML(o) {
+  const f = o.f || flavor();
+  let who = "", say = "あーん♡", sub = "";
+  if (o.kind === "mutual") { who = `<span class="nm">${esc(o.a)}</span><span class="arrow">⇄</span><span class="nm">${esc(o.b)}</span>`; say = "食べさせ合い♡"; }
+  else if (o.kind === "all") { who = `<span class="nm">全員</span><span class="arrow">→</span><span class="nm">右隣</span>`; say = "一斉にあーん！"; }
+  else if (o.kind === "pick") { who = `<span class="nm">${esc(o.a)}</span><span class="arrow">&amp;</span><span class="nm">${esc(o.b)}</span>`; say = "あーんされる番！"; sub = "それぞれ好きな人を指名して食べさせてもらう"; }
+  else { who = `<span class="nm">${esc(o.a)}</span><span class="arrow">→</span><span class="nm">${esc(o.b)}</span>`; }
+  return `<div class="ahn pop${nCls()}"><div class="lbl">${esc(o.label || "あーんタイム")}</div><div class="who">${who}</div>
+    <div class="say">${say}</div><div class="sub">${flHTML(f)}${sub ? "<br>" + sub : ""}</div></div>`;
+}
+
+/* ============ 画面 ============ */
+const App = {
+  start() { clearTimers(); if (!S.age) return App.gate(); if (S.players.length < 2) return App.setup(); App.menu(); },
+
+  gate() {
+    nav(false);
+    main.innerHTML = `<div class="logo"><span class="tag">ショット型アルコールゼリー</span><h1>あるちゅーる</h1><div class="land">GAME LAND</div>${WHISKER}</div>
+    <div class="card gate"><h2>あなたは20歳以上ですか？</h2>
+      <p>このゲームはお酒（アルコールゼリー）を使って遊ぶ、20歳以上の方向けのパーティーゲームです。</p>
+      <ul><li>食べるのはムリのない範囲で。断ってもOK</li><li>飲めない人はジュースやお菓子で参加OK</li><li>お題がイヤなときは「チェンジ」で引き直し</li><li>飲んだら運転しない</li></ul>
+      <button class="btn" onclick="S.age=true;save();App.start()">はい、20歳以上です</button>
+      <button class="btn ghost" onclick="App.under()">いいえ</button></div>`;
+  },
+  under() { main.innerHTML = `<div class="card"><h2>ごめんなさい</h2><p>20歳になったら遊びに来てね。お酒は20歳になってから。</p></div>`; },
+
+  setup() {
+    clearTimers(); nav(false);
+    const ps = S.players.length ? S.players.slice() : ["", ""];
+    const draw = () => {
+      main.innerHTML = `<div class="logo small"><h1>あるちゅーる</h1><div class="land" style="font-size:15px">GAME LAND</div></div>
+      <div class="sec">① どっちの飲み会？</div>
+      <div class="modes">
+        <button class="modebtn couple ${S.mode === "couple" ? "on" : ""}" data-m="couple"><b>♥ 男女モード</b><small>食べさせ合いアリ。ドキドキ系のお題も出る</small></button>
+        <button class="modebtn normal ${S.mode === "normal" ? "on" : ""}" data-m="normal"><b>🍻 普通の飲み会</b><small>食べさせ合いナシ。誰でも気まずくならないお題だけ</small></button>
+      </div>
+      <div class="sec">② 参加する人（2〜8人）</div>
+      <p class="note" style="margin-top:0">座っている順（時計回り）に入れてね。リレーの順番になります。</p>
+      <div id="plist">${ps.map((p, i) => `<div class="prow"><span class="no">${i + 1}</span><input maxlength="8" placeholder="なまえ" value="${esc(p)}" data-i="${i}">${ps.length > 2 ? `<button data-del="${i}">×</button>` : ""}</div>`).join("")}</div>
+      ${ps.length < 8 ? `<button class="addp" id="addp">＋ 追加</button>` : ""}
+      <div class="sec">③ 手元にある味</div>
+      <div class="flavs">${FLAVORS.map(f => `<button class="flavbtn ${S.flavors.includes(f.id) ? "on" : ""}" style="--c:${f.c}" data-f="${f.id}">${f.name}</button>`).join("")}</div>
+      <div class="err" id="err"></div>
+      <button class="btn" id="go">はじめる</button>`;
+      main.querySelectorAll("input").forEach(el => el.oninput = () => { ps[+el.dataset.i] = el.value; });
+      main.querySelectorAll("[data-del]").forEach(el => el.onclick = () => { ps.splice(+el.dataset.del, 1); draw(); });
+      main.querySelectorAll("[data-m]").forEach(el => el.onclick = () => { S.mode = el.dataset.m; draw(); });
+      main.querySelectorAll("[data-f]").forEach(el => el.onclick = () => {
+        const id = el.dataset.f; S.flavors = S.flavors.includes(id) ? S.flavors.filter(x => x !== id) : S.flavors.concat(id); draw();
+      });
+      const add = $("#addp"); if (add) add.onclick = () => { ps.push(""); draw(); const ins = main.querySelectorAll("input"); ins[ins.length - 1].focus(); };
+      $("#go").onclick = () => {
+        const names = ps.map(s => s.trim()).filter(Boolean);
+        if (names.length < 2) return ($("#err").textContent = "2人以上入れてね");
+        if (new Set(names).size !== names.length) return ($("#err").textContent = "同じ名前があるよ。区別できるように変えてね");
+        if (!S.flavors.length) return ($("#err").textContent = "味を1つ以上選んでね");
+        S.players = names; save(); App.menu();
+      };
+    };
+    draw();
+  },
+
+  menu() {
+    clearTimers(); nav(false);
+    const g = (id, ic, c, kind, name, desc) => `<button class="game" style="--c:${c}" onclick="App.${id}()"><span class="ic">${ic}</span><span><span class="kind">${kind}</span><b>${name}</b><small>${desc}</small></span></button>`;
+    const soon = (ic, name, desc) => `<div class="game soon" style="--c:#888"><span class="ic">${ic}</span><span><span class="kind">COMING SOON</span><b>${name}</b><small>${desc}</small></span></div>`;
+    main.innerHTML = `<div class="logo small"><h1>あるちゅーる</h1><div class="land" style="font-size:15px">GAME LAND</div>${WHISKER}</div>
+    <div class="topnav" style="margin-top:6px"><span class="modepill ${S.mode}">${isC() ? "♥ 男女モード" : "🍻 普通の飲み会"}</span><button onclick="App.setup()">メンバー・モード変更</button></div>
+    <p class="note" style="text-align:center">${S.players.map(esc).join("・")}（${S.players.length}人）</p>
+    <div class="games">
+      ${g("king", "👑", "#ffe74a", "対戦", "強制王様ゲーム", "王様は機械。名指しでお題が飛んでくる")}
+      ${g("roulette", "🎰", "#ff2e88", "運まかせ", "あーんルーレット", "誰が・誰に・何味を。3つのリールで決まる")}
+      ${g("relay", "🤲", "#22d3ff", "協力", "あーんリレー", "ジェスチャーを隣へ隣へ。ミスったらドボン")}
+      ${g("sync", "💞", "#9b5cff", "協力", "シンクロあーん", "せーので同じ答えなら抜け。残った2人が…")}
+      ${soon("🐈", "ねこ起こし", "寝ているねこをつつく。起こした人の負け")}
+      ${soon("🎲", "あるちゅーるすごろく", "マスに止まったら食べさせイベント")}
+      ${soon("🃏", "ハイ＆ロー", "外した人に、当て続けた人があーん")}
+      ${soon("🙈", "目隠しフレーバー当て", "目を閉じて食べて、何味か当てる")}
+    </div>`;
+  },
+
+  /* ---------- 強制王様ゲーム ---------- */
+  king() {
+    clearTimers(); nav(true);
+    if (!isC() && KS.lv > 2) KS.lv = 2;
+    const levels = isC() ? [[1, "ゆるめ"], [2, "ふつう"], [3, "ドキドキ"]] : [[1, "ゆるめ"], [2, "ふつう"]];
+    main.innerHTML = `<div class="card${nCls()}" style="text-align:center"><h2>👑 強制王様ゲーム</h2>
+      <p>王様はこの機械。番号はナシで、いきなり名指し。<br>無理なときは「チェンジ」で引き直してOK。</p>
+      <div class="lvsel">${levels.map(([v, l]) => `<button class="${KS.lv === v ? "on" : ""}" data-lv="${v}">${l}</button>`).join("")}</div></div>
+      <div class="ahn order${nCls()}" id="kbox"><div class="crown">♛ 王様の命令 ♛</div><div class="txt" style="color:var(--sub);font-size:18px">ボタンを押してお題を引いてね</div></div>
+      <button class="btn" id="kdraw">命令を引く</button>
+      <button class="btn ghost hidden" id="kchg">チェンジ（人と味を引き直す）</button>`;
+    main.querySelectorAll("[data-lv]").forEach(el => el.onclick = () => { KS.lv = +el.dataset.lv; App.king(); });
+    $("#kdraw").onclick = () => kingDraw(true);
+    $("#kchg").onclick = () => kingDraw(false);
+  },
+
+  /* ---------- ルーレット ---------- */
+  roulette() {
+    clearTimers(); nav(true);
+    main.innerHTML = `<div class="card${nCls()}" style="text-align:center"><h2>🎰 あーんルーレット</h2><p>3つのリールで「誰が・誰に・何味を」が決まる。<br>たまに「全員」${isC() ? "や「食べさせ合い」" : ""}が出るかも。</p></div>
+    <div class="${nCls()}"><div class="reels">
+      <div class="reel" id="r0"><div class="h">食べさせる人</div><div class="v">？</div></div>
+      <div class="reel" id="r1"><div class="h">食べる人</div><div class="v">？</div></div>
+      <div class="reel" id="r2"><div class="h">味</div><div class="v">？</div></div></div></div>
+    <div id="rres"></div>
+    <button class="btn" id="rgo">回す！</button>`;
+    $("#rgo").onclick = rouletteSpin;
+  },
+
+  /* ---------- あーんリレー ---------- */
+  relay() {
+    clearTimers(); nav(true);
+    RS.i = 0; RS.streak = 0;
+    main.innerHTML = `<div class="card${nCls()}"><h2>🤲 あーんリレー</h2>
+      <div class="rules${nCls()}">
+        ① 出題者だけがお題を見て、<b>右隣の人</b>にジェスチャーで伝える<br>
+        ② <b>声・口パク・文字はNG</b>。回答者は何回答えてもOK<br>
+        ③ 当たったら、答えた人が次の出題者に。どんどん回す<br>
+        ④ 時間切れ・NG行為は<b>ドボン</b>。${isC() ? "その2人で<b>食べさせ合い</b>" : "その2人は<b>好きな人を指名してあーんしてもらう</b>"}<br>
+        ⑤ 全員分（${S.players.length}連続）つながったら、<b>全員で右隣にあーん</b>
+      </div>
+      <div class="sec">1回の制限時間</div>
+      <div class="selrow">${[10, 15, 20].map(s => `<button class="${RS.sec === s ? "on" : ""}" data-s="${s}">${s}秒</button>`).join("")}</div>
+      <button class="btn cyan" id="rlgo">スタート</button></div>`;
+    main.querySelectorAll("[data-s]").forEach(el => el.onclick = () => { RS.sec = +el.dataset.s; App.relay(); });
+    $("#rlgo").onclick = relayReady;
+  },
+
+  /* ---------- シンクロあーん ---------- */
+  sync() {
+    clearTimers(); nav(true);
+    main.innerHTML = `<div class="rules${nCls()}"><b>💞 シンクロあーん のルール</b><br>
+      ① お題が出たら、ちょっと考えて<b>「せーの」</b>で全員同時に答えを言う<br>
+      ② 自分と<b>同じ答えの人がいたら抜け</b><br>
+      ③ 次のお題で、残った人だけでまた勝負<br>
+      ④ ${isC() ? "<b>最後に残った2人で食べさせ合い</b>" : "<b>最後に残った2人は、抜けた人から1本ずつあーん</b>"}</div>
+      <div class="topic" id="sbox"><div class="k">お題</div><div class="t" style="font-size:22px;color:var(--sub)">ボタンでお題を出すよ</div></div>
+      <button class="btn" id="snext">お題を出す</button>
+      <button class="btn ghost hidden" id="sgo">せーの！（カウントダウン）</button>`;
+    $("#snext").onclick = syncNext;
+    $("#sgo").onclick = syncCount;
+  },
+};
+
+/* ===== 強制王様ゲームの中身 ===== */
+const KS = { lv: 1, cur: null, recent: [] };
+function kingPool() {
+  const n = S.players.length;
+  return KING.filter(k => k.lv <= KS.lv && (isC() || !k.c) && need(k.t) <= n);
+}
+function need(t) { return t.includes("{C}") ? 3 : t.includes("{B}") ? 2 : 1; }
+function kingDraw(newTopic) {
+  clearTimers();
+  if (newTopic || !KS.cur) {
+    const pool = kingPool();
+    // 選んだレベルのお題を出やすくする
+    const weighted = pool.flatMap(k => (k.lv === KS.lv ? [k, k] : [k]));
+    let k, tries = 0;
+    do { k = pick(weighted); tries++; } while (KS.recent.includes(k) && tries < 30);
+    KS.cur = k; KS.recent.push(k); if (KS.recent.length > Math.min(15, pool.length - 1)) KS.recent.shift();
+  }
+  const names = shuffle(S.players);
+  const f = flavor();
+  const map = { A: names[0], B: names[1], C: names[2] };
+  const html = esc(KS.cur.t).replace(/\{([ABC])\}/g, (_, k) => pnHTML(map[k])).replace(/\{F\}/g, flHTML(f));
+  const box = $("#kbox"), btn = $("#kdraw"), chg = $("#kchg");
+  btn.disabled = chg.disabled = true;
+  let n = 0;
+  const t = setInterval(() => {
+    box.innerHTML = `<div class="crown">♛ 王様の命令 ♛</div><div class="roll">${esc(pick(S.players))}…？</div>`;
+    if (++n > 12) {
+      clearInterval(t); vib(60);
+      box.innerHTML = `<div class="crown">♛ 王様の命令 ♛</div><div class="txt pop">${html}</div>`;
+      btn.disabled = chg.disabled = false; btn.textContent = "次の命令"; chg.classList.remove("hidden");
+    }
+  }, 70);
+  timers.push(t);
+}
+
+/* ===== ルーレットの中身 ===== */
+function rouletteSpin() {
+  clearTimers();
+  const P = S.players;
+  const sh = shuffle(P);
+  const r = Math.random();
+  let kind = "one";
+  if (r < 0.1) kind = "all";
+  else if (isC() && r < 0.24) kind = "mutual";
+  const f = flavor();
+  const final = kind === "all" ? ["全員", "右隣", f.name] : [sh[0], sh[1], f.name];
+  const pools = [P.concat(["全員"]), P, (S.flavors.length ? S.flavors : FLAVORS.map(x => x.id)).map(id => FLAVORS.find(x => x.id === id).name)];
+  const reels = [0, 1, 2].map(i => $("#r" + i));
+  $("#rres").innerHTML = ""; $("#rgo").disabled = true;
+  reels.forEach(el => { el.classList.add("spin"); el.classList.remove("done"); });
+  if (kind === "mutual") reels[1].querySelector(".h").textContent = "食べる人";
+  reels.forEach((el, i) => {
+    const t = setInterval(() => { el.querySelector(".v").textContent = pick(pools[i]); }, 65);
+    timers.push(t);
+    timers.push(setTimeout(() => {
+      clearInterval(t); el.classList.remove("spin"); el.classList.add("done"); vib(30);
+      el.querySelector(".v").textContent = final[i];
+      if (i === 0 && kind === "mutual") el.querySelector(".h").textContent = "食べさせ合い！";
+      if (i === 2) {
+        $("#rres").innerHTML = ahnHTML({ kind, a: final[0], b: final[1], f, label: kind === "mutual" ? "スペシャル！" : kind === "all" ? "ジャックポット！" : "あーんタイム" });
+        $("#rgo").disabled = false; $("#rgo").textContent = "もう一回 回す";
+      }
+    }, 1000 + i * 650));
+  });
+}
+
+/* ===== あーんリレーの中身 ===== */
+const RS = { sec: 15, i: 0, streak: 0, best: 0, next: deck(GESTURE) };
+function relayPair() { const P = S.players; return [P[RS.i % P.length], P[(RS.i + 1) % P.length]]; }
+function scoreHTML() { return `<div class="score"><div>連続<b>${RS.streak}</b></div><div>ベスト<b>${RS.best}</b></div><div>1周まで<b>${S.players.length - (RS.streak % S.players.length)}</b></div></div>`; }
+function relayReady() {
+  clearTimers();
+  const [a, b] = relayPair();
+  main.innerHTML = `${scoreHTML()}
+    <div class="pair"><div class="r">出題者</div><div class="nm">${esc(a)}</div><div class="r" style="margin:4px 0">↓ ジェスチャーで伝える ↓</div><div class="r">回答者</div><div class="nm">${esc(b)}</div></div>
+    <div class="card" style="text-align:center"><p><b style="color:#fff">${esc(a)}</b> さんにスマホを渡してね。<br>${esc(b)} さんは画面を見ちゃダメ！</p></div>
+    <button class="btn cyan" id="see">${esc(a)}だけ見て！お題を見る</button>`;
+  $("#see").onclick = relayPlay;
+}
+function relayPlay() {
+  const [a, b] = relayPair();
+  const topic = RS.next();
+  main.innerHTML = `${scoreHTML()}
+    <div class="topic"><div class="k">${esc(a)} → ${esc(b)}</div><div class="t">${esc(topic)}</div></div>
+    <div class="secret">🤫 ${esc(b)}さんには見せないで</div>
+    <div class="timer"><i id="bar"></i></div>
+    <div class="btnrow"><button class="btn ok" id="hit">正解！</button><button class="btn ng" id="miss">ドボン</button></div>`;
+  const t0 = performance.now(), dur = RS.sec * 1000;
+  const loop = now => {
+    const p = Math.max(0, 1 - (now - t0) / dur);
+    const bar = $("#bar"); if (!bar) return;
+    bar.style.transform = `scaleX(${p})`;
+    if (p <= 0) return relayDobon(topic, true);
+    timers.push(requestAnimationFrame(loop));
+  };
+  timers.push(requestAnimationFrame(loop));
+  $("#hit").onclick = () => {
+    clearTimers(); vib(40);
+    RS.streak++; RS.best = Math.max(RS.best, RS.streak); RS.i++;
+    if (RS.streak % S.players.length === 0) {
+      main.innerHTML = `${scoreHTML()}${ahnHTML({ kind: "all", label: "1周つながった！" })}<button class="btn cyan" id="cont">食べた！ 続ける</button>`;
+      $("#cont").onclick = relayReady;
+    } else relayReady();
+  };
+  $("#miss").onclick = () => relayDobon(topic, false);
+}
+function relayDobon(topic, timeout) {
+  clearTimers(); vib([80, 60, 80]);
+  const [a, b] = relayPair();
+  const st = RS.streak;
+  RS.streak = 0; RS.i++;
+  main.innerHTML = `<div class="topic" style="min-height:0;border-color:var(--pink)"><div class="k">${timeout ? "時間切れ" : "ドボン"}！ ${st}連続でストップ</div><div class="t" style="font-size:22px">お題は「${esc(topic)}」</div></div>
+    ${ahnHTML({ kind: isC() ? "mutual" : "pick", a, b, label: "ドボンの罰" })}
+    <button class="btn cyan" id="cont">食べた！ ${esc(b)}から再スタート</button>`;
+  $("#cont").onclick = relayReady;
+}
+
+/* ===== シンクロあーんの中身 ===== */
+const SYNC_ALL = COLORS.flatMap(c => CATS.map(k => c + k)).filter(t => !NG_COMBO.includes(t)).concat(SYNC_PLAIN);
+const syncDeck = deck(SYNC_ALL);
+let syncCur = "";
+function syncShow() { $("#sbox").innerHTML = `<div class="k">お題</div><div class="t pop">${esc(syncCur)}</div>`; }
+function syncNext() {
+  clearTimers();
+  syncCur = syncDeck(); syncShow(); vib(30);
+  $("#snext").textContent = "次のお題"; $("#sgo").classList.remove("hidden"); $("#sgo").disabled = false;
+}
+function syncCount() {
+  clearTimers();
+  const box = $("#sbox");
+  $("#sgo").disabled = true;
+  let n = 3;
+  const tick = () => {
+    if (n > 0) { box.innerHTML = `<div class="k">${esc(syncCur)}</div><div class="cnt pop">${n}</div>`; vib(20); n--; timers.push(setTimeout(tick, 750)); }
+    else {
+      box.innerHTML = `<div class="k">${esc(syncCur)}</div><div class="cnt say pop">せーの！</div>`; vib(120);
+      timers.push(setTimeout(() => { syncShow(); $("#sgo").disabled = false; }, 1800));
+    }
+  };
+  tick();
+}
+
+App.start();
+</script>
+</body>
+</html>
