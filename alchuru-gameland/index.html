@@ -118,8 +118,6 @@ input{font-family:inherit}
   background:linear-gradient(160deg,#14112a,#0c0b18);border:2px solid var(--purple);box-shadow:0 0 22px rgba(155,92,255,.45)}
 .topic .k{font-size:12px;font-weight:900;letter-spacing:.2em;color:var(--sub)}
 .topic .t{font-size:clamp(30px,9vw,42px);font-weight:900;line-height:1.3;margin-top:8px;text-shadow:0 0 12px rgba(155,92,255,.8)}
-.topic .cnt{font-size:96px;font-weight:900;font-style:italic;line-height:1;color:#fff;text-shadow:0 0 14px var(--pink),0 0 30px var(--pink)}
-.topic .say{font-size:44px}
 
 /* リレー */
 .score{display:flex;justify-content:space-around;margin-top:12px;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:8px}
@@ -136,15 +134,6 @@ input{font-family:inherit}
 .selrow{display:flex;gap:8px;margin-top:8px}
 .selrow button{flex:1;padding:8px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel2);font-weight:900;color:var(--sub)}
 .selrow button.on{color:#fff;border-color:var(--cyan);background:rgba(34,211,255,.15)}
-
-/* ルーレット */
-.reels{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px}
-.reel{background:#0d0b18;border:2px solid var(--line);border-radius:16px;padding:6px 4px;text-align:center;min-height:118px;display:flex;flex-direction:column;justify-content:center}
-.reel .h{font-size:10.5px;font-weight:900;color:var(--sub);letter-spacing:.05em}
-.reel .v{font-size:clamp(14px,4.2vw,18px);font-weight:900;line-height:1.3;margin-top:6px;word-break:keep-all;overflow-wrap:anywhere}
-.reel.spin .v{filter:blur(.6px);opacity:.75}
-.reel.done{border-color:var(--pink);box-shadow:0 0 14px rgba(255,46,136,.5)}
-.n .reel.done{border-color:var(--cyan);box-shadow:0 0 14px rgba(34,211,255,.45)}
 
 .foot{text-align:center;font-size:11px;color:var(--sub);margin-top:28px;line-height:1.8}
 </style>
@@ -229,23 +218,37 @@ const GESTURE = ("ゴリラ,ペンギン,カニ,ねこ,ゾウ,カンガルー,�
  + "傘,掃除機,ドライヤー,観覧車,ジェットコースター,自動ドア,扇風機,電子レンジ,ホッチキス,エレベーター,ピアノ,ギター,トランペット,カスタネット,洗濯機,"
  + "告白,プロポーズ,花火,雪合戦,お化け屋敷,カラオケ,乾杯,あーん,猫じゃらし,壁ドン,しゃっくり,くしゃみ,ラジオ体操,運動会,結婚式,ハロウィン,温泉,二日酔い,写真撮影,寝返り").split(",");
 
-/* シンクロあーんのお題 */
-const COLORS = ["赤い", "青い", "黄色い", "緑の", "白い", "黒い", "茶色い", "オレンジ色の", "ピンクの", "紫の"];
-const CATS = ["食べ物", "飲み物", "果物", "野菜", "お菓子", "お酒", "動物", "花", "キャラクター", "乗り物", "服"];
-const NG_COMBO = ["青い野菜", "紫の乗り物", "黒い花", "青い花", "オレンジ色の服", "紫の動物", "ピンクの乗り物", "茶色い花", "紫のお酒", "青いお菓子", "黒い果物", "青い動物", "茶色い果物", "茶色いお酒"];
-const SYNC_PLAIN = ("ミスチルの曲,サザンの曲,B'zの曲,スピッツの曲,米津玄師の曲,ヒゲダンの曲,あいみょんの曲,宇多田ヒカルの曲,ジブリ映画,ディズニー映画,ピクサー映画,ポケモン,ドラえもんの道具,ワンピースのキャラ,"
- + "鬼滅の刃のキャラ,夏の歌,冬の歌,卒業ソング,カラオケの十八番,アニメの主題歌,"
- + "おにぎりの具,ラーメンの味,ピザの具,寿司ネタ,焼き鳥のメニュー,鍋の具,カレーの具,おでんの具,居酒屋で最初に頼むもの,飲み会の締めの料理,牛丼チェーン,ファミレス,ハンバーガーチェーン,"
- + "アイスの味,ポテチの味,かき氷のシロップ,駄菓子,パンの種類,朝ごはん,給食のメニュー,カクテル,チューハイの味,コンビニスイーツ,二日酔いの朝に食べたいもの,"
- + "あるちゅーるの味,ねこの種類,ねこにつけたい名前,犬の種類,"
- + "都道府県,山手線の駅,大阪の名物,京都の観光地,沖縄といえば,北海道といえば,海外旅行先,テーマパーク,デートスポット,温泉地,"
- + "干支,星座,曜日,好きな季節,1〜10の好きな数字,好きな色,スポーツ,オリンピック競技,球技,部活,学校の教科,文房具,家電,楽器,トランプのゲーム,血液型,戦国武将,歴史上の人物,"
- + "お笑い芸人,昭和っぽいもの,平成っぽいもの,夏といえば,冬といえば,春といえば,秋といえば,クリスマスといえば,お正月といえば,雨の日といえば,"
- + "初デートで行きたい場所,告白されたい場所,モテそうな職業,結婚式の余興,酔うとやること,終電を逃したら行く場所,宝くじが当たったら買うもの,無人島に持っていくもの,"
- + "生まれ変わったらなりたい動物,子どもの頃の夢,冷蔵庫に入っているもの,よく使うアプリ,SNS,コンビニ,100円ショップで買うもの,"
- + "じゃんけんで最初に出す手,三大珍味,七つの大罪,虹の色,方角,体の部位,顔のパーツ,丸いもの,四角いもの,冷たいもの,熱いもの,ふわふわしたもの,光るもの,"
- + "日本一高いもの,ハンバーガーの具,サンドイッチの具,唐揚げの味付け,朝ドラ女優,魔法少女の決めゼリフ,飲み会でよく言うこと,上司に言われたくない言葉,お母さんの口ぐせ,"
- + "誕生日にほしいもの,手みやげの定番,家にあるとうれしいもの,もらってうれしい花,ゆるキャラ,絵本,童話,おとぎ話の登場人物,ヒーロー,怪獣").split(",");
+/* シンクロあーんのお題
+   方針：答えが「定番3〜6個くらいに割れる」ものだけ。
+   ・選択肢が少なすぎて全員そろうもの（血液型、じゃんけん等）は入れない
+   ・答えが無限にあって誰もそろわないもの（冷蔵庫の中身、丸いもの等）も入れない
+   ・色のお題は、ちゃんと定番の答えがある組み合わせだけを手で選ぶ */
+const SYNC = {
+  "色": ["赤い果物", "赤い野菜", "赤い食べ物", "赤い飲み物", "赤いキャラクター", "赤い乗り物", "赤い花",
+    "青い飲み物", "青いキャラクター", "青い乗り物",
+    "黄色い果物", "黄色い食べ物", "黄色いお菓子", "黄色いキャラクター", "黄色い花", "黄色い乗り物",
+    "緑の野菜", "緑の果物", "緑の飲み物", "緑の食べ物", "緑のお菓子", "緑のキャラクター",
+    "白い食べ物", "白い飲み物", "白い動物", "白いお菓子", "白い花",
+    "黒い食べ物", "黒い飲み物", "黒い動物", "黒いキャラクター",
+    "茶色い食べ物", "茶色い飲み物", "茶色い動物", "茶色いお菓子",
+    "オレンジ色の果物", "オレンジ色の野菜", "オレンジ色の食べ物", "オレンジ色の飲み物",
+    "ピンクの食べ物", "ピンクの飲み物", "ピンクのキャラクター", "ピンクの花",
+    "紫の食べ物", "紫の果物", "紫の野菜"],
+  "音楽": ["ミスチルの曲", "サザンの曲", "B'zの曲", "スピッツの曲", "米津玄師の曲", "ヒゲダンの曲", "あいみょんの曲", "宇多田ヒカルの曲",
+    "back numberの曲", "YOASOBIの曲", "嵐の曲", "SMAPの曲", "ドリカムの曲", "夏の定番ソング", "冬の定番ソング", "卒業ソング", "結婚式の定番ソング", "カラオケの定番ソング"],
+  "アニメ・映画": ["ジブリ映画", "ディズニー映画", "ディズニーのキャラ", "ポケモン", "ドラえもんのひみつ道具", "ワンピースのキャラ", "鬼滅の刃のキャラ",
+    "サンリオのキャラ", "マリオのキャラ", "アンパンマンのキャラ", "ジャンプの漫画", "ハリー・ポッターのキャラ"],
+  "食べ物": ["おにぎりの具", "ラーメンの味", "ピザの種類", "寿司ネタ", "焼き鳥のメニュー", "鍋の種類", "おでんの具", "カレーの具", "中華料理",
+    "居酒屋で最初に頼むもの", "飲み会の締め", "牛丼チェーン", "ファミレス", "ハンバーガーチェーン", "アイスの味", "ポテチの味",
+    "かき氷のシロップ", "駄菓子", "パン屋で買うパン", "コンビニスイーツ", "二日酔いの朝に食べたいもの", "定食屋の定番"],
+  "飲み物": ["カクテル", "チューハイの味", "ビールの銘柄", "焼酎の割り方", "ジュースの味", "お茶の種類", "炭酸飲料", "あるちゅーるの味"],
+  "場所": ["山手線の駅", "東京の観光地", "京都の観光地", "大阪の名物", "北海道といえば", "沖縄といえば", "海外旅行先", "テーマパーク", "デートスポット", "温泉地"],
+  "いきもの": ["ねこの種類", "犬の種類", "動物園の人気者", "水族館の生き物", "十二支の動物", "ペットにしたい動物", "生まれ変わったらなりたい動物"],
+  "季節・行事": ["夏といえば", "冬といえば", "春といえば", "秋といえば", "クリスマスといえば", "お正月といえば", "ハロウィンの仮装", "夏祭りの屋台", "運動会の競技", "修学旅行といえば"],
+  "あるある": ["酔うとやること", "終電を逃したら行く場所", "宝くじが当たったら買うもの", "無人島に持っていくもの", "初デートで行きたい場所", "モテそうな職業",
+    "結婚式の余興", "飲み会でよく言うこと", "お母さんの口ぐせ", "誕生日にほしいもの", "手みやげの定番", "100円ショップで買うもの", "コンビニ"],
+  "いろいろ": ["オリンピック競技", "球技", "部活", "学校の教科", "文房具", "家電", "楽器", "トランプのゲーム", "戦国武将", "歴史上の人物", "お笑い芸人", "昔話", "ヒーロー"],
+};
 
 /* ============ 状態 ============ */
 const LS = "alchuru_gameland_v1";
@@ -355,8 +358,7 @@ const App = {
     <p class="note" style="text-align:center">${S.players.map(esc).join("・")}（${S.players.length}人）</p>
     <div class="games">
       ${g("king", "👑", "#ffe74a", "対戦", "強制王様ゲーム", "王様は機械。名指しでお題が飛んでくる")}
-      ${g("roulette", "🎰", "#ff2e88", "運まかせ", "あーんルーレット", "誰が・誰に・何味を。3つのリールで決まる")}
-      ${g("relay", "🤲", "#22d3ff", "協力", "あーんリレー", "ジェスチャーを隣へ隣へ。ミスったらドボン")}
+      ${g("relay", "🤲", "#22d3ff", "協力", "あーんリレー", "お題を言わずに隣へ伝える。ミスったらドボン")}
       ${g("sync", "💞", "#9b5cff", "協力", "シンクロあーん", "せーので同じ答えなら抜け。残った2人が…")}
       ${soon("🐈", "ねこ起こし", "寝ているねこをつつく。起こした人の負け")}
       ${soon("🎲", "あるちゅーるすごろく", "マスに止まったら食べさせイベント")}
@@ -379,34 +381,24 @@ const App = {
     $("#kdraw").onclick = kingDraw;
   },
 
-  /* ---------- ルーレット ---------- */
-  roulette() {
-    clearTimers(); nav(true);
-    main.innerHTML = `<div class="card${nCls()}" style="text-align:center"><h2>🎰 あーんルーレット</h2><p>3つのリールで「誰が・誰に・何味を」が決まる。<br>たまに「全員」${isC() ? "や「食べさせ合い」" : ""}が出るかも。</p></div>
-    <div class="${nCls()}"><div class="reels">
-      <div class="reel" id="r0"><div class="h">食べさせる人</div><div class="v">？</div></div>
-      <div class="reel" id="r1"><div class="h">食べる人</div><div class="v">？</div></div>
-      <div class="reel" id="r2"><div class="h">味</div><div class="v">？</div></div></div></div>
-    <div id="rres"></div>
-    <button class="btn" id="rgo">回す！</button>`;
-    $("#rgo").onclick = rouletteSpin;
-  },
-
   /* ---------- あーんリレー ---------- */
   relay() {
     clearTimers(); nav(true);
     RS.i = 0; RS.streak = 0;
     main.innerHTML = `<div class="card${nCls()}"><h2>🤲 あーんリレー</h2>
       <div class="rules${nCls()}">
-        ① 出題者だけがお題を見て、<b>右隣の人</b>にジェスチャーで伝える<br>
-        ② <b>声・口パク・文字はNG</b>。回答者は何回答えてもOK<br>
+        ① 出題者だけがお題を見て、<b>右隣の人</b>に伝える<br>
+        ② ジェスチャーも説明もOK。ただし<b>お題そのものを言ったらドボン</b><br>
         ③ 当たったら、答えた人が次の出題者に。どんどん回す<br>
-        ④ 時間切れ・NG行為は<b>ドボン</b>。${isC() ? "その2人で<b>食べさせ合い</b>" : "その2人は<b>好きな人を指名してあーんしてもらう</b>"}<br>
-        ⑤ 全員分（${S.players.length}連続）つながったら、<b>全員で右隣にあーん</b>
+        ④ 時間切れもドボン。${isC() ? "その2人で<b>食べさせ合い</b>" : "その2人は<b>好きな人を指名してあーんしてもらう</b>"}<br>
+        ⑤ <b>${RS.goal}連続</b>でつながったらクリア！<b>全員で右隣にあーん</b>
       </div>
+      <div class="sec">クリアまでの連続回数</div>
+      <div class="selrow">${[5, 10, 15, 20].map(g => `<button class="${RS.goal === g ? "on" : ""}" data-g="${g}">${g}回</button>`).join("")}</div>
       <div class="sec">1回の制限時間</div>
       <div class="selrow">${[10, 15, 20].map(s => `<button class="${RS.sec === s ? "on" : ""}" data-s="${s}">${s}秒</button>`).join("")}</div>
       <button class="btn cyan" id="rlgo">スタート</button></div>`;
+    main.querySelectorAll("[data-g]").forEach(el => el.onclick = () => { RS.goal = +el.dataset.g; App.relay(); });
     main.querySelectorAll("[data-s]").forEach(el => el.onclick = () => { RS.sec = +el.dataset.s; App.relay(); });
     $("#rlgo").onclick = relayReady;
   },
@@ -420,10 +412,8 @@ const App = {
       ③ 次のお題で、残った人だけでまた勝負<br>
       ④ ${isC() ? "<b>最後に残った2人で食べさせ合い</b>" : "<b>最後に残った2人は、抜けた人から1本ずつあーん</b>"}</div>
       <div class="topic" id="sbox"><div class="k">お題</div><div class="t" style="font-size:22px;color:var(--sub)">ボタンでお題を出すよ</div></div>
-      <button class="btn" id="snext">お題を出す</button>
-      <button class="btn ghost hidden" id="sgo">せーの！（カウントダウン）</button>`;
+      <button class="btn" id="snext">お題を出す</button>`;
     $("#snext").onclick = syncNext;
-    $("#sgo").onclick = syncCount;
   },
 };
 
@@ -460,46 +450,15 @@ function kingDraw() {
   timers.push(t);
 }
 
-/* ===== ルーレットの中身 ===== */
-function rouletteSpin() {
-  clearTimers();
-  const P = S.players;
-  const sh = shuffle(P);
-  const r = Math.random();
-  let kind = "one";
-  if (r < 0.1) kind = "all";
-  else if (isC() && r < 0.24) kind = "mutual";
-  const f = flavor();
-  const final = kind === "all" ? ["全員", "右隣", f.name] : [sh[0], sh[1], f.name];
-  const pools = [P.concat(["全員"]), P, (S.flavors.length ? S.flavors : FLAVORS.map(x => x.id)).map(id => FLAVORS.find(x => x.id === id).name)];
-  const reels = [0, 1, 2].map(i => $("#r" + i));
-  $("#rres").innerHTML = ""; $("#rgo").disabled = true;
-  reels.forEach(el => { el.classList.add("spin"); el.classList.remove("done"); });
-  if (kind === "mutual") reels[1].querySelector(".h").textContent = "食べる人";
-  reels.forEach((el, i) => {
-    const t = setInterval(() => { el.querySelector(".v").textContent = pick(pools[i]); }, 65);
-    timers.push(t);
-    timers.push(setTimeout(() => {
-      clearInterval(t); el.classList.remove("spin"); el.classList.add("done"); vib(30);
-      el.querySelector(".v").textContent = final[i];
-      if (i === 0 && kind === "mutual") el.querySelector(".h").textContent = "食べさせ合い！";
-      if (i === 2) {
-        $("#rres").innerHTML = ahnHTML({ kind, a: final[0], b: final[1], f, label: kind === "mutual" ? "スペシャル！" : kind === "all" ? "ジャックポット！" : "あーんタイム" });
-        $("#rgo").disabled = false; $("#rgo").textContent = "もう一回 回す";
-      }
-    }, 1000 + i * 650));
-  });
-}
-
 /* ===== あーんリレーの中身 ===== */
-const RS = { sec: 15, i: 0, streak: 0, best: 0, next: deck(GESTURE) };
+const RS = { sec: 10, goal: 10, i: 0, streak: 0, best: 0, next: deck(GESTURE) };
 function relayPair() { const P = S.players; return [P[RS.i % P.length], P[(RS.i + 1) % P.length]]; }
-function scoreHTML() { return `<div class="score"><div>連続<b>${RS.streak}</b></div><div>ベスト<b>${RS.best}</b></div><div>1周まで<b>${S.players.length - (RS.streak % S.players.length)}</b></div></div>`; }
+function scoreHTML() { return `<div class="score"><div>連続<b>${RS.streak}</b></div><div>クリアまで<b>${RS.goal - RS.streak}</b></div><div>ベスト<b>${RS.best}</b></div></div>`; }
 function relayReady() {
   clearTimers();
   const [a, b] = relayPair();
   main.innerHTML = `${scoreHTML()}
-    <div class="pair"><div class="r">出題者</div><div class="nm">${esc(a)}</div><div class="r" style="margin:4px 0">↓ ジェスチャーで伝える ↓</div><div class="r">回答者</div><div class="nm">${esc(b)}</div></div>
+    <div class="pair"><div class="r">出題者</div><div class="nm">${esc(a)}</div><div class="r" style="margin:4px 0">↓ お題を言わずに伝える ↓</div><div class="r">回答者</div><div class="nm">${esc(b)}</div></div>
     <div class="card" style="text-align:center"><p><b style="color:#fff">${esc(a)}</b> さんにスマホを渡してね。<br>${esc(b)} さんは画面を見ちゃダメ！</p></div>
     <button class="btn cyan" id="see">${esc(a)}だけ見て！お題を見る</button>`;
   $("#see").onclick = relayPlay;
@@ -524,9 +483,13 @@ function relayPlay() {
   $("#hit").onclick = () => {
     clearTimers(); vib(40);
     RS.streak++; RS.best = Math.max(RS.best, RS.streak); RS.i++;
-    if (RS.streak % S.players.length === 0) {
-      main.innerHTML = `${scoreHTML()}${ahnHTML({ kind: "all", label: "1周つながった！" })}<button class="btn cyan" id="cont">食べた！ 続ける</button>`;
-      $("#cont").onclick = relayReady;
+    if (RS.streak >= RS.goal) {
+      vib([60, 40, 60, 40, 120]);
+      main.innerHTML = `<div class="topic" style="min-height:0"><div class="k">CLEAR!</div><div class="t">${RS.goal}連続 達成！</div></div>
+        ${ahnHTML({ kind: "all", label: "クリアのお祝い" })}
+        <button class="btn cyan" id="again">もう一回あそぶ</button><button class="btn ghost" onclick="App.menu()">メニューにもどる</button>`;
+      RS.streak = 0;
+      $("#again").onclick = App.relay;
     } else relayReady();
   };
   $("#miss").onclick = () => relayDobon(topic, false);
@@ -543,28 +506,11 @@ function relayDobon(topic, timeout) {
 }
 
 /* ===== シンクロあーんの中身 ===== */
-const SYNC_ALL = COLORS.flatMap(c => CATS.map(k => c + k)).filter(t => !NG_COMBO.includes(t)).concat(SYNC_PLAIN);
-const syncDeck = deck(SYNC_ALL);
-let syncCur = "";
-function syncShow() { $("#sbox").innerHTML = `<div class="k">お題</div><div class="t pop">${esc(syncCur)}</div>`; }
+const syncDeck = deck(Object.entries(SYNC).flatMap(([k, ts]) => ts.map(t => ({ k, t }))));
 function syncNext() {
-  clearTimers();
-  syncCur = syncDeck(); syncShow(); vib(30);
-  $("#snext").textContent = "次のお題"; $("#sgo").classList.remove("hidden"); $("#sgo").disabled = false;
-}
-function syncCount() {
-  clearTimers();
-  const box = $("#sbox");
-  $("#sgo").disabled = true;
-  let n = 3;
-  const tick = () => {
-    if (n > 0) { box.innerHTML = `<div class="k">${esc(syncCur)}</div><div class="cnt pop">${n}</div>`; vib(20); n--; timers.push(setTimeout(tick, 750)); }
-    else {
-      box.innerHTML = `<div class="k">${esc(syncCur)}</div><div class="cnt say pop">せーの！</div>`; vib(120);
-      timers.push(setTimeout(() => { syncShow(); $("#sgo").disabled = false; }, 1800));
-    }
-  };
-  tick();
+  const c = syncDeck(); vib(30);
+  $("#sbox").innerHTML = `<div class="k">お題 ・ ${esc(c.k)}</div><div class="t pop">${esc(c.t)}</div>`;
+  $("#snext").textContent = "次のお題";
 }
 
 App.start();
