@@ -286,6 +286,19 @@ textarea{width:100%;min-height:200px;border:1.5px solid #e6d8b4;border-radius:10
 .dayh{font-size:13px;font-weight:700;color:var(--gold2);margin-top:8px;border-bottom:1.5px solid #e6d8b4;padding-bottom:2px}
 .daysel{font:inherit;font-size:13px;font-weight:700;border:1.5px solid #d6c08a;border-radius:8px;padding:2px 4px;background:#fff8e8;color:var(--ink)}
 .sps{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.ichigen{position:relative;margin:14px 0;padding:22px 18px 16px;background:#fffdf6;border:2px solid #d6c08a;border-radius:14px}
+.ichigen .lb{position:absolute;top:-11px;left:16px;background:var(--gold2);color:#fff;font-size:12px;font-weight:700;padding:2px 12px;border-radius:12px;letter-spacing:.04em}
+.ichigen p{margin:0;font-size:15px;line-height:1.85;font-weight:500;color:var(--ink)}
+.ichigen.lv1,.ichigen.lv2{background:#fff6ee;border-color:#e0a27c}
+.ichigen.lv1 .lb,.ichigen.lv2 .lb{background:#c8703c}
+.ichigen.lv3{background:#fde8e0;border:3px double #d6453d}
+.ichigen.lv3 .lb{background:#d6453d}
+.ichigen.lv3 p{color:#8a1f18;font-weight:700}
+.ichigen.lv3:after{content:"怒";position:absolute;right:12px;top:-14px;width:34px;height:34px;border:2.5px solid #d6453d;border-radius:50%;color:#d6453d;background:#fde8e0;font:900 17px/29px serif;text-align:center;transform:rotate(12deg)}
+.cd.kire{border-color:#d6453d;box-shadow:inset 0 0 0 2px #fbd5cb;background:#fff4f0}
+.cd.kire:after{content:"怒";position:absolute;right:1px;top:1px;width:15px;height:15px;border-radius:50%;background:#d6453d;color:#fff;font:900 9.5px/15px serif;text-align:center}
+.cdk{margin-top:4px;font-size:12px;font-weight:700;color:#c8703c}
+.cdk.lv3{color:#d6453d}
 .spb{background:#fff2ea;border:1.5px solid #f0b8a0;color:#a0402a;border-radius:10px;padding:3px 10px;font-size:13px;font-weight:700}
 .spb small{display:block;font-size:10.5px;font-weight:500;color:#b06a50}
 .stampnote{display:flex;align-items:center;gap:8px;width:100%;margin-top:16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 12px;font-size:13px;font-weight:600;color:var(--txt)}
@@ -1285,6 +1298,128 @@ function specialsOf(evs) {
   return sp;
 }
 
+/* ===== 先生のキレ（代弁説教）=====
+   ふだんは褒めるふくろう先生が、本当に危ない日だけ、本人の代わりに予定表と環境に怒る。
+   矛先は「予定の組み方・会社・環境」で、本人ではない。どのセリフも「怒り → 締めの労い」の2段構成。
+   判定は既存の結果（会議マラソン・昼休み返上・時刻・忙しさ度）を使う。間引き（クールダウン・確率）は画面側 */
+const KIRE_STAGES = [null, { id: 1, name: '小言', label: '先生の小言' }, { id: 2, name: '説教', label: '先生の説教' }, { id: 3, name: 'キレ', label: '先生、キレる' }];
+const KIRE_BONUS = [0, 10, 15, 20];
+// 危ないパターン（並びは、怒るときに優先する順）
+const KIRE_PAT = {
+  marathon: '会議だらけ', nolunch: '昼休み返上', late: '夜遅くまで', long: '朝から晩まで', packed: '予定の詰め込みすぎ',
+  norest: '休みゼロの週', streak: '忙しい日の連続', manysp: '会議続き・昼休み返上が何日も', latew: '夜遅い日が何日も',
+};
+const KIRE_RANT = {
+  marathon: [
+    ['おいおい、会議が続きすぎじゃ。会議と会議の間は、息をつく時間じゃぞ。', 'この予定表、会議の合間に移動する時間すら入っておらん。ちと欲張りじゃな。'],
+    ['なんじゃこの会議の数は。会議は多いほど仕事が進むものではないぞ。', '会議をこれだけ並べた者に言いたい。決めることは、もっと少ない会議で決められるはずじゃ。'],
+    ['なんじゃこの会議地獄は！会議を並べれば仕事が進むと思っとるのか。会社はおぬしの時間をなんだと思っとる！', 'もう我慢ならん！会議、会議、また会議。この予定を組んだ仕組みに、わしが直接説教してやる！'],
+  ],
+  nolunch: [
+    ['おいおい、昼ごはんの時間が予定表から消えておるぞ。', '昼どきに予定を入れたのは誰じゃ。昼は食べる時間と決まっておる。'],
+    ['昼休みにまで予定とは、誰が組んだんじゃこれは。昼の1時間は、削ってよい時間ではない。', '昼ごはんを予定表から追い出すとは何事じゃ。腹が減っては会議もできんぞ。'],
+    ['なんじゃこの予定は！昼飯も食わせずに働かせるとは、会社はおぬしをなんだと思っとる！', '昼休みまで取り上げるとは何事じゃ！わしが乗り込んで、昼の1時間を取り返してきてやる！'],
+  ],
+  late: [
+    ['おいおい、夜遅くまで予定が入っておるのう。夜は本来、おぬしの時間じゃぞ。', '夜にまで予定とは。この予定表に「閉店時間」を教えてやりたいわい。'],
+    ['夜遅くまで予定とは、誰が入れたんじゃこれは。おぬしの時間はタダではないぞ。', '夜の予定まで当たり前の顔をして並んでおる。夜は仕事の延長ではないぞ。'],
+    ['こんな夜更けまで予定とは、どういう了見じゃ！夜までおぬしを手放さん会社に、わしは本気で怒っとるぞ！', 'ええい、夜の予定を入れたのはどこのどいつじゃ！おぬしの夜は、会社のものではないわ！'],
+  ],
+  long: [
+    ['朝から晩まで予定表がびっしりじゃ。一日は24時間しかないのを、予定表は忘れておるな。', '始まりから終わりまで、ずいぶん長い一日じゃのう。予定表よ、少しは遠慮せい。'],
+    ['朝から夜まで拘束とは、この予定表はおぬしを何人分だと思っとるんじゃ。', '一日をまるごと予定に差し出せとは、ずいぶんな注文じゃのう。'],
+    ['朝から晩までおぬしを縛りつけるとは、なんという予定表じゃ！これを当たり前にしとる環境が、わしは許せん！', 'ふざけるでない！一日まるごと持っていく予定表など、わしは認めんぞ！'],
+  ],
+  packed: [
+    ['予定を詰めすぎじゃ。全部大事な用事に見えるが、全部は無理じゃぞ。', 'おいおい、この予定表は「すきま」というものを知らんのか。'],
+    ['この詰め込み方はなんじゃ。予定はパズルではないぞ。', '予定をここまで積み上げる職場に、ひと言もの申したい。'],
+    ['なんじゃこの過密ぶりは！ひとりにこれだけ押しつける職場は、どうかしとる！', 'もう怒ったぞ！予定をここまで詰め込ませる環境に、わしが代わりに文句を言うてやる！'],
+  ],
+  norest: [
+    ['おいおい、1週間まるごと仕事の予定で埋まっておるぞ。休みの日はどこへ行ったんじゃ。', '今週の予定表、「休み」という字がどこにも見当たらんのう。'],
+    ['休みの日がない週とは、誰が組んだんじゃこれは。毎日働けとは、どこにも書いておらんぞ。', '1週間ずっと仕事とは。週末はおぬしのものじゃぞ、予定表よ。'],
+    ['なんじゃこの1週間は！休みを1日も残さんとは、会社はおぬしをなんだと思っとる！', 'もう許さん！休みのない週を組む予定表など、わしが破り捨ててやる！'],
+  ],
+  streak: [
+    ['忙しい日が続いておるのう。予定表よ、少しは手加減せい。', 'おいおい、山場が何日も続いておるぞ。'],
+    ['忙しい日をこう何日も並べるとは、どういう段取りじゃ。山場は週に一度で十分じゃ。', '毎日が山場とは、それはもう山場ではないぞ、予定表よ。'],
+    ['忙しい日がこれだけ続くとは何事じゃ！ひとりに背負わせる量ではないわ！', 'ええい、毎日毎日この忙しさ！この週を組んだ環境に、わしは本気で怒っとる！'],
+  ],
+  manysp: [
+    ['おいおい、会議続きや昼休みなしの日が、何度も出てきておるぞ。', '昼ごはんを逃した日が、今週は多いのう。'],
+    ['会議続きの日が何日もあるとは。会議の数を数えた者はおらんのか。', '昼休みが何度もつぶれておる。誰が昼の時間を持っていったんじゃ。'],
+    ['会議続きと昼休み返上がこれだけ重なる週など、言語道断じゃ！', 'なんじゃこの週は！昼の時間を何度も取り上げるとは、会社はおぬしをなんだと思っとる！'],
+  ],
+  latew: [
+    ['夜遅い日が何日かあるのう。夜はおぬしの時間じゃぞ。', 'おいおい、夜の予定が今週は多いぞ。'],
+    ['夜遅くまでの日が何日もとは、誰が入れたんじゃこれは。', '夜まで予定の日をこう重ねるとは、ずいぶんな週じゃのう。'],
+    ['夜遅くまでの日がこんなに！おぬしの夜は、会社のものではないわ！', 'ええい、何晩おぬしを帰さんつもりじゃ！わしは本気で怒っとるぞ！'],
+  ],
+};
+// 昼休み返上＋会議だらけが重なった「キレ」だけの特別なセリフ
+const KIRE_COMBO = ['なんじゃこの予定は！昼飯も食わずに会議を詰め込むとは。会社はおぬしをなんだと思っとる！'];
+// 締めの労い（矛先は本人への肯定）。これが無いセリフは作らない
+const KIRE_COMFORT = {
+  day: [
+    ['……まあ、乗り切ったおぬしはえらい。', '……とはいえ、ここまでこなしたのは見事じゃ。', '……まあ、今日もよう踏ん張った。えらいぞ。', '……それでも投げ出さんおぬしは、たいしたもんじゃ。'],
+    ['……とはいえ、今日もよくぞここまでやった。', '……おぬしが悪いのではない。今日もえらかったぞ。', '……まあ、おぬしは本当によくやっておる。わしが保証する。', '……それでも最後までやり切った。胸を張ってよいぞ。'],
+    ['……まあ、今日はもう帰って寝なさい。それがいちばんの仕事じゃ。', '……おぬしは何も悪くない。今日を乗り切った、それだけで百点じゃ。', '……ふう、取り乱してすまん。おぬしは本当に、本当によくやった。', '……怒るのはわしの役目じゃ。おぬしは今夜、自分をうんと甘やかしなされ。'],
+  ],
+  week: [
+    ['……まあ、この1週間を乗り切ったおぬしはえらい。', '……とはいえ、よう走り切った。たいしたもんじゃ。', '……それでも1週間やり通したおぬしは、見事じゃ。'],
+    ['……とはいえ、この1週間、よくぞここまでやった。', '……おぬしが悪いのではない。今週もえらかったぞ。', '……それでも最後までやり切った。胸を張ってよいぞ。'],
+    ['……まあ、次の休みは何もせんでよい。それがいちばんの仕事じゃ。', '……おぬしは何も悪くない。この1週間を越えた、それだけで百点じゃ。', '……怒るのはわしの役目じゃ。おぬしは週末、自分をうんと甘やかしなされ。'],
+  ],
+};
+const isWorkEv = e => TYPE_BY_ID[e.type] && TYPE_BY_ID[e.type].side === 'work';
+// 1日：危ないパターンを数えて、段階（0〜3）を決める。仕事の予定が無い日・軽い日には出さない
+function kireOf(R) {
+  if (!R || !R.n || !R.work || R.level < 2) return { stage: 0, pats: [] };
+  const evs = R.events.filter(e => e.start != null && !e.allDay), endOf = e => e.end != null ? e.end : e.start + 1;
+  const mtg = evs.filter(e => e.type === 'ext' || e.type === 'int'), mtgH = mtg.reduce((a, e) => a + Math.max(0, endOf(e) - e.start), 0);
+  const pats = [];
+  if (R.specials.some(s => s.id === 'marathon') || mtgH >= 5 || (R.counts.ext || 0) + (R.counts.int || 0) >= 6) pats.push('marathon');
+  if (R.specials.some(s => s.id === 'nolunch')) pats.push('nolunch');
+  if (evs.some(e => isWorkEv(e) && (e.start >= 22 || endOf(e) > 22))) pats.push('late');
+  const wk = evs.filter(isWorkEv);
+  if (wk.length && Math.max(...wk.map(endOf)) - Math.min(...wk.map(e => e.start)) >= 12) pats.push('long');
+  if (R.n >= 8 || R.score >= 80) pats.push('packed');
+  const k = pats.length, stage = k >= 3 || (k && R.score >= 95) ? 3 : k >= 2 || (k && R.score >= 70) ? 2 : k ? 1 : 0;
+  return { stage, pats };
+}
+// 1週間：休みゼロの週・忙しい日の連続など、週単位のパターン
+function kireWeekOf(W) {
+  if (!W || !W.n || !W.all.work) return { stage: 0, pats: [] };
+  const per = W.per, workDays = per.filter(r => r.work).length;
+  let run = 0, maxRun = 0; for (const r of per) { run = r.level >= 3 ? run + 1 : 0; maxRun = Math.max(maxRun, run); }
+  const lateDays = per.filter(r => r.events.some(e => e.start != null && !e.allDay && isWorkEv(e) && (e.start >= 22 || (e.end != null ? e.end : e.start + 1) > 22))).length;
+  const pats = [];
+  if (workDays >= 6 && !per.some(r => r.counts.off)) pats.push('norest');
+  if (maxRun >= 3) pats.push('streak');
+  if (W.spDays >= 3) pats.push('manysp');
+  if (lateDays >= 2) pats.push('latew');
+  if (!pats.length || W.level < 2) return { stage: 0, pats: [] };
+  const k = pats.length, stage = k >= 3 || (pats.includes('norest') && maxRun >= 5) ? 3 : k >= 2 || W.avg >= 70 ? 2 : 1;
+  return { stage, pats };
+}
+// セリフの候補（id はかぶり防止用）。怒る相手は先頭のパターン
+function kireLines(stage, pats, week) {
+  const out = [], comfort = KIRE_COMFORT[week ? 'week' : 'day'][stage - 1];
+  const rants = [];
+  if (!week && stage === 3 && pats.includes('nolunch') && pats.includes('marathon')) KIRE_COMBO.forEach((t, i) => rants.push(['combo' + i, t]));
+  (KIRE_RANT[pats[0]] || KIRE_RANT.packed)[stage - 1].forEach((t, i) => rants.push([pats[0] + stage + '-' + i, t]));
+  for (const [rid, rt] of rants) comfort.forEach((c, j) => out.push({ id: rid + '/' + (week ? 'w' : 'd') + stage + '-' + j, rid, text: rt + c }));
+  return out;
+}
+function kireLineById(id) {
+  const [rid, cid] = String(id).split('/'); if (!cid) return null;
+  const m = cid.match(/^([dw])(\d)-(\d+)$/); if (!m) return null;
+  const c = (KIRE_COMFORT[m[1] === 'w' ? 'week' : 'day'][+m[2] - 1] || [])[+m[3]];
+  let r = null; const cm = rid.match(/^combo(\d+)$/), pm = rid.match(/^([a-z]+)(\d)-(\d+)$/);
+  if (cm) r = KIRE_COMBO[+cm[1]]; else if (pm && KIRE_RANT[pm[1]]) r = (KIRE_RANT[pm[1]][+pm[2] - 1] || [])[+pm[3]];
+  return r && c ? r + c : null;
+}
+
 /* ===== 日付 ===== */
 const DOW = ['日', '月', '火', '水', '木', '金', '土'];
 const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -1610,7 +1745,7 @@ const SAMPLE = `09:00-10:00 週次定例ミーティング
 17:30-18:00 保育園お迎え
 20:00-21:00 ジム`;
 
-globalThis.__OK__ = { ROLES, ROLE_BY_ID, setRole, roleOf, PERSONAS, LIFE_TYPES, SUB_BY_ID, WSUBS, ALL_TITLES, subFor, isWeekHead, eraiOf, eraiWeek, eraiText, RANKS, rankOf, morePraise, dateHint, planDays, setCustom, specialsOf, DOW, dayStart, addDays, dkey, fromKey, mondayOf, daysBetween, mdLabel, parseICS, icsEventsOn, icsNearestDay, parseWeekText, analyzeWeek, WEEK_NAMES, SAMPLE_WEEK, KW, KW_BY_ID, findKW, TYPES, TYPE_BY_ID, SUBS, RULES, CAT_BY_ID, EMPTY, typeOf, LEVELS, REWARDS, RARITY, RAR_KEYS, ODDS, guaranteeFor, classify, parseLine, parseText, analyze, drawReward, levelOf, drawsFor, fmtH, SAMPLE, joinCJK };
+globalThis.__OK__ = { KIRE_STAGES, KIRE_BONUS, KIRE_PAT, KIRE_RANT, KIRE_COMBO, KIRE_COMFORT, kireOf, kireWeekOf, kireLines, kireLineById, ROLES, ROLE_BY_ID, setRole, roleOf, PERSONAS, LIFE_TYPES, SUB_BY_ID, WSUBS, ALL_TITLES, subFor, isWeekHead, eraiOf, eraiWeek, eraiText, RANKS, rankOf, morePraise, dateHint, planDays, setCustom, specialsOf, DOW, dayStart, addDays, dkey, fromKey, mondayOf, daysBetween, mdLabel, parseICS, icsEventsOn, icsNearestDay, parseWeekText, analyzeWeek, WEEK_NAMES, SAMPLE_WEEK, KW, KW_BY_ID, findKW, TYPES, TYPE_BY_ID, SUBS, RULES, CAT_BY_ID, EMPTY, typeOf, LEVELS, REWARDS, RARITY, RAR_KEYS, ODDS, guaranteeFor, classify, parseLine, parseText, analyze, drawReward, levelOf, drawsFor, fmtH, SAMPLE, joinCJK };
 })();
 </script>
 
@@ -1631,7 +1766,7 @@ const track = (name, params) => { try { if (window.gtag) gtag('event', name, par
 const SKEY = 'ok_save_v1';
 function load() { try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; } }
 function store() { try { localStorage.setItem(SKEY, JSON.stringify(SAVE)); } catch (e) {} }
-const SAVE = Object.assign({ alcohol: true, zukan: {}, count: 0, stamps: {}, custom: [], bonusDay: '' }, load());
+const SAVE = Object.assign({ alcohol: true, zukan: {}, count: 0, stamps: {}, custom: [], bonusDay: '', kire: {}, kireHist: [], kireRecent: [] }, load());
 // 以前の「プライベート」で登録したマイルールは、言葉の中身に合わせて新しい種類へ（分からなければ家庭・育児）
 if (Array.isArray(SAVE.custom) && SAVE.custom.some(r => r && r.type === 'priv')) {
   SAVE.custom = SAVE.custom.map(r => { if (!r || r.type !== 'priv') return r; const c = K.classify(r.word); return Object.assign({}, r, { type: K.LIFE_TYPES.includes(c.type) ? c.type : 'home' }); });
@@ -2311,11 +2446,48 @@ function tags() {
   scrollTop();
 }
 /* ---------- スタンプ帳への記録 ---------- */
-function saveStamp(date, R, f, pt) {
+function saveStamp(date, R, f, pt, kl) {
   if (!R.n && !pt) return;
   const old = SAVE.stamps[K.dkey(date)] || {};
   SAVE.stamps[K.dkey(date)] = { t: R.main.title, e: R.main.emoji, p: R.pre, lv: R.level, s: R.score, n: R.n, f: f || 0, pt: pt || 0, r: old.r, rr: old.rr,
-    sp: R.specials.map(s => s.id), v: R.verdict ? R.verdict.name : '' };
+    sp: R.specials.map(s => s.id), v: R.verdict ? R.verdict.name : '', k: kl || 0 };
+}
+/* ---------- 先生のキレ：間引きとセリフ選び ----------
+   同じ日（週）を鑑定し直した時は、前と同じ結果を出す。キレは6日に1回まで、説教は2日に1回まで（超えたら1段下げる）、
+   小言は半分の確率で出さない。直近に使ったセリフは避ける */
+function decideKire(key, cand, week) {
+  if (!SAVE.kire || typeof SAVE.kire !== 'object') SAVE.kire = {};
+  if (!Array.isArray(SAVE.kireHist)) SAVE.kireHist = [];
+  if (!Array.isArray(SAVE.kireRecent)) SAVE.kireRecent = [];
+  const mk = (lv, id, text) => ({ lv, id, text, stage: K.KIRE_STAGES[lv], pats: cand.pats, bonus: K.KIRE_BONUS[lv] });
+  if (!cand.stage) { delete SAVE.kire[key]; return null; }
+  const sig = cand.stage + ':' + cand.pats.join(','), old = SAVE.kire[key];
+  if (old && old.sig === sig) { if (!old.lv) return null; const t = K.kireLineById(old.id); if (t) return mk(old.lv, old.id, t); }
+  const now = today(), recent = (lv, days) => SAVE.kireHist.some(h => h.key !== key && h.lv >= lv && K.daysBetween(K.fromKey(h.d) || now, now) < days);
+  let lv = cand.stage;
+  if (lv === 3 && recent(3, 6)) lv = 2;
+  if (lv === 2 && recent(2, 2)) lv = 1;
+  if (lv === 1 && Math.random() < 0.5) lv = 0;
+  if (!lv) { SAVE.kire[key] = { sig, lv: 0 }; return null; }
+  const all = K.kireLines(lv, cand.pats, week), rc = SAVE.kireRecent;
+  const f1 = all.filter(l => !rc.includes(l.rid) && !rc.includes(l.id)), f2 = all.filter(l => !rc.includes(l.id));
+  const pool = f1.length ? f1 : f2.length ? f2 : all, l = pool[Math.floor(Math.random() * pool.length)];
+  SAVE.kireRecent = [l.id, l.rid].concat(rc.filter(x => x !== l.id && x !== l.rid)).slice(0, 12);
+  SAVE.kireHist = SAVE.kireHist.filter(h => h.key !== key).concat([{ d: K.dkey(now), lv, key }]).slice(-30);
+  SAVE.kire[key] = { sig, lv, id: l.id };
+  const ks = Object.keys(SAVE.kire); if (ks.length > 120) for (const k of ks.slice(0, ks.length - 120)) delete SAVE.kire[k];
+  return mk(lv, l.id, l.text);
+}
+function addKireBonus(E, KI) {
+  if (!KI) return E;
+  E.items.push({ k: 'kire', emoji: '💢', label: `${KI.stage.label}（代わりに怒ってもらった）`, n: 1, unit: 'd', pt: KI.bonus });
+  E.total += KI.bonus; return E;
+}
+// 先生の一言：鑑定の締め。キレが出た日はその段階のセリフ、出ない日はやさしい一言
+function ichigenHTML(KI, gentle) {
+  return `<div class="ichigen${KI ? ' lv' + KI.lv : ''} reveal" style="animation-delay:1.05s">
+    <div class="lb">${KI ? esc(KI.stage.label) : '先生の一言'}</div>
+    <p>${esc(KI ? KI.text : gentle)}</p></div>`;
 }
 // 3日以上つづけて鑑定していたら、ガチャ1回おまけ（1日1回まで）
 function streakBonus() {
@@ -2335,8 +2507,9 @@ function barsHTML(R) {
 function result(evs) {
   const R = K.analyze(evs);
   S.result = R; S.week = null; S.got = []; S.no = newNo(S.date);
-  const E = K.eraiOf(R), before = rankOf(totalPts());
-  saveStamp(S.date, R, 0, E.total);
+  const before = rankOf(totalPts()), KI = decideKire(K.dkey(S.date), K.kireOf(R), false), E = addKireBonus(K.eraiOf(R), KI);
+  S.kire = KI; S.gentle = R.praise[R.praise.length - 1];
+  saveStamp(S.date, R, 0, E.total, KI ? KI.lv : 0);
   const after = rankOf(totalPts()), up = after.i > before.i;
   S.erai = E; S.rank = after;
   const bonus = streakBonus();
@@ -2344,7 +2517,7 @@ function result(evs) {
   S.g = { level: R.oddsLevel, topCats: R.topCats, draws: Math.max(1, R.draws), base: !R.draws, name: (R.verdict || K.LEVELS[R.level]).name, specials: R.specials, streak: bonus, rankup: up ? after : null };
   S.drawsLeft = S.g.draws + (bonus ? 1 : 0) + (up ? 1 : 0);
   SAVE.count = (SAVE.count || 0) + 1; store();
-  track('ok_result', { mode: 'day', level: R.level, n: R.n, title: R.main.id, specials: R.specials.length });
+  track('ok_result', { mode: 'day', level: R.level, n: R.n, title: R.main.id, specials: R.specials.length, kire: KI ? KI.lv : 0 });
   const L = R.verdict || K.LEVELS[R.level], isToday = K.dkey(S.date) === K.dkey(today());
   const span = R.earliest != null && R.latest != null ? `${K.fmtH(R.earliest)}–${K.fmtH(R.latest)}` : '—';
   main.innerHTML = `
@@ -2362,8 +2535,9 @@ function result(evs) {
     ${R.pre ? `<div class="pre mincho">${esc(R.pre)}</div>` : '<div style="height:8px"></div>'}
     <div class="ttl mincho">${esc(R.main.title)}</div>
     ${R.specials.length ? `<div class="sps">${R.specials.map(s => `<span class="spb">${esc(s.name)}<small>${esc(s.detail)}</small></span>`).join('')}</div>` : ''}
-    <ul class="praise desc">${R.praise.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
+    <ul class="praise desc">${R.praise.slice(0, -1).map(p => `<li>${esc(p)}</li>`).join('')}</ul>
   </div>
+  ${ichigenHTML(KI, S.gentle)}
   <div class="stats reveal" style="animation-delay:1.3s">
     <div class="stat"><b>${R.n}<small style="font-size:12px">件</small></b><span>予定</span></div>
     <div class="stat"><b style="font-size:${span.length > 9 ? 15 : 20}px">${span}</b><span>活動時間</span></div>
@@ -2394,15 +2568,21 @@ function resultWeek(evs) {
   for (const e of evs) days[Math.max(0, Math.min(6, e.day | 0))].push(e);
   const W = K.analyzeWeek(days, { start: S.weekStart });
   S.week = W; S.result = W.all; S.got = []; S.no = newNo(S.weekStart);
-  const E = K.eraiWeek(W.per), before = rankOf(totalPts());
-  W.per.forEach((r, i) => { if (r.n) saveStamp(K.addDays(S.weekStart, i), r, 0, K.eraiOf(r).total); });
+  const before = rankOf(totalPts()), KI = decideKire('w' + K.dkey(S.weekStart), K.kireWeekOf(W), true), E = addKireBonus(K.eraiWeek(W.per), KI);
+  S.kire = KI; S.gentle = W.praise[W.praise.length - 1];
+  // 日ごとのスタンプ：その日に出たキレのボーナスは残す。週のキレは、いちばん忙しかった日のスタンプに付ける
+  W.per.forEach((r, i) => {
+    if (!r.n) return;
+    const d = K.addDays(S.weekStart, i), dk = (SAVE.kire || {})[K.dkey(d)], dl = dk && dk.lv ? dk.lv : 0, wl = KI && i === W.mvp ? KI.lv : 0;
+    saveStamp(d, r, 0, K.eraiOf(r).total + K.KIRE_BONUS[dl] + (wl ? KI.bonus : 0), Math.max(dl, wl));
+  });
   const after = rankOf(totalPts()), up = after.i > before.i;
   S.erai = E; S.rank = after;
   const bonus = streakBonus();
   S.g = { level: W.oddsLevel, topCats: W.all.topCats, draws: Math.max(1, W.draws), base: !W.draws, name: K.WEEK_NAMES[W.level], specials: [], streak: bonus, week: true, rankup: up ? after : null };
   S.drawsLeft = S.g.draws + (bonus ? 1 : 0) + (up ? 1 : 0);
   SAVE.count = (SAVE.count || 0) + 1; store();
-  track('ok_result', { mode: 'week', level: W.level, n: W.n, mvp: W.mvp });
+  track('ok_result', { mode: 'week', level: W.level, n: W.n, mvp: W.mvp, kire: KI ? KI.lv : 0 });
   const L = K.LEVELS[W.level], A = W.all, mv = W.mvp >= 0 ? W.per[W.mvp] : null;
   main.innerHTML = `
   ${owl('ほう…1週間ぶんの予定じゃな。<br>今週の鑑定結果じゃ。')}
@@ -2427,8 +2607,9 @@ function resultWeek(evs) {
     <div class="lb">今週の称号</div>
     ${A.pre ? `<div class="pre mincho">${esc(A.pre)}</div>` : '<div style="height:8px"></div>'}
     <div class="ttl mincho">${esc(A.main.title)}</div>
-    <ul class="praise desc">${W.praise.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
+    <ul class="praise desc">${W.praise.slice(0, -1).map(p => `<li>${esc(p)}</li>`).join('')}</ul>
   </div>
+  ${ichigenHTML(KI, S.gentle)}
   ${eraiHTML(E, before, after, 'この1週間')}
   ${A.n ? `<div class="paper reveal" style="animation-delay:1.5s"><h2>今週の内訳</h2>${barsHTML(A)}</div>` : ''}
   ${stampNote()}
@@ -2467,7 +2648,7 @@ function stamps(ym) {
   const cnt = {}; for (const s of weekStamps) cnt[s.t] = cnt[s.t] || { n: 0, e: s.e }, cnt[s.t].n++;
   const monthKeys = Object.keys(SAVE.stamps).filter(k => k.startsWith(`${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}`));
   const mc = {}; for (const k of monthKeys) { const s = SAVE.stamps[k]; mc[s.t] = (mc[s.t] || 0) + 1; }
-  const topMonth = Object.keys(mc).sort((a, b) => mc[b] - mc[a])[0];
+  const topMonth = Object.keys(mc).sort((a, b) => mc[b] - mc[a])[0], kireN = monthKeys.filter(k => SAVE.stamps[k].k === 3).length;
   const st = streakOf();
   main.innerHTML = `
   ${owl(st >= 3 ? `<b>${st}日連続</b>で鑑定しておるな。<br>3日以上つづけると、ガチャが1日1回おまけで回せるぞ。` : '毎日の称号が、ここにスタンプとしてたまっていくぞ。<br><b>3日つづけて</b>鑑定すると、ガチャが1回おまけじゃ。')}
@@ -2476,7 +2657,7 @@ function stamps(ym) {
     <div class="calh"><button id="pm" aria-label="前の月">‹</button><b>${base.getFullYear()}年${base.getMonth() + 1}月</b><button id="nm" aria-label="次の月">›</button></div>
     <div class="calg">${['月', '火', '水', '木', '金', '土', '日'].map(w => `<div class="cw">${w}</div>`).join('')}
     ${cells.map(d => { const k = K.dkey(d), s = SAVE.stamps[k], out = d.getMonth() !== base.getMonth();
-      return `<button class="cd${out ? ' out' : ''}${k === K.dkey(today()) ? ' td' : ''}${s ? ' has' : ''}" data-k="${k}"><span class="cn">${d.getDate()}</span>${s ? `<span class="ce">${s.e}</span><i style="background:${lvColor(s.lv)}"></i>` : ''}</button>`; }).join('')}</div>
+      return `<button class="cd${out ? ' out' : ''}${k === K.dkey(today()) ? ' td' : ''}${s ? ' has' : ''}${s && s.k === 3 ? ' kire' : ''}" data-k="${k}"><span class="cn">${d.getDate()}</span>${s ? `<span class="ce">${s.e}</span><i style="background:${lvColor(s.lv)}"></i>` : ''}</button>`; }).join('')}</div>
     <div id="cdet" class="cdet"><p class="hint">スタンプを押すと、その日の鑑定が見られます。</p></div>
   </div>
   <div class="paper">
@@ -2484,7 +2665,7 @@ function stamps(ym) {
     ${weekStamps.length ? `<div class="wsum">${Object.keys(cnt).sort((a, b) => cnt[b].n - cnt[a].n).map(t => `<span>${cnt[t].e} ${esc(t)} <b>×${cnt[t].n}</b></span>`).join('')}</div>
       <p class="hint">今週は ${weekStamps.length}日鑑定。${(() => { const b = weekStamps.slice().sort((a, b) => b.s - a.s)[0]; return b ? `いちばん忙しかったのは「${esc(K.LEVELS[b.lv].name)}」の日。` : ''; })()}</p>` : '<p class="hint">今週はまだ鑑定がありません。</p>'}
     <h2 style="margin-top:12px">${base.getMonth() + 1}月のまとめ</h2>
-    <p class="hint">${monthKeys.length ? `${monthKeys.length}日鑑定。いちばん多かった称号は「${esc(topMonth)}」（${mc[topMonth]}回）。` : 'この月の鑑定はまだありません。'}${st ? `　いま${st}日連続` : ''}</p>
+    <p class="hint">${monthKeys.length ? `${monthKeys.length}日鑑定。いちばん多かった称号は「${esc(topMonth)}」（${mc[topMonth]}回）。` : 'この月の鑑定はまだありません。'}${st ? `　いま${st}日連続` : ''}${kireN ? `　先生がキレた日 <b style="color:var(--red)">${kireN}日</b>` : ''}</p>
   </div>
   ${titleBook()}
   <button class="btn sub" onclick="UI.title()">もどる</button>`;
@@ -2494,7 +2675,7 @@ function stamps(ym) {
   main.querySelector('.calg').onclick = e => {
     const b = e.target.closest('.cd'); if (!b) return; const s = SAVE.stamps[b.dataset.k], d = K.fromKey(b.dataset.k);
     $('#cdet').innerHTML = s ? `<div class="cdbox"><div class="cdd">${esc(K.mdLabel(d))}</div><div class="cdt mincho">${s.e} ${esc((s.p || '') + s.t)}</div>
-      <div class="cds"><span style="color:${lvColor(s.lv)}">${esc(s.v || K.LEVELS[s.lv].name)}</span>・予定${s.n}件・忙しさ度${s.s}${s.pt ? `・+${s.pt}pt` : ''}${(s.sp || []).map(id => id === 'marathon' ? '・🏃会議マラソン' : '・🍙昼休み返上').join('')}</div></div>`
+      <div class="cds"><span style="color:${lvColor(s.lv)}">${esc(s.v || K.LEVELS[s.lv].name)}</span>・予定${s.n}件・忙しさ度${s.s}${s.pt ? `・+${s.pt}pt` : ''}${(s.sp || []).map(id => id === 'marathon' ? '・🏃会議マラソン' : '・🍙昼休み返上').join('')}</div>${s.k ? `<div class="cdk${s.k === 3 ? ' lv3' : ''}">${s.k === 3 ? 'レアスタンプ：先生がキレた日' : esc(K.KIRE_STAGES[s.k].label) + 'があった日'}</div>` : ''}</div>`
       : `<p class="hint">${esc(K.mdLabel(d))}は鑑定していません。</p>`;
   };
   scrollTop();
@@ -2732,9 +2913,26 @@ function breakdownPanel(x, X, Y, W, H, R, label, rows) {
     x.fillStyle = '#7a6040'; x.font = `800 19px ${SANS}`; x.textAlign = 'left'; x.fillText(`仕事 ${R.work}`, X + 22, by + 40); x.textAlign = 'right'; x.fillText(`暮らし ${R.life}`, X + W - 22, by + 40);
   }
 }
-function footer(x, msgText) {
-  x.textAlign = 'center'; x.fillStyle = '#3a2a14'; x.font = `800 29px ${SERIF}`;
-  wrap(x, msgText, 880).slice(0, 2).forEach((ln, i) => x.fillText(ln, CW / 2, 1396 + i * 40));
+// 先生の一言（鑑定書のオチ）。キレの日は朱の二重枠
+function ichigenBlock(x) {
+  const KI = S.kire, lv = KI ? KI.lv : 0, text = KI ? KI.text : (S.gentle || ''), X = 90, Y = 1374, W = 900, H = 84;
+  rr(x, X, Y, W, H, 12); x.fillStyle = lv === 3 ? '#fde8e0' : lv ? '#fff6ee' : 'rgba(255,255,255,.6)'; x.fill();
+  x.strokeStyle = lv === 3 ? '#d6453d' : lv ? '#e0a27c' : '#d6c08a'; x.lineWidth = lv === 3 ? 3 : 2; x.stroke();
+  if (lv === 3) { rr(x, X + 6, Y + 6, W - 12, H - 12, 8); x.lineWidth = 1.2; x.stroke(); }
+  const lab = KI ? KI.stage.label : '先生の一言';
+  x.font = `900 18px ${SANS}`; const lw = x.measureText(lab).width + 26;
+  rr(x, X + 22, Y - 13, lw, 26, 13); x.fillStyle = lv === 3 ? '#d6453d' : lv ? '#c8703c' : '#a07a2a'; x.fill();
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.fillText(lab, X + 22 + lw / 2, Y + 6);
+  // 枠の中（ラベルの下〜下端）に収まる大きさを選ぶ：2行なら大きめ、長いセリフは3行
+  let fs = 27, lines = [], lh = 32;
+  for ([fs, lh] of [[27, 32], [25, 30], [23, 28], [21, 24], [20, 23]]) { x.font = `800 ${fs}px ${SERIF}`; lines = wrap(x, text, W - 64); if (lines.length <= (fs >= 23 ? 2 : 3)) break; }
+  lines = lines.slice(0, 3);
+  const top = Y + 14 + (H - 22 - lines.length * lh) / 2 + lh * 0.78;
+  x.fillStyle = lv === 3 ? '#8a1f18' : '#3a2a14';
+  lines.forEach((ln, i) => x.fillText(ln, CW / 2, top + i * lh));
+}
+function footer(x) {
+  ichigenBlock(x);
   const best = S.got.slice().sort((a, b) => K.RARITY[b.rar].rank - K.RARITY[a.rar].rank)[0], ry = 1466;
   rr(x, 110, ry, 680, 88, 14); x.fillStyle = 'rgba(255,255,255,.7)'; x.fill(); x.strokeStyle = '#d6c08a'; x.lineWidth = 2; x.stroke();
   x.textAlign = 'left'; x.fillStyle = '#7a6040'; x.font = `800 21px ${SANS}`; x.fillText(S.week ? '今週のご褒美' : '本日のご褒美', 134, ry + 30);
@@ -2774,7 +2972,7 @@ function paintDay(x) {
   x.fillStyle = '#7a6040'; lines.slice(0, 2).forEach((t, i) => { fitText(x, t, 396, 20, SANS, 800); x.fillText(t, 572, P + 200 + i * 32); });
   const st = streakOf();
   if (st >= 2) { x.fillStyle = '#d6453d'; x.font = `900 22px ${SANS}`; x.fillText(`${st}日連続で鑑定中`, 572, P + 278); }
-  footer(x, R.main.desc);
+  footer(x);
 }
 function paintWeek(x) {
   const W = S.week, A = W.all, L = K.LEVELS[W.level], d0 = S.weekStart, d6 = K.addDays(d0, 6);
@@ -2827,7 +3025,7 @@ function paintWeek(x) {
     x.fillStyle = LV_INK[m.level]; x.font = `900 24px ${SANS}`; x.fillText(K.LEVELS[m.level].name, 572, 1302);
     x.fillStyle = '#7a6040'; x.font = `800 19px ${SANS}`; x.fillText(`会議マラソン ${W.per.filter(r => r.specials.some(s => s.id === 'marathon')).length}日・昼休み返上 ${W.per.filter(r => r.specials.some(s => s.id === 'nolunch')).length}日`, 572, 1340);
   } else { x.fillStyle = '#a08a60'; x.font = `800 24px ${SANS}`; x.fillText('まっさらな1週間', 572, 1280); }
-  footer(x, A.main.desc);
+  footer(x);
 }
 /* 鑑定書の文字は日本語フォントで描く（端末にない時は Web フォント）。
    言語の指定がないと、中国語用のフォントで「今」「判」「護」などが中国式の字形になってしまう */
