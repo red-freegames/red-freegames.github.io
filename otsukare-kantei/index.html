@@ -94,6 +94,7 @@ a{color:inherit}
 .pick button.on{background:var(--c);color:#fff}
 .pick button.auto{border-color:#d6c08a;color:var(--ink2);font-size:12px}
 .rules{margin-top:12px;font-size:12.5px;color:var(--ink)}
+.paper>.rules:first-child{margin-top:0}
 .rules summary{font-weight:700;cursor:pointer;padding:6px 0;color:var(--gold2)}
 .rules ol{padding-left:20px;margin-top:6px;display:flex;flex-direction:column;gap:8px}
 .rules li{line-height:1.7}
@@ -1680,22 +1681,18 @@ function title() {
   </div>
   ${owl(`ほう、いらっしゃい。${st >= 2 ? `今日で<b>${st}日連続</b>じゃな。` : ''}<br>今日の<b>カレンダー</b>を見せておくれ。<br>朝なら一日の作戦会議に、夜ならふり返りに。<br>予定を読んで、<b>称号</b>と<b>えらいポイント</b>をつけてやろう。最後は<b>ご褒美ガチャ</b>じゃ。`)}
   <button class="rankbar" onclick="UI.stamps()">${rankHTML(R)}</button>
-  <div class="rolesel"><label for="role">あなたはどんな人？</label><select id="role">${K.ROLES.map(r => `<option value="${r.id}"${r.id === (SAVE.role || 'office') ? ' selected' : ''}>${r.emoji} ${esc(r.label)}</option>`).join('')}</select></div>
+  <div class="rolesel"><label for="role">あなたはどんな人？</label><select id="role">${K.ROLES.map(r => `<option value="${r.id}"${r.id === (SAVE.role || 'office') ? ' selected' : ''}>${esc(r.label)}</option>`).join('')}</select></div>
   <p class="rolenote">選んだ人に合わせて、予定の振り分けと称号が変わります（あとからいつでも変えられます）</p>
   <div class="drop" id="drop">
     <button class="btn" id="pick">カレンダーのスクショを選ぶ<small>1枚なら1日の鑑定。日表示のスクショを7枚まで選ぶと1週間の鑑定</small></button>
-    <button class="btn sub" id="pickIcs">カレンダーファイル（.ics）を読み込む<small>タイトルと時刻を正確に読めます</small></button>
-    <details class="howto"><summary>読み取りのコツ・カレンダーファイルの出し方</summary>
+    <details class="howto"><summary>読み取りのコツ</summary>
       <ul>
         <li><b>スクショは「日表示」か「リスト表示」</b>がいちばん読みやすい。画面の上の日付も写っていると、何日の予定か自動で分かります。</li>
         <li><b>1週間の鑑定</b>：月曜〜日曜の日表示を1日ずつスクショして、まとめて選んでください（順番はばらばらでもOK）。</li>
-        <li><b>Googleカレンダー（PC）</b>：⚙ 設定 →「インポート / エクスポート」→「エクスポート」。ダウンロードした <code>.zip</code> をそのまま選べます。</li>
-        <li><b>Mac のカレンダー</b>：「ファイル」→「書き出す」→「書き出す…」で <code>.ics</code> を保存。</li>
-        <li><b>Outlook（Windows）</b>：「ファイル」→「予定表の保存」で <code>.ics</code> を保存。</li>
+        <li><b>読み間違い</b>があっても、次の画面で予定名や種類を直せます。</li>
       </ul>
-      <p>祝日・誕生日のカレンダーは自動で除きます。ファイルもこの端末の中だけで読みます。</p>
     </details>
-    <p style="margin-top:8px">PCなら、ここに画像やファイルをドラッグ or 貼り付け（Ctrl+V）でもOK</p>
+    <p style="margin-top:8px">PCなら、ここに画像をドラッグ or 貼り付け（Ctrl+V）でもOK</p>
   </div>
   <div class="row2">
     <button class="btn sub" onclick="UI.manual()">予定を手で入力</button>
@@ -1703,7 +1700,7 @@ function title() {
   </div>
   <button class="linkbtn" onclick="UI.sample('week')">1週間の鑑定をサンプルで見る</button>
   <button class="myrule" onclick="UI.tags()"><span><b>マイルール</b><small>振り分けのカスタマイズはこちら</small></span><em>${SAVE.custom.length ? `${SAVE.custom.length}件登録中` : '未登録'}</em></button>
-  <div class="safe"><b>画像もファイルも、この端末の中だけで読み取ります。</b>予定の中身はどこにも送信されません（スクショの初回だけ、文字を読むためのデータ約5MBをダウンロードします）。シェアする鑑定書は、予定のタイトルが<b>黒塗り</b>になります。</div>
+  <div class="safe"><b>スクショは、この端末の中だけで読み取ります。</b>予定の中身はどこにも送信されません（スクショの初回だけ、文字を読むためのデータ約5MBをダウンロードします）。シェアする鑑定書は、予定のタイトルが<b>黒塗り</b>になります。</div>
   <div class="menu3">
     <button onclick="UI.stamps()"><b>スタンプ帳</b><small>${st ? `${st}日連続` : `${Object.keys(SAVE.stamps).length}日ぶん`}</small></button>
     <button onclick="UI.zukan()"><b>ご褒美図鑑</b><small>${Object.keys(SAVE.zukan).length} / ${K.REWARDS.length}</small></button>
@@ -1713,7 +1710,6 @@ function title() {
   <p class="note">鑑定は、予定のタイトルに入っている言葉から判定しています。占いのようなものとして楽しんでください。</p>`;
   $('#pick').onclick = () => $('#file').click();
   $('#role').onchange = e => { SAVE.role = e.target.value; store(); K.setRole(SAVE.role); const r = $('details.rules'); const op = r && r.open; r.outerHTML = rulesHTML(); if (op) $('details.rules').open = true; track('ok_role', { role: SAVE.role }); };
-  $('#pickIcs').onclick = () => $('#icsfile').click();
   const dz = $('#drop');
   dz.ondragover = e => { e.preventDefault(); dz.classList.add('over'); };
   dz.ondragleave = () => dz.classList.remove('over');
@@ -2070,7 +2066,7 @@ async function readImages(files) {
   } catch (e) {
     clearInterval(lt);
     console.error(e);
-    main.innerHTML = `${owl('むむ…うまく読み取れなんだ。通信が不安定かもしれん。<br>お手数じゃが、もう一度試すか、<b>カレンダーファイル</b>か<b>手入力</b>でどうぞ。')}
+    main.innerHTML = `${owl('むむ…うまく読み取れなんだ。通信が不安定かもしれん。<br>お手数じゃが、もう一度試すか、<b>手入力</b>でどうぞ。')}
       <button class="btn" onclick="UI.title()">もどる</button>
       <button class="btn sub" onclick="UI.manual()">予定を手で入力</button>`;
   }
@@ -2124,7 +2120,7 @@ function rulesHTML() {
   const own = SAVE.custom.length ? `<li><span class="typ sm" style="background:#6b4f1d">マイルール</span> <b>自分で登録した言葉（最優先）</b><br>
       <span class="rw">${SAVE.custom.map(r => `<code>${esc(r.word)}</code>→${esc(K.TYPE_BY_ID[r.type].label)}`).join('　')}</span></li>` : '';
   const ro = K.roleOf(), rsubs = K.ALL_TITLES.filter(c => c.role === ro.id);
-  const roleLi = rsubs.length ? `<li><span class="typ sm" style="background:#6b4f1d">${ro.emoji} ${esc(ro.label)}</span> <b>選んだ属性の言葉（タグの次に優先）</b><br>
+  const roleLi = rsubs.length ? `<li><span class="typ sm" style="background:#6b4f1d">${esc(ro.label)}</span> <b>選んだ属性の言葉（タグの次に優先）</b><br>
       ${rsubs.map(c => `<span class="rn">${c.emoji} ${esc(c.label)}（${esc(K.CAT_BY_ID[c.base].label)}）</span><br><span class="rw">${c.words.slice(0, 8).map(w => `<code>${esc(w)}</code>`).join(' ')}</span><br>`).join('')}</li>` : '';
   return `<details class="rules"><summary>📝 予定の書き方ルール（自動の振り分け方）</summary>
     <p class="hint">タイトルの先頭のタグがいちばん優先です。タグが無ければ、入っている言葉で振り分けます。</p>
