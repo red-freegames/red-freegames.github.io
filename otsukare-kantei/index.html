@@ -252,8 +252,7 @@ textarea{width:100%;min-height:200px;border:1.5px solid #e6d8b4;border-radius:10
 .cert img{width:100%;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 .cert .cap{font-size:11.5px;color:var(--sub);font-weight:500;margin-top:6px}
 .share{display:flex;gap:8px;margin-top:10px}
-.share a,.share button{flex:1;text-align:center;text-decoration:none;font-weight:700;font-size:14px;border-radius:12px;padding:12px 6px;background:#000;color:#fff;border:1.5px solid #333}
-.share #sv{background:#e8b94a;color:#2b1d00;border-color:#8a6416}
+.share a,.share button{flex:1;text-align:center;text-decoration:none;font-weight:700;font-size:15px;border-radius:12px;padding:14px 6px;background:#000;color:#fff;border:1.5px solid #333}
 
 /* 図鑑 */
 .zk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
@@ -2473,22 +2472,13 @@ async function renderCert() {
   text += `${best ? `\nご褒美ガチャ：${best.emoji}${best.name}【${best.rar}】` : ''}\n#おつかれ鑑定所`;
   el.innerHTML = `<img id="certimg" alt="鑑定書">
     <div class="cap">予定のタイトルは黒塗りになっています。スマホは画像を長押しでも保存できます。</div>
-    <div class="share"><button id="sv">鑑定書の画像をシェア</button><button id="xp">𝕏 結果をポスト</button></div>`;
+    <div class="share"><button id="xp">𝕏 鑑定書をポスト</button></div>`;
   $('#xp').onclick = () => shareX(text);
   c.toBlob(b => {
     if (!b) return;
     S.certBlob = b; S.certURL = URL.createObjectURL(b);
     const im = $('#certimg'); if (im) im.src = S.certURL;
   }, 'image/png');
-  $('#sv').onclick = async () => {
-    if (!S.certBlob) return;
-    track('ok_share', { via: 'image' });
-    const f = new File([S.certBlob], `otsukare-kantei-${S.no}.png`, { type: 'image/png' });
-    try {
-      if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: text + '\n' + GAME_URL }); return; }
-    } catch (e) { if (e && e.name === 'AbortError') return; }
-    const a = document.createElement('a'); a.href = S.certURL; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
-  };
 }
 
 /* Xにポスト：スマホは共有シートに鑑定書の画像ごと渡す（そこでXを選ぶ）。
