@@ -99,6 +99,8 @@ a{color:inherit}
 .rules ol{padding-left:20px;margin-top:6px;display:flex;flex-direction:column;gap:8px}
 .rules li{line-height:1.7}
 .rules code{font-family:inherit;font-size:11.5px;font-weight:600;background:#f3ead2;border-radius:4px;padding:0 5px;margin-right:2px;white-space:nowrap}
+.rules .rs{font-size:11px;color:var(--ink);font-weight:600}
+.rules .rs i{font-style:normal;font-size:9.5px;color:#fff;background:#6b4f1d;border-radius:3px;padding:0 3px;margin-left:2px}
 .rules .rn{font-size:11px;color:var(--ink2);font-weight:500}
 .kws{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 .kwc{font-size:12px;font-weight:600;color:#b49b6a;border:1.5px solid #e6d8b4;border-radius:99px;padding:1px 9px;background:#fff}
@@ -320,6 +322,10 @@ textarea{width:100%;min-height:200px;border:1.5px solid #e6d8b4;border-radius:10
 .tagadd input,.tagadd select{font:inherit;font-size:16px;border:1.5px solid #d6c08a;border-radius:10px;padding:6px 8px;background:#fff;color:var(--ink);min-width:0}
 .tagadd input{flex:1 1 140px}
 .taglist{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.tagsel{display:flex;gap:6px;margin-top:6px}
+.tagsel label{flex:1;min-width:0;display:flex;flex-direction:column;font-size:11px;font-weight:700;color:var(--ink2);gap:2px}
+.tagsel select{font:inherit;font-size:15px;border:1.5px solid #d6c08a;border-radius:10px;padding:6px 6px;background:#fff;color:var(--ink);min-width:0;width:100%}
+.tagsel select:disabled{opacity:.5}
 .tagrow{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid #e6d8b4;border-radius:10px;padding:6px 10px;font-weight:600}
 .tagrow code{font-family:inherit;font-size:15px}
 .tagrow .x{margin-left:auto;color:#b49b6a;font-size:15px}
@@ -809,7 +815,7 @@ function classify(title) {
   const raw = String(title || ''), tentative = TENTATIVE.test(raw.normalize('NFKC'));
   const t = norm(raw).replace(TENTATIVE, ' ').trim(), tj = t.replace(/\s+/g, '');
   const ch = customHit(t, tj);
-  if (ch) return { type: ch.type, sub: subFor(ch.type, t), rule: `マイルール「${ch.word}」`, tentative };
+  if (ch) return { type: ch.type, sub: ch.sub || subFor(ch.type, t), rule: `マイルール「${ch.word}」`, tentative };
   if (ROLE !== 'office' && !TAG_EXT.test(t) && !TAG_INT.test(t)) {
     const rh = roleHit(t);
     if (rh) return { type: CAT_BY_ID[rh].base, sub: rh, rule: `属性「${roleOf().label}」`, tentative };
@@ -1237,7 +1243,7 @@ function analyze(events, opts) {
 let CUSTOM = [];
 function setCustom(list) {
   CUSTOM = (Array.isArray(list) ? list : []).filter(r => r && r.word && TYPE_BY_ID[r.type])
-    .map(r => ({ word: String(r.word).slice(0, 30), type: r.type, key: norm(r.word).replace(/\s+/g, '') }));
+    .map(r => ({ word: String(r.word).slice(0, 30), type: r.type, sub: r.sub && CAT_BY_ID[r.sub] && CAT_BY_ID[r.sub].base === r.type ? r.sub : null, key: norm(r.word).replace(/\s+/g, '') }));
 }
 function customHit(t, tj) {
   for (const r of CUSTOM) if (r.key && (t.includes(r.key) || tj.includes(r.key))) return r;
@@ -2116,18 +2122,21 @@ const RULE_NOTE = {
   int: '先頭に【社内】などのタグがあれば最優先。社外の相手が書かれていない会議は社内MTG',
   task: '会議の準備や資料作りも、会議ではなくタスク。会議の言葉が無い作業系の予定もここ',
 };
+// 種類ごとの中身（選んでいる属性の中身もふくむ）
+const subsOf = type => K.ALL_TITLES.filter(c => c.base === type && c.words && (!c.role || c.role === K.roleOf().id));
+const customLabel = r => K.TYPE_BY_ID[r.type].label + (r.sub ? '・' + K.CAT_BY_ID[r.sub].label : '');
 function rulesHTML() {
   const own = SAVE.custom.length ? `<li><span class="typ sm" style="background:#6b4f1d">マイルール</span> <b>自分で登録した言葉（最優先）</b><br>
-      <span class="rw">${SAVE.custom.map(r => `<code>${esc(r.word)}</code>→${esc(K.TYPE_BY_ID[r.type].label)}`).join('　')}</span></li>` : '';
+      <span class="rw">${SAVE.custom.map(r => `<code>${esc(r.word)}</code>→${esc(customLabel(r))}`).join('　')}</span></li>` : '';
   const ro = K.roleOf(), rsubs = K.ALL_TITLES.filter(c => c.role === ro.id);
-  const roleLi = rsubs.length ? `<li><span class="typ sm" style="background:#6b4f1d">${esc(ro.label)}</span> <b>選んだ属性の言葉（タグの次に優先）</b><br>
-      ${rsubs.map(c => `<span class="rn">${c.emoji} ${esc(c.label)}（${esc(K.CAT_BY_ID[c.base].label)}）</span><br><span class="rw">${c.words.slice(0, 8).map(w => `<code>${esc(w)}</code>`).join(' ')}</span><br>`).join('')}</li>` : '';
-  return `<details class="rules"><summary>📝 予定の書き方ルール（自動の振り分け方）</summary>
+  const roleLi = `<li><span class="typ sm" style="background:#6b4f1d">${esc(ro.label)}</span> <b>「あなたはどんな人？」で選んだ属性（タグの次に優先）</b><br>
+      ${rsubs.length ? rsubs.map(c => `<span class="rn">${esc(K.CAT_BY_ID[c.base].label)}・${esc(c.label)}</span><br><span class="rw">${c.words.slice(0, 8).map(w => `<code>${esc(w)}</code>`).join(' ')}</span><br>`).join('') : '<span class="rn">この属性ではふつうの振り分けをそのまま使います</span>'}</li>`;
+  return `<details class="rules"><summary>予定の書き方ルール（自動の振り分け方）</summary>
     <p class="hint">タイトルの先頭のタグがいちばん優先です。タグが無ければ、入っている言葉で振り分けます。</p>
     <ol>${own}${roleLi}${K.TYPES.filter(T => K.RULES.some(r => r.type === T.id)).map(T => { const rs = K.RULES.filter(r => r.type === T.id), uniq = a => [...new Set(a)];
-      const note = RULE_NOTE[T.id] || rs.map(r => r.note).join('。'); return `<li><span class="typ sm" style="background:${TYPE_COLOR[T.id]}">${T.emoji} ${esc(T.label)}</span><br>
-      <span class="rw">${uniq([].concat(...rs.map(r => r.show))).map(w => `<code>${esc(w)}</code>`).join(' ')}</span><br><span class="rn">${esc(note)}　例：${uniq([].concat(...rs.map(r => r.ex))).slice(0, 4).map(esc).join('／')}</span></li>`; }).join('')}
-      <li><span class="typ sm" style="background:${TYPE_COLOR.misc}">❔ 未分類</span> どれにも当たらない予定</li></ol>
+      const note = RULE_NOTE[T.id] || rs.map(r => r.note).join('。'), sb = subsOf(T.id); return `<li><span class="typ sm" style="background:${TYPE_COLOR[T.id]}">${esc(T.label)}</span><br>
+      <span class="rw">${uniq([].concat(...rs.map(r => r.show))).map(w => `<code>${esc(w)}</code>`).join(' ')}</span><br><span class="rn">${esc(note)}　例：${uniq([].concat(...rs.map(r => r.ex))).slice(0, 4).map(esc).join('／')}</span>${sb.length ? `<br><span class="rs">中身：${sb.map(c => esc(c.label) + (c.role ? '<i>属性</i>' : '')).join('／')}</span>` : ''}</li>`; }).join('')}
+      <li><span class="typ sm" style="background:${TYPE_COLOR.misc}">未分類</span> どれにも当たらない予定</li></ol>
     <p class="hint"><code>（仮）</code><code>【仮】</code><code>[Tentative]</code><code>[Hold]</code> は仮押さえの印として「仮」と表示し、種類の判定には使いません。会社独自のタグや、いつも同じ種類にしたい言葉は <a href="#" onclick="UI.tags();return false">マイルール</a> で登録できます（振り分けのカスタマイズ）。</p>
   </details>`;
 }
@@ -2249,26 +2258,31 @@ function sample(mode) {
 /* ---------- マイルール ---------- */
 function tags() {
   main.innerHTML = `
-  ${owl('「この言葉が入った予定は、この種類」と決めておけるのが<b>マイルール</b>じゃ。<br>会社やチームのタグ、自動の振り分けが合わない言葉を登録しておくれ。予定名にその言葉が入っていたら、<b>いちばん優先して</b>その種類にするぞ。')}
+  ${owl(`「この言葉が入った予定は、この種類」と決めておけるのが<b>マイルール</b>じゃ。<br>会社やチームのタグ、自動の振り分けが合わない言葉を登録しておくれ。<b>中身</b>まで選ぶと、もらえる称号も決められるぞ。<br><small>いまの属性：<b>${esc(K.roleOf().label)}</b></small>`)}
   <div class="paper">
     <h2>マイルール <small>この端末の中だけに保存</small></h2>
     <div class="tagadd">
       <input type="text" id="tw" placeholder="例：【営業】" maxlength="30">
-      <select id="tt">${K.TYPES.filter(t => t.id !== 'misc').map(t => `<option value="${t.id}">${t.emoji} ${esc(t.label)}</option>`).join('')}</select>
       <button class="btn" id="tadd" style="margin:0;padding:8px 14px;width:auto;font-size:15px">追加</button>
     </div>
-    <p class="hint">例：<code>【営業】</code>→外部MTG、<code>【採用】</code>→外部MTG、<code>[作業]</code>→タスク、<code>私用</code>→プライベート</p>
+    <div class="tagsel">
+      <label>種類<select id="tt">${K.TYPES.filter(t => t.id !== 'misc').map(t => `<option value="${t.id}">${esc(t.label)}</option>`).join('')}</select></label>
+      <label>中身<select id="ts"></select></label>
+    </div>
+    <p class="hint">例：<code>【営業】</code>→外部MTG・商談、<code>[作業]</code>→タスク、<code>夜勤</code>→タスク、<code>ピラティス</code>→自分磨き・筋トレ、<code>推し会</code>→趣味・推し・推し活</p>
     <div class="taglist" id="tl"></div>
   </div>
   <button class="btn sub" onclick="UI.title()">もどる</button>`;
+  const subSel = () => { const sb = subsOf($('#tt').value); $('#ts').innerHTML = `<option value="">おまかせ</option>` + sb.map(c => `<option value="${c.id}">${esc(c.label)}（${esc(c.title)}）</option>`).join(''); $('#ts').disabled = !sb.length; };
+  subSel(); $('#tt').onchange = subSel;
   const draw = () => {
-    $('#tl').innerHTML = SAVE.custom.length ? SAVE.custom.map((r, i) => `<div class="tagrow"><code>${esc(r.word)}</code><span>→</span><span class="typ sm" style="background:${TYPE_COLOR[r.type]}">${K.TYPE_BY_ID[r.type].emoji} ${esc(K.TYPE_BY_ID[r.type].label)}</span><button class="x" data-i="${i}" aria-label="削除">✕</button></div>`).join('')
+    $('#tl').innerHTML = SAVE.custom.length ? SAVE.custom.map((r, i) => `<div class="tagrow"><code>${esc(r.word)}</code><span>→</span><span class="typ sm" style="background:${TYPE_COLOR[r.type]}">${esc(customLabel(r))}</span><button class="x" data-i="${i}" aria-label="削除">✕</button></div>`).join('')
       : '<p class="hint">まだ登録がありません</p>';
   };
   draw();
   $('#tadd').onclick = () => {
     const w = $('#tw').value.trim(); if (!w) return;
-    SAVE.custom = SAVE.custom.filter(r => r.word !== w).concat([{ word: w, type: $('#tt').value }]);
+    SAVE.custom = SAVE.custom.filter(r => r.word !== w).concat([Object.assign({ word: w, type: $('#tt').value }, $('#ts').value ? { sub: $('#ts').value } : {})]);
     store(); K.setCustom(SAVE.custom); $('#tw').value = ''; draw(); track('ok_tag_add');
   };
   $('#tl').onclick = e => { const b = e.target.closest('.x'); if (!b) return; SAVE.custom.splice(+b.dataset.i, 1); store(); K.setCustom(SAVE.custom); draw(); };
