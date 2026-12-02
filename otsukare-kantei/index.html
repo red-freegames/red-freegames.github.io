@@ -1641,7 +1641,7 @@ K.setCustom(SAVE.custom);
 K.setRole(SAVE.role || 'office');
 
 const S = { mode: 'day', events: [], date: K.dayStart(new Date()), weekStart: K.mondayOf(new Date()), imgs: [], ics: null,
-  result: null, week: null, g: null, drawsLeft: 0, got: [], bonus: '', certURL: null, certBlob: null, no: '', pick: null };
+  result: null, week: null, g: null, drawsLeft: 0, got: [], bonus: '', certURL: null, certBlob: null, no: '', pick: null, reveal: true };
 const scrollTop = () => window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
 const today = () => K.dayStart(new Date());
 
@@ -1704,7 +1704,7 @@ function bindErai(E, R, up) {
 }
 
 function title() {
-  S.events = []; S.result = null; S.week = null; S.mode = 'day'; S.reveal = false;
+  S.events = []; S.result = null; S.week = null; S.mode = 'day'; S.reveal = true;
   const st = streakOf(), R = rankOf(totalPts());
   main.innerHTML = `
   <div class="hero">
@@ -2636,23 +2636,23 @@ function evBar(x, e, X, Y, W, H, vertical) {
   x.fillStyle = typeColor(e.type); if (vertical) x.fillRect(X, Y, 5, H); else { rr(x, X, Y, W, Math.min(6, H), 3); x.fill(); }
 }
 /* 1日のタイムライン（横軸＝時刻）。予定は黒塗りの帯、色は種類。「種類を見せる」時は時刻と種類の一覧 */
-// 黒塗りしない時に載せるのは、予定の名前ではなく種類（外部MTG など）
-const evLabel = e => (K.TYPE_BY_ID[e.type] || K.TYPE_BY_ID.misc).label;
-// 黒塗りしない時：時刻と種類の一覧（2列）
+// 種類を見せる時：予定の名前は出さず、種類×件数だけ（3列）
 function drawScheduleList(x, X, Y, W, H, R) {
-  panel(x, X, Y, W, H, '今日の予定');
-  const evs = R.events.slice().sort((a, b) => (a.start == null || a.allDay ? -1 : a.start) - (b.start == null || b.allDay ? -1 : b.start));
-  if (!evs.length) { x.fillStyle = '#a08a60'; x.font = `800 28px ${SANS}`; x.textAlign = 'center'; x.fillText('予定なし（自由！）', X + W / 2, Y + H / 2 + 20); return; }
-  const top = Y + 78, rh = 34, per = Math.max(1, Math.floor((Y + H - 18 - top) / rh)), cols = 2, cw = (W - 44 - 20) / cols;
-  const cap = per * cols, show = evs.length > cap ? evs.slice(0, cap - 1) : evs;
-  show.forEach((e, i) => {
-    const c = Math.floor(i / per), r = i % per, cx = X + 22 + c * (cw + 20), y = top + r * rh;
-    x.fillStyle = typeColor(e.type); rr(x, cx, y, 6, 26, 3); x.fill();
-    const tm = e.allDay ? '終日' : e.start != null ? fmtH(e.start) : '';
-    x.textAlign = 'left'; x.fillStyle = '#7a6040'; x.font = `800 19px ${SANS}`; x.fillText(tm, cx + 14, y + 20);
-    x.fillStyle = '#2a1a08'; x.font = `800 21px ${SANS}`; x.fillText(cutText(x, evLabel(e), cw - 90), cx + 82, y + 20);
+  panel(x, X, Y, W, H, '今日の予定の種類');
+  const rows = typeCounts(R.events);
+  if (!rows.length) { x.fillStyle = '#a08a60'; x.font = `800 28px ${SANS}`; x.textAlign = 'center'; x.fillText('予定なし（自由！）', X + W / 2, Y + H / 2 + 20); return; }
+  const top = Y + 80, rh = 40, per = Math.max(1, Math.floor((Y + H - 14 - top) / rh)), cols = 3, cw = (W - 44 - 2 * 18) / cols;
+  rows.slice(0, per * cols).forEach((o, i) => {
+    const c = Math.floor(i / per), r = i % per, cx = X + 22 + c * (cw + 18), y = top + r * rh;
+    x.fillStyle = TYPE_COLOR[o.id] || TYPE_COLOR.misc; rr(x, cx, y, 6, 28, 3); x.fill();
+    x.textAlign = 'left'; x.fillStyle = '#2a1a08'; x.font = `800 22px ${SANS}`; const lb = cutText(x, o.label, cw - 92); x.fillText(lb, cx + 16, y + 22);
+    x.fillStyle = '#c8382c'; x.font = `900 22px ${SANS}`; x.textAlign = 'right'; x.fillText(`×${o.n}件`, cx + cw - 4, y + 22);
   });
-  if (evs.length > cap) { x.fillStyle = '#7a6040'; x.font = `800 19px ${SANS}`; x.textAlign = 'left'; x.fillText(`ほか${evs.length - cap + 1}件`, X + 22 + (cw + 20) + 14, top + (per - 1) * rh + 20); }
+}
+// 種類ごとの件数（多い順）
+function typeCounts(evs) {
+  const c = {}; for (const e of evs) { const id = K.TYPE_BY_ID[e.type] ? e.type : 'misc'; c[id] = (c[id] || 0) + 1; }
+  return K.TYPES.filter(t => c[t.id]).map(t => ({ id: t.id, label: t.label, n: c[t.id] })).sort((p, q) => q.n - p.n);
 }
 const fmtH = h => K.fmtH(h);
 function drawTimeline(x, X, Y, W, H, R) {
@@ -2788,11 +2788,13 @@ function paintWeek(x) {
     if (i === W.mvp) { rr(x, cx + 3, Y + 52, cw - 6, H - 60, 10); x.fillStyle = 'rgba(255,210,90,.28)'; x.fill(); x.strokeStyle = '#e0a93a'; x.lineWidth = 2; x.stroke(); }
     x.textAlign = 'center'; x.fillStyle = dd.getDay() % 6 === 0 ? '#c0503a' : '#3a2a14'; x.font = `900 22px ${SANS}`; x.fillText(`${i === W.mvp ? '👑' : ''}${K.DOW[dd.getDay()]} ${dd.getDate()}`, cx + cw / 2, Y + 82);
     if (S.reveal) {
-      // 曜日ごとに、時刻順のタイトルを並べる
-      const list = r.events.slice().sort((a, b) => (a.start == null ? -1 : a.start) - (b.start == null ? -1 : b.start)), rh = 22, rows = Math.floor((bot - top + 4) / rh);
-      x.font = `800 14px ${SANS}`; x.textAlign = 'left';
-      list.slice(0, list.length > rows ? rows - 1 : rows).forEach((e, k) => { const y = top - 8 + k * rh; x.fillStyle = typeColor(e.type); x.fillRect(cx + 5, y + 3, 4, 16); x.fillStyle = '#2a1a08'; x.fillText(cutText(x, evLabel(e), cw - 18), cx + 13, y + 16); });
-      if (list.length > rows) { x.fillStyle = '#7a6040'; x.fillText(`ほか${list.length - rows + 1}件`, cx + 13, top - 8 + (rows - 1) * rh + 16); }
+      // 曜日ごとに、種類×件数を多い順に並べる
+      const list = typeCounts(r.events), rh = 24, rows = Math.floor((bot - top + 4) / rh);
+      list.slice(0, rows).forEach((o, k) => {
+        const y = top - 8 + k * rh; x.fillStyle = TYPE_COLOR[o.id] || TYPE_COLOR.misc; x.fillRect(cx + 5, y + 3, 4, 17);
+        x.textAlign = 'right'; x.fillStyle = '#c8382c'; x.font = `900 14px ${SANS}`; x.fillText(`×${o.n}`, cx + cw - 4, y + 17); const nw = x.measureText(`×${o.n}`).width;
+        x.textAlign = 'left'; x.fillStyle = '#2a1a08'; x.font = `800 13px ${SANS}`; x.fillText(cutText(x, o.label, cw - 22 - nw), cx + 12, y + 17);
+      });
     } else for (const e of r.events.filter(e => e.start != null && !e.allDay)) {
       const y0 = py(e.start), y1 = Math.max(y0 + 6, py(Math.max(e.start + 0.25, e.end != null ? e.end : e.start + 1)) - 2);
       evBar(x, e, cx + 12, y0, cw - 24, y1 - y0, true);
@@ -2854,9 +2856,9 @@ async function renderCert() {
     text = `【おつかれ鑑定所】今日の私の称号は「${R.pre}${R.main.title}」！\n判定：${L.name}（予定${R.n}件・忙しさ度${R.score}）${R.specials.length ? '\n特別称号：' + R.specials.map(s => s.emoji + s.name).join('・') : ''}`;
   }
   text += `${best ? `\nご褒美ガチャ：${best.emoji}${best.name}【${best.rar}】` : ''}\n#おつかれ鑑定所`;
-  el.innerHTML = `<div class="revseg" role="group" aria-label="予定のタイトル"><button data-rv="0" class="${S.reveal ? '' : 'on'}">黒塗りでシェア</button><button data-rv="1" class="${S.reveal ? 'on' : ''}">種類を見せる</button></div>
+  el.innerHTML = `<div class="revseg" role="group" aria-label="鑑定書の見せ方"><button data-rv="1" class="${S.reveal ? 'on' : ''}">種類を見せる</button><button data-rv="0" class="${S.reveal ? '' : 'on'}">黒塗りにする</button></div>
     <img id="certimg" alt="鑑定書">
-    <div class="cap">${S.reveal ? '予定の名前は出さず、時刻と種類（外部MTG・タスクなど）だけを載せています。' : '予定のタイトルは黒塗りになっています。'}スマホは画像を長押しでも保存できます。</div>
+    <div class="cap">${S.reveal ? '予定の名前や時刻は出さず、種類（外部MTG・タスクなど）と件数だけを載せています。' : '予定のタイトルは黒塗りになっています。'}スマホは画像を長押しでも保存できます。</div>
     <div class="share"><button id="xp">𝕏 鑑定書をポスト</button></div>`;
   $('#xp').onclick = () => shareX(text);
   el.querySelectorAll('.revseg button').forEach(b => b.onclick = () => { const v = b.dataset.rv === '1'; if (v === !!S.reveal) return; S.reveal = v; track('ok_reveal', { on: v }); renderCert(); });
