@@ -2630,6 +2630,18 @@ function hourRange(evs, minA, maxB) {
 }
 // 幅に収まらない文字は「…」で切る
 function cutText(x, t, w) { t = String(t || ''); if (x.measureText(t).width <= w) return t; while (t && x.measureText(t + '…').width > w) t = t.slice(0, -1); return t ? t + '…' : ''; }
+// 幅に収まるよう折り返す。「・」の直後で切れるならそこで改行（最大 max 行、溢れたら最後の行を…）
+function wrapText(x, t, w, max) {
+  t = String(t || ''); const out = [];
+  while (t && out.length < max) {
+    if (x.measureText(t).width <= w) { out.push(t); t = ''; break; }
+    let n = 1; while (n < t.length && x.measureText(t.slice(0, n + 1)).width <= w) n++;
+    const dot = t.slice(0, n).lastIndexOf('・'); if (dot > 0 && dot < n - 1) n = dot + 1;
+    out.push(t.slice(0, n)); t = t.slice(n);
+  }
+  if (t) out[out.length - 1] = cutText(x, out[out.length - 1] + t, w);
+  return out;
+}
 // 予定の帯（黒塗り）。色の線が種類
 function evBar(x, e, X, Y, W, H, vertical) {
   x.fillStyle = '#1b1712'; rr(x, X, Y, W, H, 4); x.fill();
@@ -2789,12 +2801,17 @@ function paintWeek(x) {
     x.textAlign = 'center'; x.fillStyle = dd.getDay() % 6 === 0 ? '#c0503a' : '#3a2a14'; x.font = `900 22px ${SANS}`; x.fillText(`${i === W.mvp ? '👑' : ''}${K.DOW[dd.getDay()]} ${dd.getDate()}`, cx + cw / 2, Y + 82);
     if (S.reveal) {
       // 曜日ごとに、種類×件数を多い順に並べる
-      const list = typeCounts(r.events), rh = 24, rows = Math.floor((bot - top + 4) / rh);
-      list.slice(0, rows).forEach((o, k) => {
-        const y = top - 8 + k * rh; x.fillStyle = TYPE_COLOR[o.id] || TYPE_COLOR.misc; x.fillRect(cx + 5, y + 3, 4, 17);
-        x.textAlign = 'right'; x.fillStyle = '#c8382c'; x.font = `900 14px ${SANS}`; x.fillText(`×${o.n}`, cx + cw - 4, y + 17); const nw = x.measureText(`×${o.n}`).width;
-        x.textAlign = 'left'; x.fillStyle = '#2a1a08'; x.font = `800 13px ${SANS}`; x.fillText(cutText(x, o.label, cw - 22 - nw), cx + 12, y + 17);
-      });
+      // 種類名は切らずに折り返す（「・」の後ろで改行を優先、最大2行）
+      let y = top - 8;
+      for (const o of typeCounts(r.events)) {
+        x.font = `900 14px ${SANS}`; const nw = x.measureText(`×${o.n}`).width;
+        x.font = `800 13px ${SANS}`; const lines = wrapText(x, o.label, cw - 22 - nw, 2), h = 4 + lines.length * 16;
+        if (y + h > bot + 8) break;
+        x.fillStyle = TYPE_COLOR[o.id] || TYPE_COLOR.misc; x.fillRect(cx + 5, y + 3, 4, h - 6);
+        x.textAlign = 'right'; x.fillStyle = '#c8382c'; x.font = `900 14px ${SANS}`; x.fillText(`×${o.n}`, cx + cw - 4, y + 17);
+        x.textAlign = 'left'; x.fillStyle = '#2a1a08'; x.font = `800 13px ${SANS}`; lines.forEach((l, i) => x.fillText(l, cx + 12, y + 17 + i * 16));
+        y += h + 4;
+      }
     } else for (const e of r.events.filter(e => e.start != null && !e.allDay)) {
       const y0 = py(e.start), y1 = Math.max(y0 + 6, py(Math.max(e.start + 0.25, e.end != null ? e.end : e.start + 1)) - 2);
       evBar(x, e, cx + 12, y0, cw - 24, y1 - y0, true);
