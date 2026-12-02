@@ -83,7 +83,13 @@ a{color:inherit}
 .ev input[type=checkbox]{width:20px;height:20px;accent-color:#c08a20;flex:none}
 .ev input[type=text]{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:16px;font-weight:500;color:var(--ink);padding:3px 2px;outline:none}
 .evbot{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 0 26px}
-.ev .tm{font-size:10.5px;color:var(--ink2);font-weight:600;white-space:nowrap;margin-left:auto}
+.ev .tm{font-size:10.5px;color:var(--ink2);font-weight:600;white-space:nowrap;margin-left:auto;display:flex;align-items:center;gap:2px}
+.ev .tin{font:inherit;font-size:11.5px;font-weight:600;color:var(--ink2);border:1px solid #ece0c2;border-radius:6px;background:#fffdf6;padding:2px 3px;width:92px;min-height:26px}
+.ev .tin:focus{outline:2px solid var(--gold);color:var(--ink)}
+.bulk{margin-top:10px}
+.bulk summary{font-size:13px;font-weight:700;color:var(--gold2);cursor:pointer;padding:4px 0}
+.bulk textarea{min-height:140px;margin-top:6px}
+.bulk .btn{margin-top:8px}
 .ev .x{font-size:15px;color:#b49b6a;padding:2px 6px;flex:none}
 .typ{font-size:12.5px;font-weight:700;color:#fff;border-radius:99px;padding:4px 11px;white-space:nowrap;line-height:1.4}
 .typ small{font-size:9.5px;font-weight:600;opacity:.85;margin-left:4px;background:rgba(255,255,255,.25);border-radius:4px;padding:0 4px}
@@ -2255,9 +2261,12 @@ function typeBtn(e) {
   const { type, auto } = rowType(e), T = K.TYPE_BY_ID[type];
   return `<button class="typ" data-act="pick" style="background:${TYPE_COLOR[type]}" aria-label="種類を変える">${esc(T.label)}${auto ? '<small>自動</small>' : ''} ▾</button>`;
 }
+const hhmm = h => { if (h == null || isNaN(h)) return ''; const t = Math.round(h * 60) % 1440; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+const fromHHMM = v => { const m = String(v || '').match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] + +m[2] / 60 : null; };
 function evRow(e, i) {
   const { type, c } = rowType(e);
-  const tm = e.start != null ? K.fmtH(e.start) + (e.end != null ? '–' + K.fmtH(e.end) : '') : (e.allDay ? '終日' : '');
+  // 時刻はその場で直せる（空なら時刻なしの予定）
+  const tm = e.allDay ? '終日' : `<input type="time" class="tin" data-k="start" value="${hhmm(e.start)}" aria-label="はじまり">–<input type="time" class="tin" data-k="end" value="${hhmm(e.end)}" aria-label="おわり">`;
   const daySel = S.mode === 'week' ? `<select class="daysel" aria-label="曜日">${[0, 1, 2, 3, 4, 5, 6].map(d => `<option value="${d}"${d === e.day ? ' selected' : ''}>${K.DOW[K.addDays(S.weekStart, d).getDay()]}</option>`).join('')}</select>` : '';
   return `<div class="ev${e.off ? ' off' : ''}" data-i="${i}">
     <div class="evtop">
@@ -2307,11 +2316,13 @@ function confirmScreen(from) {
   S.pick = null;
   if (wk) S.events.sort((a, b) => a.day - b.day || (a.start == null ? -1 : a.start) - (b.start == null ? -1 : b.start));
   const how = from === 'ics' ? 'カレンダーファイルから' : from === 'image' && wk ? `スクショ${S.imgs.length}枚から` : '';
-  const msg = n
+  let msg = n
     ? `ほう、${how}<b>${n}件</b>の予定が見えたぞ。<br>それぞれ<b>外部MTG・社内MTG・タスク・家庭・趣味</b>などに振り分けておいた。違っていたら<b>色のボタン</b>を押して変えておくれ。${wk ? '曜日がずれていたら左の曜日も直せるぞ。' : ''}`
     : (from === 'ics' ? 'この日には予定が見つからなんだ。<b>日付</b>を変えてみておくれ。' : 'むむ…予定がうまく読めなんだ。<br>下の「＋ 予定を追加」から入れておくれ。<b>予定ゼロの日</b>なら、そのまま鑑定もできるぞ。');
+  const man = from === 'manual';
+  if (man) msg = `予定を<b>1件ずつ</b>入れておくれ。<br>タイトルを書くと、種類は自動で振り分けるぞ。違っていたら<b>色のボタン</b>で変えられる。時刻は空でもよい。${wk ? '' : '<br>1週間ぶんなら、上の<b>「1週間を鑑定」</b>に切り替えておくれ。'}`;
   const imgs = from === 'image' && S.imgs && S.imgs.length ? S.imgs : null;
-  const dateCtl = (S.ics ? `<div class="modeseg"><button data-m="day" class="${wk ? '' : 'on'}">1日を鑑定</button><button data-m="week" class="${wk ? 'on' : ''}">1週間を鑑定</button></div>` : '')
+  const dateCtl = (S.ics || man ? `<div class="modeseg"><button data-m="day" class="${wk ? '' : 'on'}">1日を鑑定</button><button data-m="week" class="${wk ? 'on' : ''}">1週間を鑑定</button></div>` : '')
     + (wk ? `<label class="datec">1日目（はじまりの日）<input type="date" id="dateIn" value="${K.dkey(S.weekStart)}"></label>`
       : `<label class="datec">鑑定する日<input type="date" id="dateIn" value="${K.dkey(S.date)}"></label>`)
     + (wk && imgs ? `<p class="hint">スクショ${imgs.length}枚を、それぞれの日に振り分けました。${S.dated && S.dated.every(Boolean) ? '' : '日付が読めなかった画像は、選んだ順（または撮った順）に並べています。'}違っていたら直してね。</p>
@@ -2320,12 +2331,16 @@ function confirmScreen(from) {
   main.innerHTML = `
   ${owl(msg)}
   <div class="paper">
-    <h2>${wk ? '1週間の予定' : '読み取った予定'} <small>タイトルはこの画面だけで使います</small></h2>
+    <h2>${wk ? '1週間の予定' : man ? '今日の予定' : '読み取った予定'} <small>${man ? 'この端末の中だけで使います' : 'タイトルはこの画面だけで使います'}</small></h2>
     ${dateCtl}
     <div class="kws" id="kws">${typeSummary()}</div>
     ${from === 'image' && S.events.some(e => e.off) ? '<p class="hint">キーワードが無く、読み取りがあやしい行はオフにしてあります。合っていればチェックを入れてね。</p>' : ''}
     <div class="evs" id="evs"></div>
     <button class="addev" id="add">＋ 予定を追加</button>
+    ${man ? `<details class="bulk"><summary>テキストでまとめて入力</summary>
+      <textarea id="ta" placeholder="9:00-10:00 定例会議&#10;12:00 ランチ&#10;14:00-15:00 A社 商談&#10;保育園お迎え&#10;ジム"></textarea>
+      <p class="hint">1行にひとつ。例：「10:00-11:00 会議」「午後3時〜4時 歯医者」「買い物」<br>「月」「12/2(火)」のような曜日の見出しを入れると、1週間の予定として入ります。</p>
+      <button class="btn sub" id="bulkgo">一覧に追加</button></details>` : ''}
     <p class="hint">種類がちがう予定は、色のボタンを押すと直せます。いつも同じ言葉で直しているなら、トップの<b>マイルール</b>に登録しておくと、次から自動でその種類になります。</p>
     ${imgs && !wk ? `<button class="peek" id="peek">元の画像を見る</button><div class="hidden" id="peekimg">${imgs.map(m => `<img class="peekimg" src="${m.url}" alt="">`).join('')}</div>` : ''}
     ${rulesHTML()}
@@ -2350,6 +2365,12 @@ function confirmScreen(from) {
   };
   box.onchange = e => {
     const row = e.target.closest('.ev'); if (!row) return; const i = +row.dataset.i;
+    if (e.target.classList.contains('tin')) {
+      const ev = S.events[i], v = fromHHMM(e.target.value); ev[e.target.dataset.k] = v;
+      if (ev.start == null) ev.end = null;
+      if (ev.start != null && ev.end != null && ev.end <= ev.start) ev.end = Math.min(24, ev.end + 24 <= ev.start + 12 ? ev.end + 24 : ev.start + 1);
+      return;
+    }
     if (e.target.type === 'checkbox') { S.events[i].off = !e.target.checked; row.classList.toggle('off', !e.target.checked); $('#kws').innerHTML = typeSummary(); }
     if (e.target.classList.contains('daysel')) { S.events[i].day = +e.target.value; S.events.sort((a, b) => a.day - b.day || (a.start == null ? -1 : a.start) - (b.start == null ? -1 : b.start)); redraw(); }
   };
@@ -2369,11 +2390,29 @@ function confirmScreen(from) {
     if (wk) { S.weekStart = d; if (S.ics) { loadIcsWeek(); confirmScreen('ics'); return; } confirmScreen(from); }
     else { S.date = d; if (S.ics) { S.events = K.icsEventsOn(S.ics, d).map(x => Object.assign(x, { kw: K.findKW(x.title) })); confirmScreen('ics'); } }
   };
+  const bg = $('#bulkgo');
+  if (bg) bg.onclick = () => {
+    const v = $('#ta').value; if (!v.trim()) return;
+    const days = K.parseWeekText(v), used = days.filter(d => d.length).length, hasHead = v.split(/\r?\n/).some(l => K.isWeekHead(l));
+    const keep = S.events.filter(ev => ev.title.trim());
+    if (hasHead && used >= 1) {
+      if (!wk) { S.mode = 'week'; S.weekStart = K.mondayOf(S.date); const di = K.daysBetween(S.weekStart, S.date); keep.forEach(ev => { if (ev.day == null) ev.day = di; }); }
+      days.forEach((d, i) => d.forEach(ev => keep.push(Object.assign(ev, { day: i }))));
+    } else {
+      const day = wk ? (keep.length ? keep[keep.length - 1].day : 0) : undefined;
+      K.parseText(v).forEach(ev => keep.push(Object.assign(ev, wk ? { day } : {})));
+    }
+    S.events = keep; track('ok_bulk', { mode: S.mode }); confirmScreen('manual');
+  };
   const pk = $('#peek'); if (pk) pk.onclick = () => $('#peekimg').classList.toggle('hidden');
   const idw = $('#imgdays');
   if (idw) idw.onchange = e => { const i = +e.target.dataset.img, d = +e.target.value; S.imgs[i].day = d; for (const ev of S.events) if (ev.img === i) ev.day = d; S.events.sort((a, b) => a.day - b.day || (a.start == null ? -1 : a.start) - (b.start == null ? -1 : b.start)); redraw(); };
   main.querySelectorAll('.modeseg button').forEach(b => b.onclick = () => {
     if (b.dataset.m === S.mode) return; S.mode = b.dataset.m;
+    if (man) {
+      if (S.mode === 'week') { S.weekStart = K.mondayOf(S.date); const di = K.daysBetween(S.weekStart, S.date); S.events.forEach(ev => { if (ev.day == null) ev.day = di; }); }
+      confirmScreen('manual'); return;
+    }
     if (S.mode === 'week') { S.weekStart = K.mondayOf(S.date); loadIcsWeek(); } else S.events = K.icsEventsOn(S.ics, S.date).map(x => Object.assign(x, { kw: K.findKW(x.title) }));
     confirmScreen('ics');
   });
@@ -2386,27 +2425,11 @@ function confirmScreen(from) {
 
 function manual() {
   dropImgs();
-  S.ics = null;
-  main.innerHTML = `
-  ${owl('予定を<b>1行にひとつ</b>書いておくれ。<br>時間も書くと、鑑定がもっと正確になるぞ。「月」「火」のような<b>曜日の見出し</b>を入れると、1週間の鑑定になる。')}
-  <div class="paper">
-    <h2>予定を入力 <small>この端末の中だけで使います</small></h2>
-    <textarea id="ta" placeholder="9:00-10:00 定例会議&#10;12:00 ランチ&#10;14:00-15:00 A社 商談&#10;保育園お迎え&#10;ジム"></textarea>
-    <p class="hint">例：「10:00-11:00 会議」「午後3時〜4時 歯医者」「買い物」<br>1週間ぶんなら「月」「12/2(火)」のような見出しの行、または「火 10:00 会議」のように行頭に曜日を。<br>予定がない日は、空っぽのままでも鑑定できます。</p>
-  </div>
-  <button class="btn" id="go">次へ（種類を確認）</button>
-  <button class="btn sub" onclick="UI.title()">もどる</button>`;
-  $('#go').onclick = () => {
-    const v = $('#ta').value;
-    const days = K.parseWeekText(v), used = days.filter(d => d.length).length;
-    const hasHead = v.split(/\r?\n/).some(l => K.isWeekHead(l));
-    S.mode = hasHead && used >= 2 ? 'week' : 'day';
-    track('ok_start', { method: 'manual', mode: S.mode });
-    if (S.mode === 'week') { S.weekStart = K.mondayOf(today()); S.events = []; days.forEach((d, i) => d.forEach(e => S.events.push(Object.assign(e, { day: i })))); }
-    else S.events = K.parseText(v);
-    confirmScreen('manual');
-  };
-  scrollTop();
+  S.ics = null; S.mode = 'day'; S.date = today();
+  S.events = [{ title: '', start: null, end: null }];
+  track('ok_start', { method: 'manual', mode: 'day' });
+  confirmScreen('manual');
+  const t = main.querySelector('.ev input[type=text]'); if (t) t.focus({ preventScroll: true });
 }
 function sample(mode) {
   dropImgs();
