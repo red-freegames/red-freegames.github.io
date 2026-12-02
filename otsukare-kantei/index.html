@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>おつかれ鑑定所</title>
-<meta name="description" content="カレンダーのスクショを見せると、ふくろう先生が今日の予定を読んで働きぶりを鑑定。朝なら一日の作戦会議に、夜ならふり返りに。「商談の勝負師」「締切ハンター」「大黒柱」など34種の称号と、がんばりを数える「えらいポイント」。忙しい日ほど豪華になるご褒美ガチャ。予定の中身はどこにも送信せず、タイトルを黒塗りにした鑑定書を画像ごとシェアできる。">
+<meta name="description" content="カレンダーのスクショを見せると、ふくろう先生が今日の予定を読んで働きぶりを鑑定。朝なら一日の作戦会議に、夜ならふり返りに。「商談の勝負師」「育児の鬼」「人徳の塊」など70種の称号と、がんばりを数える「えらいポイント」。忙しい日ほど豪華になるご褒美ガチャ。予定の中身はどこにも送信せず、タイトルを黒塗りにした鑑定書を画像ごとシェアできる。">
 <meta property="og:title" content="おつかれ鑑定所">
-<meta property="og:description" content="カレンダーのスクショで、ふくろう先生が今日の働きぶりを鑑定。称号34種・忙しさ判定・ご褒美ガチャ。予定のタイトルは黒塗りの鑑定書でシェアできる。">
+<meta property="og:description" content="カレンダーのスクショで、ふくろう先生が今日の働きぶりを鑑定。称号70種・忙しさ判定・ご褒美ガチャ。予定のタイトルは黒塗りの鑑定書でシェアできる。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://red-freegames.github.io/otsukare-kantei/">
 <meta property="og:site_name" content="RED FREE GAMES">
@@ -377,51 +377,139 @@ const TYPES = [
     desc: '会議より、自分の作業に時間を使う日じゃな。地味に見えるが、仕事が実際に片づくのはこういう時間よ。' },
   { id: 'move', emoji: '🚄', label: '移動・外出', side: 'work', title: '旅する仕事人', pre: 'フットワーク軽い',
     desc: 'あちこち動き回る日じゃ。電車や車に乗っておる時間も、わしはちゃんと仕事のうちに数えておるぞ。' },
-  { id: 'priv', emoji: '🏠', label: 'プライベート', side: 'life', title: '暮らしの主人公', pre: '自分らしく生きる',
-    desc: '仕事より、暮らしの予定が主役の日じゃ。こういう日があるから、平日もなんとかやっていける。' },
+  { id: 'home', emoji: '🏠', label: '家庭・育児', side: 'life', title: '家庭の要', pre: '家族思いの',
+    desc: '家のための予定が主役の日じゃ。家の予定は、誰かが動かんと一歩も進まん。今日動くのはおぬしじゃ。' },
+  { id: 'selfcare', emoji: '💪', label: '自分磨き', side: 'life', title: '自分磨きの達人', pre: '自分を大切にする',
+    desc: '自分のための予定を入れておる。体も見た目も心も、手をかけた分だけちゃんと応えてくれる。' },
+  { id: 'meetup', emoji: '🍻', label: '交流・飲み会', side: 'life', title: '人の輪の中心', pre: '人に好かれる',
+    desc: '人と会う予定が主役の日じゃ。会いたいと思われるのは、ふだんのおぬしの人柄があってこそじゃ。' },
+  { id: 'hobby', emoji: '🎤', label: '趣味・推し', side: 'life', title: '好きに生きる人', pre: '好きに一途な',
+    desc: '好きなことのための予定が主役の日じゃ。これがあるから、ほかの日もがんばれる。そういうものよ。' },
+  { id: 'study', emoji: '📚', label: '学び・学校', side: 'life', title: '学びの人', pre: '学び続ける',
+    desc: '学ぶための予定が主役の日じゃ。机に向かった時間は、いつか必ず自分を助けてくれる。' },
+  { id: 'errand', emoji: '🧾', label: '用事・手続き', side: 'life', title: '段取りの達人', pre: '段取り上手な',
+    desc: '用事や手続きを片づける日じゃ。面倒なことを先に済ませる者は、あとでちゃんと楽ができる。' },
   { id: 'off', emoji: '🌴', label: '休み', side: 'life', title: '休み上手', pre: '自分を甘やかせる',
     desc: '休みを予定に書き込んでおる。休むと決めて、本当に休む。これが案外むずかしいんじゃ。' },
   { id: 'misc', emoji: '❔', label: '未分類', side: 'misc', title: 'ミステリアスな実力者', pre: '底知れない',
     desc: '予定の名前だけでは、何をしておったのかよう分からん。分からんが、忙しかったことだけは分かる。' },
 ];
-/* プライベートの中身（称号を細かく出し分けるため。画面で選ぶのは TYPES だけ） */
+/* 暮らしの予定の中身（称号を細かく出し分けるため。base は振り分け先の種類） */
 const SUBS = [
-  { id: 'family', emoji: '🏠', label: '家族', title: '大黒柱', pre: '家族思いの',
-    desc: '送り迎えに買い出しに、家のための予定が多いのう。誰かがやらねば家は回らん。今日はおぬしが回す番じゃ。',
-    words: ['保育園', '幼稚園', '送迎', 'お迎え', '迎え', '送り', '子ども', '子供', 'こども', '息子', '娘', '授業参観', '参観', '学校', 'pta', '家族', '実家', '両親', '母', '父', '夫', '妻', '旦那', '家事', '買い物', '買い出し', '掃除', '洗濯', '料理', '夕飯', '晩ごはん', '弁当', '介護', '運動会', '発表会', '習い事', '七五三', 'お宮参り', '法事', '保護者会', '懇談'] },
-  { id: 'body', emoji: '💪', label: 'からだ', title: 'からだの番人', pre: '自分を大切にする',
-    desc: '病院やジムなど、体のための予定を入れておる。つい後回しにするものほど、先に入れた者の勝ちじゃ。',
-    words: ['病院', '歯医者', '歯科', '通院', '健診', '検診', '人間ドック', 'クリニック', 'ジム', 'ヨガ', 'ランニング', 'ラン', '筋トレ', 'ピラティス', '散歩', 'ウォーキング', '整体', 'マッサージ', '鍼', '整骨院', '診察', 'プール', '水泳', 'テニス', 'フットサル', 'サッカー', '野球', 'バスケ', 'トレーニング', 'ストレッチ', 'ダンス', 'gym', 'yoga', '眼科', '皮膚科'] },
-  { id: 'learn', emoji: '📚', label: '学び', title: '知の探究者', pre: '学び続ける',
-    desc: '勉強の予定を入れておる。仕事のあとに机に向かうのは、それだけで大したものじゃ。',
-    words: ['英語', '英会話', '講座', '資格', '試験', '読書', 'レッスン', '塾', '授業', '講義', 'ゼミ', '受験', '模試', '復習', '予習', 'toeic', '簿記', 'スクール', '教室', '図書館', '勉強'] },
-  { id: 'social', emoji: '🍻', label: '交流', title: '場を照らす太陽', pre: 'みんなに愛される',
-    desc: '人と会って、食べて、しゃべる予定がある日じゃ。会議よりは、だいぶ楽しい時間じゃろう。',
-    words: ['飲み', '飲み会', 'ランチ', 'ディナー', 'カフェ', '女子会', '男子会', '宴会', '忘年会', '新年会', '歓迎会', '送別会', '懇親会', '打ち上げ', '誕生日', '友達', '友人', '同期', '食事', 'お茶', 'bbq', 'パーティ', 'パーティー', 'オフ会', '同窓会', '集まり', 'ご飯', 'ごはん', '飯', '合コン', '結婚式', '二次会', 'lunch', 'dinner', '呑み'] },
-  { id: 'love', emoji: '💞', label: 'ときめき', title: 'ときめきの番人', pre: 'ときめきを忘れない',
-    desc: '大事な人と過ごす予定があるのう。仕事より先に予定に入れておくのが、長続きのこつじゃ。',
-    words: ['デート', '記念日', '彼氏', '彼女', '恋人', 'パートナーと', 'プロポーズ', '顔合わせ', '婚活', 'お見合い', 'date'] },
-  { id: 'oshi', emoji: '🎤', label: '推し・趣味', title: '好きを貫く人', pre: '好きに一途な',
-    desc: '好きなことのための予定がある日じゃ。これがあるから、ほかの日もがんばれる。そういうものよ。',
-    words: ['ライブ', '推し', 'コンサート', '舞台', '観劇', '映画', '美術館', '博物館', '展示', '展覧会', 'ゲーム', '配信', '握手会', 'フェス', '遠征', '釣り', 'ゴルフ', 'キャンプ', 'カラオケ', '漫画', 'アニメ', 'コミケ', '即売会', '撮影会', '聖地', '観戦', '手芸', 'ピアノ', 'ギター', 'バンド', 'live', 'チケット'] },
-  { id: 'rest', emoji: '🛁', label: '自分時間', title: 'ごほうび上手', pre: '自分をいたわれる',
-    desc: '温泉に昼寝に、自分を休ませる予定を入れておる。「休む」をわざわざ予定に書いたのがえらい。',
-    words: ['昼寝', 'スパ', '温泉', 'サウナ', '岩盤浴', '銭湯', 'ホテル', 'ゆっくり', 'のんびり', 'ひとり時間', '自分時間', 'リフレッシュ', 'マッサージ', 'ごろごろ'] },
-  { id: 'chores', emoji: '🧾', label: '暮らしの用事', title: '暮らしの整備士', pre: '暮らし上手な',
-    desc: '役所に銀行に手続きに。誰もほめてくれん用事を片づける日じゃ。代わりにわしがほめておく。',
-    words: ['銀行', '役所', '市役所', '区役所', '手続き', '支払い', '振込', '郵便', '宅配', '荷物', '受け取り', '受取', '修理', '引っ越し', '引越', '内見', '車検', 'クリーニング', 'ゴミ', 'ごみ', '粗大ごみ', '免許', 'パスポート', '確定申告', '保険', '工事', '立ち会い', '立会い', '家計'] },
-  { id: 'pet', emoji: '🐾', label: 'もふもふ', title: 'もふもふの守り神', pre: '動物に好かれる',
+  // --- 家庭・育児 ---
+  { id: 'kids', base: 'home', emoji: '👶', label: '育児', title: '育児の鬼', pre: '子どもに全力な',
+    desc: '子どもの予定に合わせて一日が動いておる。送り迎えも、急な呼び出しも、全部受けて立つ。まさに育児の鬼じゃ。',
+    more: '自分の都合を後ろに回して、子どもの予定を先に入れておる。なかなかできることではないぞ。',
+    words: ['保育園', '幼稚園', '送迎', 'お迎え', '迎え', '送り', '子ども', '子供', 'こども', '息子', '娘', '授業参観', '参観', 'pta', '運動会', '発表会', '習い事', '保護者会', '懇談', 'ベビー', '赤ちゃん', '授乳', '離乳食', '乳児健診', '予防接種', '小児科', '寝かしつけ', '公園', '児童館', '育児', '子育て', 'おむつ', '学童', 'お遊戯会', '入園', '入学式', '卒園'] },
+  { id: 'house', base: 'home', emoji: '🍳', label: '家事', title: '家事の鉄人', pre: '手際のいい',
+    desc: '掃除に洗濯に買い出しに。家事は終わりがないうえ、誰も拍手してくれん。わしが代わりに拍手しておこう。',
+    more: '家事は、やって当たり前と思われがちじゃ。じゃが、わしはちゃんと見ておるぞ。',
+    words: ['家事', '掃除', '洗濯', '料理', '夕飯', '晩ごはん', '弁当', '買い物', '買い出し', '作り置き', '献立', '食材', 'スーパー', '布団干し', '大掃除', 'アイロン', 'ゴミ出し', 'ごみ出し', '洗い物', '夕食作り'] },
+  { id: 'family', base: 'home', emoji: '👨‍👩‍👧', label: '家族', title: '大黒柱', pre: '家族思いの',
+    desc: '家族のための予定があるのう。家族の用事は、誰かがやらねば回らん。今日はおぬしが回す番じゃ。',
+    more: '家族の予定をちゃんと入れておる。家族がのびのびできるのは、おぬしが支えておるからじゃ。',
+    words: ['家族', '実家', '両親', '母', '父', '夫', '妻', '旦那', '義実家', '法事', '七五三', 'お宮参り', '家族旅行', '家族会議', '親戚'] },
+  { id: 'kaigo', base: 'home', emoji: '🤲', label: '介護・付き添い', title: '家族を支える柱', pre: '支え上手な',
+    desc: '介護や付き添いの予定があるのう。人を支える時間は、自分の時間をそのまま差し出すことじゃ。頭が下がる。',
+    more: '付き添いの時間は、予定表の見た目以上にくたびれるものじゃ。おぬしも、ちゃんと休むのじゃぞ。',
+    words: ['介護', 'デイサービス', 'ケアマネ', '付き添い', '見舞い', 'お見舞い', '通所', '老人ホーム', '施設面会', 'ヘルパー'] },
+  { id: 'pet', base: 'home', emoji: '🐾', label: 'もふもふ', title: 'もふもふの守り神', pre: '動物に好かれる',
     desc: '動物のための予定がある日じゃ。向こうは礼を言えんから、代わりにわしが言っておこう。ありがとう。',
-    words: ['動物病院', 'トリミング', '犬', '猫', 'ペット', 'わんこ', 'にゃんこ', 'ドッグラン', 'ペットホテル'] },
-  { id: 'town', emoji: '🏮', label: '地域', title: 'まちの縁の下', pre: 'まちに頼られる',
-    desc: '地域や近所のための予定がある日じゃ。こういう手伝いをする人がおるから、まちが回っておる。',
-    words: ['町内会', '自治会', 'ボランティア', '地域', '祭り', 'お祭り', '清掃活動', '消防団', '子ども会', '理事会', '教会', 'お寺', '神社', '参拝', '初詣', '墓参り'] },
-  { id: 'travel', emoji: '🧳', label: '旅', title: '旅の達人', pre: '旅を楽しめる',
+    more: '動物の予定まで入れておる。言葉の通じん相手を大事にできる者は、人にもやさしい。',
+    words: ['動物病院', 'トリミング', '犬', '猫', 'ペット', 'わんこ', 'にゃんこ', 'ドッグラン', 'ペットホテル', '散歩当番'] },
+  // --- 自分磨き ---
+  { id: 'gym', base: 'selfcare', emoji: '🏋️', label: '筋トレ・運動', title: '鍛錬の鬼', pre: 'ストイックな',
+    desc: '体を鍛える予定を入れておる。忙しくても鍛えに行く。その根性が、そのまま体に出るのじゃ。',
+    more: '体を動かす予定まで入れておる。鍛えた分だけ、明日の自分がちょっと強くなる。',
+    words: ['ジム', '筋トレ', 'トレーニング', 'パーソナル', 'ピラティス', 'ヨガ', 'ホットヨガ', 'ランニング', 'ジョギング', 'ラン', 'ウォーキング', '散歩', 'ストレッチ', 'プール', '水泳', 'ボルダリング', 'クロスフィット', 'gym', 'yoga', '体幹'] },
+  { id: 'body', base: 'selfcare', emoji: '🩺', label: 'からだ・通院', title: 'からだの番人', pre: '自分を大切にする',
+    desc: '病院や健診など、体のための予定を入れておる。つい後回しにするものほど、先に入れた者の勝ちじゃ。',
+    more: '通院や健診を、ちゃんと予定に入れておる。体の声を聞ける者は、長く走れる。',
+    words: ['病院', '歯医者', '歯科', '通院', '健診', '検診', '人間ドック', 'クリニック', '整体', '鍼', '整骨院', '診察', '眼科', '皮膚科', '内科', '耳鼻科', '婦人科', '薬局', 'カウンセリング', 'リハビリ'] },
+  { id: 'beauty', base: 'selfcare', emoji: '💅', label: '美容', title: '自分みがきの名人', pre: '自分を磨ける',
+    desc: '美容院やネイルなど、自分を整える予定がある日じゃ。鏡を見るのが少し楽しみになるのう。',
+    more: '見た目を整える時間をとっておる。自分に手をかけられる者は、気持ちにも余裕が出るものじゃ。',
+    words: ['美容院', '美容室', 'ヘアカット', 'カット', 'カラー', 'パーマ', 'ネイル', 'まつげ', 'まつエク', 'エステ', '脱毛', '眉', 'ヘッドスパ', '散髪', '床屋', 'メイク', 'スキンケア', 'ホワイトニング', 'パーソナルカラー', '骨格診断'] },
+  { id: 'rest', base: 'selfcare', emoji: '🛁', label: '自分時間', title: 'ごほうび上手', pre: '自分をいたわれる',
+    desc: '温泉に昼寝に、自分を休ませる予定を入れておる。「休む」をわざわざ予定に書いたのがえらい。',
+    more: '休む時間をちゃんと予定に書いておる。休み方が上手な者は、がんばり方も上手じゃ。',
+    words: ['昼寝', 'スパ', '温泉', 'サウナ', '岩盤浴', '銭湯', 'ゆっくり', 'のんびり', 'ひとり時間', '自分時間', 'リフレッシュ', 'マッサージ', 'ごろごろ', '瞑想', 'マインドフルネス', '二度寝', 'ホテル'] },
+  // --- 交流・飲み会 ---
+  { id: 'drink', base: 'meetup', emoji: '🍺', label: '飲み会', title: '飲み会戦士', pre: '乾杯が似合う',
+    desc: '飲み会の予定が入っておる。場を温めて、話を回して、最後まで付き合う。飲み会にも、ちゃんと戦士はおるのじゃ。',
+    more: '飲み会でみんなが笑っておるなら、それはおぬしの手柄でもある。帰りは水を一杯飲むのじゃぞ。',
+    words: ['飲み', '飲み会', '呑み', '宴会', '忘年会', '新年会', '歓迎会', '送別会', '懇親会', '打ち上げ', '二次会', '合コン', '居酒屋', 'はしご', '乾杯', '女子会', '男子会', 'サシ飲み', 'オフ会', '飲み放題'] },
+  { id: 'social', base: 'meetup', emoji: '☕', label: '食事・お茶', title: '場を照らす太陽', pre: 'みんなに愛される',
+    desc: '人と会って、食べて、しゃべる予定がある日じゃ。おぬしがおると、その場がぱっと明るくなる。',
+    more: 'ごはんやお茶に誘われるのは、一緒におって楽しい人だからじゃ。',
+    words: ['ランチ', 'ディナー', 'カフェ', '友達', '友人', '同期', '食事', 'お茶', 'ご飯', 'ごはん', '飯', '集まり', '同窓会', 'bbq', 'lunch', 'dinner', 'ホームパーティ', 'お茶会', 'ブランチ', 'モーニング'] },
+  { id: 'love', base: 'meetup', emoji: '💞', label: 'ときめき', title: 'ときめきの番人', pre: 'ときめきを忘れない',
+    desc: '大事な人と過ごす予定があるのう。仕事より先に予定に入れておくのが、長続きのこつじゃ。',
+    more: '大事な人との予定を、ちゃんと守っておる。それがいちばん難しくて、いちばん大事なことじゃ。',
+    words: ['デート', '記念日', '彼氏', '彼女', '恋人', 'パートナーと', 'プロポーズ', '顔合わせ', '婚活', 'お見合い', 'マッチング', 'date'] },
+  { id: 'party', base: 'meetup', emoji: '🎉', label: 'お祝い', title: '祝福の使者', pre: '人の幸せを喜べる',
+    desc: 'お祝いの予定があるのう。人の幸せを、自分のことのように喜べる。それがいちばん人に好かれる力じゃ。',
+    more: '誰かのお祝いに駆けつける。祝ってもらった人は、きっとずっと覚えておるぞ。',
+    words: ['結婚式', '披露宴', '誕生日', 'バースデー', 'お祝い', 'パーティ', 'パーティー', '出産祝い', '還暦', '成人式', '誕生会', '祝賀会'] },
+  // --- 趣味・推し ---
+  { id: 'oshi', base: 'hobby', emoji: '💖', label: '推し活', title: '推しに生きる者', pre: '愛が深い',
+    desc: '推しのための予定がある日じゃ。推しが輝いておるなら、おぬしも輝く。よい関係じゃのう。',
+    more: '推しに会える日があるから、ほかの日もがんばれる。推しは偉大じゃ。',
+    words: ['推し', 'ライブ', 'コンサート', '握手会', 'フェス', '遠征', 'チケット', 'live', 'グッズ', 'ファンミ', 'ファンミーティング', '聖地', '舞台挨拶', '生誕祭', 'オタ活', '推し活', 'コラボカフェ', '配信ライブ', 'アイドル'] },
+  { id: 'game', base: 'hobby', emoji: '🎮', label: 'ゲーム', title: 'ゲームの覇者', pre: '負けず嫌いの',
+    desc: 'ゲームの予定まで、ちゃんとカレンダーに入れておる。遊びに本気になれる者は、仕事にも本気になれるものよ。',
+    more: 'ゲームの時間を予定に入れておる。好きなことに全力なのは、いいことじゃ。',
+    words: ['ゲーム', 'ランクマ', 'レイド', 'eスポーツ', 'ボドゲ', 'ボードゲーム', '麻雀', '将棋', '囲碁', 'マイクラ', 'スプラ', 'ポケモン', '配信', 'ゲーセン', '人狼', 'マーダーミステリー', '謎解き'] },
+  { id: 'outdoor', base: 'hobby', emoji: '⛺', label: 'アウトドア', title: '自然と遊ぶ人', pre: '外遊びが好きな',
+    desc: '外に出て遊ぶ予定があるのう。空の下で過ごす時間は、頭の中まで風通しがよくなる。',
+    more: '外で遊ぶ予定がある。日に当たるだけで、人は少し元気になるものじゃ。',
+    words: ['キャンプ', '釣り', '登山', 'ハイキング', '山登り', 'スキー', 'スノボ', 'サーフィン', 'グランピング', 'ドライブ', 'ツーリング', 'サイクリング', '花見', '紅葉狩り', '海水浴', '潮干狩り', 'ピクニック'] },
+  { id: 'art', base: 'hobby', emoji: '🎬', label: '映画・芸術', title: '感性の探検家', pre: '感性豊かな',
+    desc: '映画や美術館、舞台の予定があるのう。心を動かされる時間は、いちばん贅沢な時間じゃ。',
+    more: '何かに心を動かされに行く予定がある。感動できる心は、大事にするのじゃぞ。',
+    words: ['映画', '映画館', '美術館', '博物館', '展示', '展覧会', '舞台', '観劇', 'ミュージカル', '落語', '歌舞伎', 'ギャラリー', '個展', '水族館', '動物園', 'プラネタリウム', 'お笑い'] },
+  { id: 'travel', base: 'hobby', emoji: '🧳', label: '旅', title: '旅の達人', pre: '旅を楽しめる',
     desc: '旅の予定がある日じゃ。荷造りして、出かけて、帰ってくる。楽しいが、あれで案外体力を使う。',
-    words: ['旅行', '旅', '観光', 'ツアー', '温泉旅行', '海外', 'ハワイ', '帰省', 'チェックイン', 'チェックアウト', '宿', 'グランピング'] },
-  { id: 'beauty', emoji: '💅', label: '美容', title: '自分みがきの名人', pre: '自分を磨ける',
-    desc: '美容院やネイルなど、自分を整える予定がある日じゃ。明日、鏡を見るのが少し楽しみになるのう。',
-    words: ['美容院', '美容室', 'ヘアカット', 'カット', 'カラー', 'パーマ', 'ネイル', 'まつげ', 'まつエク', 'エステ', '脱毛', '眉', 'ヘッドスパ', '散髪', '床屋', 'メイク'] },
+    more: '旅の予定がある。知らない景色は、それだけで明日の元気になる。',
+    words: ['旅行', '旅', '観光', 'ツアー', '温泉旅行', '海外', 'ハワイ', '帰省', 'チェックイン', 'チェックアウト', '宿', '日帰り', '社員旅行'] },
+  { id: 'sport', base: 'hobby', emoji: '🎾', label: 'スポーツ', title: '汗を楽しむスポーツマン', pre: '汗が似合う',
+    desc: 'スポーツをする予定や、観に行く予定があるのう。汗をかくのも、声を出して応援するのも、気持ちがいいものじゃ。',
+    more: 'スポーツの予定がある。体を動かすと、悩みはだいたい小さくなる。',
+    words: ['テニス', 'フットサル', 'サッカー', '野球', '草野球', 'バスケ', 'バレー', 'ゴルフ', 'バドミントン', '卓球', 'ダンス', 'スポーツ', 'ボウリング', '観戦', 'スタジアム', 'マラソン大会', 'トライアスロン'] },
+  { id: 'music', base: 'hobby', emoji: '🎸', label: '音楽・創作', title: '好きを形にする人', pre: '手を動かすのが好きな',
+    desc: '音楽や創作の予定があるのう。自分の手で何かを生み出す時間は、ほかの何にも代えられん。',
+    more: '何かを作ったり奏でたりする時間がある。好きなことの腕は、続けた分だけ上がるぞ。',
+    words: ['カラオケ', 'ピアノ', 'ギター', 'バンド', 'ドラム', '合唱', '楽器', 'ボイトレ', '手芸', '編み物', '陶芸', '漫画', 'アニメ', 'コミケ', '即売会', '撮影会', 'イラスト', 'diy', 'プラモ', '創作', '料理教室', '書道', '生け花', '茶道'] },
+  // --- 学び・学校 ---
+  { id: 'learn', base: 'study', emoji: '📖', label: '自分の勉強', title: '知の探究者', pre: '学び続ける',
+    desc: '勉強の予定を入れておる。忙しい中で机に向かうのは、それだけで大したものじゃ。',
+    more: '勉強の時間をとっておる。昨日の自分より、一歩先へ進む日じゃな。',
+    words: ['英語', '英会話', '講座', '資格', '読書', '塾', '予習', '復習', '宿題', '課題', 'レッスン', 'toeic', '簿記', 'スクール', '教室', '図書館', '勉強', '自習', 'eラーニング', '通信講座', 'オンライン英会話'] },
+  { id: 'school', base: 'study', emoji: '🏫', label: '授業・学校', title: '学び舎の主役', pre: '勉学に励む',
+    desc: '授業や学校の予定があるのう。毎日通って、話を聞いて、ノートをとる。それを続けられるのは立派なことじゃ。',
+    more: '授業にちゃんと出ておる。積み重ねた授業は、あとで必ず効いてくるぞ。',
+    words: ['授業', '講義', 'ゼミ', '学校', '登校', '大学', '高校', '中学', 'ホームルーム', '実習', 'オープンキャンパス', '履修', '登園'] },
+  { id: 'exam', base: 'study', emoji: '✏️', label: '試験・受験', title: '合格への挑戦者', pre: '本番に強い',
+    desc: '試験や受験の予定があるのう。ここまで積み上げてきた分を、そのまま出してくればよい。',
+    more: '試験に向かう日じゃな。緊張するのは、ちゃんと準備してきた証じゃ。',
+    words: ['試験', '受験', '模試', 'テスト勉強', '期末テスト', '中間テスト', '小テスト', '追試', '入試', '面接練習', '過去問', '検定', '共通テスト'] },
+  { id: 'club', base: 'study', emoji: '🏃', label: '部活・サークル', title: '部活魂', pre: '仲間と走る',
+    desc: '部活やサークルの予定があるのう。仲間と同じ目標に向かう時間は、あとから振り返るといちばん光っておる。',
+    more: '部活やサークルに顔を出しておる。仲間がおると、しんどいことも半分になるものじゃ。',
+    words: ['部活', '部活動', 'サークル', '朝練', '自主練', '引退試合'] },
+  // --- 用事・手続き ---
+  { id: 'chores', base: 'errand', emoji: '🏦', label: '手続き・支払い', title: '暮らしの整備士', pre: '暮らし上手な',
+    desc: '役所に銀行に手続きに。誰もほめてくれん用事を片づける日じゃ。代わりにわしがほめておく。',
+    more: '面倒な手続きを後回しにせんかった。それだけで、未来の自分がだいぶ助かる。',
+    words: ['銀行', '役所', '市役所', '区役所', '手続き', '支払い', '振込', '郵便', '宅配', '荷物', '受け取り', '受取', 'クリーニング', '粗大ごみ', '免許', 'パスポート', '確定申告', '保険', '家計', '住民票', 'マイナンバー', '携帯ショップ', '更新手続き'] },
+  { id: 'nest', base: 'errand', emoji: '🔧', label: '住まい', title: '住まいの守り手', pre: '暮らしを整える',
+    desc: '修理や引っ越しなど、住まいの予定があるのう。家が整えば、暮らしも整う。地味じゃが大事な仕事じゃ。',
+    more: '住まいのことを片づけておる。帰る場所を整えるのは、立派な仕事じゃ。',
+    words: ['修理', '引っ越し', '引越', '内見', '車検', '工事', '立ち会い', '立会い', 'リフォーム', '模様替え', '家具', '業者', '水道', 'エアコン掃除'] },
+  { id: 'town', base: 'errand', emoji: '🏮', label: '地域', title: 'まちの縁の下', pre: 'まちに頼られる',
+    desc: '地域や近所のための予定がある日じゃ。こういう手伝いをする人がおるから、まちが回っておる。',
+    more: '地域の予定にも顔を出しておる。まちの誰かが、きっとおぬしに助けられておる。',
+    words: ['町内会', '自治会', 'ボランティア', '地域', '祭り', 'お祭り', '清掃活動', '消防団', '子ども会', '理事会', '教会', 'お寺', '神社', '参拝', '初詣', '墓参り', '回覧板'] },
 ];
 /* 仕事の中身（外部MTG・社内MTG・タスクなどの中で、内容に合わせて称号を出し分ける。base は色と、未分類の予定を仕事に振り分ける時の種類） */
 const WSUBS = [
@@ -467,12 +555,68 @@ const WSUBS = [
   { id: 'field', base: 'move', emoji: '🦺', label: '現場', title: '現場の守り人', pre: '現場に強い',
     desc: '現場に出る予定がある日じゃ。机の上では分からんことを、自分の足で確かめに行くわけじゃな。',
     words: ['現場', '現場立ち会い', '現場立会い', '現場確認', '現場調査', '視察', '巡回', '点検', '下見', '工場', '店舗', '施工', '搬入', '設営'] },
+  { id: 'stage', base: 'task', emoji: '🌟', label: '本番・試合', title: '夢を与える光', pre: 'みんなの憧れの',
+    desc: '本番や試合の予定がある日じゃ。人前で力を出す者の背中は、見ておる誰かの夢になる。おぬしはそういう光じゃ。',
+    more: '本番に向けて積み上げてきたものがある。結果より先に、その積み上げがえらい。',
+    words: ['出演', '公演', '本番', 'リハーサル', 'リハ', 'ロケ', '稽古', 'ゲネプロ', 'オーディション', '試合', '大会', '公式戦', '練習試合', '合宿', 'レース', '記録会', '練習', 'ステージ', '本番前', 'ツアー初日', '千秋楽', '撮影本番', 'サイン会'] },
+  { id: 'parttime', base: 'task', emoji: '🧑‍🍳', label: 'バイト・シフト', title: 'シフトを守る働き者', pre: '頼れる',
+    desc: 'バイトやシフトの予定がある日じゃ。決まった時間に行って、決まった分きっちり働く。お店はそういう人で回っておる。',
+    more: 'シフトに穴を空けずに入っておる。店長は口に出さんが、きっと感謝しておるぞ。',
+    words: ['バイト', 'アルバイト', 'シフト', 'パート', '出勤', '勤務', '夜勤', '早番', '遅番', '中番', 'レジ'] },
 ];
 const EMPTY = { id: 'empty', emoji: '🕊️', label: '余白', side: 'misc', title: '余白の達人', pre: '自由気ままな',
   desc: '予定のない日じゃ。何をしてもいいし、何もしなくてもいい。' };
+/* 組み合わせの称号（予定の組み合わせで決まる。上から順に見て、最初に当たったもの）
+   c：種類ごとの件数、u：中身ごとの件数、k：しきい値の倍率（1週間なら大きく） */
+const PERSONAS = [
+  { id: 'mystery', emoji: '🌫️', label: '未分類だらけ', title: '謎に包まれた生活', pre: '底知れない',
+    desc: '予定の名前を見ても、何をしておるのかさっぱり分からん。分からんが、ぎっしり詰まっておることだけは分かる。謎は謎のままでよい。それがおぬしの魅力じゃ。',
+    test: (c, u, R, k) => (c.misc || 0) >= 3 * k && c.misc >= R.n * 0.7 },
+  { id: 'jintoku', base: 'home', emoji: '🙏', label: '仕事＋家庭', title: '人徳の塊', pre: '誰からも慕われる',
+    desc: '仕事も家のことも、両方ちゃんと引き受けておる。どちらかを言い訳にせん。おぬしのまわりに人が集まるのは、こういうところを見ておるからじゃ。',
+    test: (c, u, R, k) => R.work >= 2 * k && (c.home || 0) >= 1 },
+  { id: 'commander', base: 'home', emoji: '🎖️', label: '家庭づくし', title: '家庭を回す司令塔', pre: '家族の太陽の',
+    desc: '家のための予定が、朝から晩まで並んでおる。送り迎えも家事も段取りも、全部おぬしの采配じゃ。家族という会社の社長は、間違いなくおぬしじゃ。',
+    test: (c, u, R, k) => (c.home || 0) >= 3 * k && R.work === 0 },
+  { id: 'bunbu', base: 'study', emoji: '⚔️', label: '学び＋運動', title: '文武両道', pre: '頭も体も鍛える',
+    desc: '学ぶ予定と、体を動かす予定が両方ある。頭も体も鍛える者は、どこへ行っても強い。',
+    test: (c, u, R, k) => (c.study || 0) >= 1 && ((u.gym || 0) + (u.club || 0) + (u.sport || 0) + (u.stage || 0)) >= 1 },
+  { id: 'twoway', base: 'study', emoji: '📈', label: '仕事＋学び', title: '学び続ける働き者', pre: '向上心のかたまりの',
+    desc: '働きながら、学ぶ時間までとっておる。疲れておるのに机に向かう。その一歩一歩が、何年か先のおぬしを大きくする。',
+    test: (c, u, R, k) => R.work >= 2 * k && (c.study || 0) >= 1 },
+  { id: 'hobbyboom', base: 'hobby', emoji: '🎆', label: '趣味づくし', title: '趣味爆発の申し子', pre: '人生を楽しみ尽くす',
+    desc: '好きなことの予定が、これでもかと並んでおる。好きなことに全力な者は、見ておるこっちまで楽しくなる。人生とはこう楽しむものじゃ。',
+    test: (c, u, R, k) => (c.hobby || 0) >= 3 * k },
+  { id: 'fullcourse', base: 'selfcare', emoji: '🍱', label: '暮らし全部のせ', title: '人生フルコース', pre: '欲ばり上手な',
+    desc: '家のことも、自分のことも、人づきあいも、好きなことも。暮らしの予定が全部のせじゃ。一日でこれだけ味わえるのは、段取りがよい証拠じゃ。',
+    test: (c, u, R, k) => ['home', 'selfcare', 'meetup', 'hobby', 'study', 'errand'].filter(id => c[id]).length >= 4 },
+  { id: 'drinkmaster', base: 'meetup', emoji: '🏮', label: '飲み会はしご', title: 'はしご酒の猛者', pre: '夜に強い',
+    desc: '飲み会の予定がいくつも入っておる。誘われるのも、断らんのも、人望あってこそじゃ。ただし、明日の朝の自分のことも少しは考えるのじゃぞ。',
+    test: (c, u, R, k) => (u.drink || 0) >= 2 * k },
+  { id: 'popular', base: 'meetup', emoji: '🌻', label: '交流づくし', title: '引っぱりだこの人気者', pre: '人に恵まれた',
+    desc: '人と会う予定が、次から次へと入っておる。会いたいと言われる人は、そう多くはおらん。おぬしは、まわりにとって大事な人なんじゃ。',
+    test: (c, u, R, k) => (c.meetup || 0) >= 3 * k },
+  { id: 'polisher', base: 'selfcare', emoji: '💎', label: '自分磨きづくし', title: '自分を磨きぬく求道者', pre: '輝きを増す',
+    desc: '自分を磨く予定がいくつも並んでおる。鍛えて、整えて、いたわって。自分を大事にできる者は、人のことも大事にできる。',
+    test: (c, u, R, k) => (c.selfcare || 0) >= 3 * k },
+  { id: 'student', base: 'study', emoji: '🌸', label: '学びづくし', title: '青春まっただ中', pre: 'まぶしい',
+    desc: '学ぶための予定が並んでおる。授業に出て、課題をして、また次の授業。今しかない時間を、ちゃんと生きておるのう。',
+    test: (c, u, R, k) => (c.study || 0) >= 2 * k && R.work === 0 },
+  { id: 'clearer', base: 'errand', emoji: '🧹', label: '用事づくし', title: '用事を一掃する者', pre: '片づけ上手な',
+    desc: '面倒な用事や手続きを、まとめて片づける日じゃ。後回しにしがちなことを一気にやる。明日からの暮らしが、ぐっと軽くなるぞ。',
+    test: (c, u, R, k) => (c.errand || 0) >= 3 * k },
+  { id: 'onoff', base: 'hobby', emoji: '🎚️', label: '仕事＋趣味', title: 'オンオフの達人', pre: '切り替え上手な',
+    desc: 'しっかり働いて、好きなこともちゃんと楽しむ。仕事のスイッチを切れる者は、入れた時にもよく働くものじゃ。',
+    test: (c, u, R, k) => R.work >= 2 * k && (c.hobby || 0) >= 1 },
+  { id: 'freedom', base: 'hobby', emoji: '🦋', label: '自由気まま', title: '自由を極めし者', pre: '何ものにも縛られない',
+    desc: '仕事にも学校にも縛られず、好きなことと自分のための予定だけ。自分の時間を自分で決められる。それはいちばんの贅沢じゃ。',
+    test: (c, u, R, k) => R.n >= 2 && R.work === 0 && !c.study && !c.home && !c.errand && !c.misc && ((c.hobby || 0) + (c.selfcare || 0)) >= 1 && ['hobby', 'selfcare', 'meetup', 'off'].filter(id => c[id]).length >= 2 },
+];
 const TYPE_BY_ID = Object.fromEntries(TYPES.map(t => [t.id, t]));
-const CAT_BY_ID = Object.fromEntries(TYPES.concat(SUBS.map(s => Object.assign({ side: 'life', base: 'priv' }, s)), WSUBS.map(s => Object.assign({ side: 'work' }, s)), [EMPTY]).map(c => [c.id, c]));
-const ALL_TITLES = TYPES.concat(WSUBS, SUBS, [EMPTY]);
+const LIFE_TYPES = TYPES.filter(t => t.side === 'life' && t.id !== 'off').map(t => t.id);
+const SUB_BY_ID = Object.fromEntries(SUBS.map(x => [x.id, x]));
+const CAT_BY_ID = Object.fromEntries(TYPES.concat(SUBS.map(s => Object.assign({ side: 'life' }, s)), WSUBS.map(s => Object.assign({ side: 'work' }, s)), PERSONAS.map(p => Object.assign({ side: 'combo' }, p)), [EMPTY]).map(c => [c.id, c]));
+const ALL_TITLES = TYPES.concat(WSUBS, SUBS, PERSONAS, [EMPTY]);
 
 /* 重点キーワード。OCRの読み違い（夕スク・eXt・ITnt・内 部・T0do など）も拾う */
 const KW = [
@@ -491,7 +635,7 @@ const TENTATIVE = /【\s*仮\s*】|[(（]\s*仮\s*[)）]|\[\s*(tentative|hold|pl
 const norm = s => String(s || '').normalize('NFKC').toLowerCase();
 const has = (t, words) => words.some(w => t.includes(w));
 // 会社名らしさ：○○社（本社・社内・会社・入社などは除く）、株式会社、(株)、様、御中
-const COMPANY = /株式会社|有限会社|合同会社|\(株\)|㈱|御中|[^\s本自当弊入退出帰会神寮御支]社(?![内員長会宅外])|[^仕模同皆多異\s]様(?![々子式])/;
+const COMPANY = /株式会社|有限会社|合同会社|\(株\)|㈱|御中|[^\s本自当弊入退出帰会神寮御支]社(?![内員長会宅外])|[^仕模同皆多異子奥神王\s]様(?![々子式])/;
 const TAG_EXT = /^\s*(\[\s*ext[^\]]*\]|【\s*(社外|外部|外)\s*】|[(（]\s*(社外|外部|外)\s*[)）]|<\s*(社外|外部|外)\s*>)/i;
 const TAG_INT = /^\s*(\[\s*(int|all|team|1:1|1on1)[^\]]*\]|【\s*(社内|内部|内|全社)\s*】|[(（]\s*(社内|内部|内)\s*[)）]|<\s*(社内|内部|内)\s*>)/i;
 
@@ -524,10 +668,20 @@ const RULES = [
     show: ['レビュー', '確認', '開発', '執筆', '調査', '勤務'],
     words: ['レビュー', '確認', 'チェック', '集中', 'focus', '開発', '実装', '設計', '執筆', '調査', '分析', '制作', '編集', '原稿', '撮影', '収録', 'デザイン', '企画', '資料', '整理', '棚卸', '検品', '監査', '承認', '当番', 'シフト', '出勤', '勤務', '業務', '残業', '仕事', '出社', '在宅', 'リモート', 'バイト'],
     ex: ['コードレビュー', '原稿執筆'] },
-  { type: 'priv', name: 'プライベート', note: '家族・からだ・交流・趣味・用事など',
-    show: ['お迎え', 'ジム', 'ランチ', '飲み会', '歯医者', '美容院', 'ライブ'],
-    test: t => !!subOf(t), ex: ['保育園お迎え', 'ジム', '同期とランチ'] },
+  { type: 'home', name: '家庭・育児', note: '子ども・家事・家族・介護・ペットの予定',
+    show: ['お迎え', '保育園', '授業参観', '買い出し', '掃除', '実家', '介護', '動物病院'], ex: ['保育園お迎え', '夕飯の買い出し', '実家に帰る'] },
+  { type: 'selfcare', name: '自分磨き', note: '運動・通院・美容・自分をいたわる時間',
+    show: ['ジム', 'ヨガ', 'ランニング', '歯医者', '美容院', 'ネイル', 'サウナ', '温泉'], ex: ['ジム', '歯医者', '美容院'] },
+  { type: 'meetup', name: '交流・飲み会', note: '飲み会・食事・デート・お祝い',
+    show: ['飲み会', '忘年会', 'ランチ', 'カフェ', '友達', 'デート', '結婚式', '誕生日'], ex: ['同期と飲み会', '友達とランチ', '結婚式'] },
+  { type: 'hobby', name: '趣味・推し', note: '推し活・ゲーム・アウトドア・映画・旅・スポーツ・創作',
+    show: ['推し', 'ライブ', 'ゲーム', 'キャンプ', '映画', '旅行', 'テニス', 'カラオケ'], ex: ['推しのライブ', 'キャンプ', '映画'] },
+  { type: 'study', name: '学び・学校', note: '自分の勉強・授業・試験・部活',
+    show: ['授業', 'ゼミ', '試験', '模試', '塾', '英会話', '資格', '部活'], ex: ['2限 授業', '期末テスト', '英会話レッスン'] },
+  { type: 'errand', name: '用事・手続き', note: '役所・銀行・修理・引っ越し・地域の用事',
+    show: ['役所', '銀行', '手続き', '宅配', '修理', '引っ越し', '町内会'], ex: ['区役所で手続き', '荷物の受け取り', '町内会'] },
 ];
+for (const r of RULES) if (LIFE_TYPES.includes(r.type)) r.test = t => { const x = subOf(t); return !!x && SUB_BY_ID[x].base === r.type; };
 function firstKW(raw, ids) {
   const t = String(raw || '').normalize('NFKC'); let best = null, at = 1e9;
   for (const id of ids) { const m = KW_BY_ID[id].re.exec(t); if (m && m.index < at) { at = m.index; best = KW_BY_ID[id].type; } }
@@ -543,7 +697,7 @@ const subOf = (t, list) => subHit(t, list).id;
 const wsubOf = t => subOf(String(t).replace(/\s+/g, ''), WSUBS) || subOf(t, WSUBS);
 // 種類ごとの「中身」：プライベートは暮らしの中身、仕事（外部・社内・タスク・移動）は仕事の中身
 function subFor(type, t) {
-  if (type === 'priv') return subOf(t);
+  if (LIFE_TYPES.includes(type)) return subOf(t, SUBS.filter(x => x.base === type));
   if (TYPE_BY_ID[type] && TYPE_BY_ID[type].side === 'work') return wsubOf(t);
   return null;
 }
@@ -556,8 +710,13 @@ function classify(title) {
   for (const r of RULES) {
     const hit = r.test ? r.test(t, raw)
       : (r.words && (has(t, r.words) || has(tj, r.words))) || (r.re && r.re.test(tj)) || (r.kw && r.kw.some(id => KW_BY_ID[id].re.test(raw.normalize('NFKC'))));
-    // プライベートの言葉より仕事の中身の言葉が長く一致したら（「現場立ち会い」など）、仕事の予定
-    if (hit && r.type === 'priv') { const ws = subHit(t.replace(/\s+/g, ''), WSUBS), ps = subHit(t); if (ws.id && ws.len % 10 > ps.len) { const b = WSUBS.find(x => x.id === ws.id).base; return { type: b, sub: ws.id, rule: '仕事の中身', tentative }; } }
+    // 仕事の言葉より暮らしの言葉が長く一致したら（「保育園 面談」など）、暮らしの予定
+    if (hit && r.words && !LIFE_TYPES.includes(r.type) && r.type !== 'off' && !r.re) {
+      const rl = Math.max(0, ...r.words.filter(w => t.includes(w) || tj.includes(w)).map(w => w.length)), ps = subHit(t);
+      if (ps.id && ps.len > rl) return { type: SUB_BY_ID[ps.id].base, sub: ps.id, rule: '暮らしの中身', tentative };
+    }
+    // 暮らしの言葉より仕事の中身の言葉が長く一致したら（「現場立ち会い」など）、仕事の予定
+    if (hit && LIFE_TYPES.includes(r.type)) { const ws = subHit(t.replace(/\s+/g, ''), WSUBS), ps = subHit(t); if (ws.id && ws.len % 10 > ps.len) { const b = WSUBS.find(x => x.id === ws.id).base; return { type: b, sub: ws.id, rule: '仕事の中身', tentative }; } }
     if (hit) return { type: r.type, sub: subFor(r.type, t), rule: r.name, tentative };
   }
   // どのルールにも当たらなくても、仕事の中身の言葉があれば仕事の予定
@@ -589,6 +748,9 @@ const levelOf = (score, n) => n === 0 ? 0 : score < LV_TH[0] ? 1 : score < LV_TH
 const drawsFor = lv => lv >= 5 ? 3 : lv === 4 ? 2 : lv === 3 ? 1 : 0;
 
 /* ご褒美ガチャ [id, rarity, emoji, name, line, forCats, alcohol]。forCats は種類（ext/int/task/move/off）かプライベートの中身（family など） */
+// 新しい中身・種類 → ご褒美の向き先（family など）
+const REWARD_ALIAS = { kids: 'family', house: 'family', kaigo: 'family', home: 'family', gym: 'body', sport: 'body', club: 'body', selfcare: 'body', drink: 'social', party: 'social', meetup: 'social',
+  game: 'oshi', art: 'oshi', music: 'oshi', hobby: 'oshi', outdoor: 'travel', school: 'learn', exam: 'learn', study: 'learn', nest: 'chores', errand: 'chores', stage: 'shift', parttime: 'shift' };
 const FOR_MAP = { diplo: 'ext', meet: 'int', inner: 'int', grow: 'int', guard: 'task', dead: 'task', craft: 'task', shift: 'task', trip: 'move' };
 const REWARDS = [
   ['ice', 'N', '🍨', 'コンビニの高いほうのアイス', 'いつもは選ばない、ちょっといい方を。今日はそれが許される日。', []],
@@ -906,10 +1068,14 @@ function analyze(events, opts) {
   const ranked = rank(counts, hours);
   // 称号：仕事は種類ごと、プライベートは中身（家族・からだ…）ごとに数えて、いちばん多いもの（未分類は他が無い時だけ）
   const byCat = rank(catCounts, catHours);
-  const main = n === 0 ? EMPTY : CAT_BY_ID[byCat[0].id];
+  let main = n === 0 ? EMPTY : CAT_BY_ID[byCat[0].id];
   const second = byCat.find((r, i) => i > 0 && r.id !== 'misc');
   const distinct = ranked.filter(r => r.id !== 'misc').length;
   let pre = second ? CAT_BY_ID[second.id].pre : LEVELS[level].pre;
+  // 組み合わせの称号（人徳の塊・文武両道…）が当たれば、そちらを優先。前につく言葉は、いちばん多い中身から
+  const persona = n === 0 ? null : PERSONAS.find(p => p.test(counts, subCounts, { n, work, life }, opts.scale || 1));
+  if (persona) { const top = byCat.find(r => r.id !== 'misc'); pre = persona.id === 'mystery' ? persona.pre : top ? CAT_BY_ID[top.id].pre : LEVELS[level].pre; main = CAT_BY_ID[persona.id]; }
+  if (pre && pre.replace(/の$/, '') === main.title) pre = LEVELS[level].pre;
   if (distinct >= 5) pre = '八面六臂の';
   if (n === 0) pre = '';
 
@@ -923,20 +1089,34 @@ function analyze(events, opts) {
     for (const sp of specials) extra.push(sp.id === 'marathon' ? `会議が${sp.n}つ、ほとんど間を空けずに続いておる。合間に、水だけは飲むのじゃぞ。` : '昼どきまで予定で埋まっておる。昼ごはんの時間は、どこかで確保するのじゃぞ。');
     if ((counts.ext || 0) >= 2) extra.push(`社外の人との予定が${counts.ext}件。よその人と会うのは、社内の会議の倍は気をつかう。`);
     if ((counts.int || 0) >= 3) extra.push(`社内の会議が${counts.int}件。これだけ呼ばれるのは、頼りにされておるからじゃ。`);
-    if ((counts.task || 0) >= 2) extra.push(`会議の合間に、自分の作業の時間を${counts.task}つ取っておる。これがないと仕事が進まんからのう。`);
+    const deskTask = evs.filter(e => e.type === 'task' && e.sub !== 'stage' && e.sub !== 'parttime').length;
+    if (deskTask >= 2) extra.push(`会議の合間に、自分の作業の時間を${deskTask}つ取っておる。これがないと仕事が進まんからのう。`);
     if (counts.ext && counts.int && counts.task) extra.push('社外の人と話し、社内で会議をして、自分の作業もする。一日で三人分の働きじゃ。');
     if (earliest != null && earliest < 8) extra.push(`朝${Math.floor(earliest)}時から予定が入っておる。この時間に動けるだけで、もう半分は勝ちじゃ。`);
     if (latest != null && latest >= 21) extra.push(`夜${Math.floor(latest) % 24 || 24}時まで予定がある。長丁場じゃ、最後まで無理せずいくのじゃぞ。`);
     if (earliest != null && latest != null && latest - earliest >= 10) extra.push(`最初の予定から最後の予定まで${Math.round(latest - earliest)}時間。ふつうの勤務時間をだいぶ超えておるぞ。`);
     if (hard) extra.push('締切やトラブル対応の予定も入っておる。気の休まらん一日じゃな。');
+    // 暮らしの予定：中身ごとのことばを先に、無ければ種類ごとのことば
+    const lifeLine = {
+      home: x => `家のための予定が${x}件。家のことは終わりがないのに、ちゃんと向き合っておる。`,
+      selfcare: x => `自分のための予定を${x}件入れておる。自分を後回しにせんのは、立派な才能じゃ。`,
+      meetup: x => `人と会う予定が${x}件。会いたいと思われるのは、おぬしの人柄じゃ。`,
+      hobby: x => `好きなことの予定が${x}件。好きがあると、毎日にハリが出るのう。`,
+      study: x => `学ぶ予定が${x}件。今日の勉強は、ちゃんと未来の自分に届くぞ。`,
+      errand: x => `用事や手続きが${x}件。面倒なことを片づける者が、いちばんえらいのじゃ。`,
+    };
+    const subLine = Object.keys(subCounts).filter(id => CAT_BY_ID[id] && CAT_BY_ID[id].more && CAT_BY_ID[id].id !== main.id).sort((a, b) => subCounts[b] - subCounts[a]).slice(0, 2);
+    const lifeEx = subLine.map(id => CAT_BY_ID[id].more);
+    for (const id of LIFE_TYPES) if (counts[id] && !subLine.some(x => CAT_BY_ID[x].base === id)) lifeEx.push(lifeLine[id](counts[id]));
+    extra.splice(specials.length, 0, ...lifeEx.slice(0, 2)); extra.push(...lifeEx.slice(2));
     if (n >= 6) extra.push(`予定が${n}件。ひとりでさばく量ではないのう。`);
     if (n <= 2) extra.push(`予定は${n}件。ひとつずつ落ち着いて片づけられる日じゃ。`);
-    praise.push(...extra.slice(0, 3));
+    praise.push(...extra.slice(0, 4));
   }
   const verdict = null;
   praise.push(LEVELS[level].close);
 
-  const topCats = byCat.slice(0, 3).map(r => r.id).concat(ranked.slice(0, 2).map(r => r.id));
+  const topCats = byCat.slice(0, 3).map(r => r.id).concat(ranked.slice(0, 2).map(r => r.id)).map(id => REWARD_ALIAS[id] || id);
   return {
     events: evs, n, counts, subCounts, ranked, totalH: Math.round(totalH * 10) / 10, booked: Math.round(booked * 10) / 10, raw,
     earliest, latest, work, life, other: n - work - life, score, level, main, pre, praise, hard, kwCounts,
@@ -1127,7 +1307,12 @@ function eraiOf(R) {
   add('int', '🛡️', '会議で力を貸す', c.int, 'x', (c.int || 0) * 7);
   add('task', '✅', '自分の仕事を進める', c.task, 'x', (c.task || 0) * 9);
   add('move', '🚃', '移動・外出', c.move, 'x', (c.move || 0) * 7);
-  add('priv', '🏠', '暮らしの予定も大切に', c.priv, 'x', (c.priv || 0) * 7);
+  add('home', '🏠', '家のことを引き受ける', c.home, 'x', (c.home || 0) * 8);
+  add('selfcare', '💪', '自分を磨く', c.selfcare, 'x', (c.selfcare || 0) * 7);
+  add('meetup', '🍻', '人とのつながりを大事に', c.meetup, 'x', (c.meetup || 0) * 6);
+  add('hobby', '🎤', '好きなことを楽しむ', c.hobby, 'x', (c.hobby || 0) * 6);
+  add('study', '📚', '学ぶ', c.study, 'x', (c.study || 0) * 8);
+  add('errand', '🧾', '用事を片づける', c.errand, 'x', (c.errand || 0) * 7);
   add('off', '🌴', 'ちゃんと休みをとる', c.off, 'x', (c.off || 0) * 15);
   add('misc', '✨', 'そのほかの予定', c.misc, 'x', (c.misc || 0) * 5);
   if (R.booked >= 1) add('hours', '⏳', '予定の入った時間', R.booked, 'h', R.booked * 3);
@@ -1164,7 +1349,15 @@ function morePraise(R) {
   if (c.ext) out.push(`社外の人と${c.ext}回。そのたびに、会社の顔として座るわけじゃ。`);
   if (c.int) out.push(`社内の会議が${c.int}件。おぬしが出るから決まる話も、きっとある。`);
   if (c.task) out.push(`作業の時間を${c.task}つ。会議に一日を全部取られずに済むのう。`);
-  if (c.priv) out.push('仕事のほかに、暮らしの予定もちゃんと入れておる。');
+  const sc = R.subCounts || {};
+  for (const id of Object.keys(sc)) if (CAT_BY_ID[id] && CAT_BY_ID[id].more) out.push(CAT_BY_ID[id].more);
+  if (c.home) out.push('家の予定は、こなしても誰も気づかん。じゃから、わしが気づいておく。');
+  if (c.selfcare) out.push('自分の手入れを後回しにせん者は、長く元気でいられる。');
+  if (c.meetup) out.push('人と会う予定は、気をつかう分だけ、ちゃんと疲れる。帰ったらゆっくりするのじゃぞ。');
+  if (c.hobby) out.push('好きなことがある人は強い。それがあるから、ほかもがんばれる。');
+  if (c.study) out.push('学ぶのに、遅いも早いもない。今日やったぶんだけ前に進んでおる。');
+  if (c.errand) out.push('用事を片づけた日は、目に見えんところで暮らしがよくなっておる。');
+  if (R.work && R.life) out.push('仕事と暮らしの両方を回しておる。ひとりで二人分の一日じゃ。');
   if (c.off) out.push('休みを予定に書いておくのは、よい習慣じゃ。');
   if (R.n === 0) out.push('予定のない日に、あわてて何か入れんでよい。');
   if ((R.specials || []).length) out.push('会議続きで、昼休みもつぶれる日じゃ。それでも投げ出さんおぬしは、丈夫じゃのう。');
@@ -1223,7 +1416,7 @@ const WEEK_NAMES = ['まっさらな1週間', 'ゆっくりな1週間！', 'ほ�
 function analyzeWeek(days, opts) {
   opts = opts || {};
   const per = days.map(evs => analyze(evs));
-  const all = analyze([].concat(...days.map(d => d)), {});
+  const all = analyze([].concat(...days.map(d => d)), { scale: days.filter(d => d.length).length >= 3 ? 2 : 1 });
   const active = per.map((r, i) => ({ r, i })).filter(o => o.r.n > 0);
   const raws = active.map(o => o.r.raw).sort((a, b) => b - a).slice(0, 5);
   const avg = raws.length ? raws.reduce((a, b) => a + b, 0) / raws.length : 0;
@@ -1277,7 +1470,7 @@ const SAMPLE = `09:00-10:00 週次定例ミーティング
 17:30-18:00 保育園お迎え
 20:00-21:00 ジム`;
 
-globalThis.__OK__ = { WSUBS, ALL_TITLES, subFor, isWeekHead, eraiOf, eraiWeek, eraiText, RANKS, rankOf, morePraise, dateHint, planDays, setCustom, specialsOf, DOW, dayStart, addDays, dkey, fromKey, mondayOf, daysBetween, mdLabel, parseICS, icsEventsOn, icsNearestDay, parseWeekText, analyzeWeek, WEEK_NAMES, SAMPLE_WEEK, KW, KW_BY_ID, findKW, TYPES, TYPE_BY_ID, SUBS, RULES, CAT_BY_ID, EMPTY, typeOf, LEVELS, REWARDS, RARITY, RAR_KEYS, ODDS, guaranteeFor, classify, parseLine, parseText, analyze, drawReward, levelOf, drawsFor, fmtH, SAMPLE, joinCJK };
+globalThis.__OK__ = { PERSONAS, LIFE_TYPES, SUB_BY_ID, WSUBS, ALL_TITLES, subFor, isWeekHead, eraiOf, eraiWeek, eraiText, RANKS, rankOf, morePraise, dateHint, planDays, setCustom, specialsOf, DOW, dayStart, addDays, dkey, fromKey, mondayOf, daysBetween, mdLabel, parseICS, icsEventsOn, icsNearestDay, parseWeekText, analyzeWeek, WEEK_NAMES, SAMPLE_WEEK, KW, KW_BY_ID, findKW, TYPES, TYPE_BY_ID, SUBS, RULES, CAT_BY_ID, EMPTY, typeOf, LEVELS, REWARDS, RARITY, RAR_KEYS, ODDS, guaranteeFor, classify, parseLine, parseText, analyze, drawReward, levelOf, drawsFor, fmtH, SAMPLE, joinCJK };
 })();
 </script>
 
@@ -1299,6 +1492,11 @@ const SKEY = 'ok_save_v1';
 function load() { try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; } }
 function store() { try { localStorage.setItem(SKEY, JSON.stringify(SAVE)); } catch (e) {} }
 const SAVE = Object.assign({ alcohol: true, zukan: {}, count: 0, stamps: {}, custom: [], bonusDay: '' }, load());
+// 以前の「プライベート」で登録したマイルールは、言葉の中身に合わせて新しい種類へ（分からなければ家庭・育児）
+if (Array.isArray(SAVE.custom) && SAVE.custom.some(r => r && r.type === 'priv')) {
+  SAVE.custom = SAVE.custom.map(r => { if (!r || r.type !== 'priv') return r; const c = K.classify(r.word); return Object.assign({}, r, { type: K.LIFE_TYPES.includes(c.type) ? c.type : 'home' }); });
+  store();
+}
 K.setCustom(SAVE.custom);
 
 const S = { mode: 'day', events: [], date: K.dayStart(new Date()), weekStart: K.mondayOf(new Date()), imgs: [], ics: null,
@@ -1773,7 +1971,7 @@ function dedupe(evs) {
 
 /* ---------- 確認 ---------- */
 /* 種類の色（画面・鑑定書で共通） */
-const TYPE_COLOR = { ext: '#4f6f96', int: '#4f8273', task: '#a8823a', move: '#7a6e94', priv: '#b46d64', off: '#5f8a52', misc: '#8f8a7a' };
+const TYPE_COLOR = { ext: '#4f6f96', int: '#4f8273', task: '#a8823a', move: '#7a6e94', home: '#b46d64', selfcare: '#c27a8f', meetup: '#c08040', hobby: '#8e5f9e', study: '#6f7f3a', errand: '#7f6a58', off: '#5f8a52', misc: '#8f8a7a' };
 const typeColor = id => TYPE_COLOR[id] || TYPE_COLOR[(K.CAT_BY_ID[id] || {}).base] || TYPE_COLOR.misc;
 const DAY_LABEL = i => K.mdLabel(K.addDays(S.weekStart, i));
 function rowType(e) { const c = K.classify(e.title); return { type: e.type || c.type, auto: !e.type, c }; }
@@ -1802,16 +2000,22 @@ function badges(t) {
 }
 function typeSummary() {
   const c = {}; for (const e of S.events) if (!e.off && e.title.trim()) { const t = rowType(e).type; c[t] = (c[t] || 0) + 1; }
-  return K.TYPES.map(t => `<span class="kwc${c[t.id] ? ' on' : ''}" style="--c:${TYPE_COLOR[t.id]}">${t.emoji} ${esc(t.label)} <b>${c[t.id] || 0}</b></span>`).join('');
+  return K.TYPES.filter(t => c[t.id]).map(t => `<span class="kwc on" style="--c:${TYPE_COLOR[t.id]}">${t.emoji} ${esc(t.label)} <b>${c[t.id]}</b></span>`).join('');
 }
-/* 書き方ルール（RULES から作るので、自動の振り分けと必ず一致する） */
+/* 書き方ルール（RULES から作るので、自動の振り分けと必ず一致する）。同じ種類のルールは1つにまとめて見せる */
+const RULE_NOTE = {
+  ext: '先頭に【社外】などのタグがあれば最優先。タグが無くても、社外の人が参加する予定は外部MTG',
+  int: '先頭に【社内】などのタグがあれば最優先。社外の相手が書かれていない会議は社内MTG',
+  task: '会議の準備や資料作りも、会議ではなくタスク。会議の言葉が無い作業系の予定もここ',
+};
 function rulesHTML() {
   const own = SAVE.custom.length ? `<li><span class="typ sm" style="background:#6b4f1d">マイルール</span> <b>自分で登録した言葉（最優先）</b><br>
       <span class="rw">${SAVE.custom.map(r => `<code>${esc(r.word)}</code>→${esc(K.TYPE_BY_ID[r.type].label)}`).join('　')}</span></li>` : '';
   return `<details class="rules"><summary>📝 予定の書き方ルール（自動の振り分け方）</summary>
-    <p class="hint">上から順に当てはめて、最初に当たった種類になります。いちばん確実なのは、予定名の<b>先頭にタグ</b>を付けること。</p>
-    <ol>${own}${K.RULES.map(r => { const T = K.TYPE_BY_ID[r.type]; return `<li><span class="typ sm" style="background:${TYPE_COLOR[r.type]}">${T.emoji} ${esc(T.label)}</span> <b>${esc(r.name)}</b><br>
-      <span class="rw">${r.show.map(w => `<code>${esc(w)}</code>`).join(' ')}</span><br><span class="rn">${esc(r.note)}　例：${r.ex.map(esc).join('／')}</span></li>`; }).join('')}
+    <p class="hint">タイトルの先頭のタグがいちばん優先です。タグが無ければ、入っている言葉で振り分けます。</p>
+    <ol>${own}${K.TYPES.filter(T => K.RULES.some(r => r.type === T.id)).map(T => { const rs = K.RULES.filter(r => r.type === T.id), uniq = a => [...new Set(a)];
+      const note = RULE_NOTE[T.id] || rs.map(r => r.note).join('。'); return `<li><span class="typ sm" style="background:${TYPE_COLOR[T.id]}">${T.emoji} ${esc(T.label)}</span><br>
+      <span class="rw">${uniq([].concat(...rs.map(r => r.show))).map(w => `<code>${esc(w)}</code>`).join(' ')}</span><br><span class="rn">${esc(note)}　例：${uniq([].concat(...rs.map(r => r.ex))).slice(0, 4).map(esc).join('／')}</span></li>`; }).join('')}
       <li><span class="typ sm" style="background:${TYPE_COLOR.misc}">❔ 未分類</span> どれにも当たらない予定</li></ol>
     <p class="hint"><code>（仮）</code><code>【仮】</code><code>[Tentative]</code><code>[Hold]</code> は仮押さえの印として「仮」と表示し、種類の判定には使いません。会社独自のタグや、いつも同じ種類にしたい言葉は <a href="#" onclick="UI.tags();return false">マイルール</a> で登録できます（振り分けのカスタマイズ）。</p>
   </details>`;
@@ -1822,7 +2026,7 @@ function confirmScreen(from) {
   if (wk) S.events.sort((a, b) => a.day - b.day || (a.start == null ? -1 : a.start) - (b.start == null ? -1 : b.start));
   const how = from === 'ics' ? 'カレンダーファイルから' : from === 'image' && wk ? `スクショ${S.imgs.length}枚から` : '';
   const msg = n
-    ? `ほう、${how}<b>${n}件</b>の予定が見えたぞ。<br>それぞれ<b>外部MTG・社内MTG・タスク・プライベート</b>などに振り分けておいた。違っていたら<b>色のボタン</b>を押して変えておくれ。${wk ? '曜日がずれていたら左の曜日も直せるぞ。' : ''}`
+    ? `ほう、${how}<b>${n}件</b>の予定が見えたぞ。<br>それぞれ<b>外部MTG・社内MTG・タスク・家庭・趣味</b>などに振り分けておいた。違っていたら<b>色のボタン</b>を押して変えておくれ。${wk ? '曜日がずれていたら左の曜日も直せるぞ。' : ''}`
     : (from === 'ics' ? 'この日には予定が見つからなんだ。<b>日付</b>を変えてみておくれ。' : 'むむ…予定がうまく読めなんだ。<br>下の「＋ 予定を追加」から入れておくれ。<b>予定ゼロの日</b>なら、そのまま鑑定もできるぞ。');
   const imgs = from === 'image' && S.imgs && S.imgs.length ? S.imgs : null;
   const dateCtl = (S.ics ? `<div class="modeseg"><button data-m="day" class="${wk ? '' : 'on'}">📅 1日を鑑定</button><button data-m="week" class="${wk ? 'on' : ''}">🗓️ 1週間を鑑定</button></div>` : '')
@@ -2099,12 +2303,13 @@ function resultWeek(evs) {
 function titleBook() {
   const got = {}; for (const k in SAVE.stamps) { const t = SAVE.stamps[k].t; got[t] = (got[t] || 0) + 1; }
   const all = K.ALL_TITLES, n = all.filter(c => got[c.title]).length;
-  const grp = [['仕事', all.filter(c => c.side === 'work' || (c.base && K.CAT_BY_ID[c.id].side === 'work'))], ['暮らし', all.filter(c => K.CAT_BY_ID[c.id].side === 'life')], ['そのほか', all.filter(c => K.CAT_BY_ID[c.id].side === 'misc')]];
+  const sd = c => K.CAT_BY_ID[c.id].side;
+  const grp = [['仕事', all.filter(c => sd(c) === 'work')], ['暮らし', all.filter(c => sd(c) === 'life')], ['組み合わせ', all.filter(c => sd(c) === 'combo')], ['そのほか', all.filter(c => sd(c) === 'misc')]];
   return `<div class="paper"><h2>称号コレクション <small>${n} / ${all.length}</small></h2>
     ${grp.map(([h, cs]) => `<div class="tbh">${h}</div><div class="tbg">${cs.map(c => got[c.title]
       ? `<div class="tb on" title="${esc(c.desc)}"><span>${c.emoji}</span><b>${esc(c.title)}</b><small>${esc(c.label)}・${got[c.title]}回</small></div>`
       : `<div class="tb"><span style="color:#d6c4a0">？</span><b>？？？</b><small>${esc(c.label)}</small></div>`).join('')}</div>`).join('')}
-    <p class="hint">予定の中身（採用・1on1・商談・開発・締切・家族・推し…）で、もらえる称号が変わります。</p></div>`;
+    <p class="hint">予定の中身（商談・開発・育児・ジム・飲み会・推し・試験…）や、その組み合わせ（仕事＋家庭、学び＋運動…）で、もらえる称号が変わります。</p></div>`;
 }
 function stamps(ym) {
   const base = ym ? new Date(ym[0], ym[1], 1) : new Date(today().getFullYear(), today().getMonth(), 1);
