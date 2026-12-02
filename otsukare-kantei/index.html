@@ -333,6 +333,11 @@ textarea{width:100%;min-height:200px;border:1.5px solid #e6d8b4;border-radius:10
 .tagrow .x{margin-left:auto;color:#b49b6a;font-size:15px}
 .gwhy{color:#ffd0a8!important;font-weight:600!important;margin-top:4px}
 .kwb.own{color:#6b4f1d;border-color:#6b4f1d}
+.myrule{display:flex;align-items:center;gap:10px;width:100%;margin-top:16px;padding:13px 14px;border:1.5px solid var(--gold);border-radius:12px;text-align:left;color:var(--txt)}
+.myrule b{display:block;font-size:16px;font-weight:700;color:var(--gold)}
+.myrule small{display:block;font-size:12px;color:var(--sub);margin-top:1px}
+.myrule em{margin-left:auto;font-style:normal;font-size:12px;color:var(--sub);white-space:nowrap}
+.myrule em:after{content:"›";margin-left:8px;font-size:15px;color:var(--gold)}
 .fb{display:block;text-align:center;font-size:12px;font-weight:600;color:var(--sub);margin-top:14px}
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9601375144116186"
@@ -555,7 +560,7 @@ function classify(title) {
   const raw = String(title || ''), tentative = TENTATIVE.test(raw.normalize('NFKC'));
   const t = norm(raw).replace(TENTATIVE, ' ').trim(), tj = t.replace(/\s+/g, '');
   const ch = customHit(t, tj);
-  if (ch) return { type: ch.type, sub: subFor(ch.type, t), rule: `自社タグ「${ch.word}」`, tentative };
+  if (ch) return { type: ch.type, sub: subFor(ch.type, t), rule: `マイルール「${ch.word}」`, tentative };
   for (const r of RULES) {
     const hit = r.test ? r.test(t, raw)
       : (r.words && (has(t, r.words) || has(tj, r.words))) || (r.re && r.re.test(tj)) || (r.kw && r.kw.some(id => KW_BY_ID[id].re.test(raw.normalize('NFKC'))));
@@ -953,7 +958,7 @@ function analyze(events, opts) {
   };
 }
 
-/* ===== 自社タグ（利用者が登録する独自ルール。いちばん最初に当てる） ===== */
+/* ===== マイルール（利用者が登録する振り分けルール。いちばん最初に当てる） ===== */
 let CUSTOM = [];
 function setCustom(list) {
   CUSTOM = (Array.isArray(list) ? list : []).filter(r => r && r.word && TYPE_BY_ID[r.type])
@@ -1414,10 +1419,10 @@ function title() {
     <button class="btn sub" onclick="UI.sample()">サンプルで試す</button>
   </div>
   <button class="linkbtn" onclick="UI.sample('week')">1週間の鑑定をサンプルで見る</button>
+  <button class="myrule" onclick="UI.tags()"><span><b>マイルール</b><small>振り分けのカスタマイズはこちら</small></span><em>${SAVE.custom.length ? `${SAVE.custom.length}件登録中` : '未登録'}</em></button>
   <div class="safe"><b>画像もファイルも、この端末の中だけで読み取ります。</b>予定の中身はどこにも送信されません（スクショの初回だけ、文字を読むためのデータ約5MBをダウンロードします）。シェアする鑑定書は、予定のタイトルが<b>黒塗り</b>になります。</div>
   <div class="menu3">
     <button onclick="UI.stamps()"><b>スタンプ帳</b><small>${st ? `${st}日連続` : `${Object.keys(SAVE.stamps).length}日ぶん`}</small></button>
-    <button onclick="UI.tags()"><b>自社タグ</b><small>${SAVE.custom.length}件登録</small></button>
     <button onclick="UI.zukan()"><b>ご褒美図鑑</b><small>${Object.keys(SAVE.zukan).length} / ${K.REWARDS.length}</small></button>
   </div>
   <div class="paper" style="padding:4px 14px">${rulesHTML()}</div>
@@ -1819,7 +1824,7 @@ function evRow(e, i) {
 }
 function badges(t) {
   const c = K.classify(t), k = K.findKW(t);
-  return (/自社タグ/.test(c.rule) ? '<span class="kwb own">自社タグ</span>' : '') + (k.length ? `<span class="kwb">${esc(K.KW_BY_ID[k[0]].label)}</span>` : '') + (c.tentative ? '<span class="kwb tent">仮</span>' : '');
+  return (/マイルール/.test(c.rule) ? '<span class="kwb own">マイルール</span>' : '') + (k.length ? `<span class="kwb">${esc(K.KW_BY_ID[k[0]].label)}</span>` : '') + (c.tentative ? '<span class="kwb tent">仮</span>' : '');
 }
 function typeSummary() {
   const c = {}; for (const e of S.events) if (!e.off && e.title.trim()) { const t = rowType(e).type; c[t] = (c[t] || 0) + 1; }
@@ -1827,14 +1832,14 @@ function typeSummary() {
 }
 /* 書き方ルール（RULES から作るので、自動の振り分けと必ず一致する） */
 function rulesHTML() {
-  const own = SAVE.custom.length ? `<li><span class="typ sm" style="background:#6b4f1d">🏷️ 自社タグ</span> <b>自分で登録したタグ（最優先）</b><br>
+  const own = SAVE.custom.length ? `<li><span class="typ sm" style="background:#6b4f1d">マイルール</span> <b>自分で登録した言葉（最優先）</b><br>
       <span class="rw">${SAVE.custom.map(r => `<code>${esc(r.word)}</code>→${esc(K.TYPE_BY_ID[r.type].label)}`).join('　')}</span></li>` : '';
   return `<details class="rules"><summary>📝 予定の書き方ルール（自動の振り分け方）</summary>
     <p class="hint">上から順に当てはめて、最初に当たった種類になります。いちばん確実なのは、予定名の<b>先頭にタグ</b>を付けること。</p>
     <ol>${own}${K.RULES.map(r => { const T = K.TYPE_BY_ID[r.type]; return `<li><span class="typ sm" style="background:${TYPE_COLOR[r.type]}">${T.emoji} ${esc(T.label)}</span> <b>${esc(r.name)}</b><br>
       <span class="rw">${r.show.map(w => `<code>${esc(w)}</code>`).join(' ')}</span><br><span class="rn">${esc(r.note)}　例：${r.ex.map(esc).join('／')}</span></li>`; }).join('')}
       <li><span class="typ sm" style="background:${TYPE_COLOR.misc}">❔ 未分類</span> どれにも当たらない予定</li></ol>
-    <p class="hint"><code>（仮）</code><code>【仮】</code><code>[Tentative]</code><code>[Hold]</code> は仮押さえの印として「仮」と表示し、種類の判定には使いません。会社独自のタグは <a href="#" onclick="UI.tags();return false">🏷️ 自社タグ</a> で登録できます。</p>
+    <p class="hint"><code>（仮）</code><code>【仮】</code><code>[Tentative]</code><code>[Hold]</code> は仮押さえの印として「仮」と表示し、種類の判定には使いません。会社独自のタグや、いつも同じ種類にしたい言葉は <a href="#" onclick="UI.tags();return false">マイルール</a> で登録できます（振り分けのカスタマイズ）。</p>
   </details>`;
 }
 function fatigueHTML() {
@@ -1866,6 +1871,7 @@ function confirmScreen(from) {
     ${from === 'image' && S.events.some(e => e.off) ? '<p class="hint">キーワードが無く、読み取りがあやしい行はオフにしてあります。合っていればチェックを入れてね。</p>' : ''}
     <div class="evs" id="evs"></div>
     <button class="addev" id="add">＋ 予定を追加</button>
+    <p class="hint">種類がちがう予定は、色のボタンを押すと直せます。いつも同じ言葉で直しているなら、トップの<b>マイルール</b>に登録しておくと、次から自動でその種類になります。</p>
     ${imgs && !wk ? `<button class="peek" id="peek">元の画像を見る</button><div class="hidden" id="peekimg">${imgs.map(m => `<img class="peekimg" src="${m.url}" alt="">`).join('')}</div>` : ''}
     ${rulesHTML()}
   </div>
@@ -1958,12 +1964,12 @@ function sample(mode) {
   confirmScreen('sample');
 }
 
-/* ---------- 自社タグ ---------- */
+/* ---------- マイルール ---------- */
 function tags() {
   main.innerHTML = `
-  ${owl('会社やチームで決まっている<b>タグ</b>を登録しておくれ。<br>予定名にその言葉が入っていたら、<b>いちばん優先して</b>その種類に振り分けるぞ。')}
+  ${owl('「この言葉が入った予定は、この種類」と決めておけるのが<b>マイルール</b>じゃ。<br>会社やチームのタグ、自動の振り分けが合わない言葉を登録しておくれ。予定名にその言葉が入っていたら、<b>いちばん優先して</b>その種類にするぞ。')}
   <div class="paper">
-    <h2>自社タグ <small>この端末の中だけに保存</small></h2>
+    <h2>マイルール <small>この端末の中だけに保存</small></h2>
     <div class="tagadd">
       <input type="text" id="tw" placeholder="例：【営業】" maxlength="30">
       <select id="tt">${K.TYPES.filter(t => t.id !== 'misc').map(t => `<option value="${t.id}">${t.emoji} ${esc(t.label)}</option>`).join('')}</select>
