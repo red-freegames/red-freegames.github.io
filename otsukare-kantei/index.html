@@ -253,7 +253,7 @@ textarea{width:100%;min-height:200px;border:1.5px solid #e6d8b4;border-radius:10
 .cert .cap{font-size:11.5px;color:var(--sub);font-weight:500;margin-top:6px}
 .share{display:flex;gap:8px;margin-top:10px}
 .share a,.share button{flex:1;text-align:center;text-decoration:none;font-weight:700;font-size:14px;border-radius:12px;padding:12px 6px;background:#000;color:#fff;border:1.5px solid #333}
-.share button{background:#e8b94a;color:#2b1d00;border-color:#8a6416}
+.share #sv{background:#e8b94a;color:#2b1d00;border-color:#8a6416}
 
 /* 図鑑 */
 .zk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
@@ -2509,8 +2509,8 @@ async function renderCert() {
   text += `${best ? `\nご褒美ガチャ：${best.emoji}${best.name}【${best.rar}】` : ''}\n#おつかれ鑑定所`;
   el.innerHTML = `<img id="certimg" alt="鑑定書">
     <div class="cap">予定のタイトルは黒塗りになっています。スマホは画像を長押しでも保存できます。</div>
-    <div class="share"><button id="sv">鑑定書の画像をシェア</button><a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(GAME_URL)}" target="_blank" rel="noopener" id="xp">𝕏 結果をポスト</a></div>`;
-  $('#xp').onclick = () => track('ok_share', { via: 'x' });
+    <div class="share"><button id="sv">鑑定書の画像をシェア</button><button id="xp">𝕏 結果をポスト</button></div>`;
+  $('#xp').onclick = () => shareX(text);
   c.toBlob(b => {
     if (!b) return;
     S.certBlob = b; S.certURL = URL.createObjectURL(b);
@@ -2525,6 +2525,37 @@ async function renderCert() {
     } catch (e) { if (e && e.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = S.certURL; a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
   };
+}
+
+/* Xにポスト：スマホは共有シートに鑑定書の画像ごと渡す（そこでXを選ぶ）。
+   PCや共有できない時は、Xの投稿画面を別タブで開き、画像はコピー＆保存して添付してもらう */
+function shareX(text) {
+  const post = text + '\n' + GAME_URL, name = `otsukare-kantei-${S.no}.png`;
+  const touch = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return false; } })();
+  track('ok_share', { via: 'x', touch });
+  if (touch && S.certBlob && navigator.canShare) {
+    const f = new File([S.certBlob], name, { type: 'image/png' });
+    if (navigator.canShare({ files: [f] })) {
+      navigator.share({ files: [f], text: post }).catch(e => { if (e && e.name !== 'AbortError') xIntent(post, name); });
+      return;
+    }
+  }
+  xIntent(post, name);
+}
+function xIntent(post, name) {
+  const url = 'https://x.com/intent/post?text=' + encodeURIComponent(post);
+  let w = null;
+  try { w = window.open(url, '_blank'); } catch (e) {}
+  if (w) { try { w.opener = null; } catch (e) {} }
+  const cap = $('#cert .cap');
+  const say = h => { if (cap) cap.innerHTML = h; };
+  if (!S.certBlob) { say(w ? 'Xの投稿画面を別タブで開きました。' : `<a href="${url}" target="_blank" rel="noopener">Xの投稿画面を開く</a>`); return; }
+  let copied = false;
+  try {
+    if (navigator.clipboard && window.ClipboardItem) navigator.clipboard.write([new ClipboardItem({ 'image/png': S.certBlob })]).then(() => { copied = true; say('鑑定書の画像をコピーして保存しました。Xの投稿画面で貼り付け（Ctrl/⌘+V）するか、画像を添付してください。'); }).catch(() => {});
+  } catch (e) {}
+  const a = document.createElement('a'); a.href = S.certURL; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => { if (!copied) say(w ? '鑑定書の画像を保存しました。別タブで開いたXの投稿画面に添付してください。' : `鑑定書の画像を保存しました。<a href="${url}" target="_blank" rel="noopener">Xの投稿画面を開く</a>から添付してください。`); }, 400);
 }
 
 /* ---------- 図鑑 ---------- */
