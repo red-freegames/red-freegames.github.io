@@ -234,7 +234,10 @@ textarea{width:100%;min-height:200px;border:1.5px solid #e6d8b4;border-radius:10
 .prize{margin-top:12px;border-radius:16px;padding:16px 12px;background:var(--paper);color:var(--ink);position:relative;overflow:hidden;animation:pop .5s cubic-bezier(.2,1.5,.5,1)}
 @keyframes pop{from{transform:scale(.4) rotate(-6deg);opacity:0}}
 .prize .rar{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.1em;color:#fff;border-radius:6px;padding:1px 10px}
-.prize .pe{font-size:64px;line-height:1.2;margin-top:4px}
+.prize .pe{display:block;width:min(180px,52vw);aspect-ratio:1;margin:8px auto 2px;font-size:64px;line-height:180px}
+.prize .pe img{display:block;width:100%;height:100%;object-fit:cover;border-radius:14px;box-shadow:0 2px 10px rgba(90,60,20,.18)}
+.gotlist .gi{display:inline-block;width:22px;height:22px;vertical-align:-6px;margin-right:4px;font-size:16px;line-height:22px}
+.gotlist .gi img{width:100%;height:100%;border-radius:5px;object-fit:cover}
 .prize .pn{font-size:22px;font-weight:700;line-height:1.35}
 .prize .pd{font-size:13.5px;font-weight:500;margin-top:6px;line-height:1.75}
 .prize .why{font-size:11.5px;color:var(--ink2);font-weight:600;margin-top:6px}
@@ -246,7 +249,7 @@ textarea{width:100%;min-height:200px;border:1.5px solid #e6d8b4;border-radius:10
 .flash.go{animation:flash .7s}
 @keyframes flash{15%{opacity:.85}100%{opacity:0}}
 .gotlist{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
-.gotlist span{border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:12px;font-weight:400}
+.gotlist>span{border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:12px;font-weight:400}
 .toggle{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--sub);margin-top:8px}
 .toggle input{accent-color:#e0a93a;width:16px;height:16px}
 
@@ -264,6 +267,8 @@ textarea{width:100%;min-height:200px;border:1.5px solid #e6d8b4;border-radius:10
 .zk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .zk div{background:#fff;border:1.5px solid #e6d8b4;border-radius:12px;padding:8px 4px;text-align:center;font-size:11px;font-weight:600;line-height:1.4;min-height:92px}
 .zk div .e{font-size:30px;display:block;line-height:1.3}
+.zk div span.e{width:60px;height:60px;margin:2px auto 4px;line-height:60px}
+.zk div span.e img{display:block;width:100%;height:100%;border-radius:10px;object-fit:cover}
 .zk div.no{background:#efe5cc;color:#b49b6a}
 .zk div .r{display:inline-block;font-size:9.5px;color:#fff;border-radius:4px;padding:0 5px;margin-bottom:2px}
 .zk div .c{display:block;color:var(--ink2);font-size:10px}
@@ -2708,17 +2713,28 @@ function renderGacha(last) {
     <div class="machine" id="mc"><div class="globe">${globeCaps()}</div><div class="mbody"><div class="handle"></div><div class="slot"></div></div><div class="drop-cap cap-half" id="dc"></div></div>
     ${can ? `<button class="btn pink" id="spin">ガチャを回す（残り${S.drawsLeft}回）</button>` : ''}
     <div id="prize">${last ? prizeHTML(last) : ''}</div>
-    ${S.got.length > 1 ? `<div class="gotlist">${S.got.map(g => `<span>${g.emoji} ${esc(g.name)}</span>`).join('')}</div>` : ''}
+    ${S.got.length > 1 ? `<div class="gotlist">${S.got.map(g => `<span>${rwTag(g, 'gi', true)}${esc(g.name)}</span>`).join('')}</div>` : ''}
     <label class="toggle"><input type="checkbox" id="alc" ${SAVE.alcohol ? 'checked' : ''}>お酒のご褒美も出す</label>
   </div>`;
   const sp = $('#spin'); if (sp) sp.onclick = spin;
   $('#alc').onchange = e => { SAVE.alcohol = e.target.checked; store(); };
 }
+/* ご褒美の絵（img/rw/<id>.webp、図鑑などの小さい版は <id>-s.webp）。読めない時は絵文字のまま */
+const RW_IMG = {};
+const rwSrc = (id, small) => `img/rw/${id}${small ? '-s' : ''}.webp`;
+function rwImage(id, onload) {
+  let im = RW_IMG[id];
+  if (!im) { im = RW_IMG[id] = new Image(); im.decoding = 'async'; im.src = rwSrc(id); }
+  if (onload && !(im.complete && im.naturalWidth)) im.addEventListener('load', onload, { once: true });
+  return im;
+}
+const rwReady = id => { const im = RW_IMG[id]; return im && im.complete && im.naturalWidth ? im : null; };
+const rwTag = (g, cls, small) => `<span class="${cls}"><img src="${rwSrc(g.id, small)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.textContent='${g.emoji}'"></span>`;
 function prizeHTML(g) {
   const why = g.for.find(c => S.g.topCats.includes(c));
   return `<div class="prize r-${g.rar}">
     <span class="rar" style="background:${K.RARITY[g.rar].color}">${g.rar}</span>
-    <div class="pe">${g.emoji}</div>
+    ${rwTag(g, 'pe')}
     <div class="pn">${esc(g.name)}</div>
     <div class="pd">${esc(g.line)}</div>
     ${why ? `<div class="why">${esc(K.CAT_BY_ID[why].label)}の日のご褒美</div>` : ''}
@@ -2729,6 +2745,7 @@ function spin() {
   if (spinning || S.drawsLeft <= 0) return;
   spinning = true; S.drawsLeft--;
   const g = K.drawReward(S.g.level, S.g.topCats, SAVE.alcohol, null, S.got.length ? 0 : K.guaranteeFor(S.g.level));
+  rwImage(g.id, () => { if (!spinning && S.got.includes(g)) renderCert(); });
   const mc = $('#mc'), dc = $('#dc'), sp = $('#spin');
   if (sp) sp.disabled = true;
   $('#prize').innerHTML = '';
@@ -2937,7 +2954,9 @@ function footer(x) {
   rr(x, 110, ry, 680, 88, 14); x.fillStyle = 'rgba(255,255,255,.7)'; x.fill(); x.strokeStyle = '#d6c08a'; x.lineWidth = 2; x.stroke();
   x.textAlign = 'left'; x.fillStyle = '#7a6040'; x.font = `800 21px ${SANS}`; x.fillText(S.week ? '今週のご褒美' : '本日のご褒美', 134, ry + 30);
   if (best) {
-    x.font = `46px ${SANS}`; x.fillStyle = '#000'; x.fillText(best.emoji, 134, ry + 76);
+    const bim = rwReady(best.id);
+    if (bim) { x.save(); rr(x, 134, ry + 30, 52, 52, 8); x.clip(); x.drawImage(bim, 134, ry + 30, 52, 52); x.restore(); }
+    else { x.font = `46px ${SANS}`; x.fillStyle = '#000'; x.fillText(best.emoji, 134, ry + 76); }
     x.fillStyle = K.RARITY[best.rar].color; rr(x, 196, ry + 44, 70, 30, 6); x.fill();
     x.fillStyle = '#fff'; x.font = `900 20px ${SANS}`; x.textAlign = 'center'; x.fillText(best.rar, 231, ry + 66); x.textAlign = 'left';
     x.fillStyle = '#2a1a08'; fitText(x, best.name, 490, 32, SANS, 900); x.fillText(best.name, 280, ry + 70);
@@ -3122,7 +3141,7 @@ function zukan() {
   ${owl(`これまでに出たご褒美じゃ。<b>${got} / ${K.REWARDS.length}</b> 種。<br>忙しい日ほど、豪華なご褒美が出やすいぞ。<b>LR</b> は伝説級の日だけじゃ。`)}
   <div class="paper"><h2>ご褒美図鑑 <small>鑑定 ${SAVE.count || 0} 回</small></h2>
   <div class="zk">${K.REWARDS.map(r => SAVE.zukan[r.id]
-    ? `<div><span class="r" style="background:${K.RARITY[r.rar].color}">${r.rar}</span><span class="e">${r.emoji}</span>${esc(r.name)}<span class="c">×${SAVE.zukan[r.id]}</span></div>`
+    ? `<div><span class="r" style="background:${K.RARITY[r.rar].color}">${r.rar}</span>${rwTag(r, 'e', true)}${esc(r.name)}<span class="c">×${SAVE.zukan[r.id]}</span></div>`
     : `<div class="no"><span class="r" style="background:${K.RARITY[r.rar].color}">${r.rar}</span><span class="e">❔</span>？？？</div>`).join('')}</div></div>
   <button class="btn sub" onclick="UI.title()">もどる</button>`;
   scrollTop();
