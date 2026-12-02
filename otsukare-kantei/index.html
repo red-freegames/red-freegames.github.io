@@ -1492,17 +1492,36 @@ function morePraise(R) {
    画面の上のほうの文字から日付（12月1日・12/1）や曜日（火曜日・(火)）を探す */
 function dateHint(text, base) {
   base = dayStart(base || new Date());
-  const t = joinCJK(String(text || '').normalize('NFKC'));
-  let m, md = null, dow = null;
-  if ((m = t.match(/(?:(\d{4})\s*年\s*)?(\d{1,2})\s*月\s*(\d{1,2})\s*日/)) || (m = t.match(/(?:(\d{4})\s*\/\s*)?(?<![\d:])(\d{1,2})\s*\/\s*(\d{1,2})(?![\d:])/))) md = [m[1] ? +m[1] : 0, +m[2], +m[3]];
-  if ((m = t.match(/([月火水木金土日])\s*曜/)) || (m = t.match(/[(（]\s*([月火水木金土日])\s*[)）]/)) || (m = t.match(/(?:^|\n)\s*([月火水木金土日])\s*(?:\d{1,2})?\s*(?:\n|$)/))) dow = DOW.indexOf(m[1]);
+  // 行ごとに文字のすき間をつなぐ（行をまたいでつなぐと「12月」と「水」がくっつく）
+  const t = String(text || '').normalize('NFKC').split('\n').map(joinCJK).join('\n');
+  // 1行目はステータスバー（時計「7:12」が「7/12」と読まれやすい）なので、「/」の日付は2行目から探す
+  const first = (t.match(/^[^\n]*/) || [''])[0];
+  const rest = /^\s*\d{1,2}\s*[:/;.]\s*\d{2}(?![\d]|\s*[(（月日曜])/.test(first) || /5g|4g|lte|wi-?fi|%/i.test(first) ? t.slice(first.length + 1) : t;
+  const near = d => Math.abs(d - base) / 864e5;
+  const pick = (y, mo, d) => { const ys = y ? [y] : [base.getFullYear() - 1, base.getFullYear(), base.getFullYear() + 1]; return ys.map(yy => new Date(yy, mo - 1, d)).filter(x => x.getMonth() === mo - 1).sort((p, q) => near(p) - near(q))[0] || null; };
+  let m, md = null, dow = null, dnum = null;
+  // 「12月2日」（行をまたがない）、無ければ「12/2」
+  if ((m = t.match(/(?:(\d{4})[ \t]*年[ \t]*)?(?<!\d)(\d{1,2})[ \t]*月[ \t]*(\d{1,2})[ \t]*日/)) || (m = rest.match(/(?:(\d{4})[ \t]*\/[ \t]*)?(?<![\d:.])(\d{1,2})[ \t]*\/[ \t]*(\d{1,2})(?![\d:])/))) md = [m[1] ? +m[1] : 0, +m[2], +m[3]];
+  if ((m = t.match(/([月火水木金土日])[ \t]*曜/)) || (m = t.match(/[(（][ \t]*([月火水木金土日])[ \t]*[)）]/)) || (m = t.match(/(?:^|\n)[ \t]*([月火水木金土日])[ \t]*(?:\d{1,2})?[ \t]*(?:\n|$)/))) dow = DOW.indexOf(m[1]);
   else if ((m = t.toLowerCase().match(/\b(sun|mon|tue|wed|thu|fri|sat)/))) dow = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(m[1]);
+  // 曜日のすぐ隣（同じ行か次の行）の数字は、その日の「日」（Googleカレンダーの「火 / 2」など）
+  if (dow != null && ((m = t.match(/(?:^|[\n \t(（])[月火水木金土日](?:曜日?)?[ \t)）]*\n?[ \t]*(\d{1,2})(?![\d:/月])/)) || (m = t.match(/(?:^|\n)[ \t]*(\d{1,2})[ \t]*\n?[ \t]*[火水木金土日](?:曜日?)?[ \t]*(?:\n|$)/)))) dnum = +m[1];
   let date = null;
-  if (md && md[1] >= 1 && md[1] <= 12 && md[2] >= 1 && md[2] <= 31) {
-    const ys = md[0] ? [md[0]] : [base.getFullYear() - 1, base.getFullYear(), base.getFullYear() + 1];
-    date = ys.map(y => new Date(y, md[1] - 1, md[2])).sort((a, b) => Math.abs(a - base) - Math.abs(b - base))[0];
+  const valid = x => x && x[1] >= 1 && x[1] <= 12 && x[2] >= 1 && x[2] <= 31;
+  if (valid(md)) {
+    date = pick(md[0], md[1], md[2]);
     // 曜日も読めていて食い違うなら、日付の読み違いとみなして曜日を信じる
-    if (dow != null && date.getDay() !== dow) date = null;
+    if (date && dow != null && date.getDay() !== dow) date = null;
+    // 年が書かれていないのに、今日から2か月以上離れた日付は読み違いとみなす
+    if (date && !md[0] && near(date) > 62) date = null;
+  }
+  if (!date && dow != null && dnum >= 1 && dnum <= 31) {
+    // 「12月」の見出しがあればその月、無ければ今日に近い月で、日にちと曜日が合う日
+    const mh = t.match(/(?<!\d)(\d{1,2})[ \t]*月(?![ \t]*\d)/), cands = [];
+    for (let k = -3; k <= 3; k++) { const d = new Date(base.getFullYear(), base.getMonth() + k, dnum); if (d.getDate() === dnum && d.getDay() === dow) cands.push(d); }
+    const inM = mh ? cands.filter(d => d.getMonth() + 1 === +mh[1]) : [];
+    date = (inM.length ? inM : cands).sort((p, q) => near(p) - near(q))[0] || null;
+    if (date && near(date) > 62) date = null;
   }
   return { date, dow: date ? date.getDay() : dow };
 }
