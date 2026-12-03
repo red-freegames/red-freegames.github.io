@@ -3878,7 +3878,7 @@ function breakdownPanel(x, X, Y, W, H, R, label, rows) {
 }
 // 先生の一言（鑑定書のオチ）。キレの日は朱の二重枠
 function ichigenBlock(x) {
-  const KI = S.kire, lv = KI ? KI.lv : 0, text = KI ? KI.text : (S.gentle || ''), X = 90, Y = 1374, W = 900, H = 84;
+  const KI = S.kire, lv = KI ? KI.lv : 0, text = KI ? KI.text : (S.gentle || ''), X = 90, Y = 1392, W = 740, H = 150;
   rr(x, X, Y, W, H, 12); x.fillStyle = lv === 3 ? '#fde8e0' : lv ? '#fff6ee' : 'rgba(255,255,255,.6)'; x.fill();
   x.strokeStyle = lv === 3 ? '#d6453d' : lv ? '#e0a27c' : '#d6c08a'; x.lineWidth = lv === 3 ? 3 : 2; x.stroke();
   if (lv === 3) { rr(x, X + 6, Y + 6, W - 12, H - 12, 8); x.lineWidth = 1.2; x.stroke(); }
@@ -3888,30 +3888,42 @@ function ichigenBlock(x) {
   x.fillStyle = '#fff'; x.textAlign = 'center'; x.fillText(lab, X + 22 + lw / 2, Y + 6);
   // 枠の中（ラベルの下〜下端）に収まる大きさを選ぶ：2行なら大きめ、長いセリフは3行
   let fs = 27, lines = [], lh = 32;
-  for ([fs, lh] of [[27, 32], [25, 30], [23, 28], [21, 24], [20, 23]]) { x.font = `800 ${fs}px ${SERIF}`; lines = wrap(x, text, W - 64); if (lines.length <= (fs >= 23 ? 2 : 3)) break; }
-  lines = lines.slice(0, 3);
+  for ([fs, lh] of [[29, 38], [27, 35], [25, 32], [23, 29], [21, 26], [20, 24]]) { x.font = `800 ${fs}px ${SERIF}`; lines = wrap(x, text, W - 64); if (lines.length <= (fs >= 25 ? 3 : 4)) break; }
+  lines = lines.slice(0, 4);
   const top = Y + 14 + (H - 22 - lines.length * lh) / 2 + lh * 0.78;
   x.fillStyle = lv === 3 ? '#8a1f18' : '#3a2a14';
-  lines.forEach((ln, i) => x.fillText(ln, CW / 2, top + i * lh));
+  lines.forEach((ln, i) => x.fillText(ln, X + W / 2, top + i * lh));
+}
+/* 鑑定書のご褒美の枠：イラストを大きく、レア度と名前を右に */
+function rewardPanel(x, X, Y, W, H, title) {
+  panel(x, X, Y, W, H, title);
+  const best = certReward();
+  if (S.got.length > 1) { x.textAlign = 'right'; x.fillStyle = '#7a6040'; x.font = `800 19px ${SANS}`; x.fillText(`ほか${S.got.length - 1}個`, X + W - 22, Y + 40); }
+  const top = Y + 62, sz = Math.min(H - 82, 200), ix = X + 22;
+  if (!best) {
+    x.textAlign = 'left'; x.fillStyle = '#3a2a14'; x.font = `800 26px ${SANS}`;
+    wrapText(x, S.drawsLeft > 0 ? 'これからガチャで決めます' : '自分のペースで過ごすこと', W - 44, 2).forEach((l, i) => x.fillText(l, ix, top + 40 + i * 36));
+    return;
+  }
+  const bim = rwReady(best.id), col = K.RARITY[best.rar].color;
+  x.save(); rr(x, ix, top, sz, sz, 14); x.clip();
+  if (bim) x.drawImage(bim, ix, top, sz, sz);
+  else { x.fillStyle = '#f6ecd2'; x.fillRect(ix, top, sz, sz); x.textAlign = 'center'; x.fillStyle = '#000'; x.font = `${Math.round(sz * 0.55)}px ${SANS}`; x.fillText(best.emoji, ix + sz / 2, top + sz * 0.7); }
+  x.restore();
+  rr(x, ix, top, sz, sz, 14); x.strokeStyle = col; x.lineWidth = 3; x.stroke();
+  const tx = ix + sz + 18, tw = X + W - 20 - tx;
+  x.font = `900 22px ${SANS}`; const bw = Math.max(64, x.measureText(best.rar).width + 26);
+  rr(x, tx, top + 4, bw, 34, 8); x.fillStyle = col; x.fill();
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.fillText(best.rar, tx + bw / 2, top + 29);
+  x.textAlign = 'left'; x.fillStyle = '#2a1a08';
+  const room = sz - 52;
+  let fs = 30;
+  for (fs of [30, 27, 24, 22, 20]) { x.font = `900 ${fs}px ${SANS}`; if (wrapText(x, best.name, tw, 9).length * fs * 1.25 <= room) break; }
+  wrapText(x, best.name, tw, Math.max(1, Math.floor(room / (fs * 1.25)))).forEach((l, i) => x.fillText(l, tx, top + 50 + fs + i * fs * 1.25));
 }
 function footer(x) {
   ichigenBlock(x);
-  const best = certReward(), ry = 1466;
-  rr(x, 110, ry, 680, 88, 14); x.fillStyle = 'rgba(255,255,255,.7)'; x.fill(); x.strokeStyle = '#d6c08a'; x.lineWidth = 2; x.stroke();
-  x.textAlign = 'left'; x.fillStyle = '#7a6040'; x.font = `800 21px ${SANS}`; x.fillText(S.week ? '今週のご褒美' : '本日のご褒美', 134, ry + 30);
-  if (best) {
-    const bim = rwReady(best.id);
-    if (bim) { x.save(); rr(x, 134, ry + 30, 52, 52, 8); x.clip(); x.drawImage(bim, 134, ry + 30, 52, 52); x.restore(); }
-    else { x.font = `46px ${SANS}`; x.fillStyle = '#000'; x.fillText(best.emoji, 134, ry + 76); }
-    x.fillStyle = K.RARITY[best.rar].color; rr(x, 196, ry + 44, 70, 30, 6); x.fill();
-    x.fillStyle = '#fff'; x.font = `900 20px ${SANS}`; x.textAlign = 'center'; x.fillText(best.rar, 231, ry + 66); x.textAlign = 'left';
-    x.fillStyle = '#2a1a08'; fitText(x, best.name, 490, 32, SANS, 900); x.fillText(best.name, 280, ry + 70);
-    if (S.got.length > 1) { x.fillStyle = '#7a6040'; x.font = `800 19px ${SANS}`; x.textAlign = 'right'; x.fillText(`ほか${S.got.length - 1}個`, 770, ry + 30); }
-  } else {
-    x.fillStyle = '#3a2a14'; x.font = `800 28px ${SANS}`;
-    x.fillText(S.drawsLeft > 0 ? 'これからガチャで決めます' : '自分のペースで過ごすこと', 134, ry + 70);
-  }
-  x.save(); x.translate(900, 1510); x.rotate(-0.12);
+  x.save(); x.translate(916, 1468); x.rotate(-0.12);
   x.strokeStyle = 'rgba(214,69,61,.92)'; x.fillStyle = 'rgba(214,69,61,.92)';
   x.lineWidth = 6; x.beginPath(); x.arc(0, 0, 70, 0, Math.PI * 2); x.stroke();
   x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 60, 0, Math.PI * 2); x.stroke();
@@ -3927,16 +3939,7 @@ function paintDay(x) {
   verdictBlock(x, L.name, L.sub, R.verdict ? '#7a6f9a' : LV_INK[R.level], R.score);
   drawTimeline(x, 90, 790, 900, 250, R);
   breakdownPanel(x, 90, 1060, 440, 300, R, '今日の内訳', 4);
-  // 右：えらいポイント・段位・特別称号・連続記録
-  const E = S.erai || K.eraiOf(R), RK = S.rank || rankOf(totalPts()), P = 1060;
-  panel(x, 550, P, 440, 300, '今日のえらいポイント');
-  x.textAlign = 'left'; x.fillStyle = '#d6453d'; x.font = `900 60px ${SANS}`; x.fillText(`+${E.total}`, 572, P + 118);
-  const tw = x.measureText(`+${E.total}`).width; x.font = `900 26px ${SANS}`; x.fillText('pt', 580 + tw, P + 118);
-  x.fillStyle = '#2a1a08'; fitText(x, `段位 ${RK.name}`, 396, 24, SANS, 900); x.fillText(`段位 ${RK.name}`, 572, P + 160);
-  const lines = R.specials.length ? R.specials.map(sp => sp.name) : E.items.filter(it => it.k !== 'base').sort((a, b) => b.pt - a.pt).slice(0, 2).map(it => `${K.eraiText(it)} +${it.pt}`);
-  x.fillStyle = '#7a6040'; lines.slice(0, 2).forEach((t, i) => { fitText(x, t, 396, 20, SANS, 800); x.fillText(t, 572, P + 200 + i * 32); });
-  const st = streakOf();
-  if (st >= 2) { x.fillStyle = '#d6453d'; x.font = `900 22px ${SANS}`; x.fillText(`${st}日連続で鑑定中`, 572, P + 278); }
+  rewardPanel(x, 550, 1060, 440, 300, '本日のご褒美');
   footer(x);
 }
 function paintWeek(x) {
@@ -3982,14 +3985,7 @@ function paintWeek(x) {
     x.fillStyle = r.n ? LV_INK[r.level] : '#b49b6a'; x.font = `900 16px ${SANS}`; x.fillText(r.n ? K.LEVELS[r.level].name.replace(/の?1日|な日|の日|！/g, '') : 'おやすみ', cx + cw / 2, bot + 48);
   });
   breakdownPanel(x, 90, 1170, 440, 200, A, '今週の内訳', 3);
-  panel(x, 550, 1170, 440, 200, '今週の山場');
-  x.textAlign = 'left';
-  if (W.mvp >= 0) {
-    const m = W.per[W.mvp];
-    x.fillStyle = '#2a1a08'; x.font = `900 34px ${SERIF}`; x.fillText(`${K.mdLabel(K.addDays(d0, W.mvp))}`, 572, 1262);
-    x.fillStyle = LV_INK[m.level]; x.font = `900 24px ${SANS}`; x.fillText(K.LEVELS[m.level].name, 572, 1302);
-    x.fillStyle = '#7a6040'; x.font = `800 19px ${SANS}`; x.fillText(`会議マラソン ${W.per.filter(r => r.specials.some(s => s.id === 'marathon')).length}日・昼休み返上 ${W.per.filter(r => r.specials.some(s => s.id === 'nolunch')).length}日`, 572, 1340);
-  } else { x.fillStyle = '#a08a60'; x.font = `800 24px ${SANS}`; x.fillText('まっさらな1週間', 572, 1280); }
+  rewardPanel(x, 550, 1170, 440, 200, '今週のご褒美');
   footer(x);
 }
 /* 鑑定書の文字は日本語フォントで描く（端末にない時は Web フォント）。
