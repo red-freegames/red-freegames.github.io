@@ -4024,8 +4024,7 @@ async function renderCert() {
   if (seq !== certSeq || !$('#cert')) return;
   const [c, x0] = jaCanvas();
   try { paint(x0); } catch (e) { console.error(e); el.innerHTML = '<p class="note">鑑定書を作れませんでした</p>'; return; }
-  if (S.certURL) URL.revokeObjectURL(S.certURL);
-  S.certURL = null; S.certBlob = null;
+  S.certBlob = null;
   const best = certReward();
   let text;
   if (S.week) {
@@ -4042,11 +4041,19 @@ async function renderCert() {
     <div class="share"><button id="xp">𝕏 鑑定書をポスト</button></div>`;
   $('#xp').onclick = () => shareX(text);
   el.querySelectorAll('.revseg button').forEach(b => b.onclick = () => { const v = b.dataset.rv === '1'; if (v === !!S.reveal) return; S.reveal = v; track('ok_reveal', { on: v }); renderCert(); });
-  c.toBlob(b => {
-    if (!b) return;
-    S.certBlob = b; S.certURL = URL.createObjectURL(b);
-    const im = $('#certimg'); if (im) im.src = S.certURL;
-  }, 'image/png');
+  // 古い描画の結果が後から届いても上書きしない。前の画像のURLは、新しい画像に差し替えてから捨てる。
+  // うまく作れなかった時や読めなかった時は、data URL で出し直す（鑑定書が消えたままにならないように）
+  const im = $('#certimg'), fallback = () => { if (seq !== certSeq || im.dataset.fb) return; im.dataset.fb = '1'; try { im.src = c.toDataURL('image/png'); } catch (e) { console.error(e); } };
+  im.onerror = fallback;
+  try {
+    c.toBlob(b => {
+      if (seq !== certSeq) return;
+      if (!b) { fallback(); return; }
+      const old = S.certURL;
+      S.certBlob = b; S.certURL = URL.createObjectURL(b); im.src = S.certURL;
+      if (old) setTimeout(() => URL.revokeObjectURL(old), 1000);
+    }, 'image/png');
+  } catch (e) { console.error(e); fallback(); }
 }
 
 /* Xにポスト：スマホは共有シートに鑑定書の画像ごと渡す（そこでXを選ぶ）。
