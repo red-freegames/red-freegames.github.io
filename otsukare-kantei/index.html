@@ -1059,7 +1059,11 @@ function fixWords(t) {
       if (diff === 1 && (L >= 4 || (at > 0 && at < L - 1))) { for (let k = 0; k < L; k++) ch[i + k] = wc[k]; t = ch.join(''); }
     }
   }
-  return t;
+  // 読み取りで入る余計なすき間と、よくある読み違い（「AI」→「Al」、「×」→「x」）
+  return t.replace(/\s*([/／])\s*/g, '$1').replace(/([(（【「『])\s+/g, '$1').replace(/\s+([)）】」』])/g, '$1')
+    .replace(/\b([A-Za-z]{2,5})\.\s+(?=[^\x00-\x7F])/g, '$1.')
+    .replace(/(^|[^A-Za-z])Al(?![a-z])/g, '$1AI')
+    .replace(/([^\x00-\x7F])\s*x\s*(?=[^\x00-\x7F])/g, '$1×');
 }
 const MEETING_TOOL = /^(microsoft\s*)?(t[eo]a?[mn]s|zoom|google\s*meet|meet|webex|skype|slack\s*huddle)\s*(会議|会譲|ミーティング|meeting)?$/i;
 function parseLine(raw) {
@@ -1115,7 +1119,7 @@ function parseLine(raw) {
   if (ok) {
     const cjk = [...title].filter(ch => CJK.test(ch));
     if (cjk.length >= 3 && cjk.filter(ch => HALLU.includes(ch)).length / cjk.length >= 0.5) ok = false;
-    if (/^[a-z]{2,3}$/i.test(title) && typeOf(title) === 'misc') ok = false; // 「Mu」「iu」等の英字ノイズ
+    if (/^[a-z]{2,3}$/i.test(title) && !/^[A-Z]{2,3}$/.test(title) && typeOf(title) === 'misc') ok = false; // 「Mu」「iu」等の英字ノイズ（「SF」「MTG」のような大文字の略語は残す）
   }
   if (MEETING_TOOL.test(title.replace(/^[\d\s:.]+/, ''))) ok = false; // 「Teams 会議」「Zoom」など、予定の場所の行
   if (!ok && kw.length && !MEETING_TOOL.test(title.replace(/^[\d\s:.]+/, ''))) { ok = true; if ((title.match(MEAN) || []).length < 2) title = KW_BY_ID[kw[0]].label; }
@@ -1979,6 +1983,130 @@ function scaleCanvas(src) {
   const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, W, H);
   return c;
 }
+/* 予定ブロックを画素の細かさで探す（Googleカレンダーなど、ブロックどうしのすき間が数ピクセルしかない画面用）。
+   塗りつぶしのブロック（色の面）と、枠だけのブロック（白地に色の枠＝未回答・欠席の予定）の両方を返す。
+   ブロックが重なっているときは、見えている部分だけを読むための「持ち主」の範囲（行ごと・列ごと）も持たせる。
+   ヘッダー（日付と終日の予定）の下端の線も探す */
+function findBlocks(p, W, H, pb) {
+  // 明るい画面を横切る黒い線（いまの時刻の線）は、すぐ上の色で塗りつぶしておく（ブロックが上下に分かれないように）
+  if (pb[0] * 0.3 + pb[1] * 0.6 + pb[2] * 0.1 > 128) {
+    p = new Uint8ClampedArray(p);
+    const dk = i => Math.max(p[i], p[i + 1], p[i + 2]) < 100, mark = new Uint8Array(H);
+    for (let y = 0; y < H; y++) { let run = 0, best = 0; for (let x = 0; x < W; x++) { if (dk((y * W + x) * 4)) { if (++run > best) best = run; } else run = 0; } if (best >= W * 0.4) mark[y] = 1; }
+    for (let y = 0; y < H; y++) if (mark[y]) {
+      let k = 1; while (k < 6 && y - k >= 0 && mark[y - k]) k++;
+      if (y - k < 0) continue;
+      for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (dk(i)) { const j = ((y - k) * W + x) * 4; p[i] = p[j]; p[i + 1] = p[j + 1]; p[i + 2] = p[j + 2]; } }
+    }
+  }
+  const w = W >> 1, h = H >> 1, n = w * h;
+  const fill = new Uint8Array(n), white = new Uint8Array(n), sat = new Uint8Array(n), cr = new Uint8Array(n * 3);
+  // 暗い画面では、ブロックの色も黒に近い（濃い緑など）ので、しきい値を下げる
+  const FT = pb[0] * 0.3 + pb[1] * 0.6 + pb[2] * 0.1 < 60 ? 40 : 60;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let mn = 1e9, mx = 0, s = 0;
+    for (let k = 0; k < 4; k++) {
+      const i = ((y * 2 + (k >> 1)) * W + x * 2 + (k & 1)) * 4, r = p[i], g = p[i + 1], b = p[i + 2];
+      const d = Math.sqrt((r - pb[0]) ** 2 + (g - pb[1]) ** 2 + (b - pb[2]) ** 2);
+      if (d < mn) mn = d; if (d > mx) mx = d; s += Math.max(r, g, b) - Math.min(r, g, b);
+      if (!k) { cr[(y * w + x) * 3] = r; cr[(y * w + x) * 3 + 1] = g; cr[(y * w + x) * 3 + 2] = b; }
+    }
+    const j = y * w + x; fill[j] = mn > FT ? 1 : 0; white[j] = mx < 45 ? 1 : 0; sat[j] = s >> 2;
+  }
+  const morph = (src, r, er) => {
+    const t = new Uint8Array(n), o = new Uint8Array(n);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = er; for (let d = -r; d <= r; d++) { const xx = x + d, s = xx < 0 || xx >= w ? 0 : src[y * w + xx]; if (er ? !s : s) { v = 1 - er; break; } } t[y * w + x] = v; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = er; for (let d = -r; d <= r; d++) { const yy = y + d, s = yy < 0 || yy >= h ? 0 : t[yy * w + x]; if (er ? !s : s) { v = 1 - er; break; } } o[y * w + x] = v; }
+    return o;
+  };
+  // 細い線（罫線・文字・枠）を消して、面だけを残す
+  const solid = morph(morph(fill, 1, 1), 1, 0);
+  // 色がはっきり違う面どうしはつながない（右下の「＋」ボタンなど）
+  const lum = a => (cr[a * 3] * 3 + cr[a * 3 + 1] * 6 + cr[a * 3 + 2]) / 10;
+  const same = (a, b) => (cr[a * 3] - cr[b * 3]) ** 2 + (cr[a * 3 + 1] - cr[b * 3 + 1]) ** 2 + (cr[a * 3 + 2] - cr[b * 3 + 2]) ** 2 < 1600;
+  const comps = (M, col) => {
+    const lab = new Int32Array(n).fill(-1), out = [], st = [];
+    for (let s0 = 0; s0 < n; s0++) {
+      if (!M[s0] || lab[s0] >= 0) continue;
+      const id = out.length; let x0 = w, y0 = h, x1 = 0, y1 = 0, cnt = 0, edge = false;
+      lab[s0] = id; st.push(s0);
+      while (st.length) {
+        const a = st.pop(), ax = a % w, ay = a / w | 0; cnt++;
+        if (ax < x0) x0 = ax; if (ax > x1) x1 = ax; if (ay < y0) y0 = ay; if (ay > y1) y1 = ay;
+        if (ax < 3 || ay < 3 || ax > w - 4 || ay > h - 4) edge = true;
+        if (ax > 0 && M[a - 1] && lab[a - 1] < 0 && (!col || same(a, a - 1))) { lab[a - 1] = id; st.push(a - 1); }
+        if (ax < w - 1 && M[a + 1] && lab[a + 1] < 0 && (!col || same(a, a + 1))) { lab[a + 1] = id; st.push(a + 1); }
+        if (ay > 0 && M[a - w] && lab[a - w] < 0 && (!col || same(a, a - w))) { lab[a - w] = id; st.push(a - w); }
+        if (ay < h - 1 && M[a + w] && lab[a + w] < 0 && (!col || same(a, a + w))) { lab[a + w] = id; st.push(a + w); }
+      }
+      out.push({ id, x0, y0, x1, y1, cnt, edge });
+    }
+    return { lab, out };
+  };
+  // 見えている範囲：行ごと・列ごとに、その部品の画素がある左右（上下）の端
+  const owner = (lab, c) => {
+    const bw = c.x1 - c.x0 + 1, bh = c.y1 - c.y0 + 1, rl = new Int16Array(bh).fill(32767), rr = new Int16Array(bh).fill(-1), ct = new Int16Array(bw).fill(32767), cb = new Int16Array(bw).fill(-1);
+    for (let y = c.y0; y <= c.y1; y++) for (let x = c.x0; x <= c.x1; x++) if (lab[y * w + x] === c.id) {
+      const yy = y - c.y0, xx = x - c.x0; if (xx < rl[yy]) rl[yy] = xx; if (xx > rr[yy]) rr[yy] = xx; if (yy < ct[xx]) ct[xx] = yy; if (yy > cb[xx]) cb[xx] = yy;
+    }
+    // 全体座標 (fx, fy) がこのブロックの見えている部分か
+    return (fx, fy) => { const xx = (fx >> 1) - c.x0, yy = (fy >> 1) - c.y0; if (xx < 0 || yy < 0 || xx >= bw || yy >= bh) return false; return xx >= rl[yy] - 1 && xx <= rr[yy] + 1 && yy >= ct[xx] - 1 && yy <= cb[xx] + 1; };
+  };
+  const rects = [], minW = w * 0.1, minH = Math.max(6, h * 0.01);
+  const F = comps(solid, 1);
+  // 明るい画面で、黒い細い線（いまの時刻の線）に上下に分けられた同じ色のブロックは1つに戻す
+  if (pb[0] * 0.3 + pb[1] * 0.6 + pb[2] * 0.1 > 128) {
+    const col = c => { for (let y = c.y0; y <= c.y1; y++) for (let x = c.x0; x <= c.x1; x++) { const j = y * w + x; if (F.lab[j] === c.id) return j; } return -1; };
+    const big = F.out.filter(c => c.x1 - c.x0 + 1 >= minW).sort((a, b) => a.y0 - b.y0);
+    for (const a of big) for (const b of big) {
+      if (a === b || a.dead || b.dead || b.y0 <= a.y1 || b.y0 - a.y1 > 4 || Math.abs(a.x0 - b.x0) > 2 || Math.abs(a.x1 - b.x1) > 2) continue;
+      const ja = col(a), jb = col(b); if (ja < 0 || jb < 0 || !same(ja, jb)) continue;
+      let dark = 0, tot = 0; for (let y = a.y1 + 1; y < b.y0; y++) for (let x = a.x0; x <= a.x1; x++) { tot++; if (lum(y * w + x) < 90) dark++; }
+      if (!tot || dark < tot * 0.6) continue;
+      for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) if (F.lab[y * w + x] === b.id) F.lab[y * w + x] = a.id;
+      for (let y = a.y1 + 1; y < b.y0; y++) for (let x = a.x0; x <= a.x1; x++) { F.lab[y * w + x] = a.id; solid[y * w + x] = 1; }
+      a.y1 = b.y1; a.x0 = Math.min(a.x0, b.x0); a.x1 = Math.max(a.x1, b.x1); a.cnt += b.cnt + tot; b.dead = 1;
+    }
+  }
+  const okF = new Set();
+  for (const c of F.out) {
+    if (c.dead) continue;
+    const bw = c.x1 - c.x0 + 1, bh = c.y1 - c.y0 + 1;
+    if (bw < minW || bh < minH || bw > w * 0.98 || bh > h * 0.6 || c.cnt < bw * bh * 0.5) continue;
+    // 右下の丸い「＋」ボタン
+    if (c.x0 > w * 0.6 && c.y1 > h * 0.8 && bw < w * 0.22 && bh / bw > 0.7 && bh / bw < 1.4) continue;
+    rects.push({ x: c.x0 * 2, y: c.y0 * 2, w: bw * 2, h: bh * 2, kind: 'fill', own: owner(F.lab, c) }); okF.add(c.id);
+  }
+  // 枠だけのブロック：色の枠に囲まれた白い部分（画面の端につながる白＝ページの背景は除く）
+  // 重なったブロックのまわりの細い白いすき間で、枠の中と外の白がつながらないよう、白を少し細らせてから探す
+  const Wc = comps(morph(white, 1, 1));
+  for (const c of Wc.out) {
+    c.x0--; c.y0--; c.x1++; c.y1++;
+    const bw = c.x1 - c.x0 + 1, bh = c.y1 - c.y0 + 1;
+    if (c.edge || bw < minW || bh < minH || bw > w * 0.98 || bh > h * 0.6 || c.cnt < bw * bh * 0.3) continue;
+    // 枠に色があること（検索窓やボタンの灰色の枠は除く）
+    let ss = 0, sn = 0;
+    const ring = (x, y) => { if (x < 0 || y < 0 || x >= w || y >= h) return; const j = y * w + x; if (!white[j]) { ss += sat[j]; sn++; } };
+    for (let x = c.x0; x <= c.x1; x += 2) for (let d = 1; d <= 3; d++) { ring(x, c.y0 - d); ring(x, c.y1 + d); }
+    for (let y = c.y0; y <= c.y1; y += 2) for (let d = 1; d <= 3; d++) { ring(c.x0 - d, y); ring(c.x1 + d, y); }
+    if (!sn || ss / sn < 40) continue;
+    // 白を細らせたぶん、枠のすぐ内側の文字の行が切れていることがある。色の枠の線に当たるまで広げる
+    const busy = (ax, ay, bx, by) => { let k = 0, t = 0; for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) { if (x < 0 || y < 0 || x >= w || y >= h) return 1; t++; k += 1 - white[y * w + x]; } return k / Math.max(1, t); };
+    for (let g = 0; g < 30 && c.y0 > 0 && busy(c.x0, c.y0 - 1, c.x1, c.y0 - 1) < 0.7; g++) c.y0--;
+    for (let g = 0; g < 30 && c.y1 < h - 1 && busy(c.x0, c.y1 + 1, c.x1, c.y1 + 1) < 0.7; g++) c.y1++;
+    for (let g = 0; g < 20 && c.x0 > 0 && busy(c.x0 - 1, c.y0, c.x0 - 1, c.y1) < 0.7; g++) c.x0--;
+    for (let g = 0; g < 20 && c.x1 < w - 1 && busy(c.x1 + 1, c.y0, c.x1 + 1, c.y1) < 0.7; g++) c.x1++;
+    const fx0 = c.x0, fy0 = c.y0, fx1 = c.x1, fy1 = c.y1;
+    // 枠の中に重なった塗りつぶしのブロックは、この予定の部分ではない
+    const own = (X, Y) => { const xx = X >> 1, yy = Y >> 1; if (xx < fx0 || yy < fy0 || xx > fx1 || yy > fy1) return false; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const a = xx + dx, b = yy + dy; if (a >= 0 && b >= 0 && a < w && b < h && okF.has(F.lab[b * w + a])) return false; } return true; };
+    rects.push({ x: c.x0 * 2, y: c.y0 * 2, w: (c.x1 - c.x0 + 1) * 2, h: (c.y1 - c.y0 + 1) * 2, kind: 'frame', own });
+  }
+  // ヘッダーの下端：画面の端から端まで色がついている行（影や区切りの線）。いちばん下のもの
+  let headY = -1;
+  for (let y = Math.round(h * 0.05); y < h * 0.5; y++) { let k = 0; for (let x = 0; x < w; x++) k += 1 - white[y * w + x]; if (k >= w * 0.97) headY = y * 2 + 2; }
+  rects.sort((a, b) => a.y - b.y || a.x - b.x);
+  return { rects, headY };
+}
 function analyzeImage(src) {
   const c = scaleCanvas(src), W = c.width, H = c.height, x = c.getContext('2d', { willReadFrequently: true });
   const id = x.getImageData(0, 0, W, H), p = id.data;
@@ -2045,7 +2173,8 @@ function analyzeImage(src) {
     if (bw >= cw * 0.25 && bh >= 3 && n >= bw * bh * 0.6 && bh * bw < cw * ch * 0.5) rects.push({ x: x0 * S, y: y0 * S, w: bw * S, h: bh * S });
   }
   rects.sort((a, b) => a.y - b.y);
-  return { canvas: out, rects, W, H, ink };
+  const fbk = OCR_OPT.blocks === false ? null : findBlocks(p, W, H, pb);
+  return { canvas: out, src: c, pb, rects: fbk && fbk.rects.length ? fbk.rects : rects, W, H, ink, headY: fbk && fbk.rects.length ? fbk.headY : -1 };
 }
 // 矩形を切り出して白い余白をつけ、sc 倍に拡大した canvas
 function cropBox(c, x0, y0, w, h, sc, pad) {
@@ -2084,9 +2213,22 @@ function inkRun(A, y, x0, x1) {
 }
 const inkDensity = (A, y, x0, x1) => { if (y < 0 || y >= A.H) return 0; let n = 0; for (let x = x0; x < x1; x++) n += A.ink[y * A.W + x]; return n / Math.max(1, x1 - x0); };
 // [x0,x1]×[y0,y1] の中で取り消し線の行（y）を探す。th＝文字の高さ。maxFrac＝範囲の幅に対する線の長さの上限（予定の境目の線を除く）
-function strikeRows(A, x0, y0, x1, y1, th, maxFrac) {
+function strikeRows(A, x0, y0, x1, y1, th, maxFrac, box) {
   if (!A.ink || OCR_OPT.strike === false || !(th >= 5)) return [];
   x0 = Math.max(0, Math.round(x0)); x1 = Math.min(A.W, Math.round(x1));
+  // box：1つのブロックの中だけを見る。ブロックの左端から右端まで通る線（「いま」の時刻の線・枠）は取り消し線ではない
+  if (box) {
+    const bw = x1 - x0, out = [], d = Math.max(2, Math.round(th * 0.2)), e = Math.max(d + 2, Math.round(th * 0.45));
+    for (let y = Math.max(0, Math.round(y0)); y < Math.min(A.H, Math.round(y1)); y++) {
+      if (out.length && y - out[out.length - 1] < th) continue;
+      const q = inkRun(A, y, x0, x1);
+      if (q.best < th * 2.5 || (q.from - x0 < bw * 0.02 && q.from + q.best > x1 - bw * 0.03)) continue;
+      const a = q.from, b = q.from + q.best;
+      let up = 0, dn = 0; for (let k = d; k <= e; k++) { up = Math.max(up, inkDensity(A, y - k, a, b)); dn = Math.max(dn, inkDensity(A, y + k, a, b)); }
+      if (up > 0.05 && dn > 0.05) out.push(y);
+    }
+    return out;
+  }
   const d = Math.max(2, Math.round(th * 0.2)), e = Math.max(d + 2, Math.round(th * 0.45)), out = [];
   for (let y = Math.max(0, Math.round(y0)); y < Math.min(A.H, Math.round(y1)); y++) {
     if (out.length && y - out[out.length - 1] < th) continue;
@@ -2097,6 +2239,74 @@ function strikeRows(A, x0, y0, x1, y1, th, maxFrac) {
     if (up > 0.05 && dn > 0.05) out.push(y);
   }
   if (OCR_OPT.debug && out.length) OCR_OPT.debug.push([x0, Math.round(y0), x1, Math.round(y1), Math.round(th), out]);
+  return out;
+}
+/* 画素で見つけたブロック（kind つき）を、そのブロックの色を背景として白黒にした画像と、文字のインク。
+   ブロックの見えている部分だけを残す（重なった別の予定の文字や、ブロックの縁が混ざらないように） */
+function blockImg(A, r) {
+  const W = r.w, H = r.h, sx = A.src.getContext('2d', { willReadFrequently: true }).getImageData(r.x, r.y, W, H).data;
+  // ブロックを横切る黒い線（いまの時刻の線）は、すぐ上の画素で埋める（線の下の文字を残す）
+  if (A.pb[0] * 0.3 + A.pb[1] * 0.6 + A.pb[2] * 0.1 > 128) {
+    const dk = i => Math.max(sx[i], sx[i + 1], sx[i + 2]) < 100, mark = new Uint8Array(H);
+    for (let y = 0; y < H; y++) { let run = 0, best = 0; for (let x = 0; x < W; x++) { if (dk((y * W + x) * 4)) { if (++run > best) best = run; } else run = 0; } if (best >= W * 0.6) mark[y] = 1; }
+    for (let y = 0; y < H; y++) if (mark[y]) {
+      let k = 1; while (k < 6 && y - k >= 0 && mark[y - k]) k++;
+      if (y - k < 0) continue;
+      for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (dk(i)) { const j = ((y - k) * W + x) * 4; sx[i] = sx[j]; sx[i + 1] = sx[j + 1]; sx[i + 2] = sx[j + 2]; } }
+    }
+  }
+  const own0 = new Uint8Array(W * H), own = new Uint8Array(W * H), cols = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (r.own(r.x + x, r.y + y)) own0[y * W + x] = 1;
+  // 縁（角の丸み・境目のにじみ）は文字ではないので、見えている部分を少し内側に狭める
+  const E = 3;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!own0[y * W + x] || x < E || y < E || x >= W - E || y >= H - E) continue;
+    let ok = 1; for (let d = 1; d <= E && ok; d++) if (!own0[y * W + x - d] || !own0[y * W + x + d] || !own0[(y - d) * W + x] || !own0[(y + d) * W + x]) ok = 0;
+    if (ok) { own[y * W + x] = 1; if (!((x + y) & 7)) cols.push(y * W + x); }
+  }
+  // 背景の色：枠だけのブロックはページの背景、塗りつぶしは見えている部分の色の中央値
+  let bgc = A.pb;
+  if (r.kind === 'fill' && cols.length) { const ch = k => median(cols.map(i => sx[i * 4 + k])); bgc = [ch(0), ch(1), ch(2)]; }
+  const d = new Float32Array(W * H), ds = [];
+  for (let i = 0; i < W * H; i++) if (own[i]) { d[i] = Math.sqrt((sx[i * 4] - bgc[0]) ** 2 + (sx[i * 4 + 1] - bgc[1]) ** 2 + (sx[i * 4 + 2] - bgc[2]) ** 2); if (!(i % 5)) ds.push(d[i]); }
+  ds.sort((a, b) => a - b);
+  const hi = Math.max(30, ds.length ? ds[Math.floor(ds.length * 0.985)] : 30), lo = hi * 0.22, top = hi * 0.6;
+  const o = document.createElement('canvas'); o.width = W; o.height = H;
+  const x = o.getContext('2d'), id = x.createImageData(W, H), p = id.data, ink = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    const v = own[i] ? 255 - 255 * Math.min(1, Math.max(0, (d[i] - lo) / (top - lo))) : 255;
+    p[i * 4] = p[i * 4 + 1] = p[i * 4 + 2] = v; p[i * 4 + 3] = 255; ink[i] = v < 140 ? 1 : 0;
+  }
+  x.putImageData(id, 0, 0);
+  return { canvas: o, ink, W, H, px: sx };
+}
+// ブロックの中の取り消し線の行（ブロック内の y）。th＝文字の高さ
+function strikeLocal(B, th) {
+  if (OCR_OPT.strike === false || !(th >= 5)) return [];
+  const A = { ink: B.ink, W: B.W, H: B.H }, out = [], d = Math.max(2, Math.round(th * 0.2)), e = Math.max(d + 2, Math.round(th * 0.45));
+  for (let y = Math.round(th * 0.4); y < B.H - th * 0.2; y++) {
+    if (out.length && y - out[out.length - 1] < th) continue;
+    const q = inkRun(A, y, 0, B.W);
+    if (q.best < th * 1.6) continue;
+    // 短い線（2文字ほどの予定名）は、その行の文字のかたまりをほぼ端から端まで覆っているときだけ取り消し線とみなす
+    if (q.best < th * 2.5) {
+      const col = new Uint8Array(B.W), y0 = Math.max(0, Math.round(y - th * 0.5)), y1 = Math.min(B.H, Math.round(y + th * 0.5));
+      for (let yy = y0; yy < y1; yy++) for (let x = 0; x < B.W; x++) if (B.ink[yy * B.W + x]) col[x] = 1;
+      let L = q.from, R = q.from + q.best, gap = 0;
+      for (let x = L - 1; x >= 0; x--) { if (col[x]) { L = x; gap = 0; } else if (++gap > th * 0.5) break; }
+      gap = 0; for (let x = R; x < B.W; x++) { if (col[x]) { R = x + 1; gap = 0; } else if (++gap > th * 0.5) break; }
+      let solidRun = 0; for (let x = q.from; x < q.from + q.best; x++) solidRun += B.ink[y * B.W + x] || B.ink[Math.max(0, y - 1) * B.W + x] || B.ink[Math.min(B.H - 1, y + 1) * B.W + x];
+      if (q.best < (R - L) * 0.85 || solidRun < q.best * 0.98) continue;
+    }
+    // ブロックの端から端まで通る黒い線は「いまの時刻」の線
+    if (q.from < B.W * 0.04 && q.from + q.best > B.W * 0.95) {
+      let dk = 0; for (let x = q.from; x < q.from + q.best; x++) { const i = (y * B.W + x) * 4, r = B.px[i], g = B.px[i + 1], b = B.px[i + 2]; if (Math.max(r, g, b) < 90) dk++; }
+      if (dk > q.best * 0.5) continue;
+    }
+    const a = q.from, b = q.from + q.best;
+    let up = 0, dn = 0; for (let k = d; k <= e; k++) { up = Math.max(up, inkDensity(A, y - k, a, b)); dn = Math.max(dn, inkDensity(A, y + k, a, b)); }
+    if (up > 0.05 && dn > 0.05) { out.push(y); if (OCR_OPT.debug) OCR_OPT.debug.push([B.W, B.H, Math.round(th), y, q.from, q.best]); }
+  }
   return out;
 }
 const TIME_ONLY = /^[\s\d:：.\-–—~〜()（）午前後時分amp]*$/i;
@@ -2115,10 +2325,17 @@ async function ocrImage(src, onP) {
   const lines = [];
   for (const bl of full.data.blocks || []) for (const pa of bl.paragraphs || []) for (const ln of pa.lines || []) lines.push(ln);
   // 日付の手がかり：画面の上のほうの文字
-  const head = lines.filter(l => l.bbox.y1 < A.H * 0.22).map(l => l.text).join('\n');
+  let head = lines.filter(l => l.bbox.y1 < A.H * 0.22).map(l => l.text).join('\n');
   const segs = [];
   if (!full.data.blocks) segs.push({ y: 0, t: full.data.text });
   let outside = lines.filter(ln => !A.rects.some(r => inRect(ln.bbox, r)));
+  // ヘッダー（日付・ボタン）の行は予定ではない。日付の手がかりにだけ使う
+  const grid = OCR_OPT.grid === false ? null : hourGrid(lines, A, inRect);
+  // 時刻の目盛りがあり、予定がすべてブロックになっている画面（Googleカレンダーの日表示など）では、ブロックの外の文字は予定ではない
+  const blockView = grid && A.rects.filter(r => r.kind).length >= 3;
+  const headLines = A.headY > 0 ? outside.filter(ln => ln.bbox.y1 <= A.headY + 4) : [];
+  if (headLines.length) outside = outside.filter(ln => ln.bbox.y1 > A.headY + 4);
+  if (blockView) outside = [];
   // 取り消し線の行（欠席にした予定）は読まない。すぐ上下の「時刻だけの行」も、その予定のものなので一緒に外す
   let struck = 0;
   const isTime = ln => TIME_ONLY.test(ln.text.trim().normalize('NFKC'));
@@ -2154,20 +2371,60 @@ async function ocrImage(src, onP) {
     segs.push({ y: b.y0, t });
     tick();
   }
+  // ヘッダー：全体を読んだときの行（ボタンのアイコンが混ざっても「12月」は読めていることが多い）と、1行ずつ読み直した行。
+  // 左の列の曜日と日にちは、それぞれ切り出して、曜日の文字・数字だけに絞って読む
+  if (A.headY > 0) {
+    const hl = headLines.sort((a, b) => a.bbox.y0 - b.bbox.y0), parts = hl.map(l => l.text.trim()), extra = [];
+    for (const ln of hl) {
+      const b = ln.bbox, h = b.y1 - b.y0; if (h < 6) continue;
+      const sc = scaleFor(h, 1, 4), pv = Math.max(4, h * 0.35), ph = Math.max(6, h * 0.6);
+      const r = (await w.recognize(cropBox(A.canvas, b.x0 - ph, b.y0 - pv, b.x1 - b.x0 + ph * 2, h + pv * 2, sc, 16))).data;
+      if (r.text.trim()) extra.push(r.text.trim());
+    }
+    const lx = Math.round(Math.min(A.W * 0.2, ...A.rects.map(r => r.x)) - 4);
+    if (lx > A.W * 0.05) {
+      // 文字のある行のかたまり（帯）を下から2つ：日にち（大きい数字）と曜日
+      const cx = A.canvas.getContext('2d', { willReadFrequently: true }), y0 = Math.round(A.H * 0.07), hh = A.headY - y0;
+      const px = cx.getImageData(0, y0, lx, hh).data, bands = [];
+      let st = -1, gap = 0;
+      for (let y = 0; y <= hh; y++) {
+        let k = 0; if (y < hh) for (let x = 0; x < lx; x++) if (px[(y * lx + x) * 4] < 128) k++;
+        if (k >= 2) { if (st < 0) st = y; gap = 0; } else if (st >= 0 && ++gap > 4) { if (y - gap - st > 6) bands.push([st, y - gap]); st = -1; gap = 0; }
+      }
+      // 日にち＝いちばん下の帯。曜日＝その上の、ある程度の高さのある帯（丸の縁のかけらなどは除く）
+      const nb = bands[bands.length - 1], wb = bands.slice(0, -1).filter(b => b[1] - b[0] >= Math.max(12, (nb ? nb[1] - nb[0] : 0) * 0.35)).pop();
+      const tail = nb && wb ? [wb, nb] : [];
+      if (tail.length === 2) {
+        const rd = async ([a, b], wl, psm) => {
+          await w.setParameters({ tessedit_pageseg_mode: psm || '7', tessedit_char_whitelist: wl });
+          const r = (await w.recognize(cropBox(A.canvas, 0, y0 + a - 4, lx, b - a + 9, scaleFor(b - a, 1, 4), 20))).data;
+          return r.text.replace(/\s+/g, '');
+        };
+        let dw = await rd(tail[0], '月火水木金土日');
+        if (!dw) dw = await rd(tail[0], '月火水木金土日', '10');
+        if (!dw) dw = ((await rd(tail[0], '')).match(/[月火水木金土日]/) || [''])[0];
+        const dn = await rd(tail[1], '0123456789');
+        await w.setParameters({ tessedit_char_whitelist: '' });
+        if (/^[月火水木金土日]$/.test(dw) && /^\d{1,2}$/.test(dn)) extra.push(`${dw}\n${dn}`);
+      }
+    }
+    head = parts.concat(extra).join('\n');
+  }
   // 色つきの予定ブロック：ブロックごとに切り出し、中の文字の高さに合わせて拡大して読む
   await w.setParameters({ tessedit_pageseg_mode: '6' });
   for (const r of A.rects) {
     const hs = [];
     for (const ln of lines) if (inRect(ln.bbox, r)) for (const wd of ln.words || []) if (/[^\s\d:.\-~〜]/.test(wd.text)) hs.push(wd.bbox.y1 - wd.bbox.y0);
     const sc = OCR_OPT.adapt && hs.length ? scaleFor(median(hs), 1, 4) : (r.w < 400 ? 3 : r.h < 90 ? 2 : 1);
-    const rr = (await w.recognize(cropBox(A.canvas, r.x + 2, r.y + 2, r.w - 4, r.h - 4, sc), {}, { text: true, blocks: true })).data;
+    const B = r.kind ? blockImg(A, r) : null;
+    const rr = (await w.recognize(B ? cropBox(B.canvas, 2, 2, r.w - 4, r.h - 4, sc) : cropBox(A.canvas, r.x + 2, r.y + 2, r.w - 4, r.h - 4, sc), {}, { text: true, blocks: true })).data;
     // ブロック内の各行の位置（画像全体の座標）。くっついた複数の予定を、時刻の目盛りで分けるのに使う
     let bl = [];
     for (const b of rr.blocks || []) for (const pa of b.paragraphs || []) for (const ln of pa.lines || []) if (ln.text.trim()) bl.push({ y: r.y + 2 + (ln.bbox.y0 - 20) / sc, y1: r.y + 2 + (ln.bbox.y1 - 20) / sc, t: ln.text });
     // 取り消し線の引かれた予定名の行（と、そのすぐ上下の時刻だけの行）は読まない。くっついた隣の予定は残す
     let t = rr.text;
     const th = bl.length ? median(bl.map(l => l.y1 - l.y)) * 0.85 : Math.min(40, r.h * 0.4);
-    const rows = strikeRows(A, r.x + 4, r.y + th * 0.5, r.x + r.w - 4, r.y + r.h - th * 0.3, th, 0.92);
+    const rows = B ? strikeLocal(B, th).map(y => y + r.y) : strikeRows(A, r.x + 4, r.y + th * 0.5, r.x + r.w - 4, r.y + r.h - th * 0.3, th, 0.92);
     if (rows.length) {
       const tOnly = l => TIME_ONLY.test(l.t.trim().normalize('NFKC'));
       const hit = bl.map(l => !tOnly(l) && rows.some(y => y >= l.y - th * 0.3 && y <= l.y1 + th * 0.3));
@@ -2177,18 +2434,23 @@ async function ocrImage(src, onP) {
         return nb >= 0 && nd < th * 2.6 && hit[nb];
       });
       bl.forEach((l, i) => { if (hit[i] && !(i && hit[i - 1])) struck++; });
+      // 画素で見つけたブロック（1つの予定）は、予定名に取り消し線があれば丸ごと読まない
+      if (B) { if (!hit.some(Boolean)) struck++; tick(); continue; }
       bl = bl.filter((_, i) => !drop[i]);
       if (!bl.some(l => !tOnly(l))) { tick(); continue; }
       t = bl.map(l => l.t).join('\n');
     }
-    segs.push({ y: r.y, r, t, lines: bl, block: 1 });
+    // 画素で見つけたブロックは1つの予定。2行以上に折り返した予定名は1行につなぐ
+    if (r.kind) { t = K.joinCJK(bl.map(l => l.t.trim()).filter(Boolean).join(' ')); bl = [{ y: r.y, y1: r.y + r.h, t }]; }
+    segs.push({ y: r.y, r, t, lines: bl, block: 1, conf: rr.confidence });
     tick();
   }
   segs.sort((a, b) => a.y - b.y);
   // ブロックに時刻が書かれていなければ、時刻の目盛りとブロックの位置から時刻を求める
-  const grid = OCR_OPT.grid === false ? null : hourGrid(lines, A, inRect);
   for (const sg of segs) {
     if (!sg.block) continue;
+    // ヘッダーの中のブロック＝終日の予定。時刻はつけない
+    if (A.headY > 0 && grid && sg.r.y + sg.r.h <= A.headY + 6) continue;
     const own = K.parseText(sg.t).filter(e => e.start != null);
     if (own.length) {
       // 書かれた時刻が、目盛りから見た位置と45分以上ずれていたら読み違い。時刻を消して位置から求め直す
@@ -2216,8 +2478,13 @@ async function ocrImage(src, onP) {
   // ブロックの前後は間をあけて、別の予定の時刻がくっつかないように。ブロックの外の行は続けて読む（「タイトル」の次の行の「9:00-10:00」）
   const events = K.parseText(segs.map(x => x.block ? `\n\n\n${x.t.trim()}\n\n\n` : x.t.trim()).join('\n'));
   // キーワードも既知のカテゴリも無い行は読み違いの可能性が高いので、最初はオフにしておく
-  for (const e of events) if (!e.kw.length && K.typeOf(e.title) === 'misc') e.off = true;
-  return { events, hint: K.dateHint(head, today()), segs, struck };
+  // ただし色のブロックから読んだ予定（ブロックがある＝予定があるのは確か）は、読み取りの自信が低いときだけオフにする
+  const nz = t => String(t).normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+  for (const e of events) if (!e.kw.length && K.typeOf(e.title) === 'misc') {
+    const sg = blockView && segs.find(x => x.block && nz(x.t).includes(nz(e.title).slice(0, 8)));
+    e.off = !sg || !(sg.conf >= 45);
+  }
+  return { events, hint: K.dateHint(head, today()), segs, struck, head };
 }
 
 /* 左端の時刻の目盛り（「9:00」「午前9時」「9 AM」）の位置から、画像の縦位置→時刻の対応を求める。
@@ -3241,7 +3508,7 @@ function zukan() {
   scrollTop();
 }
 
-globalThis.UI = { title, manual, sample, zukan, stamps, tags, readImages, ocrImage, OCR_OPT, readIcsFile, state: () => S, save: () => SAVE, result, resultWeek, analyzeImage };
+globalThis.UI = { title, manual, sample, zukan, stamps, tags, readImages, ocrImage, OCR_OPT, blockImg, readIcsFile, state: () => S, save: () => SAVE, result, resultWeek, analyzeImage };
 title();
 })();
 </script>
