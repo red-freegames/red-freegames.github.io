@@ -2417,7 +2417,7 @@ async function ocrImage(src, onP) {
     for (const ln of lines) if (inRect(ln.bbox, r)) for (const wd of ln.words || []) if (/[^\s\d:.\-~〜]/.test(wd.text)) hs.push(wd.bbox.y1 - wd.bbox.y0);
     const sc = OCR_OPT.adapt && hs.length ? scaleFor(median(hs), 1, 4) : (r.w < 400 ? 3 : r.h < 90 ? 2 : 1);
     const B = r.kind ? blockImg(A, r) : null;
-    const rr = (await w.recognize(B ? cropBox(B.canvas, 2, 2, r.w - 4, r.h - 4, sc) : cropBox(A.canvas, r.x + 2, r.y + 2, r.w - 4, r.h - 4, sc), {}, { text: true, blocks: true })).data;
+    const rr = B && OCR_OPT.rec ? await OCR_OPT.rec(B, r, sc) : (await w.recognize(B ? cropBox(B.canvas, 2, 2, r.w - 4, r.h - 4, sc) : cropBox(A.canvas, r.x + 2, r.y + 2, r.w - 4, r.h - 4, sc), {}, { text: true, blocks: true })).data;
     // ブロック内の各行の位置（画像全体の座標）。くっついた複数の予定を、時刻の目盛りで分けるのに使う
     let bl = [];
     for (const b of rr.blocks || []) for (const pa of b.paragraphs || []) for (const ln of pa.lines || []) if (ln.text.trim()) bl.push({ y: r.y + 2 + (ln.bbox.y0 - 20) / sc, y1: r.y + 2 + (ln.bbox.y1 - 20) / sc, t: ln.text });
