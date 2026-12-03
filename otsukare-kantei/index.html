@@ -255,7 +255,9 @@ textarea{width:100%;min-height:200px;border:1.5px solid #e6d8b4;border-radius:10
 .flash.go{animation:flash .7s}
 @keyframes flash{15%{opacity:.85}100%{opacity:0}}
 .gotlist{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
-.gotlist>span{border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:12px;font-weight:400}
+.gotlist>span,.gotlist>button{border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:12px;font-weight:400;background:transparent;color:var(--txt)}
+.gotlist>button.on{border-color:var(--gold);background:rgba(214,168,60,.14);font-weight:700}
+.gotnote{text-align:center;font-size:12px;color:var(--sub);margin:12px 0 0}
 .toggle{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--sub);margin-top:8px}
 .toggle input{accent-color:#e0a93a;width:16px;height:16px}
 
@@ -3454,7 +3456,7 @@ function result(evs) {
   const dk = K.dkey(S.date), got = {};
   for (const k in SAVE.stamps) if (k !== dk && SAVE.stamps[k].t) got[SAVE.stamps[k].t] = (got[SAVE.stamps[k].t] || 0) + 1;
   const R = K.analyze(evs, { got });
-  S.result = R; S.week = null; S.got = []; S.no = newNo(S.date);
+  S.result = R; S.week = null; S.got = []; S.certPick = null; S.no = newNo(S.date);
   const before = rankOf(totalPts()), KI = decideKire(K.dkey(S.date), K.kireOf(R), false), E = addKireBonus(K.eraiOf(R), KI);
   S.kire = KI; S.gentle = R.praise[R.praise.length - 1];
   saveStamp(S.date, R, 0, E.total, KI ? KI.lv : 0);
@@ -3510,7 +3512,7 @@ function resultWeek(evs) {
   const days = [[], [], [], [], [], [], []];
   for (const e of evs) days[Math.max(0, Math.min(6, e.day | 0))].push(e);
   const W = K.analyzeWeek(days, { start: S.weekStart });
-  S.week = W; S.result = W.all; S.got = []; S.no = newNo(S.weekStart);
+  S.week = W; S.result = W.all; S.got = []; S.certPick = null; S.no = newNo(S.weekStart);
   const before = rankOf(totalPts()), KI = decideKire('w' + K.dkey(S.weekStart), K.kireWeekOf(W), true), E = addKireBonus(K.eraiWeek(W.per), KI);
   S.kire = KI; S.gentle = W.praise[W.praise.length - 1];
   // 日ごとのスタンプ：その日に出たキレのボーナスは残す。週のキレは、いちばん忙しかった日のスタンプに付ける
@@ -3632,7 +3634,13 @@ function globeCaps() {
   }
   return s;
 }
+/* 鑑定書に載せるご褒美：選んだもの。選んでいなければ、いちばんレアなもの */
+function certReward() {
+  if (S.certPick != null && S.got[S.certPick]) return S.got[S.certPick];
+  return S.got.slice().sort((a, b) => K.RARITY[b.rar].rank - K.RARITY[a.rar].rank)[0];
+}
 function renderGacha(last) {
+  S.lastPrize = last || null;
   const G = S.g, el = $('#gacha'); if (!el) return;
   const can = S.drawsLeft > 0, total = G.draws + (G.streak ? 1 : 0) + (G.rankup ? 1 : 0);
   const why = [];
@@ -3650,10 +3658,11 @@ function renderGacha(last) {
     <div class="machine" id="mc"><div class="globe">${globeCaps()}</div><div class="mbody"><div class="handle"></div><div class="slot"></div></div><div class="drop-cap cap-half" id="dc"></div></div>
     ${can ? `<button class="btn pink" id="spin">ガチャを回す（残り${S.drawsLeft}回）</button>` : ''}
     <div id="prize">${last ? prizeHTML(last) : ''}</div>
-    ${S.got.length > 1 ? `<div class="gotlist">${S.got.map(g => `<span>${rwTag(g, 'gi', true)}${esc(g.name)}</span>`).join('')}</div>` : ''}
+    ${S.got.length > 1 ? `<p class="gotnote">鑑定書に載せるご褒美を選べます</p><div class="gotlist">${S.got.map((g, i) => `<button data-gp="${i}" class="${g === certReward() ? 'on' : ''}" aria-pressed="${g === certReward()}">${rwTag(g, 'gi', true)}${esc(g.name)}</button>`).join('')}</div>` : ''}
     <label class="toggle"><input type="checkbox" id="alc" ${SAVE.alcohol ? 'checked' : ''}>お酒のご褒美も出す</label>
   </div>`;
   const sp = $('#spin'); if (sp) sp.onclick = spin;
+  el.querySelectorAll('[data-gp]').forEach(b => b.onclick = () => { S.certPick = +b.dataset.gp; track('ok_cert_pick', { rarity: S.got[S.certPick].rar }); renderGacha(S.lastPrize); renderCert(); });
   $('#alc').onchange = e => { SAVE.alcohol = e.target.checked; store(); };
 }
 /* ご褒美の絵（img/rw/<id>.webp、図鑑などの小さい版は <id>-s.webp）。読めない時は絵文字のまま */
@@ -3887,7 +3896,7 @@ function ichigenBlock(x) {
 }
 function footer(x) {
   ichigenBlock(x);
-  const best = S.got.slice().sort((a, b) => K.RARITY[b.rar].rank - K.RARITY[a.rar].rank)[0], ry = 1466;
+  const best = certReward(), ry = 1466;
   rr(x, 110, ry, 680, 88, 14); x.fillStyle = 'rgba(255,255,255,.7)'; x.fill(); x.strokeStyle = '#d6c08a'; x.lineWidth = 2; x.stroke();
   x.textAlign = 'left'; x.fillStyle = '#7a6040'; x.font = `800 21px ${SANS}`; x.fillText(S.week ? '今週のご褒美' : '本日のご褒美', 134, ry + 30);
   if (best) {
@@ -4017,7 +4026,7 @@ async function renderCert() {
   try { paint(x0); } catch (e) { console.error(e); el.innerHTML = '<p class="note">鑑定書を作れませんでした</p>'; return; }
   if (S.certURL) URL.revokeObjectURL(S.certURL);
   S.certURL = null; S.certBlob = null;
-  const best = S.got.slice().sort((a, b) => K.RARITY[b.rar].rank - K.RARITY[a.rar].rank)[0];
+  const best = certReward();
   let text;
   if (S.week) {
     const W = S.week, A = W.all;
