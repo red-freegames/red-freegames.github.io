@@ -3894,6 +3894,40 @@ function ichigenBlock(x) {
   x.fillStyle = lv === 3 ? '#8a1f18' : '#3a2a14';
   lines.forEach((ln, i) => x.fillText(ln, X + W / 2, top + i * lh));
 }
+/* NAME_BREAK_START */
+/* ご褒美の名前を2行にする時の切れ目の候補。{ i: 何文字目の前で切るか, p: 優先度 }
+   p=2：助詞などの後（「焼きたての / 餃子」）　p=1：ほかの単語の切れ目（「宅配 / ピザ」）
+   単語の途中・数字と単位の間・「お」「ご」のすぐ後では切らない */
+function nameBreaks(t) {
+  const PART = /^(の|を|に|で|と|は|が|も|へ|や|より|から|まで|だけ|、|・|！|!|？|\?)$/;
+  let segs;
+  try { segs = [...new Intl.Segmenter('ja', { granularity: 'word' }).segment(t)].map(s => s.segment); }
+  catch (e) { segs = t.split(/(?<=[のをにでとはがもへや、・])/); }
+  const out = []; let i = 0;
+  for (let k = 0; k < segs.length - 1; k++) {
+    const a = segs[k], b = segs[k + 1]; i += a.length;
+    if (/^[、。・！!？?）」]/.test(b)) continue;                            // 句読点の前では切らない
+    if (PART.test(a)) { out.push({ i, p: 2 }); continue; }
+    if (/^[ぁ-ゖ]+$/.test(a) && a !== 'お' && a !== 'ご' && /^[一-龯々ァ-ヺ]/.test(b)) { out.push({ i, p: 2 }); continue; } // 遠回りして / 夜の・気になってた / 本を
+    if (/^[おご]$/.test(a)) continue;                                    // お風呂・ご褒美
+    if (/[0-9０-９A-Za-z%]$/.test(a)) continue;                            // 2個・60分・3連休・A5
+    if (/^[0-9０-９A-Za-z]/.test(b)) { out.push({ i, p: 1 }); continue; } // スイーツ / 2個買い
+    if (/^(さん|屋|個|杯|分|曲|本|枚|時間|連休|日|回|品|皿|つ|人前|段|倍)/.test(b)) continue;
+    if (/^[ぁ-ゖ]/.test(b) && !/^(より|から|まで|だけ)/.test(b) && !(/[ぁ-ゖ]い$/.test(a) && b !== 'い' && !/てい$/.test(a))) continue; // 揚げたて・唐揚げ はつなぐ。「いい / おにぎり」「回らない / お寿司」は可
+    if (/[一-龯々]$/.test(a) && /^[一-龯々]/.test(b)) continue;            // 漢字どうし（深夜/ラーメン は可、唐/揚げ は不可）
+    out.push({ i, p: /[ァ-ヺー]$/.test(a) && /^[ァ-ヺ]/.test(b) ? 0.5 : 1 }); // カタカナどうしは最後の手段（クラフトビール / 飲み比べ を優先）
+  }
+  return out;
+}
+/* NAME_BREAK_END */
+/* 名前を、幅 w に収まる1行か、切れ目で分けた2行にする。収まらなければ null */
+function nameLines(x, t, w) {
+  if (x.measureText(t).width <= w) return [t];
+  const n = t.length;
+  const c = nameBreaks(t).filter(b => x.measureText(t.slice(0, b.i)).width <= w && x.measureText(t.slice(b.i)).width <= w)
+    .sort((a, b) => b.p - a.p || Math.abs(n / 2 - a.i) - Math.abs(n / 2 - b.i));
+  return c.length ? [t.slice(0, c[0].i), t.slice(c[0].i)] : null;
+}
 /* 鑑定書のご褒美の枠：イラストを大きく、レア度と名前を右に */
 function rewardPanel(x, X, Y, W, H, title) {
   panel(x, X, Y, W, H, title);
@@ -3918,9 +3952,13 @@ function rewardPanel(x, X, Y, W, H, title) {
   x.fillStyle = '#fff'; x.textAlign = 'center'; x.fillText(best.rar, tx + bw / 2, top + 4 + bh * 0.74);
   x.textAlign = 'left'; x.fillStyle = '#2a1a08';
   const nameTop = top + bh + 18, room = wide ? 110 : sz - 52;
-  let fs = 30;
-  for (fs of wide ? [48, 44, 40, 36, 32, 28] : [30, 27, 24, 22, 20]) { x.font = `900 ${fs}px ${SANS}`; if (wrapText(x, best.name, tw, 9).length * fs * 1.25 <= room) break; }
-  const nl = wrapText(x, best.name, tw, Math.max(1, Math.floor(room / (fs * 1.25))));
+  // 1行に収まればそのまま。長い名前は切れ目で2行に。それでも入らなければ字を小さく
+  let fs = 30, nl = null;
+  for (fs of wide ? [48, 44, 40, 36, 32, 28, 24] : [30, 28, 26, 24, 22, 20, 18, 16]) {
+    x.font = `900 ${fs}px ${SANS}`; nl = nameLines(x, best.name, tw);
+    if (nl && nl.length * fs * 1.25 <= room) break;
+  }
+  if (!nl) nl = wrapText(x, best.name, tw, 2);
   nl.forEach((l, i) => x.fillText(l, tx, nameTop + fs * 0.9 + i * fs * 1.25));
   if (wide && best.line) {
     x.fillStyle = '#6a5030'; x.font = `800 24px ${SERIF}`;
