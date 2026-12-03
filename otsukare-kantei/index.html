@@ -1063,6 +1063,8 @@ function fixWords(t) {
     .replace(/([^\x00-\x7F])\s*x\s*(?=[^\x00-\x7F])/g, '$1×');
 }
 const MEETING_TOOL = /^(microsoft\s*)?(t[eo]a?[mn]s|zoom|google\s*meet|meet|webex|skype|slack\s*huddle)\s*(会議|会譲|ミーティング|meeting)?$/i;
+// Paddle で読んだ「@ _ #」の目印を元の記号に戻す
+const K_SYM = t => String(t).replace(/\uE000/g, '@').replace(/\uE001/g, '_').replace(/\uE002/g, '#');
 function parseLine(raw) {
   let s = String(raw || '').normalize('NFKC');
   // 単漢字ばかりの行は、色ブロックを読み損ねたノイズ
@@ -1109,7 +1111,7 @@ function parseLine(raw) {
     .replace(/^(?:\d{1,2}|[!！lI])\s+/, '')
     .replace(/^[\s、,。.・…~〜ー一\-:/()（）「」『』”“"'‘’`]+|[\s、,。.・…~〜一\-:/(（「『ゝ!！]+$/g, '').trim();
   if (!/[(（]/.test(s)) s = s.replace(/\s*[)）]+\s*$/, '');
-  let title = fixWords(s).slice(0, 32);
+  let title = K_SYM(fixWords(s)).slice(0, 32);
   const total = title.replace(/\s/g, '').length, mean = (title.match(MEAN) || []).length;
   let ok = mean >= 2 && mean / Math.max(1, total) >= 0.5 && !STOP.has(title.toLowerCase());
   if (/^[\d\s年月日今明昨本曜火水木金土自目()（）/.\-]*$/.test(title)) ok = false; // 「今日 11月30日」のような日付だけの行
@@ -1757,7 +1759,7 @@ const SAMPLE = `09:00-10:00 週次定例ミーティング
 17:30-18:00 保育園お迎え
 20:00-21:00 ジム`;
 
-globalThis.__OK__ = { KIRE_STAGES, KIRE_BONUS, KIRE_PAT, KIRE_RANT, KIRE_COMBO, KIRE_COMFORT, kireOf, kireWeekOf, kireLines, kireLineById, ROLES, ROLE_BY_ID, setRole, roleOf, PERSONAS, LIFE_TYPES, SUB_BY_ID, WSUBS, ALL_TITLES, subFor, isWeekHead, eraiOf, eraiWeek, eraiText, RANKS, rankOf, morePraise, dateHint, planDays, setCustom, specialsOf, DOW, dayStart, addDays, dkey, fromKey, mondayOf, daysBetween, mdLabel, parseICS, icsEventsOn, icsNearestDay, parseWeekText, analyzeWeek, WEEK_NAMES, SAMPLE_WEEK, KW, KW_BY_ID, findKW, TYPES, TYPE_BY_ID, SUBS, RULES, CAT_BY_ID, EMPTY, typeOf, LEVELS, REWARDS, RARITY, RAR_KEYS, ODDS, guaranteeFor, classify, parseLine, parseText, analyze, drawReward, levelOf, drawsFor, fmtH, SAMPLE, joinCJK };
+globalThis.__OK__ = { KIRE_STAGES, KIRE_BONUS, KIRE_PAT, KIRE_RANT, KIRE_COMBO, KIRE_COMFORT, kireOf, kireWeekOf, kireLines, kireLineById, ROLES, ROLE_BY_ID, setRole, roleOf, PERSONAS, LIFE_TYPES, SUB_BY_ID, WSUBS, ALL_TITLES, subFor, isWeekHead, eraiOf, eraiWeek, eraiText, RANKS, rankOf, morePraise, dateHint, planDays, setCustom, specialsOf, DOW, dayStart, addDays, dkey, fromKey, mondayOf, daysBetween, mdLabel, parseICS, icsEventsOn, icsNearestDay, parseWeekText, analyzeWeek, WEEK_NAMES, SAMPLE_WEEK, KW, KW_BY_ID, findKW, TYPES, TYPE_BY_ID, SUBS, RULES, CAT_BY_ID, EMPTY, typeOf, LEVELS, REWARDS, RARITY, RAR_KEYS, ODDS, guaranteeFor, classify, parseLine, parseText, analyze, drawReward, levelOf, drawsFor, fmtH, SAMPLE, joinCJK, sym: K_SYM };
 })();
 </script>
 
@@ -1967,6 +1969,102 @@ async function getWorker() {
   return worker;
 }
 
+/* 予定ブロックの文字は PaddleOCR（PP-OCRv5 の文字認識モデル）で読む。Tesseract より日本語・記号の読み違いが少ない。
+   モデルもこの端末にダウンロードして、端末の中だけで読む（画像はどこにも送らない）。読み込めなければ Tesseract で読む */
+const ORT_DIR = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
+const PADDLE_DIR = 'https://cdn.jsdelivr.net/npm/pdfmarkdown-ppocrv5-models@1.0.0/recognition/';
+let paddleLoading = null;
+async function cachedFetch(url, onProg) {
+  let cache = null;
+  try { cache = await caches.open('ok-paddle-v1'); const hit = await cache.match(url); if (hit) { onProg && onProg(1); return hit; } } catch (e) { cache = null; }
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('fetch ' + res.status);
+  const total = +res.headers.get('content-length') || 0, chunks = [], rd = res.body && res.body.getReader();
+  let got = 0, buf;
+  if (rd) { for (;;) { const { done, value } = await rd.read(); if (done) break; chunks.push(value); got += value.length; if (onProg && total) onProg(Math.min(1, got / total)); } buf = new Blob(chunks); }
+  else buf = await res.blob();
+  const out = new Response(buf, { headers: { 'content-type': res.headers.get('content-type') || 'application/octet-stream' } });
+  if (cache) try { await cache.put(url, out.clone()); } catch (e) {}
+  onProg && onProg(1);
+  return out;
+}
+function loadPaddle() {
+  if (OCR_OPT.paddle === false) return Promise.resolve(null);
+  if (paddleLoading) return paddleLoading;
+  paddleLoading = (async () => {
+    if (!window.ort) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = ORT_DIR + 'ort.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+    ort.env.wasm.wasmPaths = ORT_DIR; ort.env.wasm.numThreads = 1;
+    const [model, dict] = await Promise.all([
+      cachedFetch(PADDLE_DIR + 'PP-OCRv5_mobile_rec_infer.onnx', v => progCb({ status: 'paddle', progress: v })).then(r => r.arrayBuffer()),
+      cachedFetch(PADDLE_DIR + 'ppocrv5_dict.txt').then(r => r.text())]);
+    const sess = await ort.InferenceSession.create(new Uint8Array(model), { executionProviders: ['wasm'] });
+    return { sess, dict: dict.split('\n') };
+  })().catch(e => { console.warn('paddle', e); return null; });
+  return paddleLoading;
+}
+// 1行の画像（RGBA）を読む。CTC：一番ありそうな文字を並べ、続けて同じ文字と空白を除く
+async function paddleLine(P, rgba, w, h) {
+  const H = 48, W = Math.max(16, Math.round(w * H / h));
+  const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(new ImageData(rgba, w, h), 0, 0);
+  const d = document.createElement('canvas'); d.width = W; d.height = H;
+  const x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, W, H);
+  const px = x.getImageData(0, 0, W, H).data, f = new Float32Array(3 * H * W);
+  for (let i = 0; i < H * W; i++) for (let k = 0; k < 3; k++) f[k * H * W + i] = px[i * 4 + k] / 127.5 - 1;
+  const o = await P.sess.run({ [P.sess.inputNames[0]]: new ort.Tensor('float32', f, [1, 3, H, W]) });
+  const out = o[P.sess.outputNames[0]], T = out.dims[1], C = out.dims[2], v = out.data;
+  let s = '', last = 0, sum = 0, n = 0;
+  for (let t = 0; t < T; t++) {
+    let bi = 0, bv = -1; for (let k = 0; k < C; k++) if (v[t * C + k] > bv) { bv = v[t * C + k]; bi = k; }
+    if (bi && bi !== last) { s += P.dict[bi] ?? ''; sum += bv; n++; }
+    last = bi;
+  }
+  return { text: s, conf: n ? sum / n * 100 : 0 };
+}
+// ブロック（blockImg の結果）を行に分けて Paddle で読む。Tesseract の結果と同じ形で返す。hs＝この画像で見た行の高さ
+async function paddleBlock(P, B, sc, hs) {
+  const W = B.W, H = B.H, cnt = new Int32Array(H);
+  for (let y = 0; y < H; y++) for (let x = 3; x < W - 3; x++) cnt[y] += B.ink[y * W + x];
+  const runs = []; let y0 = -1, gap = 0;
+  for (let y = 0; y <= H; y++) {
+    if (y < H && cnt[y] > 0) { if (y0 < 0) y0 = y; gap = 0; }
+    else if (y0 >= 0 && (++gap > 2 || y === H)) { runs.push([y0, y - gap + 1]); y0 = -1; gap = 0; }
+  }
+  // 2行以上がくっついた塊は、ふつうの1行の高さをもとに、文字の少ない行で分ける
+  for (const q of runs) if (q[1] - q[0] >= 10) hs.push(q[1] - q[0]);
+  const lh = hs.length >= 3 ? hs.slice().sort((a, b) => a - b)[Math.floor(hs.length / 2)] : 0, rows = [];
+  for (const [a, b] of runs) {
+    const n = lh ? Math.round((b - a) / (lh * 1.12)) : 1;
+    if (n < 2 || b - a <= lh * 1.6) { rows.push([a, b]); continue; }
+    let s = a;
+    for (let k = 1; k < n; k++) {
+      const c = Math.round(a + (b - a) * k / n), m = Math.round(lh * 0.3);
+      let best = c; for (let y = c - m; y <= c + m; y++) if (y > s && y < b && cnt[y] < cnt[best]) best = y;
+      rows.push([s, best]); s = best + 1;
+    }
+    rows.push([s, b]);
+  }
+  const lines = [], confs = [];
+  for (const [a, b] of rows) {
+    if (b - a < 6) continue;
+    let xa = W, xb = 0;
+    for (let y = a; y < b; y++) for (let x = 3; x < W - 3; x++) if (B.ink[y * W + x]) { if (x < xa) xa = x; if (x > xb) xb = x; }
+    // 文字がブロックの右端まで続く行（はみ出して切れた予定名）は、右端まで含めて読む
+    const pad = Math.round((b - a) * 0.25), ya = Math.max(0, a - pad), yb = Math.min(H, b + pad), xx = Math.max(0, xa - pad), xe = xb >= W - 10 ? W : Math.min(W, xb + pad + 1);
+    const w = xe - xx, h = yb - ya, img = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const j = (y * w + x) * 4, i = ((ya + y) * W + xx + x) * 4;
+      img[j] = B.px[i]; img[j + 1] = B.px[i + 1]; img[j + 2] = B.px[i + 2]; img[j + 3] = 255;
+    }
+    const q = await paddleLine(P, img, w, h);
+    // 「@ _ #」は Tesseract の読み違いとして消す処理があるので、Paddle が読んだものは目印の文字にして残す（予定名にするときに戻す）
+    const t = q.text.replace(/[@＠]/g, '\uE000').replace(/[_＿]/g, '\uE001').replace(/[#＃]/g, '\uE002');
+    if (!t.trim()) continue;
+    confs.push(q.conf);
+    lines.push({ text: t, bbox: { y0: (a - 2) * sc + 20, y1: (b - 2) * sc + 20 } });
+  }
+  return { text: lines.map(l => l.text).join('\n'), blocks: [{ paragraphs: [{ lines }] }], confidence: confs.length ? Math.min(...confs) : 0 };
+}
+
 /* 画像の下ごしらえ。
    1) 背景（予定ブロックの色）を推定し、背景からの色の差を黒い文字に揃える（白文字・黒文字・ダークモードを同じ形にする）
    2) ページ背景と違う色の長方形＝予定ブロックを検出する。ブロックは1つずつ切り出して読むと精度が大きく上がる */
@@ -2077,6 +2175,7 @@ function findBlocks(p, W, H, pb) {
   // 枠だけのブロック：色の枠に囲まれた白い部分（画面の端につながる白＝ページの背景は除く）
   // 重なったブロックのまわりの細い白いすき間で、枠の中と外の白がつながらないよう、白を少し細らせてから探す
   const Wc = comps(morph(white, 1, 1));
+  const frs = [];
   for (const c of Wc.out) {
     c.x0--; c.y0--; c.x1++; c.y1++;
     const bw = c.x1 - c.x0 + 1, bh = c.y1 - c.y0 + 1;
@@ -2093,6 +2192,31 @@ function findBlocks(p, W, H, pb) {
     for (let g = 0; g < 30 && c.y1 < h - 1 && busy(c.x0, c.y1 + 1, c.x1, c.y1 + 1) < 0.7; g++) c.y1++;
     for (let g = 0; g < 20 && c.x0 > 0 && busy(c.x0 - 1, c.y0, c.x0 - 1, c.y1) < 0.7; g++) c.x0--;
     for (let g = 0; g < 20 && c.x1 < w - 1 && busy(c.x1 + 1, c.y0, c.x1 + 1, c.y1) < 0.7; g++) c.x1++;
+    frs.push({ x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1 });
+  }
+  // 細い枠（終日の予定など）は、中を横切る文字で白い部分がいくつかに分かれる。同じ高さで横に並び、
+  // 間に枠の縦線（上から下まで色のついた列）がないものは1つの枠につなぐ
+  frs.sort((a, b) => a.x0 - b.x0);
+  for (let i = 0; i < frs.length; i++) for (let j = i + 1; j < frs.length; j++) {
+    const a = frs[i], b = frs[j];
+    if (!a || !b || Math.abs(a.y0 - b.y0) > 2 || Math.abs(a.y1 - b.y1) > 2 || b.x0 <= a.x1) continue;
+    let wall = false;
+    for (let x = a.x1 + 1; x < b.x0 && !wall; x++) { let k = 0; for (let y = a.y0; y <= a.y1; y++) k += 1 - white[y * w + x]; if (k >= (a.y1 - a.y0 + 1) * 0.9) wall = true; }
+    if (wall) continue;
+    a.x1 = b.x1; a.y0 = Math.min(a.y0, b.y0); a.y1 = Math.max(a.y1, b.y1); frs[j] = null; j = i;
+  }
+  // 枠の上下の線が横に続いているあいだは、文字で止まった枠を、上下の線が終わる（枠の角）まで広げる
+  const ink = (x, ya, yb) => { for (let y = Math.max(0, ya); y <= Math.min(h - 1, yb); y++) if (!white[y * w + x]) return true; return false; };
+  const rim = (c, x) => ink(x, c.y0 - 3, c.y0 - 1) && ink(x, c.y1 + 1, c.y1 + 3);
+  for (const c of frs) {
+    if (!c) continue;
+    let x = c.x0 - 1; while (x > 0 && x > c.x0 - w * 0.6 && rim(c, x)) x--;
+    c.x0 = Math.min(c.x0, x + 1);
+    x = c.x1 + 1; while (x < w - 1 && x < c.x1 + w * 0.6 && rim(c, x)) x++;
+    c.x1 = Math.max(c.x1, x - 1);
+  }
+  for (const c of frs) {
+    if (!c) continue;
     const fx0 = c.x0, fy0 = c.y0, fx1 = c.x1, fy1 = c.y1;
     // 枠の中に重なった塗りつぶしのブロックは、この予定の部分ではない
     const own = (X, Y) => { const xx = X >> 1, yy = Y >> 1; if (xx < fx0 || yy < fy0 || xx > fx1 || yy > fy1) return false; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const a = xx + dx, b = yy + dy; if (a >= 0 && b >= 0 && a < w && b < h && okF.has(F.lab[b * w + a])) return false; } return true; };
@@ -2408,16 +2532,21 @@ async function ocrImage(src, onP) {
     head = parts.concat(extra).join('\n');
   }
   // 色つきの予定ブロック：ブロックごとに切り出し、中の文字の高さに合わせて拡大して読む
+  const P = A.rects.some(r => r.kind) ? await loadPaddle() : null, hs0 = [];
   await w.setParameters({ tessedit_pageseg_mode: '6' });
   for (const r of A.rects) {
+    // ほかの予定ブロックの中にすっぽり入った小さい枠は、そのブロックの文字の一部（読むと文字化けになる）。上に重なった塗りつぶしは別の予定なので読む
+    if (r.kind === 'frame' && A.rects.some(o => o !== r && o.kind && o.w * o.h > r.w * r.h * 2 && r.x >= o.x - 2 && r.y >= o.y - 2 && r.x + r.w <= o.x + o.w + 2 && r.y + r.h <= o.y + o.h + 2)) { tick(); continue; }
     const hs = [];
     for (const ln of lines) if (inRect(ln.bbox, r)) for (const wd of ln.words || []) if (/[^\s\d:.\-~〜]/.test(wd.text)) hs.push(wd.bbox.y1 - wd.bbox.y0);
     const sc = OCR_OPT.adapt && hs.length ? scaleFor(median(hs), 1, 4) : (r.w < 400 ? 3 : r.h < 90 ? 2 : 1);
     const B = r.kind ? blockImg(A, r) : null;
-    const rr = B && OCR_OPT.rec ? await OCR_OPT.rec(B, r, sc) : (await w.recognize(B ? cropBox(B.canvas, 2, 2, r.w - 4, r.h - 4, sc) : cropBox(A.canvas, r.x + 2, r.y + 2, r.w - 4, r.h - 4, sc), {}, { text: true, blocks: true })).data;
+    const rr = B && OCR_OPT.rec ? await OCR_OPT.rec(B, r, sc) : B && P ? await paddleBlock(P, B, sc, hs0) : (await w.recognize(B ? cropBox(B.canvas, 2, 2, r.w - 4, r.h - 4, sc) : cropBox(A.canvas, r.x + 2, r.y + 2, r.w - 4, r.h - 4, sc), {}, { text: true, blocks: true })).data;
     // ブロック内の各行の位置（画像全体の座標）。くっついた複数の予定を、時刻の目盛りで分けるのに使う
     let bl = [];
     for (const b of rr.blocks || []) for (const pa of b.paragraphs || []) for (const ln of pa.lines || []) if (ln.text.trim()) bl.push({ y: r.y + 2 + (ln.bbox.y0 - 20) / sc, y1: r.y + 2 + (ln.bbox.y1 - 20) / sc, t: ln.text });
+    // 上に重なって描かれた別の予定（塗りつぶしのブロック）の文字は、このブロックの文字ではない
+    if (r.kind) bl = bl.filter(l => { const cy = (l.y + l.y1) / 2; return !A.rects.some(o => o !== r && o.kind === 'fill' && o.y > r.y && cy > o.y && cy < o.y + o.h && Math.min(o.x + o.w, r.x + r.w) - Math.max(o.x, r.x) > Math.min(o.w, r.w) * 0.3); });
     // 取り消し線の引かれた予定名の行（と、そのすぐ上下の時刻だけの行）は読まない。くっついた隣の予定は残す
     let t = rr.text;
     const th = bl.length ? median(bl.map(l => l.y1 - l.y)) * 0.85 : Math.min(40, r.h * 0.4);
@@ -2451,14 +2580,18 @@ async function ocrImage(src, onP) {
     const own = K.parseText(sg.t).filter(e => e.start != null);
     if (own.length) {
       // 書かれた時刻が、目盛りから見た位置と45分以上ずれていたら読み違い。時刻を消して位置から求め直す
-      if (!grid || own.length > 1 || Math.abs(own[0].start - grid(sg.r.y)) < 0.75) continue;
-      sg.t = sg.t.replace(/(午前|午後)?\s*\d{1,2}\s*[:.]\s*\d{2}\d?\s*([-–—~〜]\s*(午前|午後)?\s*\d{1,2}\s*[:.]\s*\d{2}\d?)?/g, ' ').replace(/[、,]\s*$/gm, '');
+      // 終わりの時刻のない時刻が1つだけ（「※11:58集合厳守※」）なら、予定名の一部で開始時刻ではない。消して位置から求める
+      const lone = grid && own.length === 1 && own[0].end == null && (sg.t.match(/[0-9０-９]{1,2}\s*[:：]\s*[0-9０-９]{2}/g) || []).length === 1;
+      if (lone) { const T = /[0-9０-９]{1,2}\s*[:：]\s*[0-9０-９]{2}/; sg.t = sg.t.replace(T, ' '); for (const l of sg.lines || []) l.t = l.t.replace(T, ' '); }
+      else if (!grid || own.length > 1 || Math.abs(own[0].start - grid(sg.r.y)) < 0.75) continue;
+      else sg.t = sg.t.replace(/(午前|午後)?\s*\d{1,2}\s*[:.]\s*\d{2}\d?\s*([-–—~〜]\s*(午前|午後)?\s*\d{1,2}\s*[:.]\s*\d{2}\d?)?/g, ' ').replace(/[、,]\s*$/gm, '');
     }
     // 同じ高さで、ブロックの左に書かれた時刻（「9:00 ［予定］」形式）
     const side = lines.map(l => (l.words || []).filter(w => w.bbox.x1 <= sg.r.x + 8 && (w.bbox.y0 + w.bbox.y1) / 2 > sg.r.y && (w.bbox.y0 + w.bbox.y1) / 2 < sg.r.y + sg.r.h).map(w => w.text).join(''))
       .filter(Boolean).join(' ').normalize('NFKC');
     const tm = side.match(/(\d{1,2})\s*:\s*(\d{2})(?:\s*[-–~〜]\s*(\d{1,2})\s*:\s*(\d{2}))?/);
-    if (tm && (!grid || tm[3])) { sg.t = `${tm[0]}${tm[3] ? '\n' : ' '}` + sg.t.trimStart(); continue; }
+    // 目盛りがあるときは、ブロックの横の時刻の目盛り（「18:00」「19:00」）を予定の時刻と取り違えないよう、位置と合うときだけ
+    if (tm && (!grid || (tm[3] && Math.abs(+tm[1] + tm[2] / 60 - grid(sg.r.y)) < 0.25))) { sg.t = `${tm[0]}${tm[3] ? '\n' : ' '}` + sg.t.trimStart(); continue; }
     if (!grid) continue;
     const q = y => Math.round(grid(y) * 4) / 4, pxH = Math.abs(grid(sg.r.y + 100) - grid(sg.r.y)) > 0 ? 100 / Math.abs(grid(sg.r.y + 100) - grid(sg.r.y)) : 1e9;
     // 行の間が0.45時間ぶん以上あいていたら、別の予定がくっついたブロックとみなして分ける
@@ -2476,7 +2609,7 @@ async function ocrImage(src, onP) {
   const events = K.parseText(segs.map(x => x.block ? `\n\n\n${x.t.trim()}\n\n\n` : x.t.trim()).join('\n'));
   // キーワードも既知のカテゴリも無い行は読み違いの可能性が高いので、最初はオフにしておく
   // ただし色のブロックから読んだ予定（ブロックがある＝予定があるのは確か）は、読み取りの自信が低いときだけオフにする
-  const nz = t => String(t).normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+  const nz = t => K.sym(t).normalize('NFKC').replace(/\s+/g, '').toLowerCase();
   for (const e of events) if (!e.kw.length && K.typeOf(e.title) === 'misc') {
     const sg = blockView && segs.find(x => x.block && nz(x.t).includes(nz(e.title).slice(0, 8)));
     e.off = !sg || !(sg.conf >= 45);
@@ -2540,10 +2673,13 @@ async function readImages(files) {
   let li = 0; const lt = setInterval(() => { const el = $('#rl'); if (el) el.textContent = READ_LINES[li++ % READ_LINES.length]; }, 1800);
   const setP = (v, t) => { const b = $('#pb'), tt = $('#pt'); if (b) b.style.width = Math.round(v * 100) + '%'; if (tt && t) tt.textContent = t; };
   let cur = 0;
+  // 文字を読むためのデータ（Tesseract と Paddle）は並行してダウンロードする。進み具合は2つの平均
+  const dl = { t: 0, p: OCR_OPT.paddle === false ? 1 : 0 };
   progCb = m => {
-    if (/traineddata/.test(m.status)) setP(0.02 + (m.progress || 0) * 0.2, '文字を読むためのデータを準備中…（初回のみ）');
+    if (m.status === 'paddle' || /traineddata/.test(m.status)) { dl[m.status === 'paddle' ? 'p' : 't'] = m.progress || 0; setP(0.02 + (dl.t + dl.p) / 2 * 0.2, '文字を読むためのデータを準備中…（初回のみ）'); }
     else if (/core|initializ/.test(m.status)) setP(0.02, '鑑定の道具を準備中…');
   };
+  loadPaddle();
   try {
     const res = [];
     for (let i = 0; i < n; i++) {
