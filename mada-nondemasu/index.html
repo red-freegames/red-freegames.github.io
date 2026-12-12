@@ -113,7 +113,6 @@ a.btn{text-decoration:none;display:inline-block}
 .tip small{display:block;color:#a0661c;font-size:12px}
 .hidden-end{background:#2b1a10;color:#ffd9a0;border-radius:10px;padding:6px 10px;margin:8px 0;font-weight:700}
 .hidden-end small{display:block;color:#fff;font-weight:400;font-size:13px}
-.snote{font-size:12.5px;color:#6b3e22;margin:6px 0 0;min-height:1em}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
 .stats div{background:#fff;border:2px solid var(--line);border-radius:10px;padding:4px}
 .stats b{display:block;font:400 19px "Dela Gothic One",sans-serif}
@@ -1124,77 +1123,7 @@ function shareTextOf(kind,I,st){
   const head=kind==='clear'?'':(kind==='flame'?'炎上END':'店長ブチギレEND')+'「'+I.name+'」\n';
   return '『まだ飲んでます！』'+head+I.share+'\n（'+(kind==='clear'?'':'売上'+st.score.toLocaleString()+'pt・')+'ナイス下げ'+st.good+'回）\n#まだ飲んでます\n'+SITE;
 }
-function wrapRaw(x,t,w){const out=[];let line='';for(const ch of (t.match(/[0-9,.]+|[\s\S]/gu)||[])){if(x.measureText(line+ch).width>w&&line){
-    if('、。！？」）…ー'.includes(ch)&&line.length>1){out.push(line.slice(0,-1));line=line.slice(-1);}else{out.push(line);line='';}}line+=ch;}if(line)out.push(line);return out;}
-// 行数はそのままで、各行の長さをそろえる（最後に1〜2文字だけ残らないように）
-function wrapText(x,t,w){const n=wrapRaw(x,t,w).length;if(n<2)return wrapRaw(x,t,w);
-  let lo=w*.5,hi=w;for(let k=0;k<12;k++){const m=(lo+hi)/2;if(wrapRaw(x,t,m).length>n)lo=m;else hi=m;}return wrapRaw(x,t,hi);}
-function rr(x,X,Y,W,H,r){x.beginPath();x.roundRect(X,Y,W,H,r);}
-async function drawEndCard(kind,I,st){
-  const W=1200,H=675,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
-  const D='"Dela Gothic One",sans-serif',B='"BIZ UDPGothic",system-ui,sans-serif',ink='#2b1a10';
-  const allTxt=[I.tag,I.title,I.epi,I.trend||'',I.news||'',I.boss||'',I.line||'',I.count||'','まだ飲んでます！#RANK売上ptナイス下げ早すぎ日本のトレンド位店長「」0123456789,・ABCDS'].join('');
-  try{await Promise.race([Promise.all(['700 30px "BIZ UDPGothic"','400 30px "BIZ UDPGothic"','56px "Dela Gothic One"'].map(f=>document.fonts.load(f,allTxt))),new Promise(r=>setTimeout(r,2500))]);}catch(e){}
-  const bad=kind!=='clear';
-  const g=x.createLinearGradient(0,0,0,H);
-  if(kind==='flame'){g.addColorStop(0,'#2a0d0b');g.addColorStop(1,'#8a1c12');}else if(kind==='boss'){g.addColorStop(0,'#1d1530');g.addColorStop(1,'#4b1d3f');}else{g.addColorStop(0,'#fff3dc');g.addColorStop(1,'#ffd9a0');}
-  x.fillStyle=g;x.fillRect(0,0,W,H);
-  x.fillStyle=bad?'rgba(255,255,255,.05)':'rgba(43,26,16,.07)';for(let i=12;i<W;i+=24)for(let j=12;j<H;j+=24){x.beginPath();x.arc(i,j,1.6,0,7);x.fill();}
-  // left card
-  const cx=48,cy=48,cw=620,ch=579;
-  x.fillStyle=ink;rr(x,cx+8,cy+10,cw,ch,28);x.fill();x.fillStyle='#fffaf0';x.strokeStyle=ink;x.lineWidth=6;rr(x,cx,cy,cw,ch,28);x.fill();x.stroke();
-  x.textAlign='center';x.textBaseline='middle';
-  x.font='700 28px '+B;const tw=Math.min(cw-60,x.measureText(I.tag).width+40);
-  x.fillStyle=ink;rr(x,cx+cw/2-tw/2,cy+40,tw,50,12);x.fill();x.fillStyle='#ffd9a0';x.fillText(I.tag,cx+cw/2,cy+66,cw-80);
-  const tl=I.title.split('<br>');let fs=66;x.font=fs+'px '+D;while(tl.some(t=>x.measureText(t).width>cw-60)&&fs>36){fs-=4;x.font=fs+'px '+D;}
-  x.fillStyle=bad?'#c0271c':ink;tl.forEach((t,k)=>x.fillText(t,cx+cw/2,cy+165+k*(fs+14)));
-  let y=cy+165+tl.length*(fs+14)+16;
-  x.strokeStyle='#d8c7ad';x.lineWidth=2;x.setLineDash([8,8]);x.beginPath();x.moveTo(cx+50,y);x.lineTo(cx+cw-50,y);x.stroke();x.setLineDash([]);
-  x.fillStyle=ink;x.font='700 30px '+B;y+=46;
-  for(const ln of wrapText(x,I.epi,cw-90).slice(0,3)){x.fillText(ln,cx+cw/2,y);y+=44;}
-  x.font='700 24px '+B;x.fillStyle='#6b4a33';
-  x.fillText('売上 '+st.score.toLocaleString()+' pt ・ ナイス下げ '+st.good+' ・ 早すぎ下げ '+st.bad,cx+cw/2,cy+ch-44);
-  // right
-  const bx=712,bw=W-bx-48;x.textAlign='left';
-  if(kind==='flame'){
-    x.fillStyle='#000';rr(x,bx,64,bw,330,22);x.fill();
-    x.fillStyle='#9a9a9a';x.font='700 22px '+B;x.fillText('日本のトレンド ・ 1位',bx+26,104);
-    let fs2=40;x.font='700 '+fs2+'px '+B;while(x.measureText(I.trend).width>bw-52&&fs2>24){fs2-=2;x.font='700 '+fs2+'px '+B;}
-    x.fillStyle='#fff';x.fillText(I.trend,bx+26,156);
-    x.fillStyle='#9a9a9a';x.font='700 22px '+B;x.fillText(I.count,bx+26,200);
-    x.strokeStyle='#333';x.lineWidth=2;x.beginPath();x.moveTo(bx+26,228);x.lineTo(bx+bw-26,228);x.stroke();
-    x.fillStyle='#e8e8e8';x.font='700 24px '+B;let ny=264;for(const ln of wrapText(x,I.news,bw-52).slice(0,4)){x.fillText(ln,bx+26,ny);ny+=34;}
-    x.fillStyle='#fff';x.font='700 24px '+B;const bl=wrapText(x,'店長「'+I.boss+'」',bw-20);let by=430;for(const ln of bl.slice(0,3)){x.fillText(ln,bx+6,by);by+=34;}
-  }else if(kind==='boss'){
-    const fc=document.createElement('canvas');fc.width=fc.height=240;drawBoss(fc,'angry');x.drawImage(fc,bx+(bw-200)/2,40,200,200);
-    x.font='700 30px '+B;const bl=wrapText(x,I.line,bw-50);const h=bl.length*44+34;
-    x.fillStyle=ink;rr(x,bx+6,262,bw,h,22);x.fill();x.fillStyle='#fff';x.strokeStyle=ink;x.lineWidth=5;rr(x,bx,256,bw,h,22);x.fill();x.stroke();
-    x.fillStyle='#c0271c';let ty=256+40;for(const ln of bl){x.fillText(ln,bx+24,ty);ty+=44;}
-  }else{
-    x.textAlign='center';x.fillStyle=ink;x.font='200px '+D;x.fillText(I.rank[1],bx+bw/2,190);
-    x.font='700 30px '+B;x.fillText('RANK',bx+bw/2,52);
-    const fc=document.createElement('canvas');fc.width=fc.height=240;drawBoss(fc,'happy');x.drawImage(fc,bx+(bw-150)/2,300,150,150);
-    x.textAlign='left';
-  }
-  x.textAlign='left';x.fillStyle=bad?'#fff':ink;x.font='44px '+D;x.fillText('まだ飲んでます！',bx,H-86);
-  x.font='700 22px '+B;x.fillStyle=bad?'#ffd9a0':'#6b3e22';x.fillText('#まだ飲んでます　RED FREE GAMES',bx,H-40);
-  return new Promise(r=>c.toBlob(b=>r(b),'image/png'));
-}
-// スマホ（タッチ端末）は共有メニューに画像をつけて開く。PC は X の投稿画面を新しいタブで開き、画像を保存（できればコピーも）
 const openInNewTab=url=>{let w=null;try{w=window.open(url,'_blank');}catch(e){}if(w)try{w.opener=null;}catch(e){}return !!w;};
-function downloadBlob(blob,fname){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}
-async function shareImage({blob,text,fname,params}){
-  const intent='https://x.com/intent/post?text='+encodeURIComponent(text);
-  const note=t=>{const n=$('shareNote');if(n)n.textContent=t;};
-  if(matchMedia('(pointer:coarse)').matches&&blob&&navigator.canShare){
-    const file=new File([blob],fname,{type:'image/png'});let can=false;try{can=navigator.canShare({files:[file]});}catch(e){}
-    if(can){try{await navigator.share({files:[file],text});track('share_native',params);}catch(err){if(!err||err.name!=='AbortError')openInNewTab(intent);}return;}
-  }
-  openInNewTab(intent);let copied=false;
-  if(blob){try{if(navigator.clipboard&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);copied=true;}}catch(e){}try{downloadBlob(blob,fname);}catch(e){}}
-  track('share_x',Object.assign({},params,{copied:copied?1:0}));
-  note(!blob?'Xの投稿画面を開きました':copied?'画像を保存＆コピーしました。投稿画面で貼り付け（Ctrl+V）か、保存した画像を添付してください':'画像を保存しました。投稿画面で画像を添付してください');
-}
 // エンディング図鑑：見たエンディングは localStorage に保存。まだのものは名前とヒントだけ見せる
 const ZUKAN=[
   {g:'ランク（60秒乗り切る）',items:[
@@ -1284,15 +1213,13 @@ function end(kind){
   }else{
     html='<span class="endtag">'+I.tag+'</span>'+newTag+'<h2>'+I.title+'</h2><p class="msg">'+I.epi+'</p>'+(isBest?'<p class="msg" style="color:var(--red)">自己ベスト更新！</p>':'');
   }
-  html+=extra+stats+'<div class="acts"><button class="btn" id="again">もう一回シフトに入る</button><button class="btn x" id="shareX">Xでシェア</button><button class="btn sub" id="toTitle">HOME</button><a class="btn sub" href="https://red-freegames.github.io/">他のゲームを見る</a></div><p class="snote" id="shareNote"></p>';
+  html+=extra+stats+'<div class="acts"><button class="btn" id="again">もう一回シフトに入る</button><button class="btn x" id="shareX">Xでシェア</button><button class="btn sub" id="toTitle">HOME</button><a class="btn sub" href="https://red-freegames.github.io/">他のゲームを見る</a></div>';
   $('resultCard').innerHTML=html;$('resultCard').scrollTop=0;
   if(kind==='boss')drawBoss($('endFace'),'angry');
-  const prep=drawEndCard(kind,I,st).catch(()=>null);
   setTimeout(()=>{if(S===st)$('mResult').hidden=false;},kind==='clear'?300:900);
   $('again').onclick=start;
   $('toTitle').onclick=toTitle;
-  $('shareX').onclick=async e=>{const btn=e.currentTarget;btn.disabled=true;btn.textContent='画像を準備中…';const blob=await prep;btn.disabled=false;btn.textContent='Xでシェア';
-    await shareImage({blob,text:shareTextOf(kind,I,st),fname:'まだ飲んでます_'+(kind==='clear'?'ランク'+I.rank[1]:I.name)+'.png',params:{end:kind}});};
+  $('shareX').onclick=()=>{track('share_x',{end:kind});openInNewTab('https://x.com/intent/post?text='+encodeURIComponent(shareTextOf(kind,I,st)));};
   track('shift_end',{end:kind,score:st.score});
 }
 function demo(){
