@@ -35,4 +35,4 @@ mada-nondemasu/
 - 難易度はボット（即反応／0.6〜1秒に1手／🙋が出てから下げる）で調整。🙋待ちは店長ブチギレで終わる
 - 保存: localStorage `mada-nondemasu-best`（自己ベスト）
 - GA4 イベント: `shift_start` / `shift_end`（end, score）/ `share_x`
-- スマホ（900px 以下）はタイムラインを隠し、新しい投稿を画面上部のトーストで出す
+- スマホ（900px 以下）はSNSタイムラインを出さない（投稿は炎上ゲージと結果画面でだけ分かる）
