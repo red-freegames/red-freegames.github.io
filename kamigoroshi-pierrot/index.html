@@ -47,12 +47,15 @@ a{color:inherit}
 #hud .mid{text-align:center;font-size:11px;color:var(--sub);line-height:1.35}
 #hud .mid b{display:block;color:var(--ink);font-size:13.5px}
 #hud .x2{color:var(--red);font-weight:900}
-#bubble{display:none;width:100%;max-width:640px;background:rgba(246,239,226,.96);color:#24182e;border-radius:14px;padding:6px 12px;font-size:14px;line-height:1.6;position:relative;box-shadow:0 4px 18px rgba(0,0,0,.45)}
+/* 吹き出し：相手のあごの下（横長の画面では顔の右）に毎フレーム合わせる */
+#bubble{display:none;position:fixed;z-index:11;left:50%;top:50%;transform:translateX(-50%);width:min(92vw,460px);background:rgba(246,239,226,.96);color:#24182e;border-radius:14px;padding:5px 12px;font-size:14px;line-height:1.55;box-shadow:0 4px 18px rgba(0,0,0,.45);pointer-events:none}
 #bubble.on{display:block}
-#bubble::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:rgba(246,239,226,.96)}
+#bubble::after{content:"";position:absolute;left:50%;top:-8px;margin-left:-8px;border:8px solid transparent;border-top:0;border-bottom-color:rgba(246,239,226,.96)}
+#bubble.side{transform:none;width:min(320px,40vw)}
+#bubble.side::after{left:-8px;top:50%;margin:-8px 0 0;border:8px solid transparent;border-left:0;border-right-color:rgba(246,239,226,.96)}
 #bubble b.who{font-size:10.5px;color:#7a6888;display:block;line-height:1.3}
 #bubble.pop{animation:pop .25s}
-@keyframes pop{from{transform:scale(.92);opacity:.4}}
+@keyframes pop{from{opacity:.3}}
 .side{display:inline-block;border-radius:99px;padding:0 8px;font-size:10.5px;font-weight:900}
 .side.god{background:var(--goldbg);color:var(--gold)}
 .side.clown{background:var(--redbg);color:#ff8aa0}
@@ -162,10 +165,10 @@ a{color:inherit}
 <div class="ui" id="top">
   <nav class="topnav"><button onclick="G.title()">🎪 HOME</button><a href="https://red-freegames.github.io/">🎮 他のゲームを見る</a></nav>
   <div id="hud"></div>
-  <div id="bubble"></div>
 </div>
+<div id="bubble"></div>
 <div class="ui" id="center"></div>
-<div class="ui" style="bottom:24%;display:flex;justify-content:center"><div id="guide"></div></div>
+<div class="ui" id="guideWrap" style="bottom:24%;display:flex;justify-content:center"><div id="guide"></div></div>
 <div class="ui" id="sheet"></div>
 <div id="panel"><div class="box" id="pbox"></div></div>
 
@@ -729,7 +732,11 @@ function buildOpp(o) {
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = .002; shadow.scale.y = .7; g.add(shadow);
   g.position.set(0, 0, -.62);
   scene.add(g); oppGroup = g;
+  g.updateMatrixWorld(true);
+  oppParts.topY = new THREE.Box3().setFromObject(head).max.y + .01;
+  oppParts.chin = L.beard ? .2 : .13;
   oppGroup.userData.enter = 0;
+  if (camera.aspect) fitCamera();
 }
 function setFace(e, nerv) {
   oppParts.expr = e; oppParts.nerv = nerv ? 1 : 0;
@@ -753,9 +760,11 @@ function oppFan(n) {
 const handGroup = new THREE.Group(); camera.add(handGroup);
 let hand = [];
 const HAND_D = .5;
+let handScale = 1;
 function layoutHand() {
   const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * HAND_D, halfW = halfH * camera.aspect;
   const s = Math.min(1, (halfW * 1.9) / (CW * 5.6), (halfH * .42) / CH);
+  handScale = s;
   const n = hand.length;
   hand.forEach((h, i) => {
     const off = i - (n - 1) / 2;
@@ -795,17 +804,56 @@ function clearTable() { tableCards.forEach(c => scene.remove(c)); tableCards.len
 
 /* カメラ */
 const look = new THREE.Vector3(), camBase = new THREE.Vector3();
+// 上のスコア表示の下端（px）。この下に相手の頭のてっぺん（光輪・帽子）が来るようにする
+const TOP_UI = 100;
+const tmpV = new THREE.Vector3();
+function screenY(p) { tmpV.copy(p).project(camera); return (1 - tmpV.y) / 2 * innerHeight; }
+function aimAt(y) { camera.position.copy(camBase); look.y = y; camera.lookAt(look); camera.updateMatrixWorld(); }
+// 画面の大きさに合わせて、相手の頭が上の表示に隠れず、卓の札が手札に隠れない角度と画角を探す
+function fitCamera() {
+  const portrait = camera.aspect < 1;
+  camBase.set(0, portrait ? 1 : .95, portrait ? .7 : .75);
+  look.set(0, .5, portrait ? -.3 : -.25);
+  const headTop = new THREE.Vector3(0, oppParts.topY || 1.02, -.62);
+  const cardNear = new THREE.Vector3(0, TABLE_Y, SPOT_P.z + CH / 2);
+  let fov = portrait ? 70 : 60;
+  for (let k = 0; k < 10; k++) {
+    camera.fov = fov; camera.updateProjectionMatrix(); layoutHand();
+    // look.y を上げるほど、頭は画面の下へ動く
+    let lo = -1, hi = 1.5;
+    for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; aimAt(m); if (screenY(headTop) < TOP_UI + 8) lo = m; else hi = m; }
+    aimAt(hi);
+    const halfH = Math.tan(THREE.MathUtils.degToRad(fov / 2)) * HAND_D;
+    const handTop = innerHeight * (1 - (CH * handScale + halfH * .05) / (2 * halfH));
+    // 説明の文字は手札のすぐ上に出す
+    $("guideWrap").style.bottom = (innerHeight - handTop + 10) + "px";
+    if (screenY(cardNear) < handTop - 12 || fov > 100) break;
+    fov += 4;
+  }
+}
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
-  camera.fov = camera.aspect < .75 ? 78 : 66;
-  camera.updateProjectionMatrix();
-  // 相手の顔が画面の上から3割くらい、卓の札が真ん中より少し下に来る角度
-  const portrait = camera.aspect < 1;
-  camBase.set(0, portrait ? 1 : .95, portrait ? .7 : .75);
-  look.set(0, portrait ? .444 : .56, portrait ? -.3 : -.25);
+  fitCamera();
   layoutHand();
+}
+// 吹き出しを相手の顔の位置に合わせる
+const bubV = new THREE.Vector3();
+function placeBubble() {
+  const b = $("bubble");
+  if (!b.classList.contains("on") || !oppParts.head) return;
+  oppParts.head.getWorldPosition(bubV);
+  if (camera.aspect >= 1) {
+    const cy = screenY(bubV);
+    bubV.x += .16; bubV.project(camera);
+    b.style.left = ((bubV.x + 1) / 2 * innerWidth + 14) + "px";
+    b.style.top = (cy - b.offsetHeight / 2) + "px";
+  } else {
+    bubV.y -= oppParts.chin || .14; bubV.z += .06;
+    b.style.left = "50%";
+    b.style.top = (screenY(bubV) + 10) + "px";
+  }
 }
 addEventListener("resize", resize);
 
@@ -859,7 +907,7 @@ function frame() {
   dp.needsUpdate = true;
   shake *= .9;
   camera.position.set(camBase.x + Math.sin(t * .4) * .006 + pointerShift.x * .03 + (Math.random() - .5) * shake, camBase.y + Math.sin(t * .55) * .004 - pointerShift.y * .015 + (Math.random() - .5) * shake, camBase.z);
-  camera.lookAt(look);
+  camera.lookAt(look); camera.updateMatrixWorld();
   if (oppGroup) {
     oppGroup.userData.enter = Math.min(1, oppGroup.userData.enter + dt * 1.6);
     oppGroup.position.y = (1 - easeOut(oppGroup.userData.enter)) * -.5;
@@ -879,6 +927,7 @@ function frame() {
     }
     if (oppParts.wings) oppParts.wings.forEach(w => { w.rotation.y = w.userData.s * (Math.sin(t * 1.2) * .06 + (oppParts.nerv ? Math.sin(t * 40) * .06 : 0)); });
     if (oppParts.expr === "nervous" && now - faceTick > 140) { faceTick = now; redraw(oppParts.faceTex); }
+    placeBubble();
   }
   hand.forEach((h, i) => {
     if (h.flying || !h.base) return;
@@ -906,7 +955,9 @@ function hidePanel() { $("panel").className = ""; }
 function say(text, e, nerv) {
   const o = OPP[S.stage];
   $("bubble").innerHTML = `<b class="who">${o.name}${S.side ? `・<span class="side ${other(S.side)}">${sideName(other(S.side))}</span>` : ""}</b>${text}`;
-  $("bubble").className = "on"; void $("bubble").offsetWidth; $("bubble").className = "on pop";
+  const side = camera.aspect >= 1 ? " side" : "";
+  $("bubble").className = "on" + side; void $("bubble").offsetWidth; $("bubble").className = "on pop" + side;
+  placeBubble();
   if (e) setFace(e, nerv);
   oppParts.talk = 1;
 }
