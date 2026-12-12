@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ルーン詠唱バトル（試作）</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* 夜の魔法陣。ルーンを3つまで並べて詠唱し、魔物と1対1で戦う */
+:root{--bg:#120d24;--bg2:#1f1640;--ink:#efe8ff;--dim:#a99cc9;--line:#3b2f66;--gold:#ffd36b;
+  --fire:#ff6a3d;--water:#3db7ff;--wind:#5fe39a;--earth:#d9a35b;--curse:#8a7a99;--hp:#ff4f6d;--sh:#8fb8ff}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(ellipse at 50% 30%,#2a1d55 0%,var(--bg) 70%);min-height:100vh;color:var(--ink);font:16px/1.6 "BIZ UDPGothic",system-ui,sans-serif;overflow-x:hidden}
+.wrap{max-width:820px;margin:0 auto;padding:14px 14px 40px}
+[hidden]{display:none!important}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.brand{font:400 20px/1.1 "Dela Gothic One",sans-serif;color:var(--gold);text-decoration:none;margin-right:auto;text-shadow:0 0 12px #ffb34766}
+.top a.other{color:var(--dim);font-size:13px}
+.stage{font-weight:700;color:var(--dim);font-size:14px}
+button{font:inherit;cursor:pointer}
+.btn{background:linear-gradient(#7b4dff,#5a2fd6);color:#fff;border:0;border-radius:12px;padding:12px 22px;font-weight:700;font-size:17px;box-shadow:0 4px 0 #34198a,0 0 18px #7b4dff55}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #34198a}
+.btn:disabled{filter:grayscale(1) brightness(.6);cursor:not-allowed}
+.btn.sub{background:#2c2350;box-shadow:0 4px 0 #17112e;font-size:14px;padding:9px 14px}
+
+/* 敵 */
+.arena{position:relative;background:linear-gradient(#1c1440,#150f2e);border:2px solid var(--line);border-radius:18px;padding:14px;overflow:hidden}
+.arena canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.foe{display:flex;gap:14px;align-items:center}
+.foeart{width:108px;height:108px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:62px;background:radial-gradient(circle,var(--ec,#555) 0%,transparent 70%);transition:transform .15s}
+.foeart.hit{animation:hit .35s}
+.foeart.atk{animation:lunge .4s}
+@keyframes hit{0%,100%{transform:none}25%{transform:translateX(-10px) rotate(-6deg);filter:brightness(2)}60%{transform:translateX(7px)}}
+@keyframes lunge{50%{transform:translateY(18px) scale(1.15)}}
+.foeinfo{flex:1}
+.foename{font:400 20px/1.2 "Dela Gothic One",sans-serif}
+.tag{display:inline-block;font:700 12px/1.5 "BIZ UDPGothic",sans-serif;padding:1px 8px;border-radius:999px;margin-left:6px;vertical-align:middle;color:#120d24}
+.bar{position:relative;height:16px;background:#0c0820;border-radius:8px;overflow:hidden;margin:6px 0 4px;border:1px solid #000}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--hp);transition:width .4s}
+.bar span{position:absolute;inset:0;text-align:center;font-size:12px;line-height:15px;font-weight:700;text-shadow:0 1px 2px #000}
+.shield{color:var(--sh);font-weight:700;font-size:14px}
+.intent{margin-top:4px;font-size:14px;background:#0c0820aa;border-radius:8px;padding:4px 10px;display:inline-block}
+.intent b{color:var(--gold)}
+
+/* 自分 */
+.me{margin-top:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.me .bar{flex:1;min-width:180px;height:20px}
+.me .bar span{line-height:19px;font-size:13px}
+.me.hurt{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.cycle{font-size:12px;color:var(--dim)}
+
+/* 詠唱 */
+.circle{margin:14px 0 8px;display:flex;justify-content:center;gap:10px;min-height:86px;align-items:center;background:radial-gradient(ellipse,#7b4dff22,transparent 70%);border-radius:50%}
+.slot{width:70px;height:70px;border-radius:50%;border:2px dashed #6a58a8;display:grid;place-items:center;color:#6a58a8;font-size:12px}
+.preview{text-align:center;min-height:52px;font-size:15px}
+.preview .name{font:400 22px/1.3 "Dela Gothic One",sans-serif;color:var(--gold);text-shadow:0 0 14px #ffb347aa}
+.preview .fx{color:var(--dim);font-size:14px}
+.hand{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.rune{width:64px;height:76px;border-radius:14px;border:2px solid var(--c);background:linear-gradient(#ffffff14,#00000040),#1a1236;color:var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;font:400 30px/1 "Dela Gothic One",sans-serif;box-shadow:0 0 12px color-mix(in srgb,var(--c) 40%,transparent);transition:transform .12s}
+.rune small{font:700 11px/1.4 "BIZ UDPGothic",sans-serif;margin-top:4px;color:var(--ink);opacity:.8}
+.rune:hover{transform:translateY(-4px)}
+.rune.picked{opacity:.25;transform:scale(.9)}
+.rune.inslot{width:70px;height:70px;border-radius:50%;font-size:28px}
+.rune.inslot small{display:none}
+.rune.curse{cursor:not-allowed}
+.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:6px}
+.bag{text-align:center;font-size:13px;color:var(--dim);margin-top:8px}
+.log{margin-top:12px;font-size:13px;color:var(--dim);background:#0c0820;border-radius:12px;padding:8px 12px;height:96px;overflow:auto}
+.log p{margin:0}
+.log p:first-child{color:var(--ink)}
+.float{position:absolute;font:400 30px/1 "Dela Gothic One",sans-serif;pointer-events:none;animation:up 1s forwards;text-shadow:0 2px 6px #000;z-index:3}
+@keyframes up{to{transform:translateY(-50px);opacity:0}}
+
+/* 画面 */
+.panel{background:linear-gradient(#1c1440,#150f2e);border:2px solid var(--line);border-radius:18px;padding:22px;text-align:center}
+.panel h1{font:400 34px/1.2 "Dela Gothic One",sans-serif;color:var(--gold);margin:6px 0 4px;text-shadow:0 0 20px #ffb34788}
+.panel h2{font:400 24px/1.2 "Dela Gothic One",sans-serif;color:var(--gold);margin:4px 0 12px}
+.rules{text-align:left;font-size:14px;max-width:560px;margin:14px auto;color:var(--ink)}
+.rules li{margin:4px 0}
+.rewards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:14px 0}
+.reward{background:#241a4a;border:2px solid var(--line);border-radius:14px;padding:14px;color:var(--ink);text-align:left}
+.reward:hover{border-color:var(--gold)}
+.reward b{display:block;font-size:16px;color:var(--gold);margin-bottom:4px}
+.reward span{font-size:13px;color:var(--dim)}
+.best{color:var(--dim);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="brand" href="#" id="brand">ルーン詠唱バトル</a>
+    <span class="stage" id="stage"></span>
+    <a class="other" href="https://red-freegames.github.io/">ほかのゲーム</a>
+  </div>
+
+  <section class="panel" id="vTitle">
+    <h1>ルーン詠唱バトル</h1>
+    <p>ルーンを並べて呪文を唱え、7体の魔物を倒せ。</p>
+    <ul class="rules">
+      <li>手札のルーンを<b>最大3つ</b>選んで「詠唱」。選んだルーンで呪文が決まる。</li>
+      <li><b style="color:var(--fire)">火</b>＝攻撃　<b style="color:var(--wind)">風</b>＝盾を貫く攻撃　<b style="color:var(--water)">水</b>＝回復　<b style="color:var(--earth)">土</b>＝盾</li>
+      <li>同じルーンを重ねるほど強くなる（2つで2.4倍、3つで4倍）。3種類ばらばらなら「三重詠唱」で全部1.3倍。</li>
+      <li>相性：<b style="color:var(--water)">水</b>→<b style="color:var(--fire)">火</b>→<b style="color:var(--wind)">風</b>→<b style="color:var(--earth)">土</b>→<b style="color:var(--water)">水</b>（矢印の先に強い）。弱点を突くと攻撃1.5倍。</li>
+      <li>敵の「次の行動」を読んで、攻めるか守るか決めよう。</li>
+    </ul>
+    <button class="btn" id="start">冒険をはじめる</button>
+    <p class="best" id="best"></p>
+  </section>
+
+  <section id="vBattle" hidden>
+    <div class="arena" id="arena">
+      <canvas id="fx"></canvas>
+      <div class="foe">
+        <div class="foeart" id="foeArt"></div>
+        <div class="foeinfo">
+          <div class="foename"><span id="foeName"></span><span class="tag" id="foeEl"></span></div>
+          <div class="bar"><i id="foeHp"></i><span id="foeHpT"></span></div>
+          <span class="shield" id="foeSh"></span>
+          <div><span class="intent" id="intent"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="me" id="me">
+      <b>あなた</b>
+      <div class="bar"><i id="myHp"></i><span id="myHpT"></span></div>
+      <span class="shield" id="mySh"></span>
+    </div>
+    <div class="cycle">相性：水→火→風→土→水（矢印の先に1.5倍）</div>
+    <div class="circle" id="slots"></div>
+    <div class="preview" id="preview"></div>
+    <div class="hand" id="hand"></div>
+    <div class="actions">
+      <button class="btn" id="cast" disabled>詠唱する</button>
+      <button class="btn sub" id="clear">選び直す</button>
+      <button class="btn sub" id="redraw">手札を引き直す</button>
+      <button class="btn sub" id="pass">様子を見る</button>
+    </div>
+    <div class="bag" id="bag"></div>
+    <div class="log" id="log"></div>
+  </section>
+
+  <section class="panel" id="vReward" hidden>
+    <h2 id="rwTitle">勝利！</h2>
+    <p id="rwText">報酬をひとつ選ぼう。</p>
+    <div class="rewards" id="rewards"></div>
+  </section>
+
+  <section class="panel" id="vEnd" hidden>
+    <h1 id="endTitle"></h1>
+    <p id="endText"></p>
+    <button class="btn" id="again">もう一度</button>
+  </section>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const EL={
+  fire:{k:'火',c:'var(--fire)',hex:'#ff6a3d',role:'攻撃',names:['火球','炎槍','獄炎']},
+  wind:{k:'風',c:'var(--wind)',hex:'#5fe39a',role:'貫通攻撃',names:['風刃','疾風','大嵐']},
+  water:{k:'水',c:'var(--water)',hex:'#3db7ff',role:'回復',names:['癒しの雫','清流','大海の祈り']},
+  earth:{k:'土',c:'var(--earth)',hex:'#d9a35b',role:'盾',names:['石壁','岩の鎧','大地の城']},
+  curse:{k:'呪',c:'var(--curse)',hex:'#8a7a99',role:'使えない'}
+};
+const ORDER=['fire','wind','water','earth'];
+// 相性：a が b に強い
+const BEATS={water:'fire',fire:'wind',wind:'earth',earth:'water'};
+const MULT=[0,1,2.4,4];
+const BASE={fire:8,wind:6,water:5,earth:6};
+
+const FOES=[
+  {n:'ぷるぷるスライム',a:'🫧',el:'water',hp:40,acts:[['atk',9],['atk',10],['def',7]]},
+  {n:'いたずら風の精',a:'🌪️',el:'wind',hp:48,acts:[['atk',8],['atk',8],['charge'],['big',25]]},
+  {n:'火吹きトカゲ',a:'🦎',el:'fire',hp:64,acts:[['atk',14],['def',12],['atk',16]]},
+  {n:'呪いのカラス',a:'🐦‍⬛',el:'wind',hp:76,acts:[['curse',2],['atk',16],['atk',17]]},
+  {n:'石の番人',a:'🗿',el:'earth',hp:110,acts:[['def',25],['atk',21],['charge'],['big',41]]},
+  {n:'氷の魔女',a:'🧙‍♀️',el:'water',hp:120,acts:[['atk',20],['curse',2],['heal',23],['atk',22]]},
+  {n:'混沌の竜',a:'🐉',el:'fire',hp:200,boss:true,acts:[['atk',21],['def',21],['curse',2],['charge'],['big',51],['atk',23]]}
+];
+
+const fresh=()=>({stage:0,hp:60,max:60,pow:{fire:0,wind:0,water:0,earth:0},bag:[...ORDER,...ORDER,...ORDER,...ORDER],handSize:5,redraws:1});
+let R,B,busy=false;
+const BEST_KEY='rune-eishou-v1';
+const best=()=>{try{return +localStorage.getItem(BEST_KEY)||0}catch(e){return 0}};
+const setBest=v=>{try{if(v>best())localStorage.setItem(BEST_KEY,v)}catch(e){}};
+
+const show=id=>{for(const v of ['vTitle','vBattle','vReward','vEnd'])$(v).hidden=v!==id};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const log=t=>{const p=document.createElement('p');p.textContent=t;$('log').prepend(p)};
+const wait=ms=>new Promise(r=>setTimeout(r,window.__fast?0:ms));
+
+function title(){
+  show('vTitle');$('stage').textContent='';
+  const b=best();$('best').textContent=b?`これまでの最高記録：${b>=FOES.length?'全クリア！':b+'体撃破'}`:'';
+}
+
+function startRun(){R=fresh();startBattle()}
+
+function startBattle(){
+  const T=Object.assign({hp:1,atk:1},window.__tune);
+  const b0=FOES[R.stage];
+  const f={...b0,hp:Math.round(b0.hp*T.hp),acts:b0.acts.map(([t,v])=>[t,(t==='atk'||t==='big'||t==='def'||t==='heal')?Math.round(v*T.atk):v])};
+  B={foe:{...f,hp:f.hp,max:f.hp,sh:0,el:f.el,step:0,charged:false},sh:0,draw:shuffle([...R.bag]),disc:[],hand:[],pick:[],redraws:R.redraws,turn:1};
+  $('log').innerHTML='';
+  log(`${f.n}があらわれた！`);
+  show('vBattle');
+  drawUp();render();
+}
+
+function drawUp(){
+  while(B.hand.length<R.handSize){
+    if(!B.draw.length){if(!B.disc.length)break;B.draw=shuffle(B.disc);B.disc=[]}
+    B.hand.push(B.draw.pop());
+  }
+}
+
+function intentOf(f){return f.acts[f.step%f.acts.length]}
+function intentText(f){
+  const [t,v]=intentOf(f);
+  return {atk:`次の行動：攻撃 <b>${v}</b>`,big:`次の行動：大技 <b>${v}</b>！`,def:`次の行動：盾を張る <b>${v}</b>`,
+    charge:'次の行動：<b>力をためている…</b>',curse:`次の行動：呪いのルーンを <b>${v}</b>つ混ぜる`,heal:`次の行動：回復 <b>${v}</b>`}[t];
+}
+
+// 選んだルーンから呪文を作る
+function spell(runes){
+  const cnt={};for(const r of runes)cnt[r]=(cnt[r]||0)+1;
+  const kinds=Object.keys(cnt);
+  const triple=kinds.length===3;
+  const boost=triple?1.3:1;
+  const out={dmg:0,pierce:0,heal:0,sh:0,parts:[],name:''};
+  const fe=B.foe.el;
+  for(const e of ORDER){
+    const n=cnt[e];if(!n)continue;
+    let v=(BASE[e]+R.pow[e])*MULT[n]*boost;
+    let note='';
+    if(e==='fire'||e==='wind'){
+      if(BEATS[e]===fe){v*=1.5;note='（弱点！）'}
+      else if(BEATS[fe]===e){v*=0.6;note='（いまひとつ）'}
+    }
+    v=Math.round(v);
+    if(e==='fire'){out.dmg+=v;out.parts.push(`${v}ダメージ${note}`)}
+    if(e==='wind'){out.pierce+=v;out.parts.push(`盾を貫く${v}ダメージ${note}`)}
+    if(e==='water'){out.heal+=v;out.parts.push(`HPを${v}回復`)}
+    if(e==='earth'){out.sh+=v;out.parts.push(`盾${v}`)}
+    out.name+=(out.name?'＋':'')+EL[e].names[n-1];
+  }
+  if(triple)out.name='三重詠唱・'+out.name;
+  return out;
+}
+
+function render(){
+  const f=B.foe;
+  $('stage').textContent=`${R.stage+1} / ${FOES.length} 戦目`;
+  $('foeArt').textContent=f.a;$('foeArt').style.setProperty('--ec',EL[f.el].hex+'88');
+  $('foeName').textContent=f.n;
+  $('foeEl').textContent=EL[f.el].k+'属性';$('foeEl').style.background=EL[f.el].hex;
+  $('foeHp').style.width=Math.max(0,f.hp/f.max*100)+'%';$('foeHpT').textContent=`${Math.max(0,f.hp)} / ${f.max}`;
+  $('foeSh').textContent=f.sh?`盾 ${f.sh}`:'';
+  $('intent').innerHTML=intentText(f);
+  $('myHp').style.width=(R.hp/R.max*100)+'%';$('myHpT').textContent=`${R.hp} / ${R.max}`;
+  $('mySh').textContent=B.sh?`盾 ${B.sh}`:'';
+
+  const slots=$('slots');slots.innerHTML='';
+  for(let i=0;i<3;i++){
+    const hi=B.pick[i];
+    if(hi===undefined){const d=document.createElement('div');d.className='slot';d.textContent='ルーン';slots.append(d)}
+    else slots.append(runeEl(B.hand[hi],'inslot',()=>{B.pick.splice(i,1);render()}));
+  }
+  const hand=$('hand');hand.innerHTML='';
+  B.hand.forEach((r,i)=>{
+    const picked=B.pick.includes(i);
+    hand.append(runeEl(r,picked?'picked':'',()=>{
+      if(busy||r==='curse')return;
+      if(picked)B.pick.splice(B.pick.indexOf(i),1);
+      else if(B.pick.length<3)B.pick.push(i);
+      render();
+    }));
+  });
+  const runes=B.pick.map(i=>B.hand[i]);
+  if(runes.length){const s=spell(runes);$('preview').innerHTML=`<div class="name">${s.name}</div><div class="fx">${s.parts.join('・')}</div>`}
+  else $('preview').innerHTML='<div class="fx">手札からルーンを選ぼう（最大3つ）</div>';
+  $('cast').disabled=busy||!runes.length;
+  $('clear').disabled=busy;
+  $('pass').disabled=busy;
+  $('redraw').disabled=busy||!B.redraws;
+  $('redraw').textContent=`手札を引き直す（残り${B.redraws}）`;
+  const curses=R.bag.filter(r=>r==='curse').length;
+  $('bag').textContent=`山札 ${B.draw.length}・捨て札 ${B.disc.length}`+(curses?`・呪い ${curses}`:'');
+}
+
+function runeEl(r,cls,on){
+  const b=document.createElement('button');
+  b.className='rune '+(cls||'')+(r==='curse'?' curse':'');
+  b.style.setProperty('--c',EL[r].c);
+  b.innerHTML=`${EL[r].k}<small>${EL[r].role}</small>`;
+  b.setAttribute('aria-label',`${EL[r].k}のルーン（${EL[r].role}）`);
+  b.onclick=on;return b;
+}
+
+function floatText(target,text,color){
+  const a=$('vBattle');const r=target.getBoundingClientRect(),ar=a.getBoundingClientRect();
+  const d=document.createElement('div');d.className='float';d.textContent=text;d.style.color=color;
+  d.style.left=(r.left-ar.left+r.width/2-20+Math.random()*30)+'px';d.style.top=(r.top-ar.top+10)+'px';
+  a.style.position='relative';a.append(d);setTimeout(()=>d.remove(),1000);
+}
+
+// 粒子
+const cv=$('fx'),cx=cv.getContext('2d');let parts=[];
+function burst(color,n=40){
+  const r=cv.getBoundingClientRect();cv.width=r.width;cv.height=r.height;
+  const art=$('foeArt').getBoundingClientRect(),ox=art.left-r.left+art.width/2,oy=art.top-r.top+art.height/2;
+  for(let i=0;i<n;i++){const a=Math.random()*6.28,s=1+Math.random()*5;parts.push({x:ox,y:oy,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,c:color})}
+  if(parts.length===n)requestAnimationFrame(tick);
+}
+function tick(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.08;p.l-=.025;cx.globalAlpha=Math.max(0,p.l);cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,3,0,6.28);cx.fill()}
+  parts=parts.filter(p=>p.l>0);
+  if(parts.length)requestAnimationFrame(tick);else cx.clearRect(0,0,cv.width,cv.height);
+}
+
+async function cast(){
+  if(busy||!B.pick.length)return;
+  busy=true;
+  const runes=B.pick.map(i=>B.hand[i]);
+  const s=spell(runes);
+  const f=B.foe;
+  log(`「${s.name}」を唱えた！`);
+  // 使ったルーンを捨て札へ
+  const used=new Set(B.pick);
+  B.disc.push(...runes);
+  B.hand=B.hand.filter((_,i)=>!used.has(i));
+  B.pick=[];
+  render();
+  if(s.sh){B.sh+=s.sh;floatText($('me'),'+盾'+s.sh,'#8fb8ff')}
+  if(s.heal){const h=Math.min(s.heal,R.max-R.hp);R.hp+=h;floatText($('me'),'+'+h,'#3db7ff')}
+  let total=0;
+  if(s.dmg){const blk=Math.min(f.sh,s.dmg);f.sh-=blk;total+=s.dmg-blk}
+  if(s.pierce)total+=s.pierce;
+  if(s.dmg||s.pierce){
+    f.hp-=total;
+    $('foeArt').classList.remove('hit');void $('foeArt').offsetWidth;$('foeArt').classList.add('hit');
+    burst(s.pierce&&!s.dmg?EL.wind.hex:EL.fire.hex,Math.min(90,20+total*2));
+    floatText($('foeArt'),total?'-'+total:'防がれた','#ffd36b');
+    log(`${f.n}に${total}ダメージ。`);
+  }
+  render();
+  await wait(650);
+  if(f.hp<=0){await win();return}
+  await foeTurn();
+}
+
+async function foeTurn(){
+  const f=B.foe;
+  const [t,v0]=intentOf(f);
+  f.step++;
+  $('foeArt').classList.remove('atk');void $('foeArt').offsetWidth;$('foeArt').classList.add('atk');
+  const v=v0;
+  if(t==='atk'||t==='big'){
+    const blk=Math.min(B.sh,v);B.sh-=blk;const d=v-blk;R.hp-=d;
+    log(`${f.n}の${t==='big'?'大技':'攻撃'}！`+(blk?`盾で${blk}防ぎ、`:'')+`${d}ダメージを受けた。`);
+    if(d){$('me').classList.remove('hurt');void $('me').offsetWidth;$('me').classList.add('hurt');floatText($('me'),'-'+d,'#ff4f6d')}
+    else floatText($('me'),'防いだ！','#8fb8ff');
+  }else if(t==='def'){f.sh+=v;log(`${f.n}は盾を${v}張った。`)}
+  else if(t==='charge'){log(`${f.n}は力をためている…`)}
+  else if(t==='curse'){for(let i=0;i<v;i++){R.bag.push('curse');B.disc.push('curse')}log(`呪いのルーンが${v}つ山札に混ざった…`)}
+  else if(t==='heal'){f.hp=Math.min(f.max,f.hp+v);log(`${f.n}はHPを${v}回復した。`)}
+  // ボスは毎ターン属性が変わる
+  if(f.boss){f.el=ORDER[(ORDER.indexOf(f.el)+1)%4];log(`${f.n}の属性が${EL[f.el].k}に変わった！`)}
+  render();
+  await wait(500);
+  if(R.hp<=0){R.hp=0;render();lose();return}
+  // 次のターン
+  B.sh=0;f.sh=t==='def'?f.sh:Math.max(0,f.sh-Math.ceil(f.sh/2));
+  // 呪いは手札に残ると邪魔：ターン終わりに捨て札へ
+  B.disc.push(...B.hand.filter(r=>r==='curse'));B.hand=B.hand.filter(r=>r!=='curse');
+  B.turn++;
+  drawUp();busy=false;render();
+}
+
+function redraw(){
+  if(busy||!B.redraws)return;
+  B.redraws--;B.disc.push(...B.hand);B.hand=[];B.pick=[];drawUp();log('手札を引き直した。');render();
+}
+
+async function win(){
+  busy=false;
+  log(`${B.foe.n}を倒した！`);
+  setBest(R.stage+1);
+  await wait(500);
+  if(R.stage===FOES.length-1){end(true);return}
+  const heal=Math.round(R.max*0.3);R.hp=Math.min(R.max,R.hp+heal);
+  show('vReward');
+  $('rwTitle').textContent=`${B.foe.n}を倒した！`;
+  $('rwText').textContent=`HPが${heal}回復した。報酬をひとつ選ぼう。`;
+  const pool=[];
+  for(const e of ORDER){
+    pool.push({t:`${EL[e].k}の力 +${e==='water'?2:3}`,d:`${EL[e].k}ルーンの効果（${EL[e].role}）が強くなる`,f:()=>R.pow[e]+=e==='water'?2:3});
+    pool.push({t:`${EL[e].k}のルーン ×2`,d:`山札に${EL[e].k}ルーンを2つ足す（${EL[e].role}）`,f:()=>R.bag.push(e,e)});
+  }
+  pool.push({t:'最大HP +12',d:'最大HPが増え、その分回復する',f:()=>{R.max+=12;R.hp+=12}});
+  if(R.handSize<7)pool.push({t:'手札 +1',d:`手札の枚数が${R.handSize+1}枚になる`,f:()=>R.handSize++});
+  pool.push({t:'引き直し +1',d:'1戦ごとの手札の引き直し回数が増える',f:()=>R.redraws++});
+  if(R.bag.includes('curse'))pool.push({t:'呪いを清める',d:'山札の呪いルーンをすべて消す',f:()=>R.bag=R.bag.filter(r=>r!=='curse')},{t:'呪いを清める',d:'山札の呪いルーンをすべて消す',f:()=>R.bag=R.bag.filter(r=>r!=='curse')});
+  const picks=[];shuffle(pool);
+  for(const p of pool){if(!picks.some(q=>q.t===p.t))picks.push(p);if(picks.length===3)break}
+  const box=$('rewards');box.innerHTML='';
+  for(const p of picks){const b=document.createElement('button');b.className='reward';b.innerHTML=`<b>${p.t}</b><span>${p.d}</span>`;b.onclick=()=>{p.f();R.stage++;startBattle()};box.append(b)}
+}
+
+function lose(){busy=false;end(false)}
+function end(cleared){
+  show('vEnd');
+  $('endTitle').textContent=cleared?'全魔物討伐！':'力尽きた…';
+  $('endText').textContent=cleared?'混沌の竜を倒し、夜に静けさが戻った。':`${R.stage+1}戦目「${B.foe.n}」に敗れた。（${R.stage}体撃破）`;
+}
+
+$('start').onclick=startRun;
+$('again').onclick=startRun;
+$('cast').onclick=cast;
+$('clear').onclick=()=>{if(!busy){B.pick=[];render()}};
+$('redraw').onclick=redraw;
+$('pass').onclick=async()=>{if(busy)return;busy=true;B.pick=[];log('様子を見た。');render();await wait(300);await foeTurn()};
+$('brand').onclick=e=>{e.preventDefault();if(!busy)title()};
+// キーボード：1〜7でルーン、Enterで詠唱
+addEventListener('keydown',e=>{
+  if($('vBattle').hidden)return;
+  if(e.key==='Enter'){e.preventDefault();cast()}
+  const n=+e.key;if(n>=1&&n<=B.hand.length)$('hand').children[n-1].click();
+});
+window.__game={get R(){return R},get B(){return B},cast,spell,render};
+title();
+}
+</script>
+</body>
+</html>
