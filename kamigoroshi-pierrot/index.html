@@ -208,7 +208,7 @@ const OPP = [
   {
     id: "angel", name: "泣き虫天使ルル", role: "見習いの天使",
     q: "あ、あの……ルル、嘘をつくと光輪がちらついちゃうんです……。",
-    hint: "嘘がつけない。頭の上の光輪と、羽をよく見よう。",
+    hint: "嘘がつけない。動揺すると光輪がちらつき、羽が震え、涙ぐむ。動揺した手で切り札を出すことが多い。",
     dist: { god: [6, 3, 2, 1, 1], clown: [1, 2, 3, 3, 2] }, adapt: 0,
     look: { robe: 0xf2eee6, inner: 0xe8c25a, hair: "angel", skin: 0xf6dcc4, brow: "#8a6a3a", halo: 1, wings: 1 },
     tell(now) {
@@ -914,7 +914,7 @@ function frame() {
     oppGroup.scale.y = 1 + Math.sin(t * 1.8) * .006;
     const h = oppParts.head;
     if (h) {
-      const sh = oppParts.nerv ? Math.sin(t * 38) * .012 : 0;
+      const sh = oppParts.nerv ? Math.sin(t * 38) * .018 : 0;
       h.rotation.set(Math.sin(t * .7) * .03 + (oppParts.talk || 0) * Math.sin(t * 14) * .04, Math.sin(t * .5) * .06 + sh * 3, sh * 2);
       if (oppParts.fan) oppParts.fan.position.x = oppParts.nerv ? Math.sin(t * 30) * .004 : 0;
       oppParts.talk = Math.max(0, (oppParts.talk || 0) - dt * 1.5);
@@ -925,7 +925,7 @@ function frame() {
       m.emissiveIntensity = oppParts.nerv ? (Math.random() < .45 ? .15 : 2.2) : 1.5 + Math.sin(t * 2) * .3;
       oppParts.halo.position.y = .19 + Math.sin(t * 1.5) * .006;
     }
-    if (oppParts.wings) oppParts.wings.forEach(w => { w.rotation.y = w.userData.s * (Math.sin(t * 1.2) * .06 + (oppParts.nerv ? Math.sin(t * 40) * .06 : 0)); });
+    if (oppParts.wings) oppParts.wings.forEach(w => { w.rotation.y = w.userData.s * (Math.sin(t * 1.2) * .06 + (oppParts.nerv ? Math.sin(t * 40) * .16 : 0)); w.rotation.z = oppParts.nerv ? w.userData.s * Math.sin(t * 33) * .08 : 0; });
     if (oppParts.expr === "nervous" && now - faceTick > 140) { faceTick = now; redraw(oppParts.faceTex); }
     placeBubble();
   }
@@ -1026,7 +1026,7 @@ G.begin = () => {
 async function startRound() {
   S.side = sideNow(S.round);
   S.mult = S.round <= ROUNDS ? multOf(S.round) : 1;
-  S.turn = 1; S.done = false; S.busy = true; S.phase = "play";
+  S.turn = 1; S.done = false; S.busy = true; S.phase = "play"; S.nervTurns = [];
   S.cpuT = cpuChoose(OPP[S.stage], other(S.side));
   $("sheet").innerHTML = ""; center("");
   clearTable(); oppFan(5);
@@ -1037,6 +1037,8 @@ async function startRound() {
 }
 function newTurn() {
   const tl = OPP[S.stage].tell(S.turn === S.cpuT, other(S.side), S);
+  S.nervTurns = S.nervTurns || [];
+  if (tl.nerv) S.nervTurns.push(S.turn);
   say(tl.t, tl.e, tl.nerv);
   hud();
   // 説明は最初の2局の1手目だけ
@@ -1129,12 +1131,14 @@ function endRound(pk, ck) {
     : ck === "god" ? "相手の神に、人間が裁かれた……"
     : "相手のピエロを、人間が見破った！";
   const reveal = S.turn < S.cpuT ? `相手は${S.cpuT}手目に${spName(other(S.side))}を出すつもりだった` : `相手の${spName(other(S.side))}は${S.cpuT}手目`;
+  // 相手が動揺していた手（相手の癖を覚えるための答え合わせ）
+  const nervLine = o.id === "angel" || o.id === "master" ? `<br>${o.name.slice(-3).replace(/^.*?(ルル|ノクス)$/, "$1")}が動揺していた手：${S.nervTurns.length ? S.nervTurns.join("・") + "手目" : "なし"}` : "";
   const finished = isCheckpoint(S.round) && S.p !== S.c;
   setTimeout(() => {
     center("");
     $("sheet").innerHTML = `<div class="in">
       <h3 class="${iWin ? "win" : "lose"}">${how}</h3>
-      <p class="pts">${iWin ? "あなた" : "相手"} <b>+${pts}点</b>${S.mult > 1 ? "（2倍）" : ""}　${reveal}</p>
+      <p class="pts">${iWin ? "あなた" : "相手"} <b>+${pts}点</b>${S.mult > 1 ? "（2倍）" : ""}　${reveal}${nervLine}</p>
       <button class="btn" onclick="G.next()">${finished ? "▶ 結果へ" : "▶ 次の局へ"}<small>${nextLabel()}</small></button></div>`;
   }, 700);
 }
