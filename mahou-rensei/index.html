@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>魔法錬成バトル（試作）</title>
-<meta name="claude:search" content="属性（火・水・風・土・雷・氷・光・闇）と攻撃方法（斬撃・打撃・射撃・突き・爆発・付与）を組み合わせてオリジナルの魔法を作り、魔物と戦うターン制バトルゲーム。組み合わせごとに専用の攻撃アニメーションがあり、隠しレシピを見つけると特別な魔法になる。作った魔法は魔導書にストックでき、ステージを進めると属性や攻撃方法が解放される。夜の幻想的な世界をキャンバスで描いた2Dグラフィック。">
+<meta name="claude:search" content="属性（火・水・風・土・雷・氷・光・闇）と攻撃方法（斬撃・打撃・射撃・突き・爆発・付与）を組み合わせてオリジナルの魔法を作り、魔物と戦うターン制バトルゲーム。組み合わせごとに専用の攻撃アニメーションがあり、隠しレシピを見つけると特別な魔法になる。研究所で魔法を錬成・試し撃ちしてストックし、戦場では枠に限りのある魔法デッキを組んで出撃する。ステージを進めると研究所で使える属性や攻撃方法が解放される。夜の幻想的な世界をキャンバスで描いた2Dグラフィック。">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,7 +17,9 @@ html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 "BIZ UDPGothic",system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:1000px;margin:0 auto;padding:10px 10px 40px}
 [hidden]{display:none!important}
-.top{display:flex;align-items:center;gap:10px;margin:2px 4px 8px}
+.top{display:flex;align-items:center;gap:6px 8px;margin:2px 4px 8px;flex-wrap:wrap}
+.top>*{white-space:nowrap}
+@media(max-width:480px){.brand{flex-basis:100%}.top a.other{margin-left:auto}}
 .brand{font:400 19px/1.1 "Dela Gothic One",sans-serif;color:var(--gold);margin-right:auto;text-decoration:none}
 .top a.other{color:var(--dim);font-size:13px}
 .top button{background:none;border:1px solid var(--line);color:var(--dim);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;cursor:pointer;min-height:32px}
@@ -84,12 +86,27 @@ details summary{cursor:pointer;color:var(--ink)}
 .howto{max-width:620px;margin:0 auto 14px;text-align:left;font-size:14px}
 .howto li{margin:3px 0}
 .saveinfo{color:var(--dim);font-size:13px;margin-top:10px}
+.menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:620px;margin:6px auto 4px}
+.big{background:linear-gradient(#20295e,#151b44);border:2px solid var(--line);border-radius:16px;padding:18px 12px;display:flex;flex-direction:column;gap:4px;align-items:center;min-height:96px}
+.big:hover:not(:disabled){border-color:var(--gold)}
+.big:disabled{opacity:.4;cursor:not-allowed}
+.big b{font:400 24px/1.2 "Dela Gothic One",sans-serif;color:var(--gold)}
+.big span{font-size:13px;color:var(--dim)}
+.big.warn{border-color:#ff6a6a}
+.nav{display:flex;gap:4px}
+.nav button[aria-current=page]{border-color:var(--gold);color:var(--gold)}
+.labhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.labhead h2{margin:0}
+.labhead span{color:var(--dim);font-size:13px}
+.slot{border:1px dashed var(--line);border-radius:12px;padding:12px;color:var(--dim);font-size:13px;text-align:center;margin-bottom:6px}
+.spell.dim{opacity:.45}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
     <a class="brand" href="#" id="brand">魔法錬成バトル</a>
+    <nav class="nav"><button id="navLab">研究所</button><button id="navField">戦場</button></nav>
     <button id="snd" aria-pressed="true">音 ON</button>
     <a class="other" href="https://red-freegames.github.io/">ほかのゲーム</a>
   </div>
@@ -98,21 +115,24 @@ details summary{cursor:pointer;color:var(--ink)}
   <section class="panel center" id="vTitle">
     <h2>属性 × 攻撃方法 ＝ きみだけの魔法</h2>
     <ol class="howto">
-      <li><b>魔法工房</b>で「属性」と「攻撃方法」を組み合わせて魔法を作る（例：水の打撃＋風の斬撃）。</li>
-      <li>作った魔法は<b>魔導書</b>にストック。戦闘では魔力（MP）を使って唱える。</li>
+      <li><b>研究所</b>で「属性」と「攻撃方法」を組み合わせて魔法を錬成し、試し撃ちしてストックする（例：水の打撃＋風の斬撃）。</li>
+      <li><b>戦場</b>では、ストックから<b>魔法デッキ</b>を組んで出撃する。デッキには枠の上限がある。</li>
       <li>組み合わせごとに演出が変わる。<b>隠しレシピ</b>を見つけると威力アップ。</li>
-      <li>ステージを進めると新しい属性・攻撃方法・パーツ枠が解放される。</li>
+      <li>戦場で進んだステージに応じて、研究所で使える属性・攻撃方法・パーツ枠が増える。</li>
     </ol>
-    <button class="btn" id="start">はじめる</button>
+    <div class="menu">
+      <button class="big" id="goLab"><b>研究所</b><span>魔法を錬成・練習・ストック</span></button>
+      <button class="big" id="goField"><b>戦場</b><span>デッキを組んで魔物と戦う</span></button>
+    </div>
     <div class="saveinfo" id="saveinfo"></div>
   </section>
 
-  <section class="panel" id="vShop" hidden>
-    <div class="foeinfo" id="foeinfo"></div>
+  <section class="panel" id="vLab" hidden>
+    <div class="labhead"><h2>研究所</h2><span id="labInfo"></span></div>
     <div class="cols">
       <div class="book">
-        <h3 id="bookTitle">魔導書</h3>
-        <div id="book"></div>
+        <h3 id="stockTitle">ストック</h3>
+        <div id="stock"></div>
       </div>
       <div class="forge">
         <h3 id="forgeTitle">魔法錬成</h3>
@@ -120,13 +140,41 @@ details summary{cursor:pointer;color:var(--ink)}
         <div class="result" id="result"></div>
         <div class="row">
           <button class="btn sub" id="test">試し撃ち</button>
-          <button class="btn sub" id="save">魔導書に入れる</button>
+          <button class="btn sub" id="save">ストックする</button>
           <button class="btn sub" id="newSpell" hidden>新しく作る</button>
         </div>
       </div>
     </div>
     <details id="recipes"><summary id="recipeSum">隠しレシピ帳</summary><div class="rlist" id="rlist"></div></details>
-    <div class="go"><button class="btn" id="fight">戦いへ</button></div>
+    <div class="go"><button class="btn" id="labToField">戦場へ</button></div>
+  </section>
+
+  <section class="panel" id="vField" hidden>
+    <h2>戦場</h2>
+    <p class="lead" id="fieldInfo"></p>
+    <div class="menu">
+      <button class="big" id="fromStart"><b>はじめから</b><span id="fromStartSub">STAGE 1 から</span></button>
+      <button class="big" id="fromMid"><b>途中から</b><span id="fromMidSub"></span></button>
+    </div>
+    <div class="go"><button class="btn sub" id="fieldToLab">研究所へ</button></div>
+  </section>
+
+  <section class="panel" id="vDeck" hidden>
+    <div class="foeinfo" id="foeinfo"></div>
+    <div class="cols">
+      <div class="book">
+        <h3 id="deckTitle">魔法デッキ</h3>
+        <div id="deck"></div>
+      </div>
+      <div class="book">
+        <h3>ストックから入れる</h3>
+        <div id="pool"></div>
+      </div>
+    </div>
+    <div class="go row" style="justify-content:center">
+      <button class="btn sub" id="deckToLab">研究所へ</button>
+      <button class="btn" id="sortie">出撃</button>
+    </div>
   </section>
 
   <section class="panel" id="vBattle" hidden>
@@ -138,7 +186,10 @@ details summary{cursor:pointer;color:var(--ink)}
     <h2 id="resTitle"></h2>
     <p class="lead" id="resText"></p>
     <div class="unl" id="unl"></div>
-    <button class="btn" id="resBtn">魔法工房へ</button>
+    <div class="row" style="justify-content:center">
+      <button class="btn sub" id="resLab">研究所へ</button>
+      <button class="btn" id="resBtn">デッキ編成へ</button>
+    </div>
   </section>
 </div>
 
@@ -252,19 +303,26 @@ const areaOf=i=>AREAS[Math.min(5,i>>1)];
 
 // ================= セーブ =================
 const KEY='mahou-rensei-v1';
-const NEWSAVE=()=>({stage:0,spells:[{id:1,name:'フレイムスラッシュ',parts:[{e:'fire',m:'slash'}]},{id:2,name:'アクアインパクト',parts:[{e:'water',m:'strike'}]}],found:[],nid:3,clear:false});
+const STARTER=()=>[{id:1,name:'フレイムスラッシュ',parts:[{e:'fire',m:'slash'}]},{id:2,name:'アクアインパクト',parts:[{e:'water',m:'strike'}]}];
+const NEWSAVE=()=>({best:0,cur:0,stock:STARTER(),deck:[1,2],found:[],nid:3,clear:false});
 let SV;
 try{SV=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!SV||!Array.isArray(SV.spells))SV=NEWSAVE();
+if(SV&&Array.isArray(SV.spells)&&!SV.stock){ // 前の形式から移す
+  SV={best:SV.stage||0,cur:SV.stage||0,stock:SV.spells,deck:SV.spells.map(s=>s.id),found:SV.found||[],nid:SV.nid||99,clear:!!SV.clear};
+}
+if(!SV||!Array.isArray(SV.stock))SV=NEWSAVE();
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}};
-function unlocked(st=SV.stage){
+const STOCK_MAX=24;
+function unlocked(st=SV.best){
   const u={e:['fire','water'],m:['slash','strike'],parts:2};
   for(let i=0;i<st&&i<UNLOCK.length;i++){const x=UNLOCK[i];if(x.e)u.e.push(...x.e);if(x.m)u.m.push(...x.m);if(x.parts)u.parts=x.parts}
   u.e=ELS.filter(e=>u.e.includes(e));u.m=MTS.filter(m=>u.m.includes(m));
-  u.book=3+(st>=3)+(st>=6)+(st>=9);
   return u;
 }
-const mag=()=>1+.08*Math.min(SV.stage,11);
+const deckSize=st=>3+(st>=3)+(st>=6)+(st>=9);
+let PWR=0; // 威力計算に使うステージ（研究所＝最高到達、戦場＝そのステージ）
+const mag=()=>1+.08*Math.min(PWR,11);
+const deckSpells=()=>SV.deck.map(id=>SV.stock.find(s=>s.id===id)).filter(Boolean);
 
 // ================= 魔法の解析 =================
 function analyze(parts){
@@ -981,8 +1039,8 @@ function drawHUD(){
     // 次の行動
     const it=intentText(f);if(it&&!busy){const ix=EX+f.ox,iy=EY-200;ctx.font='700 15px "BIZ UDPGothic",sans-serif';const w=ctx.measureText(it[0]).width+24;
       ctx.fillStyle='rgba(8,8,24,.82)';ctx.strokeStyle=it[1];ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(ix-w/2,iy-16+Math.sin(T*3)*3,w,32,16);ctx.fill();ctx.stroke();ctx.fillStyle=it[1];ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(it[0],ix,iy+Math.sin(T*3)*3)}
-  }else if(MODE==='shop'||MODE==='title'){
-    ctx.font='700 14px "BIZ UDPGothic",sans-serif';ctx.textAlign='center';ctx.fillStyle='rgba(255,255,255,.5)';ctx.textBaseline='alphabetic';ctx.fillText(MODE==='shop'?'練習用かかし（試し撃ち）':'',EX,GY+40);
+  }else if(MODE==='lab'||MODE==='deck'){
+    ctx.font='700 14px "BIZ UDPGothic",sans-serif';ctx.textAlign='center';ctx.fillStyle='rgba(255,255,255,.6)';ctx.textBaseline='alphabetic';ctx.fillText(MODE==='lab'?'練習用かかし（試し撃ち）':`次の相手：${f.n}（${EL[f.el].n}属性）`,EX,GY+40);
   }
 }
 function tagRow(x,y,tags){ctx.font='700 12px "BIZ UDPGothic",sans-serif';ctx.textBaseline='middle';ctx.textAlign='left';for(const [t,c] of tags){const w=ctx.measureText(t).width+14;ctx.fillStyle='rgba(8,8,24,.8)';ctx.beginPath();ctx.roundRect(x,y,w,20,10);ctx.fill();ctx.fillStyle=c;ctx.fillText(t,x+7,y+10.5);x+=w+5}}
@@ -1024,7 +1082,7 @@ function step0(ts){
   render(rdt);
 }
 function render(dt){
-  const a=areaOf(MODE==='battle'&&FOE?FOE.stage:SV.stage);const key=AREAS.indexOf(a)+':'+cv.width;
+  const a=areaOf((MODE==='battle'||MODE==='deck')&&FOE?FOE.stage:MODE==='lab'?Math.min(SV.best,11):0);const key=AREAS.indexOf(a)+':'+cv.width;
   if(bgKey!==key){bgCache=makeBg(a);bgKey=key}
   ambient(a);
   ctx.setTransform(1,0,0,1,0,0);
@@ -1088,7 +1146,7 @@ async function playSpell(parts,onHit){
 function hitFx(p,x,y){const t=tgt();x=x??t.x;y=y??t.y;if(FOE){FOE.hurt=.18;FOE.ox+=10*p;}stop(Math.min(90,30*p));shake(4+p*5)}
 
 // ================= 戦闘 =================
-function newPlayer(){const st=SV.stage;return {hp:100+st*8,max:100+st*8,mp:10+Math.floor(st/2)*2,maxmp:10+Math.floor(st/2)*2,regen:4,shield:0,atkUp:0,crit:false,mirror:false,drain:false}}
+function newPlayer(){const st=SV.cur;return {hp:100+st*8,max:100+st*8,mp:10+Math.floor(st/2)*2,maxmp:10+Math.floor(st/2)*2,regen:4,shield:0,atkUp:0,crit:false,mirror:false,drain:false}}
 function intentOf(f){return f.acts[f.step%f.acts.length]}
 function intentText(f){
   if(f.st.freeze>0)return ['凍って動けない','#bfeaff'];if(f.st.stun>0)return ['しびれて動けない','#fff27a'];
@@ -1098,7 +1156,7 @@ function intentText(f){
 function setMsg(t){$('msg').textContent=t}
 
 async function startBattle(){
-  const i=SV.stage;const d=FOES[i];
+  const i=SV.cur;const d=FOES[i];PWR=i;
   MODE='battle';FOE=mkFoe(d,i);PL=newPlayer();C.aura=null;C.dead=0;C.pose='idle';busy=true;
   show('vBattle');renderCmds();setMsg(`${d.n}があらわれた！`);
   FOE.oy=-300;showBanner(`STAGE ${i+1}　${d.n}`,{s:30,life:1.8,c:'#ffffff',c2:EL[d.el].c[2],sub:areaOf(i).n});
@@ -1106,7 +1164,7 @@ async function startBattle(){
 }
 function renderCmds(){
   const box=$('cmds');box.innerHTML='';if(!PL)return;
-  for(const sp of SV.spells){
+  for(const sp of deckSpells()){
     const A=analyze(sp.parts),est=calc(sp.parts,FOE,PL);
     const b=document.createElement('button');b.className='cmd';b.disabled=busy||PL.mp<A.cost;
     b.innerHTML=`<div class="nm"><b></b><span>MP ${A.cost}</span></div><div class="chips">${chips(sp.parts)}</div><div class="sub">${est.total?`ダメージ 約${est.total}`:'強化'}${est.notes.length?'・'+est.notes.join('・'):''}</div>`;
@@ -1231,113 +1289,168 @@ async function victory(){
   setMsg(`${f.n}をたおした！`);f.dying=true;sfx('win');
   for(let i=0;i<40;i++)pt({x:EX+R(-110,110),y:EY+R(-120,120),vx:R(-60,60),vy:-R(60,240),size:R(6,14),life:R(.8,1.6),col:pick([f.d.pal.l,f.d.pal.m,'#ffffff'])});
   await wait(500);showBanner('VICTORY',{s:56,life:2.2,c:'#ffe39a',c2:'#ff9a2a'});await wait(1500);
-  const st=SV.stage;const u=UNLOCK[st]||{};
-  const last=st===FOES.length-1;
-  SV.stage=Math.min(FOES.length-1,st+1);if(last)SV.clear=true;store();
+  const st=SV.cur;const u=UNLOCK[st]||{};
+  const last=st===FOES.length-1,newBest=st+1>SV.best;
+  SV.best=Math.max(SV.best,st+1);SV.cur=last?0:st+1;if(last)SV.clear=true;store();
   show('vResult');
   $('resTitle').textContent=last?'魔王竜をたおした！ 全ステージクリア！':`STAGE ${st+1} クリア！`;
-  $('resText').textContent=last?'きみの魔法が世界を救った。工房で魔法を作り続けて、隠しレシピを全部見つけよう。':'新しい力が解放された。魔法工房で次の敵に合わせた魔法を作ろう。';
+  $('resText').textContent=last?'きみの魔法が世界を救った。研究所で魔法を作り続けて、隠しレシピを全部見つけよう。':newBest?'研究所で新しい力が使えるようになった。':'次のステージへ進もう。';
   const box=$('unl');box.innerHTML='';
   const add=t=>{const d=document.createElement('div');d.textContent=t;box.append(d)};
-  if(u.e)u.e.forEach(e=>add(`属性「${EL[e].n}」解放`));if(u.m)u.m.forEach(m=>add(`攻撃方法「${MT[m].n}」解放`));if(u.parts)add('パーツ枠が3つに！');
-  const ub=unlocked(SV.stage).book,ob=unlocked(st).book;if(ub>ob)add(`魔導書の枠 ${ub}つに`);
-  if(!last)add(`魔力アップ（威力×${mag().toFixed(2)}）`);
-  $('resBtn').textContent='魔法工房へ';
+  if(newBest){if(u.e)u.e.forEach(e=>add(`研究所：属性「${EL[e].n}」解放`));if(u.m)u.m.forEach(m=>add(`研究所：攻撃方法「${MT[m].n}」解放`));if(u.parts)add('研究所：パーツ枠が3つに')}
+  if(!last&&deckSize(st+1)>deckSize(st))add(`デッキ枠が${deckSize(st+1)}つに`);
+  if(!last)add(`魔力アップ（威力×${(1+.08*(st+1)).toFixed(2)}）`);
+  $('resBtn').textContent=last?'戦場メニューへ':'次のデッキ編成へ';RES_NEXT=last?'field':'deck';
 }
+let RES_NEXT='deck';
 async function defeat(){
   busy=true;renderCmds();setMsg('力尽きた…');for(let i=0;i<=20;i++){C.dead=i/20;await wait(25)}
-  await wait(600);show('vResult');$('resTitle').textContent='敗北…';$('resText').textContent=`${FOE.n}に敗れた。敵の弱点や特性に合わせて魔法を作り直して、再挑戦しよう。`;$('unl').innerHTML='';$('resBtn').textContent='魔法工房で作り直す';C.dead=0;
+  await wait(600);show('vResult');$('resTitle').textContent='敗北…';$('resText').textContent=`${FOE.n}に敗れた。デッキを組み直すか、研究所で敵の弱点を突く魔法を作って再挑戦しよう。`;$('unl').innerHTML='';$('resBtn').textContent='デッキを組み直す';RES_NEXT='deck';C.dead=0;
 }
 
-// ================= 工房 =================
-let draft=null,editId=null;
-function show(id){for(const v of ['vTitle','vShop','vBattle','vResult'])$(v).hidden=v!==id}
-function openShop(){
-  MODE='shop';FOE=mkFoe(DUMMY,SV.stage);FOE.el=null;PL=null;C.aura=null;C.dead=0;busy=false;
-  if(!draft)draft=[{e:'fire',m:'slash'}];
-  show('vShop');renderShop();
+// ================= 画面 =================
+let draft=null,editId=null,nameEdited=false,customName='';
+const VIEWS=['vTitle','vLab','vField','vDeck','vBattle','vResult'];
+function show(id){for(const v of VIEWS)$(v).hidden=v!==id;
+  $('navLab').setAttribute('aria-current',id==='vLab'?'page':'false');$('navField').setAttribute('aria-current',['vField','vDeck'].includes(id)?'page':'false');
+  const lock=id==='vBattle';$('navLab').disabled=lock;$('navField').disabled=lock}
+function idle(){C.aura=null;C.dead=0;C.pose='idle';PL=null;busy=false}
+function spellCard(sp,est,btns,cls=''){
+  const A=analyze(sp.parts);const d=document.createElement('div');d.className='spell '+cls;
+  d.innerHTML=`<div class="nm"><span></span><small>MP ${A.cost}・${est}</small><div class="chips">${chips(sp.parts)}</div></div>`;
+  d.querySelector('span').textContent=sp.name;
+  for(const [t,fn,dis] of btns){const b=document.createElement('button');b.className='mini';b.textContent=t;b.onclick=fn;b.disabled=!!dis;d.append(b)}
+  return d;
 }
-function renderShop(){
-  const u=unlocked();const f=FOES[SV.stage];
-  const fi=$('foeinfo');
-  fi.innerHTML=`<div>次の相手　<b></b>　<span class="chip" style="background:${ELCSS[f.el]}">${EL[f.el].n}属性</span>　HP ${f.hp}</div><div class="tips"></div>`;
-  fi.querySelector('b').textContent=`STAGE ${SV.stage+1}：${f.n}`;
-  fi.querySelector('.tips').textContent=`弱点：${EL[WEAK[f.el]].n}（1.5倍）・同じ${EL[f.el].n}属性は半減`+(f.trait?`　／　${TRAIT[f.trait]}`:'')+(f.d?'':'')+(f.boss?'　／　ターンごとに属性が変わる':'');
-  // 魔導書
-  $('bookTitle').textContent=`魔導書（${SV.spells.length} / ${u.book}）`;
-  const book=$('book');book.innerHTML='';
-  if(!SV.spells.length)book.innerHTML='<div class="empty">まだ魔法がない。右で作ろう。</div>';
-  for(const sp of SV.spells){
-    const A=analyze(sp.parts),est=calc(sp.parts,{el:f.el,trait:f.trait,guard:f.guard||0,st:{}},null);
-    const d=document.createElement('div');d.className='spell'+(editId===sp.id?' on':'');
-    d.innerHTML=`<div class="nm"><span></span><small>MP ${A.cost}・${est.total?'次の敵に 約'+est.total:'強化魔法'}</small><div class="chips">${chips(sp.parts)}</div></div>`;
-    d.querySelector('span').textContent=sp.name;
-    const bt=(t,fn)=>{const b=document.createElement('button');b.className='mini';b.textContent=t;b.onclick=fn;d.append(b)};
-    bt('撃つ',()=>testFire(sp.parts));
-    bt('編集',()=>{editId=sp.id;draft=sp.parts.map(p=>({...p}));nameEdited=sp.name!==analyze(sp.parts).name;customName=sp.name;renderShop()});
-    bt('消す',()=>{SV.spells=SV.spells.filter(s=>s.id!==sp.id);if(editId===sp.id)editId=null;store();renderShop()});
-    book.append(d);
+const NEUTRAL={el:null,trait:null,guard:0,st:{}};
+
+// ---- 研究所 ----
+function openLab(){
+  MODE='lab';PWR=SV.best;FOE=mkFoe(DUMMY,Math.min(SV.best,11));FOE.el=null;idle();
+  if(!draft)draft=[{e:'fire',m:'slash'}];
+  show('vLab');renderLab();
+}
+function renderLab(){
+  const u=unlocked();
+  $('labInfo').textContent=`使える属性 ${u.e.length}/8・攻撃方法 ${u.m.length}/6・パーツ枠 ${u.parts}（戦場で最高 STAGE ${Math.min(SV.best+1,12)} まで到達）`;
+  $('stockTitle').textContent=`ストック（${SV.stock.length} / ${STOCK_MAX}）`;
+  const box=$('stock');box.innerHTML='';
+  if(!SV.stock.length)box.innerHTML='<div class="empty">まだ魔法がない。右で錬成しよう。</div>';
+  for(const sp of SV.stock){
+    const est=calc(sp.parts,NEUTRAL,null).total;
+    box.append(spellCard(sp,est?`威力 ${est}`:'強化魔法',[
+      ['撃つ',()=>testFire(sp.parts)],
+      ['編集',()=>{editId=sp.id;draft=sp.parts.map(p=>({...p}));customName=sp.name;nameEdited=sp.name!==analyze(sp.parts).name;renderLab()}],
+      ['消す',()=>{SV.stock=SV.stock.filter(s=>s.id!==sp.id);SV.deck=SV.deck.filter(id=>id!==sp.id);if(editId===sp.id)editId=null;store();renderLab()}]
+    ],editId===sp.id?'on':''));
   }
-  // 錬成
   draft=draft.filter((p,i)=>i<u.parts&&u.e.includes(p.e)&&u.m.includes(p.m));if(!draft.length)draft=[{e:u.e[0],m:u.m[0]}];
   $('forgeTitle').textContent=editId?'魔法を編集':'魔法錬成';
   const parts=$('parts');parts.innerHTML='';
   for(let i=0;i<3;i++){
     const row=document.createElement('div');row.className='part';
-    if(i>=u.parts){row.innerHTML=`<div class="lab"><span>パーツ${i+1}</span></div><div class="locked">ステージ5をクリアすると解放</div>`;parts.append(row);continue}
+    if(i>=u.parts){row.innerHTML=`<div class="lab"><span>パーツ${i+1}</span></div><div class="locked">戦場で STAGE 5 をクリアすると解放</div>`;parts.append(row);continue}
     const p=draft[i];
     row.innerHTML=`<div class="lab"><span>パーツ${i+1}${i===2?'（追加効果）':''}</span></div>`;
-    if(!p){const b=document.createElement('button');b.className='mini';b.textContent='＋ パーツを足す';b.disabled=i>draft.length;b.onclick=()=>{draft.push({e:u.e[0],m:u.m[0]});nameEdited=false;renderShop()};row.append(b);parts.append(row);continue}
-    if(i>0){const x=document.createElement('button');x.className='mini';x.textContent='外す';x.style.marginLeft='auto';x.onclick=()=>{draft.splice(i,1);nameEdited=false;renderShop()};row.querySelector('.lab').append(x)}
+    if(!p){const b=document.createElement('button');b.className='mini';b.textContent='＋ パーツを足す';b.disabled=i>draft.length;b.onclick=()=>{draft.push({e:u.e[0],m:u.m[0]});nameEdited=false;renderLab()};row.append(b);parts.append(row);continue}
+    if(i>0){const x=document.createElement('button');x.className='mini';x.textContent='外す';x.style.marginLeft='auto';x.onclick=()=>{draft.splice(i,1);nameEdited=false;renderLab()};row.querySelector('.lab').append(x)}
     const pe=document.createElement('div');pe.className='pick';
-    for(const e of ELS){const b=document.createElement('button');b.textContent=EL[e].n;b.style.color=ELCSS[e];b.disabled=!u.e.includes(e);b.title=u.e.includes(e)?EL[e].n:'未解放';b.setAttribute('aria-pressed',String(p.e===e));b.onclick=()=>{p.e=e;nameEdited=false;renderShop()};pe.append(b)}
+    for(const e of ELS){const b=document.createElement('button');b.textContent=EL[e].n;b.style.color=ELCSS[e];b.disabled=!u.e.includes(e);b.title=u.e.includes(e)?EL[e].n:'未解放';b.setAttribute('aria-pressed',String(p.e===e));b.onclick=()=>{p.e=e;nameEdited=false;renderLab()};pe.append(b)}
     const pm=document.createElement('div');pm.className='pick';
-    for(const m of MTS){const b=document.createElement('button');b.textContent=MT[m].n;b.disabled=!u.m.includes(m);b.setAttribute('aria-pressed',String(p.m===m));b.onclick=()=>{p.m=m;nameEdited=false;renderShop()};pm.append(b)}
+    for(const m of MTS){const b=document.createElement('button');b.textContent=MT[m].n;b.disabled=!u.m.includes(m);b.setAttribute('aria-pressed',String(p.m===m));b.onclick=()=>{p.m=m;nameEdited=false;renderLab()};pm.append(b)}
     row.append(pe,pm);parts.append(row);
   }
-  const A=analyze(draft),est=calc(draft,{el:f.el,trait:f.trait,guard:f.guard||0,st:{}},null);
+  const A=analyze(draft),est=calc(draft,NEUTRAL,null);
   if(!nameEdited)customName=A.name;
-  const res=$('result');res.innerHTML=`<input id="nm" maxlength="24" aria-label="魔法の名前"><div class="st"><span>消費MP <b>${A.cost}</b></span><span>${est.total?`次の敵に <b>${est.total}</b>`:'<b>強化魔法</b>'}</span><span>ヒット <b>${A.hits||'-'}</b></span>${A.rec?'<span class="recipe">★ 隠しレシピ！ 威力1.3倍</span>':''}</div><div class="fx"></div>`;
+  const res=$('result');res.innerHTML=`<input id="nm" maxlength="24" aria-label="魔法の名前"><div class="st"><span>消費MP <b>${A.cost}</b></span><span>${est.total?`威力 <b>${est.total}</b>`:'<b>強化魔法</b>'}</span><span>ヒット <b>${A.hits||'-'}</b></span>${A.rec?'<span class="recipe">★ 隠しレシピ！ 威力1.3倍</span>':''}</div><div class="fx"></div>`;
   const inp=$('nm');inp.value=customName;inp.oninput=()=>{customName=inp.value;nameEdited=true};
-  res.querySelector('.fx').textContent=[...describe(draft),...(est.notes.length?['次の敵：'+est.notes.join('・')]:[])].join('　／　');
-  const full=!editId&&SV.spells.length>=u.book;
-  $('save').textContent=editId?'上書き保存':full?'魔導書がいっぱい':'魔導書に入れる';$('save').disabled=full;
+  res.querySelector('.fx').textContent=describe(draft).join('　／　');
+  const full=!editId&&SV.stock.length>=STOCK_MAX;
+  $('save').textContent=editId?'上書き保存':full?'ストックがいっぱい':'ストックする';$('save').disabled=full;
   $('newSpell').hidden=!editId;
-  // レシピ帳
   $('recipeSum').textContent=`隠しレシピ帳（${SV.found.length} / ${RECIPES.length}）`;
   $('rlist').innerHTML=RECIPES.map(r=>{const got=SV.found.includes(r.n);return `<div class="${got?'got':''}">${got?'★ '+r.n:'？？？'}　<small>${r.p.map(([e])=>EL[e].n).join('＋')}</small></div>`}).join('');
-  $('fight').textContent=`STAGE ${SV.stage+1} へ`;$('fight').disabled=!SV.spells.length;
 }
-let nameEdited=false,customName='';
 async function testFire(parts){
-  if(busy)return;busy=true;MODE='shop';
-  const A=analyze(parts);
-  await playSpell(parts,(n,N,p,x,y)=>{const t=tgt();ftext(Math.round(calc(parts,{el:null,st:{}},null).total/N)||'',(x??t.x)+R(-20,20),(y??t.y)-60,'#ffffff',30);hitFx(p,x,y);mburstSmall(A.M,x??t.x,y??t.y,p)});
+  if(busy||MODE!=='lab')return;busy=true;
+  const A=analyze(parts),per=Math.round(calc(parts,NEUTRAL,null).total/Math.max(1,A.hits));
+  await playSpell(parts,(n,N,p,x,y)=>{const t=tgt();if(per)ftext(per,(x??t.x)+R(-20,20),(y??t.y)-60,'#ffffff',30);hitFx(p,x,y);mburstSmall(A.M,x??t.x,y??t.y,p)});
   if(A.rec&&!SV.found.includes(A.rec.n)){SV.found.push(A.rec.n);store();sfx('recipe');showBanner('隠しレシピ発見！',{y:200,s:34,sub:A.rec.n,life:2})}
-  C.aura=null;busy=false;if(MODE==='shop')renderShop();
+  C.aura=null;busy=false;if(MODE==='lab')renderLab();
 }
 $('test').onclick=()=>{if(innerWidth>760)cv.scrollIntoView({behavior:'smooth',block:'nearest'});testFire(draft.map(p=>({...p})))};
 $('save').onclick=()=>{
-  const name=(customName||analyze(draft).name).trim().slice(0,24)||analyze(draft).name;
-  if(editId){const s=SV.spells.find(s=>s.id===editId);if(s){s.parts=draft.map(p=>({...p}));s.name=name}editId=null}
-  else{if(SV.spells.length>=unlocked().book)return;SV.spells.push({id:SV.nid++,name,parts:draft.map(p=>({...p}))})}
-  store();nameEdited=false;renderShop();
+  const auto=analyze(draft).name,name=(customName||auto).trim().slice(0,24)||auto;
+  if(editId){const s=SV.stock.find(s=>s.id===editId);if(s){s.parts=draft.map(p=>({...p}));s.name=name}editId=null}
+  else{if(SV.stock.length>=STOCK_MAX)return;SV.stock.push({id:SV.nid++,name,parts:draft.map(p=>({...p}))})}
+  store();nameEdited=false;renderLab();
 };
-$('newSpell').onclick=()=>{editId=null;nameEdited=false;renderShop()};
-$('fight').onclick=()=>{if(!busy&&SV.spells.length)startBattle()};
-$('resBtn').onclick=()=>{openShop()};
-$('start').onclick=()=>{au();openShop()};
-$('brand').onclick=e=>{e.preventDefault();if(!busy)title()};
+$('newSpell').onclick=()=>{editId=null;nameEdited=false;renderLab()};
 
-function title(){MODE='title';FOE=mkFoe(DUMMY,SV.stage);FOE.el=null;PL=null;show('vTitle');
-  $('saveinfo').textContent=SV.stage||SV.found.length?`つづきから：STAGE ${SV.stage+1}・隠しレシピ ${SV.found.length}/${RECIPES.length}`:'';
-  $('start').textContent=SV.stage?'つづきから':'はじめる';}
+// ---- 戦場 ----
+let confirmReset=false;
+function openField(){
+  MODE='title';FOE=mkFoe(DUMMY,0);FOE.el=null;idle();confirmReset=false;show('vField');
+  $('fieldInfo').textContent=SV.clear?'全ステージクリア済み。はじめからもう一度挑戦できる。':`最高到達：STAGE ${Math.min(SV.best+1,12)}`;
+  $('fromStart').classList.remove('warn');$('fromStartSub').textContent='STAGE 1 から';
+  $('fromMid').disabled=SV.cur===0;$('fromMidSub').textContent=SV.cur?`STAGE ${SV.cur+1}「${FOES[SV.cur].n}」から`:'途中の記録はない';
+}
+$('fromStart').onclick=()=>{
+  if(SV.cur>0&&!confirmReset){confirmReset=true;$('fromStart').classList.add('warn');$('fromStartSub').textContent=`STAGE ${SV.cur+1} の記録が消える。もう一度押すと開始`;return}
+  SV.cur=0;store();openDeck();
+};
+$('fromMid').onclick=()=>{if(SV.cur>0)openDeck()};
+
+// ---- デッキ編成 ----
+function openDeck(){
+  const i=SV.cur;PWR=i;MODE='deck';FOE=mkFoe(FOES[i],i);idle();
+  SV.deck=SV.deck.filter(id=>SV.stock.some(s=>s.id===id)).slice(0,deckSize(i));store();
+  show('vDeck');renderDeck();
+}
+function renderDeck(){
+  const i=SV.cur,f=FOES[i],max=deckSize(i),foe={el:f.el,trait:f.trait,guard:f.guard||0,st:{}};
+  const fi=$('foeinfo');
+  fi.innerHTML=`<div>STAGE ${i+1}　<b></b>　<span class="chip" style="background:${ELCSS[f.el]}">${EL[f.el].n}属性</span>　HP ${f.hp}</div><div class="tips"></div>`;
+  fi.querySelector('b').textContent=f.n;
+  fi.querySelector('.tips').textContent=`弱点：${EL[WEAK[f.el]].n}（1.5倍）・同じ${EL[f.el].n}属性は半減`+(f.trait?`　／　${TRAIT[f.trait]}`:'')+(f.boss?'　／　ターンごとに属性が変わる':'');
+  const est=sp=>{const c=calc(sp.parts,foe,null);return (c.total?`この敵に 約${c.total}`:'強化魔法')+(c.notes.length?'・'+c.notes.join('・'):'')};
+  const ds=deckSpells();
+  $('deckTitle').textContent=`魔法デッキ（${ds.length} / ${max}）`;
+  const deck=$('deck');deck.innerHTML='';
+  ds.forEach((sp,k)=>deck.append(spellCard(sp,est(sp),[
+    ['↑',()=>{if(k>0){const a=SV.deck;[a[k-1],a[k]]=[a[k],a[k-1]];store();renderDeck()}},k===0],
+    ['外す',()=>{SV.deck=SV.deck.filter(id=>id!==sp.id);store();renderDeck()}]
+  ])));
+  for(let k=ds.length;k<max;k++){const d=document.createElement('div');d.className='slot';d.textContent='空き枠';deck.append(d)}
+  if(max<6){const d=document.createElement('div');d.className='slot';d.textContent=`STAGE ${[3,6,9].find(x=>x>i)+1} から枠が増える`;d.style.opacity='.5';deck.append(d)}
+  const pool=$('pool');pool.innerHTML='';
+  const rest=SV.stock.filter(s=>!SV.deck.includes(s.id));
+  if(!rest.length)pool.innerHTML='<div class="empty">デッキに入れていない魔法はない。研究所で錬成しよう。</div>';
+  for(const sp of rest)pool.append(spellCard(sp,est(sp),[['入れる',()=>{if(SV.deck.length<max){SV.deck.push(sp.id);store();renderDeck()}},ds.length>=max]]));
+  $('sortie').textContent=`STAGE ${i+1} へ出撃`;$('sortie').disabled=!ds.length;
+}
+$('sortie').onclick=()=>{if(!busy&&deckSpells().length)startBattle()};
+
+// ---- つなぎ ----
+$('resBtn').onclick=()=>{RES_NEXT==='field'?openField():openDeck()};
+$('resLab').onclick=()=>openLab();
+$('goLab').onclick=()=>{au();openLab()};
+$('goField').onclick=()=>{au();openField()};
+$('navLab').onclick=()=>{if(!busy&&MODE!=='battle')openLab()};
+$('navField').onclick=()=>{if(!busy&&MODE!=='battle')openField()};
+$('labToField').onclick=()=>openField();
+$('fieldToLab').onclick=()=>openLab();
+$('deckToLab').onclick=()=>openLab();
+$('brand').onclick=e=>{e.preventDefault();if(!busy&&MODE!=='battle')title()};
+
+function title(){MODE='title';FOE=mkFoe(DUMMY,0);FOE.el=null;idle();show('vTitle');
+  $('saveinfo').textContent=SV.best||SV.found.length?`最高到達 STAGE ${Math.min(SV.best+1,12)}・ストック ${SV.stock.length}・隠しレシピ ${SV.found.length}/${RECIPES.length}`:'';}
 // タイトル画面のデモ
 const DEMO=[[{e:'water',m:'strike'},{e:'wind',m:'slash'}],[{e:'earth',m:'strike'},{e:'fire',m:'blast'}],[{e:'thunder',m:'buff'},{e:'thunder',m:'slash'}],[{e:'ice',m:'pierce'},{e:'water',m:'shot'}],[{e:'dark',m:'blast'},{e:'light',m:'blast'}],[{e:'fire',m:'strike'},{e:'fire',m:'strike'}]];
 let demoI=0;
 setInterval(async()=>{if(MODE!=='title'||busy||document.hidden||window.__fast)return;busy=true;const parts=DEMO[demoI++%DEMO.length];await playSpell(parts,(n,N,p,x,y)=>{hitFx(p,x,y);const t=tgt();mburstSmall(analyze(parts).M,x??t.x,y??t.y,p)});C.aura=null;busy=false},4200);
 
-window.__game={SV,get FOE(){return FOE},get PL(){return PL},analyze,calc,MOT,MF,playerTurn,openShop,startBattle,unlocked,store,get busy(){return busy},reset(){Object.assign(SV,NEWSAVE());store()}};
+window.__game={get SV(){return SV},get FOE(){return FOE},get PL(){return PL},analyze,calc,MOT,MF,playerTurn,openLab,openField,openDeck,startBattle,unlocked,deckSize,store,setPWR(v){PWR=v},get busy(){return busy},reset(){SV=NEWSAVE();store()}};
 resize();title();requestAnimationFrame(frame);
 }
 </script>
