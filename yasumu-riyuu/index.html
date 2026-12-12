@@ -418,7 +418,7 @@ body{letter-spacing:.02em}
 .endfin{text-align:center;margin-top:24px;padding-top:24px;border-top:1px dashed currentColor}
 .endkind{margin:0;font-weight:700;letter-spacing:.2em;font-size:14px;color:#ffb4b4}
 #ending.hi .endkind{color:#b07d00}
-.endfin h3{font:400 34px/1.2 "Dela Gothic One",sans-serif;margin:8px 0 16px}
+.endfin h3{font:700 34px/1.3 "BIZ UDPGothic",sans-serif;letter-spacing:.06em;margin:8px 0 16px}
 .endepi{margin:0 0 8px;line-height:1.8}
 .endstat{margin:0;font-size:14px;opacity:.8}
 .endbtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:24px}
@@ -1110,9 +1110,50 @@ const ENDS={
   epi:'翌日、部長は本当に休んだ。チャットには「{a}が{b}ので今日は休みます！」とだけ残されていた。'}
 };
 let endKind=null;
+// ending share card: 1200x675, title and epilogue on the left, the boss's last two lines on the right
+async function drawEndCard(kind,fill){
+  const E=ENDS[kind],hi=kind==='hi',W=1200,H=675,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const D='"Dela Gothic One",sans-serif',B='"BIZ UDPGothic",system-ui,sans-serif',ink='#1d1b1a';
+  try{await Promise.race([Promise.all(['700 30px "BIZ UDPGothic"','56px "Dela Gothic One"'].map(f=>document.fonts.load(f))),wait(1500)])}catch(e){}
+  if(hi){x.fillStyle='#ffd23f';x.fillRect(0,0,W,H)}
+  else{const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#141522');g.addColorStop(1,'#3a0f12');x.fillStyle=g;x.fillRect(0,0,W,H)}
+  x.fillStyle=hi?'rgba(29,27,26,.09)':'rgba(255,255,255,.06)';
+  for(let i=11;i<W;i+=22)for(let j=11;j<H;j+=22){x.beginPath();x.arc(i,j,1.6,0,7);x.fill()}
+  // left: card with the ending name
+  const cx=52,cy=52,cw=600,ch=571,fg=hi?ink:'#fff';
+  if(hi){x.fillStyle=ink;rrect(x,cx+8,cy+10,cw,ch,28);x.fill();x.fillStyle='#fffdf6';x.strokeStyle=ink;x.lineWidth=6;rrect(x,cx,cy,cw,ch,28);x.fill();x.stroke()}
+  else{x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=3;rrect(x,cx,cy,cw,ch,28);x.stroke()}
+  x.textBaseline='middle';x.textAlign='center';
+  x.fillStyle=hi?'#b07d00':'#ffb4b4';x.font=`700 30px ${B}`;x.fillText(E.kind.split('').join(' '),cx+cw/2,cy+84);
+  let fs=88;x.font=`700 ${fs}px ${B}`;while(x.measureText(E.title).width>cw-60&&fs>50){fs-=6;x.font=`700 ${fs}px ${B}`}
+  x.fillStyle=fg;x.fillText(E.title,cx+cw/2,cy+190);
+  x.strokeStyle=hi?'#cfc6b2':'rgba(255,255,255,.3)';x.lineWidth=2;x.setLineDash([8,8]);x.beginPath();x.moveTo(cx+50,cy+270);x.lineTo(cx+cw-50,cy+270);x.stroke();x.setLineDash([]);
+  x.font=`700 30px ${B}`;const ls=wrapSegs(x,[{t:fill(E.epi)}],cw-90);let ly=cy+330;
+  for(const ln of ls.slice(0,4)){x.fillText(ln.map(g=>g.ch).join(''),cx+cw/2,ly);ly+=48}
+  x.font=`700 24px ${B}`;x.fillStyle=hi?'#4d473d':'#c7cbd8';
+  x.fillText(`送った言い訳 ${state.plays}通 ・ 受理 ${state.vc.ok}回 ・ 却下 ${state.vc.ng}回`,cx+cw/2,cy+ch-48);
+  x.textAlign='left';x.textBaseline='alphabetic';
+  // right: the boss's last two lines
+  const bx=690,bw=W-bx-48,av=await svgImg(face(E.face));
+  if(av)x.drawImage(av,bx,64,76,76);
+  x.fillStyle=fg;x.font=`700 26px ${B}`;x.fillText('田中部長',bx+92,98);
+  x.font=`400 20px ${B}`;x.fillStyle=hi?'#4d473d':'#c7cbd8';x.fillText(hi?'信頼度 200／200':'信頼度 1／200',bx+92,128);
+  let by=164;
+  for(const t of E.lines.slice(-2).map(fill)){
+    x.font=`700 28px ${B}`;const bl=wrapSegs(x,[{t}],bw-48);const h=bl.length*42+30;
+    x.fillStyle=ink;rrect(x,bx+5,by+6,bw,h,22);x.fill();
+    x.fillStyle='#fff';x.strokeStyle=ink;x.lineWidth=4;rrect(x,bx,by,bw,h,22);x.fill();x.stroke();
+    x.fillStyle=ink;let ty=by+40;for(const ln of bl){x.fillText(ln.map(g=>g.ch).join(''),bx+24,ty);ty+=42}
+    by+=h+22;if(by>H-150)break;
+  }
+  x.fillStyle=fg;x.font=`40px ${D}`;x.fillText('休む理由メーカー',bx,H-64);
+  x.font=`700 22px ${B}`;x.fillText('#休む理由メーカー',bx,H-26);
+  return new Promise(r=>c.toBlob(b=>r(b),'image/png'));
+}
+let endPrep=null;
 async function ending(kind){
   const E=ENDS[kind],L=last||{a:'うちの猫',b:'拗ねてしまった'},fill=t=>t.replaceAll('{n}',state.plays).replaceAll('{a}',L.a).replaceAll('{b}',L.b);
-  endKind=kind;const ov=$('ending');ov.classList.toggle('hi',kind==='hi');ov.classList.add('on');
+  endKind=kind;endPrep=drawEndCard(kind,fill).catch(()=>null);const ov=$('ending');ov.classList.toggle('hi',kind==='hi');ov.classList.add('on');
   $('endLog').innerHTML='';$('endFin').hidden=true;
   for(const line of E.lines){
     const d=document.createElement('div');d.className='row';d.innerHTML=face(E.face)+'<div class="msg"></div>';d.lastChild.textContent=fill(line);
@@ -1128,10 +1169,11 @@ async function ending(kind){
 const closeEnding=()=>{$('ending').classList.remove('on');$('go').focus()};
 $('endCont').addEventListener('click',closeEnding);
 $('endReset').addEventListener('click',()=>{state.trust=100;state.streak={v:'',n:0};save();drawTrust();setHead('base');closeEnding()});
-$('endShare').addEventListener('click',()=>{
-  const E=ENDS[endKind];if(!E)return;
+$('endShare').addEventListener('click',async e=>{
+  const E=ENDS[endKind];if(!E)return;const btn=e.currentTarget;
   const text=`休む理由メーカーで ${E.kind}「${E.title}」にたどり着いた。\n送った言い訳 ${state.plays}通\n#休む理由メーカー\n${SITE}`;
-  window.open('https://x.com/intent/post?text='+encodeURIComponent(text),'_blank','noopener');track('share_ending',{kind:endKind});
+  btn.disabled=true;btn.textContent='画像を準備中…';const blob=await endPrep;btn.disabled=false;btn.textContent='Xでシェア';
+  await shareImage({blob,text,intent:'https://x.com/intent/post?text='+encodeURIComponent(text),fname:`休む理由メーカー_${E.title}.png`,params:{kind:endKind},ev:'_ending'});
 });
 $('snd').addEventListener('click',()=>{state.mute=!state.mute;save();drawSnd()});
 function drawSnd(){$('snd').textContent=state.mute?'音なし':'音あり';$('snd').setAttribute('aria-pressed',String(!state.mute))}
@@ -1218,18 +1260,22 @@ async function openShare(e){
   if(!shareBlob&&btn){btn.disabled=true;btn.lastChild.textContent='画像を準備中…'}
   const blob=shareBlob||await sharePrep;
   if(btn){btn.disabled=false;btn.lastChild.textContent='Xでシェア'}
+  await shareImage({blob,text,intent,fname:`休む理由_${L.a}が${L.b}.png`,params:{mode:L.mode,verdict:L.vd.t}});
+}
+// hand an image + text to the phone share sheet, or (PC) copy the image and open X's composer
+async function shareImage({blob,text,intent,fname,params,ev=''}){
   const file=blob&&new File([blob],'yasumu-riyuu.png',{type:'image/png'});
   let can=false;try{can=!!(file&&navigator.canShare?.({files:[file]}))}catch(err){}
   if(can){
-    try{await navigator.share({files:[file],text});track('share_native',{mode:L.mode,verdict:L.vd.t})}
+    try{await navigator.share({files:[file],text});track('share_native'+ev,params)}
     catch(err){if(err?.name!=='AbortError'){window.open(intent,'_blank','noopener')}}
     return;
   }
   let copied=false;
   if(blob&&window.ClipboardItem){try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);copied=true}catch(err){}}
-  if(!copied&&blob){try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=`休む理由_${L.a}が${L.b}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(err){}}
+  if(!copied&&blob){try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(err){}}
   window.open(intent,'_blank','noopener');
-  track('share_x',{mode:L.mode,verdict:L.vd.t,copied:copied?1:0});
+  track('share_x'+ev,{...params,copied:copied?1:0});
   note(copied?'画像をコピーしました。Xの投稿欄に貼り付けてください（Ctrl+V）':blob?'画像を保存しました。Xの投稿に添付してください':'Xの投稿画面を開きました');
 }
 // phones: the result slip moves under the chat, so the whole loop reads top to bottom
