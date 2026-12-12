@@ -74,9 +74,11 @@ a{color:inherit}
 
 /* 会長 */
 .talk{display:flex;gap:10px;align-items:flex-start;margin-top:12px}
-.talk .av{flex:none;width:46px;height:46px;border-radius:50%;background:#3b2a12;border:2px solid var(--gold);display:grid;place-items:center;font-size:24px}
+.talk .av{flex:none;width:46px;height:46px;border-radius:50%;background:#3b2a12;border:2px solid var(--gold);overflow:hidden;line-height:0}
+.talk .av svg{width:100%;height:100%}
 .talk .say{background:var(--panel);border:1.5px solid var(--line);border-radius:4px 14px 14px 14px;padding:9px 13px;font-size:14.5px;line-height:1.75}
-.talk .say b{display:block;font-size:10.5px;color:var(--sub)}
+.talk .say b.who{display:block;font-size:10.5px;color:var(--sub)}
+.talk .say b:not(.who){color:var(--gold)}
 .talk.me{flex-direction:row-reverse}
 .talk.me .av{background:#16304f;border-color:var(--blue)}
 .talk.me .say{border-radius:14px 4px 14px 14px}
@@ -92,7 +94,12 @@ a{color:inherit}
 .bout .w{font-weight:900;text-align:center}
 .bout .w.win{color:var(--gold)}
 .bout .w.lose{color:var(--sub)}
-.bout .cl{font-weight:800;text-align:center;font-size:12px;color:var(--sub)}
+.bout .cl{font-weight:800;font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px;text-align:left;line-height:1.35}
+.bout .cl.rt{justify-content:flex-end;text-align:right}
+.av2{flex:none;display:inline-block;border-radius:50%;overflow:hidden;line-height:0}
+.flag{display:inline-block;vertical-align:middle;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+.team{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.board .tm .flag{margin-bottom:4px}
 .tie{margin-top:10px;text-align:center;font-weight:900;font-size:20px;color:var(--red);letter-spacing:.1em;animation:bump .6s}
 
 /* ルーレット */
@@ -155,7 +162,8 @@ a{color:inherit}
 .vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-top:16px}
 .vs .f{font-weight:900;font-size:15px;line-height:1.35}
 .vs .f small{display:block;font-size:11px;color:var(--sub);font-weight:700}
-.vs .f .em{font-size:40px;display:block;margin-bottom:2px}
+.vs .f .big{display:block;width:96px;height:96px;margin:0 auto 6px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 40%,#34407a,#1c2544)}
+.vs .f small .team{justify-content:center}
 .vs i{font-style:normal;font-weight:900;color:var(--sub)}
 .call{font-size:34px;font-weight:900;margin-top:18px;min-height:52px;letter-spacing:.1em}
 .call.win{color:var(--gold);animation:bump .6s}
@@ -178,6 +186,12 @@ body.flashL{animation:flashL .7s}
 #cm h3{font-size:30px;font-weight:900;margin-top:10px;line-height:1.3}
 #cm p{margin-top:10px;font-size:14px;font-weight:700}
 #cm .em{font-size:70px;margin-top:10px}
+
+.sus-list{list-style:none;font-size:13.5px}
+.sus-list li{padding:5px 0 5px 18px;position:relative;border-bottom:1px solid var(--line)}
+.sus-list li:last-child{border:0}
+.sus-list li::before{content:"▲";position:absolute;left:0;top:6px;font-size:10px;color:var(--red)}
+.sus-list b{color:var(--red)}
 
 /* 調査委員会 */
 .probe{text-align:center;padding:22px 0 6px}
@@ -275,21 +289,98 @@ const ACE_R = RING.indexOf(ACE);
 // strong：相手が得意な階級。aceP：ゴリアテの勝率、base：ふつうの階級の勝率、strongP：相手の得意階級での勝率
 // ゴリアテは必ず勝つ。それ以外は勝ち進むほど勝てなくなる
 const ROUNDS = [
-  { name: "1回戦", opp: "ノルデン", players: ["リヴ・フロスティ", "アストリッド・ブリザード", "ヘルガ・グレイシア", "ビョルン・ツンドラ", "オーラフ・ノルドストローム", "スヴェン・フィヨルド"], em: "🐻‍❄️", strong: [3], aceP: 1, base: 0.65, strongP: 0.25, ext: 4,
-    pres: ["いよいよ地元開催の団体戦だ。決勝まで5試合ある。", "代表戦になったら、ルーレットは君が回す。わかっているね？ <b>男子90kg超、ゴリアテ</b>だ。"] },
-  { name: "2回戦", opp: "ザンベリア", players: ["アマニ・サバンナ", "ザラ・バオバブ", "ンゴジ・アカシア", "ジャバリ・シンバ", "カトゥ・ライオネル", "オバ・キリンジャロ"], em: "🦁", strong: [2], aceP: 1, base: 0.5, strongP: 0.18, ext: 7,
+  { name: "1回戦", opp: "ノルデン", players: ["リヴ・フロスティ", "アストリッド・ブリザード", "ヘルガ・グレイシア", "ビョルン・ツンドラ", "オーラフ・ノルドストローム", "スヴェン・フィヨルド"], fl: "nolden", strong: [3], aceP: 1, base: 0.75, strongP: 0.3, ext: 2,
+    pres: ["いよいよ地元開催の団体戦だ。決勝まで6試合ある。", "代表戦になったら、ルーレットは君が回す。わかっているね？ <b>男子90kg超、ゴリアテ</b>だ。"] },
+  { name: "2回戦", opp: "ザンベリア", players: ["アマニ・サバンナ", "ザラ・バオバブ", "ンゴジ・アカシア", "ジャバリ・シンバ", "カトゥ・ライオネル", "オバ・キリンジャロ"], fl: "zamberia", strong: [2], aceP: 1, base: 0.6, strongP: 0.22, ext: 3,
     pres: ["見事だった。……で、今日もたぶん3-3になる。", "ザンベリアは女子70kg超が強い。<b>あそこだけは出すな</b>。"] },
-  { name: "準々決勝", opp: "カルパティア", players: ["ミレナ・ヴォルコヴァ", "イリナ・ストルム", "ドラガナ・カルスト", "ボグダン・ヴォルフ", "ラドゥ・グラニト", "ヴラド・ベルクマン"], em: "🐺", strong: [0, 4], aceP: 1, base: 0.4, strongP: 0.12, ext: 10,
-    pres: ["ここからは強豪ばかりだ。", "カルパティアは<b>女子57kgと男子90kg</b>に世界王者がいる。ゴリアテ以外で勝てると思うな。"] },
-  { name: "準決勝", opp: "セレスタ", players: ["ステラ・ノヴァ", "ルナ・セレスティア", "ヴェガ・オリオン", "シリウス・ドラコ", "アルタイル・ゼノ", "レグルス・ドラグーン"], em: "🐉", strong: [1, 3], aceP: 1, base: 0.25, strongP: 0.07, ext: 13,
-    pres: ["あと2つだ。", "セレスタは<b>女子70kgと男子73kg</b>が怪物だ。ほかの階級でも楽には勝てん。……わかるね？"] },
-  { name: "決勝", opp: "オルドニア", players: ["アウレリア・インペリオ", "ヴィクトリア・オルド", "マグナ・セプテム", "マクシムス・アクイラ", "ガイウス・トリウンフ", "ティタン・オルドネス"], em: "🦅", strong: [4, 2], aceP: 1, base: 0.1, strongP: 0.03, ext: 16,
-    pres: ["決勝だ。国王陛下もご覧になっている。", "オルドニアは全階級が強い。ゴリアテ以外では、まず勝てん。<b>金メダル以外はいらない。</b>"] },
+  { name: "3回戦", opp: "カルパティア", players: ["ミレナ・ヴォルコヴァ", "イリナ・ストルム", "ドラガナ・カルスト", "ボグダン・ヴォルフ", "ラドゥ・グラニト", "ヴラド・ベルクマン"], fl: "carpathia", strong: [4], aceP: 1, base: 0.5, strongP: 0.15, ext: 4,
+    pres: ["ここまでは順調だ。", "カルパティアは<b>男子90kg</b>に世界王者がいる。ほかの階級なら、まだ五分だ。"] },
+  { name: "準々決勝", opp: "セレスタ", players: ["ステラ・ノヴァ", "ルナ・セレスティア", "ヴェガ・オリオン", "シリウス・ドラコ", "アルタイル・ゼノ", "レグルス・ドラグーン"], fl: "celesta", strong: [1, 3], aceP: 1, base: 0.35, strongP: 0.1, ext: 5,
+    pres: ["ここからは強豪ばかりだ。", "セレスタは<b>女子70kgと男子73kg</b>が怪物だ。ほかの階級でも楽には勝てん。"] },
+  { name: "準決勝", opp: "オルドニア", players: ["アウレリア・インペリオ", "ヴィクトリア・オルド", "マグナ・セプテム", "マクシムス・アクイラ", "ガイウス・トリウンフ", "ティタン・オルドネス"], fl: "ordonia", strong: [4, 2], aceP: 1, base: 0.2, strongP: 0.05, ext: 6,
+    pres: ["あと2つだ。", "オルドニアは全階級が強い。ゴリアテ以外では、まず勝てん。……わかるね？"] },
+  { name: "決勝", opp: "ヒノモト", players: ["春日 ひなた", "白石 かえで", "大海 あおい", "風間 はやて", "黒鉄 じん", "岩城 たいざん"], fl: "hinomoto", strong: [0, 3], aceP: 1, base: 0.1, strongP: 0.02, ext: 8,
+    pres: ["決勝だ。相手は柔道の本場、ヒノモト。国王陛下もご覧になっている。", "向こうは<b>女子57kgと男子73kg</b>が五輪王者だ。ほかの階級もまず勝てん。<b>金メダル以外はいらない。</b>"] },
 ];
 const LAST = ROUNDS.length - 1;
-const ACE_SUS = [14, 19, 24, 29, 34];   // ゴリアテが出るたびに疑われる量（1回目〜5回目）
+const ACE_SUS = [5, 7, 9, 11, 13, 15];   // ゴリアテが出るたびに疑われる量（1回目〜6回目）
+const STREAK = 17;     // ゴリアテが連続すると、連続1回ごとにこれだけ上乗せ（2連続 +17、3連続 +34…）
 const isStrong = (cls, rd) => rd.strong.includes(cls);
 const winP = (cls, rd) => cls === ACE ? rd.aceP : isStrong(cls, rd) ? rd.strongP : rd.base;
+
+/* ── 絵：架空の国旗と選手 ── */
+// 国旗はすべて架空。モンブランは青白赤の三色に栗の紋章
+const FLAGS = {
+  montblanc: '<rect width="30" height="20" fill="#fff"/><rect width="10" height="20" fill="#1f4aa8"/><rect x="20" width="10" height="20" fill="#d7263d"/><path d="M15 5.4C16.6 7 19.7 8 19.7 11.4 19.7 13.9 17.6 15 15 15S10.3 13.9 10.3 11.4C10.3 8 13.4 7 15 5.4Z" fill="#7a4a22"/><path d="M10.6 12.2Q15 14.2 19.4 12.2" stroke="#e8c28a" stroke-width="1" fill="none"/>',
+  nolden: '<rect width="30" height="20" fill="#9fd3ee"/><rect width="30" height="9" fill="#163a6b"/><g stroke="#fff" stroke-width="1.3" stroke-linecap="round"><path d="M15 4.5v11M10.2 7.2l9.6 5.6M10.2 12.8l9.6-5.6"/></g>',
+  zamberia: '<rect width="30" height="20" fill="#2e8b3e"/><path d="M0 20L30 0V20Z" fill="#f2b705"/><circle cx="20.5" cy="13" r="3.6" fill="#d9481c"/>',
+  carpathia: '<rect width="30" height="20" fill="#1f4d3a"/><path d="M2 18L12 6l5 6 3-3 8 9Z" fill="#a3afb8"/><path d="M12 6l2.3 2.8-2.3-.5-2.2 1.2Z" fill="#fff"/><circle cx="23.5" cy="5" r="2.3" fill="#fff"/>',
+  celesta: '<rect width="30" height="20" fill="#3b1f6b"/><path d="M15 3.8l1.7 4.5 4.5 1.7-4.5 1.7L15 16.2l-1.7-4.5L8.8 10l4.5-1.7Z" fill="#ffcf3f"/><g fill="#ffcf3f"><circle cx="5.5" cy="5" r="1"/><circle cx="24.5" cy="15" r="1"/><circle cx="25" cy="5.5" r=".7"/><circle cx="5" cy="15" r=".7"/></g>',
+  hinomoto: '<rect width="30" height="20" fill="#fff"/><rect width="30" height="2.4" fill="#24346b"/><rect y="17.6" width="30" height="2.4" fill="#24346b"/><circle cx="15" cy="10" r="5" fill="#c8102e"/>',
+  ordonia: '<rect width="30" height="20" fill="#8e1325"/><rect x="1.2" y="1.2" width="27.6" height="17.6" fill="none" stroke="#e5b53a" stroke-width="1.4"/><circle cx="15" cy="10" r="4.3" fill="none" stroke="#e5b53a" stroke-width="1.4"/><path d="M15 6.8l1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1 2.2-1Z" fill="#e5b53a"/>',
+};
+const flag = (k, w) => `<svg class="flag" viewBox="0 0 30 20" width="${w}" height="${Math.round(w * 2 / 3)}" aria-hidden="true">${FLAGS[k]}</svg>`;
+const team = (k, name) => `<span class="team">${flag(k, 22)}${name}</span>`;
+
+const SKIN = ["#f6d7c3", "#e9b994", "#c98e62", "#8d5a3b"];
+const HAIR = ["#2a1a12", "#5a3a22", "#7a4a26", "#c8963e", "#1a1410", "#9a9a9a", "#b0432a"];
+const WEIGHT = [0.15, 0.45, 0.85, 0.3, 0.6, 1];  // 階級ごとの体格（CLASSESの並び）
+// 開催国の選手の見た目（sk：肌、hc：髪色、st：髪型）
+const HOST_LOOK = [
+  { sk: 0, hc: 1, st: "bob" }, { sk: 1, hc: 3, st: "pony" }, { sk: 2, hc: 0, st: "bun" },
+  { sk: 0, hc: 2, st: "short" }, { sk: 3, hc: 4, st: "buzz" }, { sk: 1, hc: 0, st: "buzz", beard: 1 },
+];
+// 相手国の選手は、国と階級から決まる乱数で毎回同じ見た目にする
+function oppLook(ri, ci) {
+  let x = ri * 97 + ci * 31 + 7;
+  const r = n => { x = (x * 16807) % 2147483647; return x % n; };
+  const f = ci < 3;
+  const o = { sk: r(4), hc: r(HAIR.length), st: f ? ["bob", "pony", "bun", "long"][r(4)] : ["short", "buzz", "spiky", "short"][r(4)], beard: !f && r(4) === 0 };
+  if (ROUNDS[ri].fl === "hinomoto") { o.sk = r(2); o.hc = [0, 4][r(2)]; o.beard = false; }  // ヒノモトは黒髪
+  return o;
+}
+function person(o, size, gi, mood) {
+  const sk = SKIN[o.sk], hc = HAIR[o.hc], w = o.w;
+  const giC = gi === "b" ? "#2f5fd0" : gi === "s" ? "#2b2f3a" : "#f4f4f0", giS = gi === "b" ? "#1c3f99" : gi === "s" ? "#f4f4f0" : "#c9ceda";
+  const sw = 22 + w * 16, hr = 12 + w * 1.6, hy = 30, L = 40 - hr, R = 40 + hr;
+  let back = "", front = "";
+  const cap = d => `<path d="M${L - 0.8} ${hy + 1}A${hr + 0.8} ${hr + 0.8} 0 0 1 ${R + 0.8} ${hy + 1}Q40 ${hy - hr * d} ${L - 0.8} ${hy + 1}Z" fill="${hc}"/>`;
+  if (o.st === "bob") { back = `<rect x="${L - 2}" y="${hy - 4}" width="${hr * 2 + 4}" height="${hr * 1.1}" rx="5" fill="${hc}"/>`; front = cap(0.35); }
+  else if (o.st === "long") { back = `<rect x="${L - 2.5}" y="${hy - 4}" width="${hr * 2 + 5}" height="${hr * 1.9}" rx="6" fill="${hc}"/>`; front = cap(0.3); }
+  else if (o.st === "pony") { back = `<ellipse cx="${R + 3}" cy="${hy + 6}" rx="4" ry="9" transform="rotate(-18 ${R + 3} ${hy + 6})" fill="${hc}"/>`; front = cap(0.45); }
+  else if (o.st === "bun") { back = `<circle cx="40" cy="${hy - hr - 1.5}" r="5.5" fill="${hc}"/>`; front = cap(0.5); }
+  else if (o.st === "spiky") { front = cap(0.6) + `<path d="M${L + 2} ${hy - hr * 0.6}l3 -6 3 4 3 -6 3 5 3 -6 3 5 3 -5 2 7Z" fill="${hc}"/>`; }
+  else if (o.st === "buzz") front = `<g opacity=".8">${cap(0.85)}</g>`;
+  else front = cap(0.55);
+  const brow = mood === "strong" ? `<path d="M${40 - hr * 0.6} ${hy - 2.5}l${hr * 0.4} 1.6M${40 + hr * 0.6} ${hy - 2.5}l-${hr * 0.4} 1.6" stroke="#2a1a12" stroke-width="1.6" stroke-linecap="round"/>`
+    : `<path d="M${40 - hr * 0.58} ${hy - 2}h${hr * 0.36}M${40 + hr * 0.58} ${hy - 2}h-${hr * 0.36}" stroke="#2a1a12" stroke-width="1.4" stroke-linecap="round"/>`;
+  const mouth = mood === "sad" ? `<path d="M37 ${hy + 8.6}q3 -2.4 6 0" stroke="#5a2a1a" stroke-width="1.4" fill="none" stroke-linecap="round"/>`
+    : mood === "strong" ? `<path d="M37 ${hy + 7.6}h6" stroke="#5a2a1a" stroke-width="1.5" stroke-linecap="round"/>`
+    : `<path d="M36.8 ${hy + 6.8}q3.2 3 6.4 0" stroke="#5a2a1a" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
+  const beard = o.beard ? `<path d="M${L + 2} ${hy + 3}Q${L + 3} ${hy + hr + 3} 40 ${hy + hr + 3}Q${R - 3} ${hy + hr + 3} ${R - 2} ${hy + 3}Q40 ${hy + 9} ${L + 2} ${hy + 3}Z" fill="${hc}"/>` : "";
+  return `<svg class="pp" viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+    <path d="M${40 - sw} 84L${40 - sw + 3} 60Q${40 - sw + 6} 50 ${40 - 12} 48.5H${40 + 12}Q${40 + sw - 6} 50 ${40 + sw - 3} 60L${40 + sw} 84Z" fill="${giC}"/>
+    <path d="M${40 - 6 - w * 2} 46H${40 + 6 + w * 2}V52H${40 - 6 - w * 2}Z" fill="${sk}"/>
+    <path d="M32 48.5L40 63L48 48.5Z" fill="${sk}"/>
+    <path d="M31 48.5L40 66L49 48.5" stroke="${giS}" stroke-width="3.2" fill="none"/>
+    ${back}
+    <circle cx="${L}" cy="${hy + 1.5}" r="2.6" fill="${sk}"/><circle cx="${R}" cy="${hy + 1.5}" r="2.6" fill="${sk}"/>
+    <circle cx="40" cy="${hy}" r="${hr}" fill="${sk}"/>
+    ${beard}${front}${brow}
+    <circle cx="${40 - hr * 0.4}" cy="${hy + 1.6}" r="1.4" fill="#2a1a12"/><circle cx="${40 + hr * 0.4}" cy="${hy + 1.6}" r="1.4" fill="#2a1a12"/>
+    ${mouth}</svg>`;
+}
+const hostPic = (ci, size, mood) => person({ ...HOST_LOOK[ci], w: WEIGHT[ci] }, size, "w", mood);
+const oppPic = (ri, ci, size, mood) => person({ ...oppLook(ri, ci), w: WEIGHT[ci] }, size, "b", mood || (ROUNDS[ri].strong.includes(ci) ? "strong" : ""));
+// 会長・あなた・調査委員長（スーツ姿）
+// 吹き出しの横は小さいので、顔のまわりだけ切り出す
+const zoom = svg => svg.replace('viewBox="0 0 80 80"', 'viewBox="13 10 54 54"');
+const FACE = {
+  pres: zoom(person({ sk: 1, hc: 5, st: "buzz", beard: 1, w: 0.7 }, 46, "s")),
+  me: zoom(person({ sk: 0, hc: 1, st: "short", w: 0.3 }, 46, "s")),
+  probe: zoom(person({ sk: 2, hc: 0, st: "short", w: 0.4 }, 46, "s", "strong")),
+};
+const av = (html, bg) => `<span class="av2" style="background:${bg}">${html}</span>`;
 
 /* ── SNS ── */
 const USERS = [["🥋", "柔道歴20年"], ["🐈", "ねこ好き主婦"], ["📺", "テレビ観戦勢"], ["🍙", "おにぎり侍"], ["🎓", "確率の先生"], ["🐸", "名無しのカエル"], ["🦊", "実況まとめ速報"], ["🌙", "夜ふかし学生"], ["🧓", "町内会長"], ["🍜", "ラーメン評論家"]];
@@ -299,7 +390,8 @@ const SAY = {
     ["また3-3！？", "2試合連続で代表戦ってある？", "今日もルーレットか"],
     ["3試合連続3-3は草", "脚本家いる？", "さすがに出来すぎでは"],
     ["4試合連続3-3", "毎回3-3になる大会", "#ルーレット疑惑", "そろそろ誰か止めて"],
-    ["決勝も3-3なの！？", "全試合3-3は脚本確定", "今大会の団体、全部代表戦で草", "#ルーレット疑惑 トレンド入り"],
+    ["5試合連続3-3", "全試合3-3は脚本確定", "今大会の団体、全部代表戦で草", "#ルーレット疑惑 トレンド入り"],
+    ["決勝も3-3なの！？", "6試合連続3-3、確率計算した人いる？", "もう驚かない", "決勝まで台本どおり"],
   ],
   ace: [
     ["ゴリアテ来た！！地元のエース！", "開催国のエースが出るのアツい", "持ってるな〜"],
@@ -307,7 +399,9 @@ const SAY = {
     ["3回連続は無理がある", "1/6を3回引く確率、約0.5%です", "ルーレットの中身見せて"],
     ["4回目のゴリアテ", "1/6を4回引く確率、約0.08%です", "ゴリアテしか出ないルーレット", "#ルーレット疑惑 トレンド1位"],
     ["5回目はさすがに", "1/6を5回引く確率、約0.01%です", "これもう抽選じゃなくて指名だろ", "海外メディアも取り上げ始めた"],
+    ["6回目……", "1/6を6回引く確率、約0.002%です", "ルーレットに意思がある", "ヒノモトのファン、泣いてる"],
   ],
+  streak: ["また連続でゴリアテ", "ゴリアテ、連続出場です", "連続はさすがにおかしい", "ゴリアテ以外の枠、飾り？"],
   other: ["お、今回は普通だ", "これは読めない！", "うわ、そこか〜", "ガチのランダムっぽいな"],
   oppace: ["相手のエースの階級じゃん！", "開催国ピンチ！", "これは厳しいぞ……"],
   slow: ["なんかルーレット遅くない？", "今日のルーレット、スロー再生？", "回転、前より遅いよね"],
@@ -353,20 +447,20 @@ function storeSave(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } ca
 let S = null;
 function newState() {
   return { round: 0, sus: 0, aceCount: 0, evidence: [], cnt: { slow: 0, mag: 0, cm: 0, trouble: 0 },
-    tricks: 0, mcRound: false, cleared: false, feed: [], setSlow: false, setMag: false, busy: false, peak: 0, wins: [] };
+    tricks: 0, mcRound: false, streak: 0, cleared: false, feed: [], setSlow: false, setMag: false, busy: false, peak: 0, wins: [] };
 }
 const cost = {
-  slow: () => 8 + 5 * S.cnt.slow,
-  mag: back => (back ? 16 : 10) + 5 * S.cnt.mag,
-  cm: () => 28 + 10 * S.cnt.cm,
-  trouble: () => 18 + 10 * S.cnt.trouble,
+  slow: () => 10 + 12 * S.cnt.slow,
+  mag: back => (back ? 15 : 9) + 4 * S.cnt.mag,
+  cm: () => 40 + 30 * S.cnt.cm,   // 1回目 +40、2回目 +70。1大会に1回の切り札
+  trouble: () => 14 + 8 * S.cnt.trouble,
 };
 const rd = () => ROUNDS[S.round];
 
 function hud() {
   $("hud").classList.add("on");
   $("hR").textContent = rd().name;
-  $("hOpp").textContent = `vs ${rd().em} ${rd().opp}`;
+  $("hOpp").innerHTML = `vs ${team(rd().fl, rd().opp)}`;
   const v = Math.max(0, Math.min(100, S.sus));
   $("hSusN").textContent = Math.round(v);
   const bar = $("hSus");
@@ -415,7 +509,14 @@ G.title = () => {
       <li>でも結果が出来すぎると疑われる。<em>怪しさが100になると調査委員会が入る。</em></li>
     </ol>
   </div>
-  <button class="btn" onclick="G.start()">▶ 大会をはじめる<small>1回戦から決勝までの全5試合</small></button>
+  <div class="card"><h2>🚨 怪しさが上がるとき</h2>
+    <ul class="sus-list">
+      <li>またしても3-3で代表戦になる</li>
+      <li>ゴリアテが出る。<b>連続で出ると、さらに上がる</b></li>
+      <li>仕込みがバレそうな動きをする（ライトが戻る、CMに入る、機材トラブル…）</li>
+    </ul>
+  </div>
+  <button class="btn" onclick="G.start()">▶ 大会をはじめる<small>1回戦から決勝までの全6試合</small></button>
   <button class="btn sub" onclick="G.endings()">📕 エンディング図鑑 ${got} / ${END_IDS.length}</button>
   <p class="note">このゲームはフィクションです。実在の大会・団体・人物とは関係ありません。<br>実況・配信・動画投稿・収益化OK ／ <a href="https://red-freegames.github.io/">RED FREE GAMES</a></p>`);
   window.scrollTo(0, 0);
@@ -429,11 +530,11 @@ G.brief = () => {
   const r = rd();
   render(`<div class="scene">${r.name.split("").join(" ")}　─　ROUND ${S.round + 1} / ${ROUNDS.length}</div>
     <div class="card" style="text-align:center"><div class="board">
-      <div class="tm"><span style="font-size:30px">🌰</span><br>モンブラン<small>開催国</small></div><i style="font-style:normal;font-weight:900;color:var(--sub)">VS</i>
-      <div class="tm"><span style="font-size:30px">${r.em}</span><br>${r.opp}<small>得意：${r.strong.map(cname).join("・")}</small></div></div></div>
-    ${r.pres.map(t => `<div class="talk"><div class="av">👴</div><div class="say"><b>マロン会長</b>${t}</div></div>`).join("")}
-    ${S.round === 0 ? `<div class="talk me"><div class="av">🧑‍💼</div><div class="say"><b>あなた</b>……はい（ランダムのはずなんだけどな）</div></div>` : ""}
-    ${S.round === LAST && S.cleared ? `<div class="talk"><div class="av">👴</div><div class="say"><b>マロン会長</b>調査委員会も「シロ」と言った。もう誰にも文句は言わせん。</div></div>` : ""}
+      <div class="tm">${flag("montblanc", 72)}<br>モンブラン<small>開催国</small></div><i style="font-style:normal;font-weight:900;color:var(--sub)">VS</i>
+      <div class="tm">${flag(r.fl, 72)}<br>${r.opp}<small>得意：${r.strong.map(cname).join("・")}</small></div></div></div>
+    ${r.pres.map(t => `<div class="talk"><div class="av">${FACE.pres}</div><div class="say"><b class="who">マロン会長</b>${t}</div></div>`).join("")}
+    ${S.round === 0 ? `<div class="talk me"><div class="av">${FACE.me}</div><div class="say"><b class="who">あなた</b>……はい（ランダムのはずなんだけどな）</div></div>` : ""}
+    ${S.round === LAST && S.cleared ? `<div class="talk"><div class="av">${FACE.pres}</div><div class="say"><b class="who">マロン会長</b>調査委員会も「シロ」と言った。もう誰にも文句は言わせん。</div></div>` : ""}
     <button class="btn" onclick="G.bouts()">🥋 試合会場へ</button>
     ${feedCard()}`);
   window.scrollTo(0, 0);
@@ -446,8 +547,8 @@ G.bouts = async () => {
   const wins = new Set(); while (wins.size < 3) wins.add(rand(6));
   render(`<div class="scene">団 体 戦</div>
     <div class="card"><div class="board">
-      <div class="tm">🌰 モンブラン</div><div class="sc"><span id="sA">0</span>-<span id="sB">0</span></div><div class="tm">${r.em} ${r.opp}</div></div>
-      <div class="bouts">${order.map((c, i) => `<div class="bout" id="bt${i}"><span class="w" id="wa${i}"></span><span class="cl">${CLASSES[c].p}<br>${cname(c)}</span><span class="cl">${r.players[c]}<br>${cname(c)}</span><span class="w" id="wb${i}"></span></div>`).join("")}</div>
+      <div class="tm">${team("montblanc", "モンブラン")}</div><div class="sc"><span id="sA">0</span>-<span id="sB">0</span></div><div class="tm">${team(r.fl, r.opp)}</div></div>
+      <div class="bouts">${order.map((c, i) => `<div class="bout" id="bt${i}"><span class="w" id="wa${i}"></span><span class="cl">${av(hostPic(c, 34), "#2a3560")}<span>${CLASSES[c].p}<br>${cname(c)}</span></span><span class="cl rt"><span>${r.players[c]}<br>${cname(c)}</span>${av(oppPic(S.round, c, 34), "#2a3560")}</span><span class="w" id="wb${i}"></span></div>`).join("")}</div>
       <div id="tie"></div>
     </div>
     <button class="btn sub" id="skip" onclick="G.skip=true">早送り ⏩</button>
@@ -591,8 +692,11 @@ function afterLand(cls) {
   const r = rd();
   S.land = cls;
   if (cls === ACE) {
-    addSus(ACE_SUS[S.aceCount]);
+    const streak = S.streak + 1;   // 連続数は代表戦が始まった時点で確定する（回し直しはノーカウント）
+    const bonus = STREAK * (streak - 1);
+    addSus(ACE_SUS[S.aceCount] + bonus);
     post(pick(SAY.ace[S.aceCount]), S.aceCount >= 2 ? "hot" : "");
+    if (bonus) setTimeout(() => post(`${pick(SAY.streak)}（${streak}連続・怪しさ +${bonus}）`, "hot"), 350);
     S.aceCount++;
     hud();
     beep(988, 0.12, "triangle", 0.06); setTimeout(() => beep(1319, 0.3, "triangle", 0.06), 130);
@@ -611,11 +715,10 @@ G.decide = () => {
   render(`<div class="scene">代 表 戦 ル ー レ ッ ト</div>
     <div class="card">${wheelHtml()}
       <p class="howto" style="font-size:15px;margin-top:12px">代表戦は <b style="color:var(--gold);font-size:18px">${cname(cls)}</b>　勝率 <b>${Math.round(p * 100)}%</b></p></div>
-    <div class="talk"><div class="av">👴</div><div class="say"><b>マロン会長（小声で）</b>${pick(pres)}</div></div>
-    <div class="card"><h2>🔧 いまからでもできること</h2>
-      ${isAce ? "" : `<button class="trick" onclick="G.trouble()"><span class="ic">🔌</span><span class="tx">機材トラブルにして回し直す<small>「ただいまの抽選は無効です」とアナウンス</small></span><span class="cost">怪しさ<br>+${cost.trouble()}</span></button>`}
-      <button class="trick" onclick="G.mc()" ${S.mcRound ? "disabled" : ""}><span class="ic">🎤</span><span class="tx">実況に全力で盛り上げてもらう<small>${S.mcRound ? "この試合ではもう使った" : "みんなの関心を試合に向ける（1試合に1回）"}</small></span><span class="cost plus">怪しさ<br>−10</span></button>
-    </div>
+    <div class="talk"><div class="av">${FACE.pres}</div><div class="say"><b class="who">マロン会長（小声で）</b>${pick(pres)}</div></div>
+    ${isAce ? "" : `<div class="card"><h2>🔧 いまからでもできること</h2>
+      <button class="trick" onclick="G.trouble()"><span class="ic">🔌</span><span class="tx">機材トラブルにして回し直す<small>「ただいまの抽選は無効です」とアナウンス</small></span><span class="cost">怪しさ<br>+${cost.trouble()}</span></button>
+    </div>`}
     <button class="btn" onclick="G.match()">🥋 代表戦スタート</button>
     ${feedCard()}`);
   light(RING.indexOf(cls), isAce ? "hit" : "hitbad");
@@ -628,26 +731,25 @@ G.trouble = () => {
   if (probeCheck(() => G.setup())) return;
   G.setup();
 };
-G.mc = () => {
-  if (S.mcRound) return;
-  S.mcRound = true;
-  addSus(-10);
-  post("【実況】さあ運命の代表戦！！この会場の熱気！！歴史が、いま、動きます！！", "sys");
-  setTimeout(() => post(pick(SAY.mc)), 400);
-  G.decide();
-};
-
 G.match = async () => {
   const r = rd(), cls = S.land, p = winP(cls, r);
+  S.streak = cls === ACE ? S.streak + 1 : 0;
+  // 実況の盛り上げは代表戦が始まるときに自動で入る（回し直すかどうかを決めるときにはまだ下がっていない）
+  const mcNow = !S.mcRound;
+  if (mcNow) { S.mcRound = true; addSus(-10); }
   const c = CLASSES[cls];
   render(`<div class="scene">代 表 戦</div>
     <div class="card match"><span class="cls">${cname(cls)}</span>
-      <div class="vs"><div class="f"><span class="em">${cls === ACE ? "🦍" : "🥋"}</span>${c.p}<small>モンブラン</small></div><i>VS</i>
-      <div class="f"><span class="em">${r.em}</span>${r.players[cls]}<small>${r.opp}${isStrong(cls, r) ? "・世界ランク1位" : ""}</small></div></div>
+      <div class="vs"><div class="f"><span class="big" id="pA">${hostPic(cls, 96)}</span>${c.p}<small>${team("montblanc", "モンブラン")}</small></div><i>VS</i>
+      <div class="f"><span class="big" id="pB">${oppPic(S.round, cls, 96)}</span>${r.players[cls]}<small>${team(r.fl, r.opp)}${isStrong(cls, r) ? "<br>世界ランク1位" : ""}</small></div></div>
       <div class="call" id="call">はじめ！</div><div id="res"></div></div>
     <div id="after"></div>
     ${feedCard()}`);
   window.scrollTo(0, 0);
+  if (mcNow) {
+    post("🎤【実況】さあ運命の代表戦！！この会場の熱気！！歴史が、いま、動きます！！（怪しさ −10）", "sys");
+    setTimeout(() => post(pick(SAY.mc)), 400);
+  }
   beep(600, 0.2, "sawtooth", 0.05);
   await wait(900); $("call").textContent = "……"; await wait(900);
   const win = Math.random() < p;
@@ -657,8 +759,10 @@ G.match = async () => {
   await wait(500);
   $("call").remove();
   $("res").innerHTML = win
-    ? `<div class="res win"><b>一本勝ち！</b><span>🌰 モンブランの勝ち</span></div>`
-    : `<div class="res lose"><b>一本負け……</b><span>${r.em} ${r.opp}の勝ち／モンブラン敗退</span></div>`;
+    ? `<div class="res win"><b>一本勝ち！</b><span>${team("montblanc", "モンブランの勝ち")}</span></div>`
+    : `<div class="res lose"><b>一本負け……</b><span>${team(r.fl, r.opp + "の勝ち")}／モンブラン敗退</span></div>`;
+  $("pA").innerHTML = hostPic(cls, 96, win ? "" : "sad");
+  $("pB").innerHTML = oppPic(S.round, cls, 96, win ? "sad" : "strong");
   document.body.classList.add(win ? "flashW" : "flashL");
   setTimeout(() => document.body.classList.remove("flashW", "flashL"), 700);
   if (win) { beep(784, 0.15, "triangle", 0.06); setTimeout(() => beep(1047, 0.4, "triangle", 0.06), 160); }
@@ -688,7 +792,7 @@ G.probe = async resume => {
   render(`<div class="probe"><div class="siren">🚨</div>
       <h1>国際柔道機構の<br>調査委員会が入りました</h1>
       <p>「ルーレットの公正性に疑義が生じたため、ただちに調査を行います」</p></div>
-    <div class="talk"><div class="av">🕵️</div><div class="say"><b>調査委員長</b>ルーレットの機材、設定、放送記録をすべて確認させてもらいます。</div></div>
+    <div class="talk"><div class="av">${FACE.probe}</div><div class="say"><b class="who">調査委員長</b>ルーレットの機材、設定、放送記録をすべて確認させてもらいます。</div></div>
     <div class="card"><h2>🔍 調査結果</h2><div id="evs"></div></div>
     <div id="after"></div>`);
   window.scrollTo(0, 0);
@@ -709,13 +813,13 @@ G.probe = async resume => {
     await wait(900);
   }
   if (guilty) {
-    $("after").innerHTML = `<div class="talk"><div class="av">🕵️</div><div class="say"><b>調査委員長</b>ルーレット係のあなたに、少しお話を伺えますか。</div></div>
-      <div class="talk"><div class="av">👴</div><div class="say"><b>マロン会長</b>わ、私は何も知らん！ すべてこの係が勝手にやったことだ！</div></div>
+    $("after").innerHTML = `<div class="talk"><div class="av">${FACE.probe}</div><div class="say"><b class="who">調査委員長</b>ルーレット係のあなたに、少しお話を伺えますか。</div></div>
+      <div class="talk"><div class="av">${FACE.pres}</div><div class="say"><b class="who">マロン会長</b>わ、私は何も知らん！ すべてこの係が勝手にやったことだ！</div></div>
       <button class="btn red" onclick="G.end('bust')">……結果を見る</button>`;
   } else {
     S.cleared = true;
     S.sus = 60; hud();
-    $("after").innerHTML = `<div class="talk"><div class="av">🕵️</div><div class="say"><b>調査委員長</b>不正は確認されませんでした。抽選は公正だったと認めます。</div></div>
+    $("after").innerHTML = `<div class="talk"><div class="av">${FACE.probe}</div><div class="say"><b class="who">調査委員長</b>不正は確認されませんでした。抽選は公正だったと認めます。</div></div>
       <div class="card"><p class="lead">「シロ」の発表で、怪しさは<b>60</b>まで下がった。……それでもSNSには「調査委員会もグル」という投稿が流れている。</p></div>
       <button class="btn" onclick="G.resume()">▶ 大会を続ける</button>`;
     G.resume = () => { S.feed = []; resume(); setTimeout(() => post("調査委員会もグルでしょ", "hot"), 300); };
