@@ -29,7 +29,11 @@ body{background:var(--bg);color:var(--ink);font:15px/1.6 "BIZ UDPGothic",system-
 .wrap{max-width:1280px;margin:0 auto;padding:10px max(2vw,8px) 30px}
 .top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .brand{font:400 18px/1.1 "Dela Gothic One",sans-serif;color:#ffd9a0;text-decoration:none;margin-right:auto}
+.top .home{font:700 14px/1 inherit;font-family:inherit;color:#2b1a10;background:#ffd9a0;border:2px solid #ffd9a0;border-radius:99px;padding:6px 16px;cursor:pointer}
+.top .home:hover{background:#ffe8c4}
 .top a.other{color:#ffd9a0;font-weight:700;font-size:14px;border:2px solid #ffd9a0;border-radius:99px;padding:4px 14px;text-decoration:none}
+.top .home,.top a.other{white-space:nowrap}
+@media(max-width:520px){.brand{font-size:15px}.top{gap:6px}.top .home,.top a.other{font-size:12px;padding:5px 10px}}
 .stage{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:12px}
 @media(max-width:900px){.stage{grid-template-columns:1fr}.side{display:none!important}}
 .vp{position:relative;height:min(80vh,760px);min-height:480px;border-radius:18px;overflow:hidden;background:#f3e3cc;border:3px solid #000;touch-action:manipulation;user-select:none;-webkit-user-select:none}
@@ -84,6 +88,7 @@ body{background:var(--bg);color:var(--ink);font:15px/1.6 "BIZ UDPGothic",system-
 .btn{font:400 20px "Dela Gothic One",sans-serif;background:var(--red);color:#fff;border:3px solid var(--line);border-radius:14px;padding:10px 26px;box-shadow:0 5px 0 var(--line);cursor:pointer}
 .btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--line)}
 .btn.sub{background:#fff;color:var(--ink);font-size:15px;padding:8px 16px}
+a.btn{text-decoration:none;display:inline-block}
 .btn.x{background:#111;color:#fff;font-size:15px;padding:8px 16px}
 .btn:focus-visible{outline:3px solid #1d9bf0;outline-offset:3px}
 .startrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
@@ -140,7 +145,8 @@ body{background:var(--bg);color:var(--ink);font:15px/1.6 "BIZ UDPGothic",system-
 <div class="wrap">
 <nav class="top">
   <a class="brand" href="#" id="brand">まだ飲んでます！</a>
-  <a class="other" href="https://red-freegames.github.io/">ほかのゲーム</a>
+  <button class="home" id="homeBtn" type="button">HOME</button>
+  <a class="other" href="https://red-freegames.github.io/">他のゲームを見る</a>
 </nav>
 
 <div class="stage">
@@ -717,7 +723,6 @@ function makeItemMesh(it){
     }
   }
   o.ring=mesh(new THREE.TorusGeometry(.33,.025,8,32),M(0xe3342f,{emissive:0xe3342f,emissiveIntensity:.6}),false);o.ring.rotation.x=Math.PI/2;o.ring.position.y=.02;o.ring.visible=false;g.add(o.ring);
-  o.handSp=sprite('hand',.36);o.handSp.position.set(-.12,.5,0);o.handSp.visible=false;g.add(o.handSp);
   o.hit=new THREE.Mesh(new THREE.SphereGeometry(.34,10,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));o.hit.position.y=.15;g.add(o.hit);
   g.scale.setScalar(.01);o.s=.01;
   return o;
@@ -882,8 +887,6 @@ function sync(dt){
       iv.g.position.lerp(target,Math.min(1,dt*(it.gone?14:8)));
       iv.s=it.gone?Math.max(.01,1-(S.t-it.goneT)*3):Math.min(1,iv.s+dt*4);
       iv.g.scale.setScalar(iv.s*IS);
-      iv.handSp.visible=it.hand>0&&!it.done&&!!tb.party&&!tb.party.leaving;
-      if(iv.handSp.visible)iv.handSp.position.x=-.12+Math.sin(clock*12)*.03;
       iv.ring.visible=it.nope>0&&!it.done;
       setFill(iv,it);
       if(it.nope>0&&!it.done&&!it.gone)place(label('n'+it.id,'tag','まだです'),iv.g.position.clone().add(new THREE.Vector3(0,.85,0)));
@@ -1102,7 +1105,7 @@ function end(kind){
     html='<span class="endtag">ランチタイム終了</span><h2>ランク '+r[1]+'<br>「'+r[2]+'」</h2><p class="msg">'+r[3]+'</p>'+(isBest?'<p class="msg" style="color:var(--red)">自己ベスト更新！</p>':'');
     shareTxt='『まだ飲んでます！』でランチタイムを乗り切った！ランク'+r[1]+'「'+r[2]+'」売上'+st.score.toLocaleString()+'pt（炎上'+Math.floor(st.flame)+'%／店長イライラ'+Math.floor(st.boss)+'%）';
   }
-  html+=stats+'<div class="acts"><button class="btn" id="again">もう一回シフトに入る</button><button class="btn x" id="shareX">Xでシェア</button><button class="btn sub" id="toTitle">タイトルへ</button></div>';
+  html+=stats+'<div class="acts"><button class="btn" id="again">もう一回シフトに入る</button><button class="btn x" id="shareX">Xでシェア</button><button class="btn sub" id="toTitle">HOME</button><a class="btn sub" href="https://red-freegames.github.io/">他のゲームを見る</a></div>';
   $('resultCard').innerHTML=html;
   setTimeout(()=>{if(S===st)$('mResult').hidden=false;},kind==='clear'?300:900);
   $('again').onclick=start;
@@ -1126,6 +1129,7 @@ new ResizeObserver(()=>fitCamera()).observe(vp);
 drawBoss($('bossFace'),'happy');drawBoss($('bossFace2'),'happy');
 $('startBtn').onclick=start;
 $('brand').onclick=e=>{e.preventDefault();toTitle();};
+$('homeBtn').onclick=()=>toTitle();
 bestLine();
 requestAnimationFrame(frame);
 window.__game={get S(){return S},start,get playing(){return playing},clear(i,id){const tb=S.tables[i];const it=tb.items.find(x=>x.id===id);if(it)clearItem(tb,it);},clearTable(i){clearTable(S.tables[i]);},
