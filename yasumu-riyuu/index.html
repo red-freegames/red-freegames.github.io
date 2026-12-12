@@ -583,7 +583,9 @@ body{letter-spacing:.02em}
 {
 // two modes, each with its own words, 5x5 categories, replies and rare pairs
 const MODES={
- real:{n:'リアル',d:'ありそうな理由',
+  real:{n:'リアル',d:'ありそうな理由',
+  // real mode leans upward: trust change per verdict (fantasy uses VD's defaults)
+  D:{ok:12,hold:-3,ng:-10,wtf:2},
   S:{
    self:{n:'自分の体',w:['腰','お腹','親知らず','左足の小指','まぶた','右ひざ','胃','肩','喉','首','利き手','前髪','奥歯','背中','ふくらはぎ','鼻']},
    close:{n:'家族・ペット',w:['祖母','うちの猫','実家の犬','弟','大家さん','隣の赤ちゃん','ハムスター','叔父','金魚','同居人','いとこ','妹','息子','義理の母','インコ','うさぎ']},
@@ -600,12 +602,12 @@ const MODES={
   },
   // [verdict, reply, special trust change]
   R:{
-   'self-ill':['ok','{s}が{v}、ね。了解です。お大事に。',15],
+   'self-ill':['ok','{s}が{v}、ね。了解です。お大事に。',25],
    'self-broke':['hold','{s}が{v}……？ 病院には行った？ 診断書、明日でいいから持ってきてね。'],
    'self-emo':['hold','{s}が{v}。……体の声、ってこと？ 産業医の面談、入れておくね。'],
    'self-stuck':['ng','{s}が{v}。それ、出社できない理由になる？ 9時に席で待ってる。'],
    'self-event':['wtf','{s}が{v}……？ ごめん、どういう意味か3回考えた。'],
-   'close-ill':['ok','{s}が{v}なら仕方ない。看病してあげて。',12],
+   'close-ill':['ok','{s}が{v}なら仕方ない。看病してあげて。',20],
    'close-broke':['hold','{s}が{v}。どういう状況か、写真で説明して。今。'],
    'close-emo':['hold','{s}が{v}ことと、君が会社に来ないことの関係を3行で説明して。'],
    'close-stuck':['ok','{s}が{v}のか。それは放っておけないね。今日は休んでいい。落ち着いたら一報ちょうだい。'],
@@ -616,14 +618,14 @@ const MODES={
    'thing-stuck':['hold','{s}が{v}。業者は何時に来るの？ 来たら連絡して、そのあと出社ね。'],
    'thing-event':['ng','{s}が{v}。それ、休暇申請の理由欄に書ける？ 書いてみて。'],
    'nature-ill':['wtf','{s}が{v}。……君、今どこにいるの？'],
-   'nature-broke':['ok','{s}が{v}なら仕方ない。今日は休んで。……念のため、あとでニュースは確認しておくね。',12],
+   'nature-broke':['ok','{s}が{v}なら仕方ない。今日は休んで。……念のため、あとでニュースは確認しておくね。',20],
    'nature-emo':['wtf','{s}が{v}……？ 一回、深呼吸しよう。僕も今してる。'],
-   'nature-stuck':['ok','{s}が{v}。ニュースで見た。無理しないで、今日は休んで。',15],
+   'nature-stuck':['ok','{s}が{v}。ニュースで見た。無理しないで、今日は休んで。',25],
    'nature-event':['hold','{s}が{v}。規模と被害状況、15分以内に報告して。'],
    'town-ill':['wtf','{s}が{v}？ ……それ、誰に聞いたの？'],
    'town-broke':['hold','{s}が{v}。それ、君が直すの？ 専門の人に任せて、出社しようか。'],
    'town-emo':['ng','{s}が{v}。君が慰める必要、ある？ 9時ね。'],
-   'town-stuck':['ok','{s}が{v}のか。それは仕方ない。今日は休んでいい。遅延証明は明日でいいから。',10],
+   'town-stuck':['ok','{s}が{v}のか。それは仕方ない。今日は休んでいい。遅延証明は明日でいいから。',18],
    'town-event':['hold','{s}が{v}。……それで君が休む理由、もう一回だけ聞かせて。']
   },
   // boss replies per branch and mood: [good (trust>=130), normal, bad (trust<=70)]; "｜" splits it into two messages
@@ -655,11 +657,11 @@ const MODES={
    'town-event':['{s}が{v}のか！ ご近所づきあいって大事だよね。｜一応、どんな事情か教えて。午後からでも来られそう？','{s}が{v}。……それで君が休む理由、もう一回だけ聞かせて。｜できれば、主語を変えて。','{s}が{v}？｜それと君の欠勤の関係を、A4一枚にまとめて11時まで。']
   },
   RARE:{
-   '腰|悲鳴をあげた':['ok','わかる。僕の腰も毎朝そう。お互いお大事に。',20],
+   '腰|悲鳴をあげた':['ok','わかる。僕の腰も毎朝そう。お互いお大事に。',30],
    '目覚まし時計|壊れた':['hold','王道だね…。今起きたなら午後から来て。'],
    'スマホ|水没した':['wtf','じゃあこのメッセージはどこから送ってるの…？'],
    'うちの猫|反抗期に入った':['ng','猫は基本ずっと反抗期だよ。出社しよう。'],
-   '台風|引っ越してきた':['ok','それ、うちの地域にも来るよね？ 全員在宅で。',20],
+   '台風|引っ越してきた':['ok','それ、うちの地域にも来るよね？ 全員在宅で。',30],
    '電車|遅延した':['hold','知ってる。僕も今その電車に乗ってる。……隣の車両にいるよ。'],
    '家の鍵|行方不明になった':['hold','ポケットの中、もう一回見て。……あった？ じゃあ来て。'],
    '祖母|誕生日を迎えた':['ok','おめでとうございます。何歳？ 僕からもお祝い言っといて。',15]
@@ -920,7 +922,7 @@ async function result(){
   const mk=MOODK(state.trust),parts=(rare?tpl0:md.T[sk+'-'+vk][mk]).split('｜').map(x=>x.replaceAll('{s}',a).replaceAll('{v}',b)),fl=rare?null:{t:'部長：'+MOODN[mk]};
   // trust change: base (or special big boost) + consecutive-accept bonus; high trust halves penalties
   const t0=state.trust,hi=t0>=HI,lo=t0<=LO,notes=[];
-  let base=big??vd.d,bonus=0,soft=false;
+  let base=big??(md.D?.[vkey]??vd.d),bonus=0,soft=false;
   if(big!=null)notes.push('部長が納得する理由で大きく上昇');
   if(vkey==='ok'&&state.streak.v==='ok'){bonus=Math.min(state.streak.n*2,10);notes.push(`${state.streak.n+1}連続受理ボーナス +${bonus}`)}
   if(hi&&base<0){base=Math.round(base/2);soft=true;notes.push('信用貯金で減少が半分')}
@@ -1048,7 +1050,7 @@ function drawGrid(hit){
       h+=seen?`<div class="cell${k===hit?' hit':''}" style="--c:${vd.c}" title="${esc(seen)}"><div><b>${vd.t}</b><span class="ex">${esc(seen)}</span></div></div>`:'<div class="cell no" aria-label="未発見">？</div>';
     }
   }
-  $('grid').innerHTML=h;
+  $('grid').innerHTML=h;drawLegend(gm);
 }
 $('gtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.gmode=b.dataset.m;save();drawGrid()});
 function drawModes(){
@@ -1065,7 +1067,7 @@ function drawHist(){
   $('hist').innerHTML=state.hist.length?state.hist.map(h=>{const vd=VD[h.v]||VD.hold;return `<li><span>${h.m?`<small class="mtag">${MODES[h.m]?.n||''}</small>`:''}${esc(h.a)}が${esc(h.b)}</span><span class="chip" style="--c:${h.r?'#d4a017':vd.c}">${h.r?'★':''}${vd.t}</span></li>`}).join(''):'<li class="empty">まだありません。スタートを押してみよう。</li>';
 }
 function drawAll(hit,fresh){drawTrust();drawModes();drawGrid(hit);drawHist();drawMedals(fresh);drawRare();drawStats()}
-$('legend').innerHTML=Object.values(VD).map(v=>`<span style="--c:${v.c}">${v.t}（信頼度 ${v.d>0?'+'+v.d+'〜':v.d?v.d:'±0'}）</span>`).join('')+'<span style="--c:#d4a017">レア返信</span>';
+function drawLegend(gm){$('legend').innerHTML=Object.entries(VD).map(([k,v])=>{const d=MODES[gm].D?.[k]??v.d;return `<span style="--c:${v.c}">${v.t}（信頼度 ${d>0?'+'+d:d?d:'±0'}${k==='ok'?'〜':''}）</span>`}).join('')+'<span style="--c:#d4a017">レア返信</span>';}
 // trust reset (back to 100) with a confirm click
 for(const id of ['tReset','tReset2'])$(id).addEventListener('click',e=>{
   const b=e.currentTarget,lab='信頼度を100に戻す';
@@ -1262,21 +1264,29 @@ async function openShare(e){
   if(btn){btn.disabled=false;btn.lastChild.textContent='Xでシェア'}
   await shareImage({blob,text,intent,fname:`休む理由_${L.a}が${L.b}.png`,params:{mode:L.mode,verdict:L.vd.t}});
 }
-// hand an image + text to the phone share sheet, or (PC) copy the image and open X's composer
+// same as Dying Calligraphy: touch devices get the share sheet with the image (pick X there);
+// PCs open X's composer in a new tab, and the image is downloaded (and copied when the browser allows) to attach
+const openInNewTab=url=>{let w=null;try{w=window.open(url,'_blank')}catch(e){}if(w)try{w.opener=null}catch(e){}return !!w};
+function downloadBlob(blob,fname){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 async function shareImage({blob,text,intent,fname,params,ev=''}){
-  const file=blob&&new File([blob],'yasumu-riyuu.png',{type:'image/png'});
-  let can=false;try{can=!!(file&&navigator.canShare?.({files:[file]}))}catch(err){}
-  if(can){
-    try{await navigator.share({files:[file],text});track('share_native'+ev,params)}
-    catch(err){if(err?.name!=='AbortError'){window.open(intent,'_blank','noopener')}}
-    return;
+  const isTouch=matchMedia('(pointer:coarse)').matches;
+  if(isTouch&&blob&&navigator.canShare){
+    const file=new File([blob],fname,{type:'image/png'});
+    let can=false;try{can=navigator.canShare({files:[file]})}catch(err){}
+    if(can){
+      try{await navigator.share({files:[file],text});track('share_native'+ev,params)}
+      catch(err){if(err?.name!=='AbortError')openInNewTab(intent)}
+      return;
+    }
   }
+  openInNewTab(intent);
   let copied=false;
-  if(blob&&window.ClipboardItem){try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);copied=true}catch(err){}}
-  if(!copied&&blob){try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(err){}}
-  window.open(intent,'_blank','noopener');
+  if(blob){
+    try{if(navigator.clipboard&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);copied=true}}catch(err){}
+    try{downloadBlob(blob,fname)}catch(err){}
+  }
   track('share_x'+ev,{...params,copied:copied?1:0});
-  note(copied?'画像をコピーしました。Xの投稿欄に貼り付けてください（Ctrl+V）':blob?'画像を保存しました。Xの投稿に添付してください':'Xの投稿画面を開きました');
+  note(!blob?'Xの投稿画面を開きました':copied?'画像を保存＆コピーしました。投稿画面で貼り付け（Ctrl+V）か、保存した画像を添付してください':'画像を保存しました。投稿画面で画像を添付してください');
 }
 // phones: the result slip moves under the chat, so the whole loop reads top to bottom
 const narrow=matchMedia('(max-width:760px)');
