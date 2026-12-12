@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>殿か、忍か</title>
+<meta name="description" content="殿・家臣・忍、3種類の札だけで戦う1対1の心理戦カードゲーム。殿は家臣に勝ち、家臣は忍を捕らえ、忍は殿を討つ。忍側は「殿が出る手」をぴたりと当てたときだけ勝てるが、勝てば4点。汗をかく家老、嘘しか言わない姫、あなたの癖を覚える軍師、そして影の大名。12局で読み勝て。">
+<meta property="og:title" content="殿か、忍か">
+<meta property="og:description" content="札は殿・家臣・忍の3種類だけ。忍は殿が出る手を当てれば勝ち。相手の汗と嘘と、あなたの癖を読み合う12局の心理戦。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://red-freegames.github.io/tono-ka-shinobi/">
+<meta property="og:site_name" content="RED FREE GAMES">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:image" content="https://red-freegames.github.io/tono-ka-shinobi/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://red-freegames.github.io/tono-ka-shinobi/og.png">
+<link rel="canonical" href="https://red-freegames.github.io/tono-ka-shinobi/">
+<style>
+/* 夜の城。金は殿、赤は忍 */
+:root{color-scheme:dark;--bg:#0e0b09;--panel:#1b1612;--panel2:#261f19;--ink:#f4ecdc;--sub:#a99a82;--line:#3a3027;--gold:#e0b64f;--goldbg:#3a2d10;--red:#d8394a;--redbg:#3a1218;--green:#4fc98a;--paper:#f3ead6;--paperink:#2a1f14}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,serif;line-height:1.6;overflow-x:hidden;min-height:100vh;
+  background-image:radial-gradient(ellipse at 50% -10%,#3a2512 0,transparent 60%)}
+.sans{font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif}
+button{font-family:inherit;cursor:pointer;border:0;color:inherit;background:none}
+button:disabled{cursor:default}
+a{color:inherit}
+#wrap{max-width:540px;margin:0 auto;padding:10px 14px 40px}
+.topnav{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}
+.topnav button,.topnav a{color:var(--sub);border:1.5px solid currentColor;border-radius:99px;padding:3px 12px;text-decoration:none;font-size:12px;font-weight:800}
+
+.scene{font-size:11px;font-weight:900;letter-spacing:.3em;color:var(--gold);margin-top:8px;text-align:center}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px}
+.card h2{font-size:14px;font-weight:900;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card h2 small{font-size:11px;color:var(--sub);font-weight:700}
+.btn{display:block;width:100%;border-radius:14px;padding:14px;font-weight:900;font-size:17px;background:var(--gold);color:#1e1503;margin-top:12px;box-shadow:0 4px 0 #7d6020;transition:transform .05s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #7d6020}
+.btn.sub{background:var(--panel2);color:var(--ink);box-shadow:0 4px 0 #050403;border:1.5px solid var(--line);font-size:15px}
+.btn.red{background:var(--red);color:#fff;box-shadow:0 4px 0 #6e1420}
+.btn small{display:block;font-size:11.5px;font-weight:800;opacity:.85}
+.lead{font-size:14px;line-height:1.85}
+.lead b{color:var(--gold)}
+.note{font-size:11.5px;color:var(--sub);text-align:center;margin-top:18px;line-height:1.8}
+
+/* タイトル */
+.title{text-align:center;padding:22px 0 4px}
+.title .ey{font-size:12px;font-weight:900;letter-spacing:.35em;color:var(--sub)}
+.title h1{font-size:clamp(44px,13vw,64px);font-weight:900;line-height:1.15;margin-top:6px;letter-spacing:.04em}
+.title h1 .t{color:var(--gold);text-shadow:0 0 22px rgba(224,182,79,.45)}
+.title h1 .s{color:var(--red);text-shadow:0 0 22px rgba(216,57,74,.45)}
+.title p{color:var(--sub);font-size:13px;font-weight:700;margin-top:8px}
+.trioCards{display:flex;justify-content:center;gap:10px;margin:16px 0 4px}
+.trioCards .pc{width:74px}
+.rules{list-style:none;counter-reset:r}
+.rules li{counter-increment:r;position:relative;padding:7px 0 7px 30px;font-size:13.5px;border-bottom:1px solid var(--line)}
+.rules li:last-child{border:0}
+.rules li::before{content:counter(r);position:absolute;left:0;top:8px;width:21px;height:21px;border-radius:50%;background:var(--gold);color:#1e1503;font-size:12px;font-weight:900;display:grid;place-items:center}
+.rules b{color:var(--gold)}
+.rules em{font-style:normal;color:var(--red);font-weight:900}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;font-size:12px;text-align:center;font-weight:800}
+.tri div{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:6px 2px}
+.tri b{display:block;font-size:15px}
+
+/* 札 */
+.pc{position:relative;aspect-ratio:2/3;border-radius:9px;perspective:600px}
+.pc .in{position:absolute;inset:0;transition:transform .55s cubic-bezier(.3,1.4,.5,1);transform-style:preserve-3d}
+.pc.back .in{transform:rotateY(180deg)}
+.pc .f,.pc .b{position:absolute;inset:0;border-radius:9px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.pc .f{background:var(--paper);color:var(--paperink);border:3px solid #b9a582;box-shadow:inset 0 0 0 3px var(--paper),inset 0 0 0 4px #c9b48e}
+.pc .f .k{font-size:clamp(26px,8vw,40px);font-weight:900;line-height:1}
+.pc .f .n{font-size:clamp(9px,2.4vw,11px);font-weight:900;margin-top:6px;letter-spacing:.15em}
+.pc .f .ic{font-size:clamp(12px,3.4vw,16px);position:absolute;top:5px;left:7px;opacity:.75}
+.pc.tono .f{border-color:#c99a2e;background:linear-gradient(#fbf1d6,#f0dca8)}
+.pc.tono .f .k{color:#8a5d00}
+.pc.shinobi .f{border-color:#2b2b2b;background:linear-gradient(#3a3434,#1c1818);color:#f3ead6;box-shadow:inset 0 0 0 3px #2b2525,inset 0 0 0 4px #6d1b25}
+.pc.shinobi .f .k{color:var(--red)}
+.pc .b{transform:rotateY(180deg);border:3px solid #5b4426;background:
+  radial-gradient(circle at 50% 50%,transparent 21%,#c9a24e 22%,#c9a24e 25%,transparent 26%),
+  repeating-linear-gradient(45deg,#4a1a1c 0 6px,#3a1416 6px 12px)}
+.pc .b::after{content:"";width:28%;aspect-ratio:1;border-radius:50%;border:2px solid #c9a24e;opacity:.6}
+
+/* 卓 */
+#hud{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:7px 12px;font-weight:800}
+#hud .sc{display:flex;align-items:baseline;gap:6px;font-size:12px;color:var(--sub)}
+#hud .sc b{font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
+#hud .mid{text-align:center;font-size:11px;color:var(--sub);line-height:1.35}
+#hud .mid b{display:block;color:var(--ink);font-size:14px}
+#hud .x2{color:var(--red);font-weight:900}
+.opp{display:flex;gap:10px;align-items:flex-start;margin-top:10px}
+.opp .av{flex:none;width:58px;height:58px;border-radius:50%;background:var(--panel2);border:2px solid var(--line);display:grid;place-items:center;font-size:34px;transition:transform .2s}
+.opp .av.sweat{animation:shake .35s 3}
+@keyframes shake{25%{transform:translateX(-3px) rotate(-3deg)}75%{transform:translateX(3px) rotate(3deg)}}
+.opp .say{flex:1;background:var(--panel);border:1.5px solid var(--line);border-radius:4px 14px 14px 14px;padding:8px 12px;font-size:14px;line-height:1.7;min-height:58px}
+.opp .say b.who{display:block;font-size:10.5px;color:var(--sub)}
+.opp .say i{font-style:normal;color:var(--sub);font-size:12.5px}
+.hand{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:10px}
+.hand .slot{aspect-ratio:2/3;border-radius:9px;border:1.5px dashed var(--line)}
+.hand .pc.play{cursor:pointer;transition:transform .12s}
+.hand .pc.play:hover{transform:translateY(-6px)}
+.hand .pc.play:active{transform:translateY(-2px) scale(.97)}
+.hand.mine .pc.play{animation:rise .3s backwards}
+@keyframes rise{from{transform:translateY(14px);opacity:0}}
+.lbl{display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:var(--sub);margin-top:10px}
+.side{display:inline-block;border-radius:99px;padding:0 9px;font-size:11px;font-weight:900}
+.side.tono{background:var(--goldbg);color:var(--gold)}
+.side.shinobi{background:var(--redbg);color:#ff8a97}
+.field{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin-top:10px;background:radial-gradient(ellipse at center,#2a1d12,#16110d);border:1.5px solid var(--line);border-radius:16px;padding:12px 18px;min-height:150px}
+.field .spot{width:84px;justify-self:center}
+.field .spot.empty{aspect-ratio:2/3;border-radius:9px;border:1.5px dashed #4a3c2e}
+.field .vs{font-size:12px;font-weight:900;color:var(--sub);text-align:center;line-height:1.3}
+.field .vs b{display:block;font-size:22px;color:var(--ink)}
+.verdict{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.verdict span{font-size:clamp(22px,7vw,34px);font-weight:900;padding:4px 18px;border-radius:12px;background:rgba(14,11,9,.88);border:2px solid currentColor;animation:stamp .4s cubic-bezier(.3,1.6,.5,1)}
+@keyframes stamp{from{transform:scale(2.4) rotate(-8deg);opacity:0}}
+.verdict .win{color:var(--gold)}.verdict .lose{color:var(--red)}.verdict .draw{color:var(--sub);font-size:clamp(18px,5vw,24px)}
+.turns{display:flex;gap:5px;justify-content:center;margin-top:8px}
+.turns i{width:30px;height:6px;border-radius:3px;background:var(--line)}
+.turns i.now{background:var(--gold)}
+.turns i.done{background:#6a5a46}
+.msg{font-size:13px;text-align:center;color:var(--sub);font-weight:800;margin-top:8px;min-height:22px}
+.msg b{color:var(--gold)}
+.res{margin-top:12px;text-align:center}
+.res h3{font-size:22px;font-weight:900}
+.res h3.win{color:var(--gold)}.res h3.lose{color:var(--red)}
+.res p{font-size:13.5px;margin-top:4px}
+.res .pts{font-size:13px;color:var(--sub);font-weight:800}
+.res .pts b{font-size:18px;color:var(--ink)}
+.logline{font-size:12px;color:var(--sub);text-align:center;margin-top:6px}
+
+/* 相手紹介 */
+.vsintro{text-align:center;padding:14px 0 0}
+.vsintro .no{font-size:12px;letter-spacing:.35em;color:var(--red);font-weight:900}
+.vsintro .big{font-size:80px;line-height:1.1;margin-top:10px}
+.vsintro h1{font-size:28px;font-weight:900;margin-top:6px}
+.vsintro .role{font-size:12px;color:var(--sub);font-weight:800}
+.vsintro .q{font-size:15px;margin-top:12px;line-height:1.8}
+.hint{font-size:12.5px;color:var(--sub);border-left:3px solid var(--gold);padding:4px 10px;margin-top:12px;text-align:left}
+.ladder{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.ladder div{background:var(--panel2);border:1.5px solid var(--line);border-radius:10px;padding:6px 2px;text-align:center;font-size:10.5px;font-weight:800;color:var(--sub);line-height:1.3}
+.ladder div span{display:block;font-size:24px}
+.ladder div.done{border-color:#6a5a46;opacity:.65}
+.ladder div.now{border-color:var(--gold);color:var(--ink)}
+.ladder div.lock span{filter:brightness(0) opacity(.4)}
+
+/* 終局 */
+.end{text-align:center;padding:12px 0 0}
+.end .ic{font-size:64px;margin-top:10px}
+.end h1{font-size:28px;font-weight:900;line-height:1.3}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.trio div{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:8px 4px}
+.trio b{display:block;font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}
+.trio small{font-size:10.5px;color:var(--sub);font-weight:800}
+.habit{display:grid;grid-template-columns:auto repeat(5,1fr);gap:4px 6px;align-items:end;margin-top:8px;font-size:11px;font-weight:800;color:var(--sub)}
+.habit .bar{height:46px;display:flex;align-items:flex-end;justify-content:center}
+.habit .bar i{display:block;width:70%;border-radius:4px 4px 0 0;min-height:2px}
+.habit .bar.t i{background:var(--gold)}.habit .bar.s i{background:var(--red)}
+.habit .c{text-align:center}
+.habit .rl{align-self:center;white-space:nowrap}
+.habitnote{font-size:12.5px;margin-top:8px;text-align:left;line-height:1.7}
+.egrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+.eg{border-radius:10px;padding:8px;background:var(--panel2);border:1.5px solid var(--line);text-align:left;font-size:12.5px;font-weight:800;line-height:1.4}
+.eg span{font-size:20px;display:block}
+.eg small{display:block;color:var(--sub);font-weight:700;font-size:11px}
+.eg.off{opacity:.4}
+.eg.new{border-color:var(--gold)}
+.share{display:flex;gap:8px;margin-top:14px}
+.share a,.share button{flex:1;text-align:center;text-decoration:none;font-weight:900;font-size:14px;border-radius:12px;padding:12px;background:#000;color:#fff;border:1.5px solid #333}
+.share button{background:var(--panel2);color:var(--ink);border-color:var(--line)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--gold);color:#1e1503;font-weight:900;font-size:13px;border-radius:99px;padding:7px 16px;z-index:90;animation:toast 2.6s forwards;white-space:nowrap}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,10px)}10%,85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9601375144116186"
+     crossorigin="anonymous"></script>
+<!-- Googleアナリティクス4（RED FREE GAMES 共通）。本番（github.io）でだけ計測する。画面には何も出さない -->
+<script data-ga="1">
+(function () {
+  var GA_ID = 'G-FC7LD0DJTQ';
+  if (!/\.github\.io$/.test(location.hostname)) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { dataLayer.push(arguments); };
+  gtag('js', new Date()); gtag('config', GA_ID);
+  var s = document.createElement('script'); s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA_ID); document.head.appendChild(s);
+})();
+</script>
+</head>
+<body>
+<div id="wrap">
+  <nav class="topnav sans"><button onclick="G.title()">🏯 HOME</button><a href="https://red-freegames.github.io/">🎮 他のゲームを見る</a></nav>
+  <main id="main"></main>
+</div>
+<script>
+"use strict";
+const GAME_URL = "https://red-freegames.github.io/tono-ka-shinobi/";
+const SAVE_KEY = "tono-ka-shinobi-v1";
+const $ = id => document.getElementById(id);
+const rand = n => Math.floor(Math.random() * n);
+const pick = a => a[rand(a.length)];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const track = (name, p) => { try { window.gtag && gtag("event", name, p || {}); } catch (e) {} };
+
+/* ── ルール ──
+   殿側の手札：殿1＋家臣4。忍側の手札：忍1＋家臣4。毎手1枚ずつ同時に出す。
+   家臣どうしは相打ち。殿＞家臣、家臣＞忍、忍＞殿。
+   ＝ 忍側は「殿が出る手」と同じ手に忍を出したときだけ勝つ。 */
+const CARD = {
+  tono: { k: "殿", n: "と の", ic: "🪭" },
+  kashin: { k: "臣", n: "か しん", ic: "🗡️" },
+  shinobi: { k: "忍", n: "しのび", ic: "🌙" },
+};
+const PTS = { tono: 1, shinobi: 4 };
+const ROUNDS = 12;
+// 3局ごとに入れ替え。プレイヤーは殿側から
+const sideOf = r => (Math.floor((r - 1) / 3) % 2 === 0 ? "tono" : "shinobi");
+const multOf = r => (r >= 10 && r <= ROUNDS ? 2 : 1);
+const other = s => (s === "tono" ? "shinobi" : "tono");
+const sideName = s => (s === "tono" ? "殿側" : "忍側");
+
+/* ── 相手 ──
+   dist：自分が殿側／忍側のとき、何手目に特別な札（殿・忍）を出しやすいか
+   adapt：あなたの癖をどれだけ読んでくるか（0〜1）
+   tell(isNow, side, S)：その手の表情とセリフ。isNow はこの手で特別な札を出すかどうか */
+const OPP = [
+  {
+    id: "odo", em: "😰", name: "おどおど兵衛", role: "見習い家老",
+    q: "は、はじめまして……。せ、拙者、嘘がとにかく下手でして……。",
+    hint: "嘘がつけない性分らしい。顔をよく見よう。",
+    dist: { tono: [6, 3, 2, 1, 1], shinobi: [1, 2, 3, 3, 2] }, adapt: 0,
+    tell(now) {
+      if (now && Math.random() < 0.7) return { f: "😰", sweat: 1, t: pick(["（……汗が止まらない）", "（目が泳いでいる）", "「こ、この手は、ふ、ふつうの札でござる」", "（札を持つ手が震えている）"]) };
+      if (!now && Math.random() < 0.12) return { f: "😰", sweat: 1, t: pick(["（なぜか汗をかいている）", "「ど、どの手でも緊張するのです……」"]) };
+      return { f: "🙂", t: pick(["「ふぅ……落ち着け拙者」", "「いい天気でござるな」", "（にこにこしている）", "「では、参りまする」"]) };
+    },
+    win: ["「や、やった……！拙者が勝ち申した！」", "「ひゃあ、当たってしまった……」"],
+    lose: ["「ひええ、読まれておる……」", "「拙者の顔、そんなに正直でござるか？」"],
+    beat: "「ま、参りました……。次の姫様は、拙者と違って嘘しか申しませぬぞ……」",
+  },
+  {
+    id: "hime", em: "👸", name: "あまのじゃく姫", role: "城の姫君",
+    q: "わらわは嘘しか申さぬ。……今のも嘘かもしれぬがの。",
+    hint: "言うことの逆をしがち。ただし、いつも逆とは限らない。",
+    dist: { tono: [2, 1, 2, 1, 3], shinobi: [3, 1, 2, 1, 2] }, adapt: 0.25,
+    tell(now, side) {
+      const sp = side === "tono" ? "殿" : "忍";
+      const r = Math.random();
+      if (now) {
+        if (r < 0.72) return { f: "😌", t: pick([`「この手では${sp}は出さぬ。まことじゃ」`, `「${sp}？　まだまだ取っておくわ」`, "「この手は家臣じゃ。わらわを信じよ」"]) };
+        if (r < 0.85) return { f: "😏", t: pick([`「この手で${sp}を出す。……信じるか？」`]) };
+        return { f: "🙂", t: "「さあ、どうする？」" };
+      }
+      if (r < 0.42) return { f: "😏", t: pick([`「次こそ${sp}を出すぞえ。ふふ」`, `「この手が${sp}じゃ。さあ、怖かろう？」`, `「${sp}を出したくてたまらぬ」`]) };
+      if (r < 0.62) return { f: "😌", t: pick([`「この手では${sp}は出さぬ」`, "「この手は家臣じゃ」"]) };
+      return { f: "🙂", t: pick(["「退屈じゃのう」", "「早う出さぬか」", "「そなたの顔、面白いのう」"]) };
+    },
+    win: ["「ほほほ！　素直な者は好きじゃ」", "「わらわの言葉を信じたな？」"],
+    lose: ["「むっ……なぜわかった」", "「……今のは手加減じゃ。嘘ではないぞ」"],
+    beat: "「ふん。次の玄斎は、そなたの癖を覚えておるぞ。……これは嘘ではない」",
+  },
+  {
+    id: "gen", em: "🧔", name: "軍師 玄斎", role: "読み筋の軍師",
+    q: "顔は読まずともよい。拙僧は、そなたの「手」を読む。",
+    hint: "顔には出さない。そのかわり、あなたの出し方の癖を覚えて読んでくる。",
+    dist: { tono: [1, 1, 1, 1, 1], shinobi: [1, 1, 1, 1, 1] }, adapt: 0.75,
+    tell(now, side, S) {
+      const ps = other(side), sp = ps === "tono" ? "殿" : "忍";
+      const h = S.ph[ps];
+      if (h.length >= 2 && Math.random() < 0.45) {
+        const fav = favTurn(h);
+        return { f: "🧐", t: `「そなた、${sp}を${fav}手目に出すことが多いのう」` };
+      }
+      return { f: "😐", t: pick(["「……」", "（静かに目を閉じている）", "「人は、思っておるより同じ手を打つものよ」", "「迷うておるな」", "（扇をゆっくり開いた）"]) };
+    },
+    win: ["「読み通り」", "「その手は、さっきも見た」"],
+    lose: ["「ほう……変えてきたか」", "「面白い。癖を消したな」"],
+    beat: "「見事。……だが影の大名は、拙僧がそなたを読むところまで見ておったぞ」",
+  },
+  {
+    id: "kage", em: "👤", name: "影の大名", role: "すべてを見ていた者",
+    q: "兵衛の汗も、姫の嘘も、玄斎の読みも。ぜんぶ見ておった。",
+    hint: "これまでの相手のすべてを真似てくる。信じていいものは、たぶん無い。",
+    dist: { tono: [1, 1, 1, 1, 1], shinobi: [1, 1, 1, 1, 1] }, adapt: 0.6, deep: 0.4,
+    tell(now, side, S) {
+      const r = Math.random();
+      // 兵衛の汗を逆に使う
+      if (!now && r < 0.32) return { f: "😰", sweat: 1, t: pick(["（……汗が止まらない）", "（札を持つ手が震えている）"]) };
+      if (now && r < 0.12) return { f: "😰", sweat: 1, t: "（汗を、かいているように見える）" };
+      if (r < 0.55) {
+        const ps = other(side), sp = ps === "tono" ? "殿" : "忍";
+        if (S.ph[ps].length >= 2) return { f: "👁️", t: `「${sp}は${favTurn(S.ph[ps])}手目。……と、思うておるのだろう？」` };
+      }
+      return { f: "👤", t: pick(["「……」", "「影は、なにも語らぬ」", "「さあ、選べ」", "「汗を信じるか？」"]) };
+    },
+    win: ["「影は、すべてを見ておる」", "「読んだつもりが、読まれておったな」"],
+    lose: ["「……ほう」", "「影を踏んだか」"],
+    beat: "",
+  },
+];
+
+/* ── 称号 ── */
+const TITLES = [
+  { id: "tenka", ic: "🏯", t: "天下人", h: "影の大名に勝つ" },
+  { id: "odo", ic: "💦", t: "汗の読み手", h: "おどおど兵衛に勝つ" },
+  { id: "hime", ic: "🪞", t: "天邪鬼殺し", h: "あまのじゃく姫に勝つ" },
+  { id: "gen", ic: "📜", t: "読み返し", h: "軍師 玄斎に勝つ" },
+  { id: "first", ic: "⚡", t: "初手の一刺し", h: "忍で1手目に殿を討つ" },
+  { id: "last", ic: "🌕", t: "最後の最後", h: "忍で5手目に殿を討つ" },
+  { id: "triple", ic: "🌙", t: "一刺し名人", h: "1試合で忍で3回勝つ" },
+  { id: "wall", ic: "🛡️", t: "鉄壁の殿", h: "1試合、殿側で一度も討たれない" },
+  { id: "shutout", ic: "🀄", t: "完封", h: "相手を0点に抑えて勝つ" },
+  { id: "comeback", ic: "🔥", t: "大逆転", h: "8点以上負けていた試合に勝つ" },
+  { id: "extra", ic: "⏳", t: "延長の鬼", h: "延長戦で勝つ" },
+  { id: "naked", ic: "🫣", t: "裸の殿", h: "殿側で3局続けて討たれる" },
+];
+
+/* ── 保存 ── */
+function loadSave() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch (e) { return {}; } }
+function storeSave(sv) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(sv)); } catch (e) {} }
+function unlock(id) {
+  const sv = loadSave(); sv.titles = sv.titles || {};
+  if (sv.titles[id]) return;
+  sv.titles[id] = Date.now(); storeSave(sv);
+  S.newTitles.push(id);
+  const t = TITLES.find(x => x.id === id);
+  toast(`称号「${t.t}」を手に入れた ${t.ic}`);
+}
+// 称号が同時に取れたときは、1つずつ順番に出す
+let toastAt = 0;
+function toast(text) {
+  const now = Date.now(), at = Math.max(now, toastAt);
+  toastAt = at + 2700;
+  setTimeout(() => {
+    const d = document.createElement("div"); d.className = "toast sans"; d.textContent = text;
+    document.body.appendChild(d); setTimeout(() => d.remove(), 2700);
+  }, at - now);
+}
+
+/* ── あなたの癖のモデル ──
+   h：これまでに特別な札を出した手（1〜5）。新しいものほど重い */
+function model(h) {
+  const w = [1, 1, 1, 1, 1];
+  let k = 1;
+  for (let i = h.length - 1; i >= 0; i--) { w[h[i] - 1] += 2.2 * k; k *= 0.82; }
+  const s = w.reduce((a, b) => a + b, 0);
+  return w.map(x => x / s);
+}
+function favTurn(h) {
+  const c = [0, 0, 0, 0, 0]; h.forEach(t => c[t - 1]++);
+  let best = 0; c.forEach((v, i) => { if (v > c[best]) best = i; });
+  return best + 1;
+}
+const norm = a => { const s = a.reduce((x, y) => x + y, 0); return a.map(x => x / s); };
+function sample(p) {
+  let r = Math.random();
+  for (let i = 0; i < p.length; i++) { r -= p[i]; if (r <= 0) return i + 1; }
+  return p.length;
+}
+// 相手が何手目に特別な札を出すか
+function cpuChoose(o, cpuSide) {
+  const base = norm(o.dist[cpuSide]);
+  if (!o.adapt) return sample(base);
+  let pred = model(S.ph[other(cpuSide)]);
+  // 影：あなたが「読まれる」と思って癖を外してくる、の裏も読む
+  if (o.deep && Math.random() < o.deep) pred = norm(pred.map(x => 1.25 - x));
+  const sharp = 3;
+  // 忍側なら殿が出そうな手に合わせる。殿側なら忍が来そうな手を避ける
+  const ad = cpuSide === "shinobi"
+    ? norm(pred.map(x => Math.pow(x, sharp)))
+    : norm(pred.map(x => Math.pow(Math.max(...pred) - x + 0.03, sharp)));
+  return sample(base.map((b, i) => (1 - o.adapt) * b + o.adapt * ad[i]));
+}
+
+/* ── 状態 ── */
+let S = null;
+function newRun(stage) {
+  const keep = S && S.ph ? S.ph : { tono: [], shinobi: [] };
+  S = { stage, round: 1, p: 0, c: 0, ph: keep, extra: 0, newTitles: [], busy: false, maxBehind: 0,
+    m: { shinWins: 0, tonoLoss: 0, tonoLossStreak: 0, rounds: [] } };
+}
+// 12局のあとの延長は、奇数局があなたの殿側、偶数局が忍側
+const sideNow = r => (r <= ROUNDS ? sideOf(r) : (r - ROUNDS) % 2 === 1 ? "tono" : "shinobi");
+// 勝敗を確かめる区切り：12局目と、延長の2局ごと
+const isCheckpoint = r => r === ROUNDS || (r > ROUNDS && (r - ROUNDS) % 2 === 0);
+function startRound() {
+  S.side = sideNow(S.round);
+  S.mult = S.round <= ROUNDS ? multOf(S.round) : 1;
+  S.turn = 1;
+  S.cpuT = cpuChoose(OPP[S.stage], other(S.side));
+  S.hand = ["kashin", "kashin", S.side, "kashin", "kashin"];
+  S.oppLeft = 5;
+  S.field = null;
+  S.done = false;
+  S.tell = OPP[S.stage].tell(S.turn === S.cpuT, other(S.side), S);
+  drawTable();
+}
+
+/* ── 描画 ── */
+const render = html => { $("main").innerHTML = html; };
+function cardHTML(kind, opt = {}) {
+  const c = CARD[kind];
+  return `<div class="pc ${kind} ${opt.back ? "back" : ""} ${opt.cls || ""}" ${opt.id ? `id="${opt.id}"` : ""} ${opt.on ? `onclick="${opt.on}"` : ""}>
+    <div class="in"><div class="f"><span class="ic">${c.ic}</span><span class="k">${c.k}</span><span class="n sans">${c.n}</span></div><div class="b"></div></div></div>`;
+}
+
+const G = {};
+G.title = () => {
+  S = null;
+  const sv = loadSave();
+  const best = sv.best || 0;
+  render(`<div class="title">
+      <div class="ey">ー 三 枚 の 札 の 心 理 戦 ー</div>
+      <h1><span class="t">殿</span>か、<span class="s">忍</span>か</h1>
+      <p>汗も、嘘も、あなたの癖も、ぜんぶ読み合う12局</p>
+      <div class="trioCards">${cardHTML("tono")}${cardHTML("kashin")}${cardHTML("shinobi")}</div>
+    </div>
+    <div class="card sans"><h2>📜 遊び方</h2>
+      <ol class="rules">
+        <li>札は<b>殿・家臣・忍</b>の3種類。殿側は<b>殿1枚＋家臣4枚</b>、忍側は<em>忍1枚</em>＋家臣4枚を持つ。</li>
+        <li>毎手、おたがい1枚ずつ伏せて出し、同時にめくる。<b>家臣どうしは相打ち</b>で次の手へ。</li>
+        <li>だから忍側が勝てるのは、<em>殿が出る手に、ぴたりと忍を合わせたときだけ</em>。そのかわり忍で勝てば<em>4点</em>、殿で勝つと<b>1点</b>。</li>
+        <li>全12局。<b>3局ごとに殿側と忍側が入れ替わる</b>。最後の3局は<em>点数2倍</em>。多く点を取ったほうの勝ち。</li>
+        <li>相手は4人。表情、セリフ、そして<b>あなたの出し方の癖</b>を読んでくる相手もいる。</li>
+      </ol>
+      <div class="tri"><div><b>殿 ＞ 臣</b>殿は家臣に勝つ</div><div><b>臣 ＞ 忍</b>家臣は忍を捕らえる</div><div><b>忍 ＞ 殿</b>忍は殿を討つ</div></div>
+    </div>
+    <button class="btn" onclick="G.newGame()">▶ 城へ入る<small>${best ? `これまでの最高：${best >= 4 ? "天下統一" : OPP[best].name + "まで"}` : "1人目：おどおど兵衛"}</small></button>
+    ${sv.reach ? `<button class="btn sub" onclick="G.pickStage()">⏩ 相手を選んで再挑戦</button>` : ""}
+    <button class="btn sub" onclick="G.titles()">🏅 称号図鑑 <small>${Object.keys(sv.titles || {}).length} / ${TITLES.length}</small></button>
+    <p class="note sans">このゲームはフィクションです。<br>実況・配信・動画投稿・収益化OK ／ <a href="https://red-freegames.github.io/">RED FREE GAMES</a> の他のゲームで遊ぶ</p>`);
+  window.scrollTo(0, 0);
+};
+G.newGame = () => { S = null; newRun(0); S.ph = { tono: [], shinobi: [] }; G.intro(); };
+G.pickStage = () => {
+  const sv = loadSave(), reach = sv.reach || 0;
+  render(`<div class="scene">S E L E C T</div>
+    ${OPP.map((o, i) => i <= reach
+      ? `<button class="btn sub" onclick="G.fromStage(${i})">${o.em} ${o.name}<small>${i + 1}人目・${o.role}</small></button>`
+      : `<button class="btn sub" disabled>❔ ？？？<small>${i + 1}人目</small></button>`).join("")}
+    <button class="btn sub" onclick="G.title()">もどる</button>`);
+};
+G.fromStage = i => { S = null; newRun(i); S.ph = { tono: [], shinobi: [] }; G.intro(); };
+G.intro = () => {
+  const o = OPP[S.stage];
+  render(`<div class="vsintro">
+      <div class="no">第 ${["一", "二", "三", "四"][S.stage]} 夜</div>
+      <div class="big">${o.em}</div>
+      <h1>${o.name}</h1>
+      <div class="role sans">${o.role}</div>
+      <p class="q">${o.q}</p>
+      <div class="hint sans">💡 ${o.hint}</div>
+      ${ladder()}
+    </div>
+    <button class="btn" onclick="G.begin()">▶ 勝負</button>`);
+  window.scrollTo(0, 0);
+};
+function ladder() {
+  return `<div class="ladder sans">${OPP.map((o, i) => {
+    const cls = i < S.stage ? "done" : i === S.stage ? "now" : "lock";
+    return `<div class="${cls}"><span>${i <= S.stage ? o.em : "👤"}</span>${i <= S.stage ? o.name : "？？？"}</div>`;
+  }).join("")}</div>`;
+}
+G.begin = () => {
+  const keep = S.ph, st = S.stage;
+  newRun(st); S.ph = keep;
+  track("match_start", { opponent: OPP[st].id });
+  startRound();
+};
+
+function hudHTML() {
+  const ex = S.round > ROUNDS;
+  return `<div id="hud" class="sans">
+    <div class="sc">あなた <b>${S.p}</b></div>
+    <div class="mid"><b>${ex ? `延長 ${S.round - ROUNDS}局目` : `第${S.round}局 / ${ROUNDS}`}</b>${S.mult > 1 ? `<span class="x2">点数2倍</span>` : ex ? "決着がつくまで" : `${sideOf(S.round) === "tono" ? "殿側で勝つと1点" : "忍側で勝つと4点"}`}</div>
+    <div class="sc"><b>${S.c}</b> 相手</div>
+  </div>`;
+}
+function drawTable() {
+  const o = OPP[S.stage], tl = S.tell;
+  const mine = S.hand.map((k, i) => k
+    ? cardHTML(k, { cls: S.done || S.busy ? "" : "play", on: S.done || S.busy ? "" : `G.play(${i})` })
+    : `<div class="slot"></div>`).join("");
+  const theirs = Array.from({ length: 5 }, (_, i) => i < S.oppLeft ? cardHTML("kashin", { back: 1 }) : `<div class="slot"></div>`).join("");
+  render(`${hudHTML()}
+    <div class="opp"><div class="av ${tl.sweat ? "sweat" : ""}" id="oppAv">${tl.f}</div>
+      <div class="say" id="oppSay"><b class="who sans">${o.name}・<span class="side ${other(S.side)}">${sideName(other(S.side))}</span></b>${tl.t}</div></div>
+    <div class="hand">${theirs}</div>
+    <div class="field" id="field">
+      <div class="spot ${S.field ? "" : "empty"}" id="spotP">${S.field ? cardHTML(S.field.p, { back: !S.field.open }) : ""}</div>
+      <div class="vs sans">${S.turn}<b>手目</b></div>
+      <div class="spot ${S.field ? "" : "empty"}" id="spotC">${S.field ? cardHTML(S.field.c, { back: !S.field.open }) : ""}</div>
+      <div class="verdict" id="verdict"></div>
+    </div>
+    <div class="turns">${[1, 2, 3, 4, 5].map(t => `<i class="${t < S.turn ? "done" : t === S.turn ? "now" : ""}"></i>`).join("")}</div>
+    <div class="lbl sans"><span>あなたの手札</span><span class="side ${S.side}">あなたは${sideName(S.side)}</span></div>
+    <div class="hand mine">${mine}</div>
+    <div class="msg sans" id="msg">${S.done ? "" : S.side === "tono"
+      ? "殿を出す手を、忍に読まれるな。"
+      : "殿が出る手を読んで、忍を合わせろ。"}</div>
+    <div id="after"></div>`);
+}
+
+G.play = async i => {
+  if (S.busy || S.done || !S.hand[i]) return;
+  S.busy = true;
+  const pk = S.hand[i];
+  S.hand[i] = null;
+  const ck = S.turn === S.cpuT ? other(S.side) : "kashin";
+  S.oppLeft--;
+  S.field = { p: pk, c: ck, open: false };
+  drawTable();
+  $("msg").innerHTML = "せーの……";
+  await wait(650);
+  S.field.open = true;
+  $("spotP").querySelector(".pc").classList.remove("back");
+  $("spotC").querySelector(".pc").classList.remove("back");
+  await wait(600);
+  // 判定
+  if (pk === "kashin" && ck === "kashin") {
+    $("verdict").innerHTML = `<span class="draw">相打ち</span>`;
+      await wait(850);
+    S.turn++;
+    S.field = null;
+    S.tell = OPP[S.stage].tell(S.turn === S.cpuT, other(S.side), S);
+    S.busy = false;
+    drawTable();
+    return;
+  }
+  endRound(pk, ck);
+};
+
+function endRound(pk, ck) {
+  const o = OPP[S.stage];
+  // 勝った側：忍と殿がぶつかったら忍側、それ以外は殿側
+  const winSide = (pk === "shinobi" && ck === "tono") || (pk === "tono" && ck === "shinobi") ? "shinobi" : "tono";
+  const iWin = winSide === S.side;
+  const pts = PTS[winSide] * S.mult;
+  if (iWin) S.p += pts; else S.c += pts;
+  S.maxBehind = Math.max(S.maxBehind, S.c - S.p);
+  // あなたが特別な札を出した手を記録（出していれば）
+  if (pk !== "kashin") S.ph[S.side].push(S.turn);
+  S.m.rounds.push({ r: S.round, side: S.side, win: iWin, t: S.turn });
+  // 称号のための集計
+  if (S.side === "shinobi" && iWin) {
+    S.m.shinWins++;
+    if (S.turn === 1) unlock("first");
+    if (S.turn === 5) unlock("last");
+    if (S.m.shinWins >= 3) unlock("triple");
+  }
+  if (S.side === "tono") {
+    if (!iWin) { S.m.tonoLoss++; S.m.tonoLossStreak++; if (S.m.tonoLossStreak >= 3) unlock("naked"); }
+    else S.m.tonoLossStreak = 0;
+  }
+  S.done = true; S.busy = false;
+  drawTable();
+  const how = pk === "shinobi" && ck === "tono" ? "忍が殿を討った！"
+    : pk === "tono" && ck === "shinobi" ? "殿が忍に討たれた……"
+    : pk === "tono" ? "殿が家臣を下した"
+    : pk === "shinobi" ? "忍が家臣に捕らえられた……"
+    : ck === "tono" ? "相手の殿に、家臣が下された……"
+    : "相手の忍を、家臣が捕らえた！";
+  $("verdict").innerHTML = `<span class="${iWin ? "win" : "lose"}">${iWin ? "勝ち" : "負け"}</span>`;
+  const av = $("oppAv"), say = $("oppSay");
+  av.className = "av"; av.textContent = iWin ? (o.id === "kage" ? "👤" : "😣") : (o.id === "kage" ? "👁️" : "😆");
+  say.innerHTML = `<b class="who sans">${o.name}</b>${pick(iWin ? o.lose : o.win)}`;
+  const reveal = S.turn < S.cpuT
+    ? `相手は${S.cpuT}手目に${other(S.side) === "tono" ? "殿" : "忍"}を出すつもりだった`
+    : `相手の${other(S.side) === "tono" ? "殿" : "忍"}は${S.cpuT}手目`;
+  $("msg").innerHTML = "";
+  const finished = isCheckpoint(S.round) && S.p !== S.c;
+  $("after").innerHTML = `<div class="res sans">
+      <h3 class="${iWin ? "win" : "lose"}">${how}</h3>
+      <p class="pts">${iWin ? "あなた" : "相手"} <b>+${pts}点</b>${S.mult > 1 ? "（2倍）" : ""}</p>
+      <div class="logline">${reveal}</div>
+    </div>
+    <button class="btn" onclick="G.next()">${finished ? "▶ 結果へ" : "▶ 次の局へ"}<small>${nextLabel()}</small></button>`;
+  setTimeout(() => { const b = $("after"); b && b.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, 80);
+}
+function nextLabel() {
+  const r = S.round;
+  if (isCheckpoint(r)) return S.p === S.c ? "同点。延長戦へ（殿側・忍側を1局ずつ）" : "";
+  if (r > ROUNDS) return "次はあなたが忍側";
+  if (sideOf(r + 1) !== sideOf(r)) return `ここで交代。次からあなたは${sideName(sideOf(r + 1))}${r === 9 ? "・点数2倍" : ""}`;
+  return "";
+}
+G.next = () => {
+  if (isCheckpoint(S.round) && S.p !== S.c) return matchEnd();
+  S.round++;
+  if (S.round > ROUNDS) S.extra = 1;
+  startRound();
+};
+
+function habitHTML(ph) {
+  const row = (side, cls) => {
+    const c = [0, 0, 0, 0, 0]; ph[side].forEach(t => c[t - 1]++);
+    const mx = Math.max(1, ...c);
+    return `<span class="rl">${side === "tono" ? "殿" : "忍"}</span>${c.map(v => `<div class="bar ${cls}"><i style="height:${v / mx * 100}%"></i></div>`).join("")}`;
+  };
+  return `<div class="habit sans">${row("tono", "t")}${row("shinobi", "s")}<span></span>${[1, 2, 3, 4, 5].map(t => `<div class="c">${t}手</div>`).join("")}</div>`;
+}
+function habitNote(ph) {
+  const lines = [];
+  ["tono", "shinobi"].forEach(s => {
+    const h = ph[s], name = s === "tono" ? "殿" : "忍";
+    if (h.length < 3) return;
+    const f = favTurn(h), share = h.filter(t => t === f).length / h.length;
+    if (share >= 0.45) lines.push(`${name}を<b>${f}手目</b>に出すクセがある（${Math.round(share * 100)}%）。読む相手には狙われる。`);
+    else lines.push(`${name}を出す手はバラけている。読まれにくい。`);
+  });
+  return lines.length ? lines.map(l => `・${l}`).join("<br>") : "まだ癖がわかるほど札を出していない。";
+}
+
+function matchEnd() {
+  const o = OPP[S.stage];
+  const win = S.p > S.c;
+  track("match_end", { opponent: o.id, result: win ? "win" : "lose", p: S.p, c: S.c });
+  if (win) {
+    if (o.id !== "kage") unlock(o.id); else unlock("tenka");
+    if (S.c === 0) unlock("shutout");
+    if (S.maxBehind >= 8) unlock("comeback");
+    if (S.extra) unlock("extra");
+    if (S.m.tonoLoss === 0 && S.m.rounds.filter(x => x.side === "tono").length >= 6) unlock("wall");
+  }
+  const sv2 = loadSave();
+  sv2.best = Math.max(sv2.best || 0, win ? S.stage + 1 : S.stage);
+  sv2.reach = Math.min(OPP.length - 1, Math.max(sv2.reach || 0, win ? S.stage + 1 : S.stage));
+  storeSave(sv2);
+  if (win && S.stage === OPP.length - 1) return finale();
+  const shinW = S.m.rounds.filter(x => x.side === "shinobi" && x.win).length;
+  const tonoL = S.m.rounds.filter(x => x.side === "tono" && !x.win).length;
+  render(`<div class="end">
+      <div class="scene">${win ? "V I C T O R Y" : "D E F E A T"}</div>
+      <div class="ic">${win ? "🏯" : "🥀"}</div>
+      <h1>${win ? `${o.name}に勝った` : `${o.name}に敗れた`}</h1>
+      <div class="trio sans">
+        <div><b>${S.p}</b><small>あなた</small></div>
+        <div><b>${S.c}</b><small>${o.name}</small></div>
+        <div><b>${shinW}</b><small>忍で討った</small></div>
+      </div>
+      <div class="opp" style="text-align:left"><div class="av">${win ? "😣" : "😆"}</div><div class="say"><b class="who sans">${o.name}</b>${win ? o.beat : pick(o.win)}</div></div>
+      <div class="card sans" style="text-align:left"><h2>🔍 あなたの癖 <small>特別な札を出した手</small></h2>${habitHTML(S.ph)}<p class="habitnote">${habitNote(S.ph)}</p></div>
+      ${win ? `<button class="btn" onclick="G.nextOpp()">▶ 次の相手へ<small>${OPP[S.stage + 1].name}……？</small></button>`
+        : `<button class="btn" onclick="G.begin()">▶ もう一度 ${o.name} と勝負<small>殿側で討たれた局：${tonoL}</small></button>`}
+      <button class="btn sub" onclick="G.title()">タイトルへ</button>
+    </div>`);
+  window.scrollTo(0, 0);
+}
+G.nextOpp = () => { const keep = S.ph, st = S.stage + 1; newRun(st); S.ph = keep; G.intro(); };
+
+function finale() {
+  const sv = loadSave();
+  const all = S.ph.tono.length + S.ph.shinobi.length;
+  const text = `『殿か、忍か』で影の大名に勝って天下統一！\n最終局 ${S.p}対${S.c}・称号 ${Object.keys(sv.titles || {}).length}/${TITLES.length}\n#殿か忍か #REDFREEGAMES`;
+  track("clear", { p: S.p, c: S.c });
+  render(`<div class="end">
+      <div class="scene">T E N K A</div>
+      <div class="ic">🏯🪭</div>
+      <h1>天下統一</h1>
+      <p class="lead" style="text-align:left;margin-top:10px">影の大名は、静かに札を置いた。「……影を踏まれたのは、初めてじゃ」。汗も、嘘も、読みも、読みの裏も越えて、城はあなたのものになった。</p>
+      <div class="trio sans">
+        <div><b>${S.p}</b><small>あなた</small></div>
+        <div><b>${S.c}</b><small>影の大名</small></div>
+        <div><b>${all}</b><small>切り札を出した数</small></div>
+      </div>
+      <div class="card sans" style="text-align:left"><h2>🔍 あなたの癖 <small>この挑戦すべて</small></h2>${habitHTML(S.ph)}<p class="habitnote">${habitNote(S.ph)}</p></div>
+      <div class="share sans">
+        <a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(GAME_URL)}" target="_blank" rel="noopener" onclick="track('share_x')">𝕏 結果をポスト</a>
+        <button onclick="G.titles()">🏅 称号図鑑</button>
+      </div>
+      <button class="btn" onclick="G.newGame()">▶ 最初からもう一度</button>
+      <p class="note sans">このゲームはフィクションです。<br>実況・配信・動画投稿・収益化OK ／ <a href="https://red-freegames.github.io/">RED FREE GAMES</a> の他のゲームで遊ぶ</p>
+    </div>`);
+  window.scrollTo(0, 0);
+}
+
+G.titles = () => {
+  const sv = loadSave(), got = sv.titles || {};
+  const fresh = S ? S.newTitles : [];
+  const text = `『殿か、忍か』称号 ${Object.keys(got).length}/${TITLES.length}\n${TITLES.filter(t => got[t.id]).map(t => t.ic).join("")}\n#殿か忍か #REDFREEGAMES`;
+  render(`<div class="scene">T I T L E S</div>
+    <div class="card sans"><h2>🏅 称号図鑑 <small>${Object.keys(got).length} / ${TITLES.length}</small></h2>
+      <div class="egrid">${TITLES.map(t => got[t.id]
+        ? `<div class="eg ${fresh.includes(t.id) ? "new" : ""}"><span>${t.ic}</span>${t.t}${fresh.includes(t.id) ? " 🆕" : ""}<small>${t.h}</small></div>`
+        : `<div class="eg off"><span>❔</span>？？？<small>${t.h}</small></div>`).join("")}</div></div>
+    <div class="share sans">
+      <a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(GAME_URL)}" target="_blank" rel="noopener" onclick="track('share_x')">𝕏 称号をポスト</a>
+    </div>
+    <button class="btn sub" onclick="G.title()">もどる</button>`);
+  window.scrollTo(0, 0);
+};
+
+window.G = G;
+window.track = track;
+G.title();
+</script>
+</body>
+</html>
