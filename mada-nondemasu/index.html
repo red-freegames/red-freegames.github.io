@@ -97,6 +97,22 @@ a.btn{text-decoration:none;display:inline-block}
 .trend{background:#111;color:#fff;border-radius:12px;padding:8px 12px;text-align:left;margin:8px 0}
 .trend small{color:#aaa}.trend b{display:block;font-size:18px}
 .result canvas.endface{display:block;margin:4px auto 0;width:96px!important;height:96px!important;position:static}
+.zk-open{font-size:14px!important}
+.zk-open b{font-family:inherit}
+.zukan h2{font:400 26px "Dela Gothic One",sans-serif;margin:0 0 4px;text-align:center}
+.zukan .zsum{text-align:center;font-weight:700;margin:0 0 10px}
+.zukan h3{font-size:14px;margin:12px 0 6px;border-left:6px solid var(--line);padding-left:8px}
+.zgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+.zgrid div{background:#fff;border:2px solid var(--line);border-radius:10px;padding:6px 8px;font-size:12px;line-height:1.4}
+.zgrid div b{display:block;font-size:14px}
+.zgrid div.no{background:#e9dfd0;border-style:dashed;color:#7a6650}
+.zgrid div.no b{color:#5a4a3a}
+.newend{display:inline-block;background:var(--red);color:#fff;font-weight:700;font-size:12px;border-radius:6px;padding:1px 8px;margin-left:6px;vertical-align:middle}
+.nextgoal{font-weight:700;color:#6b3e22;margin:4px 0}
+.tip{background:#fff7d6;border:2px solid var(--line);border-radius:10px;padding:6px 10px;font-weight:700;font-size:14px;margin:8px 0;text-align:left}
+.tip small{display:block;color:#a0661c;font-size:12px}
+.hidden-end{background:#2b1a10;color:#ffd9a0;border-radius:10px;padding:6px 10px;margin:8px 0;font-weight:700}
+.hidden-end small{display:block;color:#fff;font-weight:400;font-size:13px}
 .snote{font-size:12.5px;color:#6b3e22;margin:6px 0 0;min-height:1em}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
 .stats div{background:#fff;border:2px solid var(--line);border-radius:10px;padding:4px}
@@ -177,9 +193,10 @@ a.btn{text-decoration:none;display:inline-block}
           <div><b><i class="mk" style="background:#3d5a80"></i>誰もいない席は、イスの荷物を見る</b>荷物が残ってたらトイレ中（下げたら大炎上）。荷物がなければ帰った</div>
           <div><b><i class="mk" style="background:#e3342f"></i>ほんの少しでも残っていたら</b>まだ食べてる。下げたら炎上</div>
         </div>
-        <div class="startrow"><button class="btn" id="startBtn">シフトに入る</button><span class="best" id="bestLine"></span></div>
+        <div class="startrow"><button class="btn" id="startBtn">シフトに入る</button><button class="btn sub zk-open" id="zukanBtn" type="button">エンディング図鑑 <b id="zukanCount">0/15</b></button><span class="best" id="bestLine"></span></div>
       </div>
     </div>
+    <div class="modal" id="mZukan" hidden><div class="card zukan" id="zukanCard"></div></div>
     <div class="modal" id="mResult" hidden><div class="card result" id="resultCard"></div></div>
   </div>
 
@@ -218,7 +235,7 @@ let S=null, uid=0, playing=false;
 
 function newGame(){
   S={t:0,flame:0,boss:0,score:0,served:0,good:0,bad:0,asks:0,streak:0,maxStreak:0,
-     fc:{early:0,toilet:0,water:0,ask:0},bc:{dirty:0,left:0,queue:0},inflHit:false,
+     fc:{early:0,toilet:0,water:0,ask:0},toiletHits:0,bc:{dirty:0,left:0,queue:0},inflHit:false,
      tables:[],queue:[],spawnIn:4,lock:0,lockT:-1,posts:0,bossLineCd:0,inspect:null,inspectDone:false,over:null,floats:[]};
   for(let i=0;i<NT;i++)S.tables.push({i,party:null,items:[],askCd:0,bubble:null,bubbleT:0,seatIn:0});
 }
@@ -306,7 +323,7 @@ function clearItem(tb,it,viaAsk){
   const away=p&&p.away&&p.away.set.includes(it.owner);
   if(away&&!it.done&&!it.water){
     const add=(14+30*it.fill)*mult;
-    S.flame+=add;S.fc.toilet+=add;if(infl)S.inflHit=true;S.bad++;S.streak=0;S.score-=300;
+    S.flame+=add;S.fc.toilet+=add;S.toiletHits++;if(infl)S.inflHit=true;S.bad++;S.streak=0;S.score-=300;
     p.lost=it.nm;
     floatAt(it,tb,'大炎上+'+Math.round(add),'#e3342f');
     const left=it.fill>.5?'半分以上':it.fill>.2?'結構':'ちょっと';
@@ -371,7 +388,7 @@ function clearTable(tb){
     const food=tb.items.filter(it=>!it.gone&&!it.water);
     const mx=Math.max(0,...food.filter(it=>!it.done).map(it=>it.fill));
     const add=(18+26*mx)*(p.influencer?2.5:1);
-    S.flame+=add;S.fc.toilet+=add;if(p.influencer)S.inflHit=true;S.bad++;S.streak=0;S.score-=400;
+    S.flame+=add;S.fc.toilet+=add;S.toiletHits++;if(p.influencer)S.inflHit=true;S.bad++;S.streak=0;S.score-=400;
     const lost=food.find(it=>!it.done)||food[0];p.lost=lost?lost.nm:'お冷';
     floatAt(null,tb,'大炎上+'+Math.round(add),'#e3342f');
     post('toilet',{nm:p.lost,left:mx>.5?'半分以上':mx>.2?'結構':'ちょっと',infl:p.influencer},true);
@@ -1178,6 +1195,62 @@ async function shareImage({blob,text,fname,params}){
   track('share_x',Object.assign({},params,{copied:copied?1:0}));
   note(!blob?'Xの投稿画面を開きました':copied?'画像を保存＆コピーしました。投稿画面で貼り付け（Ctrl+V）か、保存した画像を添付してください':'画像を保存しました。投稿画面で画像を添付してください');
 }
+// エンディング図鑑：見たエンディングは localStorage に保存。まだのものは名前とヒントだけ見せる
+const ZUKAN=[
+  {g:'ランク（60秒乗り切る）',items:[
+    ['rank:S','ランクS「伝説のバッシング職人」','13,000pt以上でクリア'],
+    ['rank:A','ランクA「気配りの鬼」','10,000pt以上でクリア'],
+    ['rank:B','ランクB「そこそこ店員」','7,500pt以上でクリア'],
+    ['rank:C','ランクC「ギリギリ店員」','4,500pt以上でクリア'],
+    ['rank:D','ランクD「空気の店員」','4,500pt未満でクリア']]},
+  {g:'BAD END：炎上',items:[
+    ['flame:toilet','トイレ事件','誰もいない席を片付けたら…'],
+    ['flame:early','まだ飲んでます事件','まだ残ってる皿を下げまくる'],
+    ['flame:water','お冷事件','お冷を早く下げすぎる'],
+    ['flame:ask','声かけ事件','「お下げしてもよろしいですか？」を聞きすぎる']]},
+  {g:'BAD END：店長ブチギレ',items:[
+    ['boss:dirty','皿の放置','空いた皿をほったらかす'],
+    ['boss:left','帰った席の放置','お客さんが帰った席を片付けない'],
+    ['boss:queue','大行列','席が空かなくて行列が伸びる']]},
+  {g:'隠しエンディング',items:[
+    ['hid:perfect','完璧なホール係','ミスも声かけもなしで、ランクA以上'],
+    ['hid:bags','荷物が見えない店員','1シフトで同じ過ちを3回…'],
+    ['hid:close','ギリギリ鎮火','炎上寸前のままランチを乗り切る']]}
+];
+const ZUKAN_N=ZUKAN.reduce((n,g)=>n+g.items.length,0);
+const HIDDEN={
+  'hid:perfect':{name:'完璧なホール係',epi:'誰にも気づかれず、誰も怒らせなかった。店長がこっそりまかないを大盛りにしてくれた。'},
+  'hid:bags':{name:'荷物が見えない店員',epi:'トイレ中のお客さんの料理を3回下げた。翌日、全席に「トイレ中」の札が置かれた。'},
+  'hid:close':{name:'ギリギリ鎮火',epi:'タイムラインは燃えていたが、閉店と同時に誰も覚えていなかった。'}
+};
+function loadEnds(){try{return JSON.parse(localStorage.getItem('mada-nondemasu-ends')||'{}')||{};}catch(e){return {};}}
+function saveEnds(o){try{localStorage.setItem('mada-nondemasu-ends',JSON.stringify(o));}catch(e){}}
+function zukanCount(){const o=loadEnds();return ZUKAN.reduce((n,g)=>n+g.items.filter(it=>o[it[0]]).length,0);}
+function drawZukanCount(){$('zukanCount').textContent=zukanCount()+'/'+ZUKAN_N;}
+function openZukan(){
+  const o=loadEnds();
+  let h='<h2>エンディング図鑑</h2><p class="zsum">'+zukanCount()+' / '+ZUKAN_N+' 発見</p>';
+  for(const g of ZUKAN){
+    h+='<h3>'+g.g+'</h3><div class="zgrid">';
+    for(const [k,nm,hint] of g.items){const got=o[k],hid=k.startsWith('hid:');
+      h+='<div class="'+(got?'':'no')+'"><b>'+(got||!hid?nm:'？？？')+'</b>'+(got?'見た！':'ヒント：'+hint)+'</div>';}
+    h+='</div>';
+  }
+  h+='<div class="acts"><button class="btn sub" id="zukanClose" type="button">閉じる</button></div>';
+  $('zukanCard').innerHTML=h;$('mZukan').hidden=false;
+  $('zukanClose').onclick=()=>{$('mZukan').hidden=true;};
+  track('zukan_open',{n:zukanCount()});
+}
+// 負けた原因ごとのコツ（もう1回遊びたくなるように）
+const TIPS={
+  'flame:toilet':'誰もいない席は、イスの荷物を見る。荷物が残っていたらトイレ中。荷物ごといなくなっていたら帰ったお客さん。',
+  'flame:early':'少しでも中身が残っていたら、まだ食べてる。皿やカップが空っぽになってから下げよう。',
+  'flame:water':'お冷はお客さんが帰るまで下げない。',
+  'flame:ask':'同じ席に続けて声をかけるとウザがられる。聞いたら12秒はあけよう。',
+  'boss:dirty':'空いた皿は放置しない。空いてから6秒たつとお客さんに呼ばれて、店長が一気にイライラする。',
+  'boss:left':'荷物ごといなくなった席は、帰ったお客さん。テーブルをタップすればまとめて片付けられる。',
+  'boss:queue':'早く片付けるほど次のお客さんを案内できて、行列が短くなる。'
+};
 function end(kind){
   S.over=kind;hud();
   const st=S;
@@ -1185,21 +1258,34 @@ function end(kind){
   const isBest=kind==='clear'&&st.score>best;
   if(isBest)try{localStorage.setItem('mada-nondemasu-best',st.score)}catch(e){}
   const I=endInfo(kind,st);
+  const key=kind==='clear'?'rank:'+I.rank[1]:kind==='flame'?'flame:'+topKey(st.fc):'boss:'+topKey(st.bc);
+  const hidKeys=[];
+  if(kind==='clear'&&st.bad===0&&st.asks===0&&st.score>=10000)hidKeys.push('hid:perfect');
+  if(st.toiletHits>=3)hidKeys.push('hid:bags');
+  if(kind==='clear'&&st.flame>=80)hidKeys.push('hid:close');
+  const seen=loadEnds(),isNew=!seen[key],newHid=hidKeys.filter(k=>!seen[k]);
+  [key,...hidKeys].forEach(k=>{if(!seen[k])seen[k]=Date.now();});saveEnds(seen);drawZukanCount();
+  const newTag=isNew?'<span class="newend">NEW</span>':'';
+  let extra='';
+  for(const k of hidKeys){const H=HIDDEN[k];extra+='<div class="hidden-end">隠しエンディング'+(newHid.includes(k)?'発見！':'')+'「'+H.name+'」<small>'+H.epi+'</small></div>';}
+  if(kind==='clear'){const ix=RANKS.indexOf(I.rank);if(ix>0){const nx=RANKS[ix-1];extra+='<p class="nextgoal">あと '+(nx[0]-st.score).toLocaleString()+' pt でランク'+nx[1]+'！</p>';}}
+  else extra+='<div class="tip"><small>次はこうしよう</small>'+TIPS[key]+'</div>';
+  extra+='<p class="nextgoal" style="font-weight:400">エンディング図鑑 '+zukanCount()+' / '+ZUKAN_N+'</p>';
   let html='';
   const stats='<div class="stats"><div><b>'+st.score.toLocaleString()+'</b><small>売上ポイント</small></div><div><b>'+st.good+'</b><small>ナイス下げ</small></div><div><b>'+st.bad+'</b><small>早すぎ下げ</small></div><div><b>'+st.served+'組</b><small>ご案内</small></div><div><b>'+st.maxStreak+'</b><small>最大連続</small></div><div><b>'+st.asks+'回</b><small>声かけ</small></div></div>';
   if(kind==='flame'){
-    html='<span class="endtag">'+I.tag+'</span><h2>'+I.title+'</h2>'+
+    html='<span class="endtag">'+I.tag+'</span>'+newTag+'<h2>'+I.title+'</h2>'+
       '<div class="trend"><small>日本のトレンド・1位</small><b>'+I.trend+'</b><small>'+I.count+'</small></div>'+
       '<div class="trend"><small>ネットニュース</small><b style="font-size:15px">'+I.news+'</b></div>'+
       '<p class="msg">店長「'+I.boss+'」<br>'+I.epi+'</p>';
   }else if(kind==='boss'){
-    html='<span class="endtag">'+I.tag+'</span><canvas class="endface" id="endFace" width="192" height="192"></canvas><h2>'+I.title+'</h2>'+
+    html='<span class="endtag">'+I.tag+'</span>'+newTag+'<canvas class="endface" id="endFace" width="192" height="192"></canvas><h2>'+I.title+'</h2>'+
       '<p class="msg">「'+I.line+'」<br><br>'+I.epi+'</p>';
   }else{
-    html='<span class="endtag">'+I.tag+'</span><h2>'+I.title+'</h2><p class="msg">'+I.epi+'</p>'+(isBest?'<p class="msg" style="color:var(--red)">自己ベスト更新！</p>':'');
+    html='<span class="endtag">'+I.tag+'</span>'+newTag+'<h2>'+I.title+'</h2><p class="msg">'+I.epi+'</p>'+(isBest?'<p class="msg" style="color:var(--red)">自己ベスト更新！</p>':'');
   }
-  html+=stats+'<div class="acts"><button class="btn" id="again">もう一回シフトに入る</button><button class="btn x" id="shareX">Xでシェア</button><button class="btn sub" id="toTitle">HOME</button><a class="btn sub" href="https://red-freegames.github.io/">他のゲームを見る</a></div><p class="snote" id="shareNote"></p>';
-  $('resultCard').innerHTML=html;
+  html+=extra+stats+'<div class="acts"><button class="btn" id="again">もう一回シフトに入る</button><button class="btn x" id="shareX">Xでシェア</button><button class="btn sub" id="toTitle">HOME</button><a class="btn sub" href="https://red-freegames.github.io/">他のゲームを見る</a></div><p class="snote" id="shareNote"></p>';
+  $('resultCard').innerHTML=html;$('resultCard').scrollTop=0;
   if(kind==='boss')drawBoss($('endFace'),'angry');
   const prep=drawEndCard(kind,I,st).catch(()=>null);
   setTimeout(()=>{if(S===st)$('mResult').hidden=false;},kind==='clear'?300:900);
@@ -1213,7 +1299,7 @@ function demo(){
   clearViews();newGame();S.over='demo';
   [0,2,4].forEach(i=>{const tb=S.tables[i];tb.party=makeParty();tb.party.act='talk';tb.items=makeItems(tb.party);tb.items.forEach(it=>it.fill=rnd(.3,1));});
 }
-function toTitle(){playing=false;demo();$('mResult').hidden=true;$('mTitle').hidden=false;$('hud').hidden=true;$('banner').hidden=true;vp.classList.remove('playing');bestLine();}
+function toTitle(){playing=false;demo();$('mResult').hidden=true;$('mZukan').hidden=true;$('mTitle').hidden=false;$('hud').hidden=true;$('banner').hidden=true;vp.classList.remove('playing');bestLine();}
 function bestLine(){let b=0;try{b=+localStorage.getItem('mada-nondemasu-best')||0;}catch(e){}$('bestLine').textContent=b?'自己ベスト：'+b.toLocaleString()+' pt':'';}
 
 /* ---------- boot ---------- */
@@ -1226,6 +1312,7 @@ drawBoss($('bossFace'),'happy');drawBoss($('bossFace2'),'happy');
 $('startBtn').onclick=start;
 $('brand').onclick=e=>{e.preventDefault();toTitle();};
 $('homeBtn').onclick=()=>toTitle();
+$('zukanBtn').onclick=openZukan;drawZukanCount();
 bestLine();
 requestAnimationFrame(frame);
 window.__game={get S(){return S},start,get playing(){return playing},clear(i,id){const tb=S.tables[i];const it=tb.items.find(x=>x.id===id);if(it)clearItem(tb,it);},clearTable(i){clearTable(S.tables[i]);},
