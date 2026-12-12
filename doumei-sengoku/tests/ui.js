@@ -53,6 +53,7 @@ async function playThrough(p, stageIdx){
   /* 1. 通常の通しプレイ（ステージ1）→ 結果画面・解放 */
   {
     const p = await newPage(browser);
+    ck('HOME / other games buttons are visible on the title screen', await p.locator('#sheet .ovnav button:has-text("HOME")').isVisible() && await p.locator('#sheet .ovnav a:has-text("他のゲームを見る")').isVisible());
     ck('title shows 3 stages, only stage 1 open', await p.locator('.stage').count() === 3 && await p.locator('.stage:disabled').count() === 2);
     const r = JSON.parse(await playThrough(p, 0));
     ck('stage 1 playthrough reaches a result', !!r.type, JSON.stringify(r));
@@ -60,7 +61,7 @@ async function playThrough(p, stageIdx){
     const img = await p.$('img.shot');
     ck('result image generated (1200x630)', !!img && await p.evaluate(i => i.naturalWidth === 1200 && i.naturalHeight === 630, img));
     if (r.type === 'unify'){
-      await p.click('text=タイトルへ');
+      await p.click('text=HOMEへ');
       ck('stage 2 unlocked after clearing stage 1', await p.locator('.stage:disabled').count() === 1);
     }
     ck('no page errors (stage 1)', p.errors.length === 0, p.errors.join(' | '));
