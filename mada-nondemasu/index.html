@@ -164,15 +164,15 @@ body{background:var(--bg);color:var(--ink);font:15px/1.6 "BIZ UDPGothic",system-
         <ul class="rules">
           <li>お皿やカップを<b>タップで下げる</b>。食べ終わった皿を放っておくと<b>店長イライラ</b>が上がる。</li>
           <li>まだ食べてる・飲んでる物を下げると<b>炎上</b>。<b>お冷</b>はお客さんが帰るまで下げちゃダメ。</li>
+          <li>誰もいないテーブルはタップでまとめて片付け。ただしトイレ中の席だったら大炎上。</li>
           <li>お客さんをタップすると「お下げしてもよろしいですか？」と聞ける。安全だけど時間がかかるし、何度も聞くとウザがられる。</li>
         </ul>
         <div class="cues">
-          <div><b><i class="mk" style="background:#16a34a"></i>緑の✓が出た皿</b>空いた皿。下げてOK（オレンジになったら急いで！）</div>
+          <div><b><i class="mk" style="background:#16a34a"></i>中身が空っぽの皿・カップ</b>食べ終わり。下げてOK。早く下げるほど高得点（最大+300）</div>
           <div><b><i class="mk" style="background:#f1c27d"></i>お客さんの手が伸びている</b>まだ飲んでる！（ちびちび派に注意）</div>
           <div><b><i class="mk" style="background:#f97316"></i>手を挙げて「すみませ〜ん」</b>早く下げて！店長が見てる</div>
-          <div><b><i class="mk" style="background:#8b5e34"></i>ちょっと残ってて手が伸びない</b>「一口残し派」かも。見抜けたら先に下げてOK</div>
-          <div><b><i class="mk" style="background:#3d5a80"></i>イスに荷物だけ残ってる</b>トイレ中！その人の物を下げたら大炎上</div>
-          <div><b><i class="mk" style="background:#e3342f"></i>空っぽの皿は早いほど高得点</b>✓が出た瞬間に下げれば最大+300</div>
+          <div><b><i class="mk" style="background:#3d5a80"></i>誰もいない席は、イスの荷物を見る</b>荷物が残ってたらトイレ中（下げたら大炎上）。荷物がなければ帰った</div>
+          <div><b><i class="mk" style="background:#e3342f"></i>ほんの少しでも残っていたら</b>まだ食べてる。下げたら炎上</div>
         </div>
         <div class="startrow"><button class="btn" id="startBtn">シフトに入る</button><span class="best" id="bestLine"></span></div>
       </div>
@@ -203,7 +203,7 @@ const track=(name,params)=>{try{if(window.gtag)gtag('event',name,params||{})}cat
 /* =========================================================
    SIMULATION（ゲームのルール。見た目とは独立）
    ========================================================= */
-const SHIFT=60, NT=6, PUSH_DELAY=1.3, CALL_DELAY=7;
+const SHIFT=60, NT=6, CALL_DELAY=6;
 const MENU=[
   {k:'blend',nm:'ブレンド'},{k:'pancake',nm:'パンケーキ'},{k:'cake',nm:'ショートケーキ'},
   {k:'sand',nm:'たまごサンド'},{k:'latte',nm:'アイスオーレ'},{k:'napo',nm:'ナポリタン'},
@@ -229,12 +229,12 @@ function makeItems(p){
   for(let j=0;j<k;j++){
     const m=pick(MENU);
     const r=Math.random();
-    const beh=r<.42?'normal':r<.62?'hitokuchi':r<.84?'chibi':'talk';
+    const beh=r<.55?'normal':r<.8?'chibi':'talk';
     const eat=rnd(7,13)/speed;
     items.push({id:++uid,owner:j%p.n,k:m.k,nm:m.nm,water:false,fill:1,rate:1/eat,beh,done:false,doneT:-1,hand:0,handCd:rnd(1,3),nope:0,gone:false,
-      stop:beh==='hitokuchi'?rnd(.1,.18):beh==='chibi'?rnd(.1,.16):0,pd:beh==='hitokuchi'?rnd(2.5,4):PUSH_DELAY});
+      stop:beh==='chibi'?rnd(.1,.16):0});
   }
-  items.push({id:++uid,owner:0,k:'water',nm:'お冷',water:true,fill:1,rate:0,beh:'water',done:false,doneT:-1,hand:0,handCd:rnd(3,8),nope:0,gone:false,stop:0,pd:0});
+  items.push({id:++uid,owner:0,k:'water',nm:'お冷',water:true,fill:1,rate:0,beh:'water',done:false,doneT:-1,hand:0,handCd:rnd(3,8),nope:0,gone:false,stop:0});
   return items;
 }
 
@@ -248,7 +248,7 @@ const BAD_POSTS={
   queue:['ほしくず珈琲、空席あるのに案内されない。30分待ち'],
   toilet:['トイレから戻ったら{nm}が下げられてた。まだ{left}残ってたのに','席を立った数分の間にテーブルが片付いてた。荷物置いてたよね？？','トイレ行ってる間に{nm}消えた。#ほしくず珈琲','お手洗いから戻ったら席が「完了」してた。まだ飲んでます！！'],
 };
-const GOOD_POSTS=['ほしくず珈琲の店員さん、下げるタイミング完璧だった','食べ終わってフォーク置いたらスッと来てくれた。プロ','ほしくず珈琲、居心地よすぎて3時間いられる'];
+const GOOD_POSTS=['ほしくず珈琲の店員さん、下げるタイミング完璧だった','食べ終わった瞬間スッと来てくれた。プロ','ほしくず珈琲、居心地よすぎて3時間いられる'];
 const INFL=['フォロワー12.4万','フォロワー8.8万','フォロワー31万'];
 function post(kind,vars,hot){
   vars=vars||{};
@@ -271,7 +271,7 @@ function post(kind,vars,hot){
 /* ---------- boss ---------- */
 const BOSS_LINES={
   dirty:['おい、{n}番テーブル空いた皿！','{n}番、食べ終わってるぞ！見えてないのか？','{n}番のお客様呼んでるだろ！'],
-  left:['{n}番もう帰ったぞ！早く片付けろ！','{n}番が空いてるのに案内できないだろ！'],
+  left:['帰ったお客さんの席、片付いてないぞ！','空いた席を片付けないと案内できないだろ！'],
   queue:['お客様お待ちだぞ！回転率！','入口に行列できてるぞ、何やってんだ！'],
   calm:['いいぞ、その調子。','回転率、悪くない。','…ふん。'],
   flame:['おい、なんかSNSで燃えてないか？','本部から電話きたぞ…何した？'],
@@ -300,7 +300,7 @@ function clearItem(tb,it,viaAsk){
     floatAt(it,tb,'炎上+'+Math.round(18*mult),'#e3342f');
     post('water',{infl},infl);removeItem(tb,it);return;
   }
-  const away=p&&p.away&&it.owner===p.away.j;
+  const away=p&&p.away&&p.away.set.includes(it.owner);
   if(away&&!it.done&&!it.water){
     const add=(14+30*it.fill)*mult;
     S.flame+=add;S.bad++;S.streak=0;S.score-=300;
@@ -326,8 +326,7 @@ function clearItem(tb,it,viaAsk){
     else if(it.fill<=.001){ // 空いた皿：早いほど高得点
       const bonus=Math.round(200*Math.max(0,1-since/6)/10)*10;pts+=bonus;
       floatAt(it,tb,(bonus>=150?'はやい！':bonus>=60?'いいね！':'')+'+'+pts,bonus>=60?'#16a34a':'#6b3e22');
-    }else if(since<it.pd+4){pts+=50;floatAt(it,tb,'見抜いた！+'+pts,'#2e9e5b');}
-    else floatAt(it,tb,'+'+pts,'#6b3e22');
+    }else floatAt(it,tb,'+'+pts,'#6b3e22');
     S.score+=pts;S.good++;S.streak++;S.maxStreak=Math.max(S.maxStreak,S.streak);
     S.boss=Math.max(0,S.boss-3);
     if(S.streak>0&&S.streak%8===0){post('good');S.flame=Math.max(0,S.flame-6);}
@@ -344,7 +343,6 @@ function checkPartyDone(tb){
 }
 function askTable(tb){
   const p=tb.party;if(!p||p.leaving||S.lock>0||S.over)return;
-  if(p.away&&p.n===1){S.lock=.5;bubble(tb,'（…誰もいない。トイレかな？）',false);return;}
   S.asks++;S.lock=.9;S.lockT=tb.i;
   bubble(tb,'お下げしてもよろしいですか？',false);
   if(tb.askCd>0){
@@ -364,7 +362,28 @@ function askTable(tb){
     S.boss+=1.5;
   },900);
 }
-function clearTable(tb){if(!tb.party&&tb.items.length)[...tb.items].forEach(it=>clearItem(tb,it));}
+function clearTable(tb){
+  const p=tb.party;
+  if(p&&p.away&&p.away.set.length===p.n&&!S.over){ // 全員トイレ中なのに「帰った」と思って片付けた
+    const food=tb.items.filter(it=>!it.gone&&!it.water);
+    const mx=Math.max(0,...food.filter(it=>!it.done).map(it=>it.fill));
+    const add=(18+26*mx)*(p.influencer?2.5:1);
+    S.flame+=add;S.bad++;S.streak=0;S.score-=400;
+    const lost=food.find(it=>!it.done)||food[0];p.lost=lost?lost.nm:'お冷';
+    floatAt(null,tb,'大炎上+'+Math.round(add),'#e3342f');
+    post('toilet',{nm:p.lost,left:mx>.5?'半分以上':mx>.2?'結構':'ちょっと',infl:p.influencer},true);
+    tb.items.forEach(it=>{if(!it.gone)removeItem(tb,it);});
+    return;
+  }
+  if(!p&&tb.items.length)[...tb.items].forEach(it=>clearItem(tb,it));
+}
+function leaveParty(tb,p){
+  p.leaving=true;
+  tb.items.forEach(it=>{if(!it.done||it.water){it.done=true;it.abandoned=true;it.doneT=S.t-.01;}});
+  if(tb.items.some(it=>!it.water&&!it.abandoned&&S.t-it.doneT>8))post('wait',{infl:p.influencer});
+  S.score+=200*p.n;S.boss=Math.max(0,S.boss-3);
+  setTimeout(()=>{if(tb.party===p)tb.party=null;},500);
+}
 
 function step(dt){
   S.t+=dt;
@@ -391,7 +410,7 @@ function step(dt){
     const p=tb.party;
     if(!p&&tb.items.length===0&&S.queue.length){
       tb.seatIn+=dt;
-      if(tb.seatIn>.6){tb.seatIn=0;const q=S.queue.shift();tb.party=q.p;tb.items=makeItems(q.p);S.served++;}
+      if(tb.seatIn>.6){tb.seatIn=0;const q=S.queue.shift();tb.party=q.p;tb.items=makeItems(q.p);S.served++;if(Math.random()<.3)q.p.leaveAt=S.t+rnd(12,20);}
       return;
     }
     if(p){
@@ -403,7 +422,7 @@ function step(dt){
         if(p.away.t<=0){p.away=null;if(p.lost){p.angry=3;bubble(tb,'え、私の'+p.lost+'は…？',true);p.lost=null;}}
       }else if(!p.leaving&&S.t>5&&!p.wentAway&&Math.random()<dt*.025&&S.tables.filter(x=>x.party&&x.party.away).length<(S.t>30?2:1)){
         const owners=[...new Set(tb.items.filter(it=>!it.water&&!it.done&&!it.gone&&it.fill>.25).map(it=>it.owner))];
-        if(owners.length){p.away={j:pick(owners),t:rnd(6,9)};p.wentAway=true;}
+        if(owners.length){const all=p.n===1||Math.random()<.5;p.away={set:all?[...Array(p.n).keys()]:[pick(owners)],t:rnd(7,10)};p.wentAway=true;}
       }
       tb.items.forEach(it=>{
         if(it.gone)return;
@@ -412,39 +431,32 @@ function step(dt){
           it.handCd-=dt;if(it.handCd<=0){it.hand=1;it.handCd=rnd(6,12);it.fill=Math.max(.2,it.fill-.15);}
           it.hand=Math.max(0,it.hand-dt);return;
         }
-        if(p.away&&it.owner===p.away.j&&!it.done){it.hand=0;return;}
+        if(p.away&&p.away.set.includes(it.owner)&&!it.done){it.hand=0;return;}
         if(!it.done){
           let r=it.rate;
           if(it.beh==='talk'&&p.act!=='eat')r*=.1;
           if(p.act==='phone')r*=.5;
-          if(it.beh==='chibi'&&it.fill<=it.stop)r*=.07;
-          if(it.beh==='hitokuchi'&&it.fill<=it.stop){it.done=true;it.doneT=S.t;}
-          else{it.fill=Math.max(0,it.fill-r*dt);if(it.fill<=0){it.done=true;it.doneT=S.t;}}
+          if(it.beh==='chibi'&&it.fill<=it.stop)r*=.12;
+          it.fill=Math.max(0,it.fill-r*dt);if(it.fill<=0){it.done=true;it.doneT=S.t;}
           it.handCd-=dt;
           if(it.handCd<=0){it.hand=it.beh==='chibi'&&it.fill<=it.stop+.02?1.4:.9;it.handCd=it.beh==='chibi'?rnd(1.4,2.6):rnd(2.5,5);}
           it.hand=Math.max(0,it.hand-dt);
           if(it.done){it.hand=0;checkPartyDone(tb);}
         }else{
           const since=S.t-it.doneT;
-          if(since>it.pd+CALL_DELAY){bossGain+=1.2;maxDirty=tb.i;}
-          else if(since>it.pd)bossGain+=.5;
-          else bossGain+=.2;
+          if(since>CALL_DELAY){bossGain+=1.2;maxDirty=tb.i;}
+          else bossGain+=.35;
         }
       });
       if(p.linger>=0&&!p.leaving){
         p.linger-=dt;
-        if(p.linger<=0){
-          p.leaving=true;
-          tb.items.forEach(it=>{if(!it.done||it.water){it.done=true;it.pd=0;it.doneT=S.t-.01;}});
-          if(tb.items.some(it=>!it.water&&S.t-it.doneT>8))post('wait',{infl:p.influencer});
-          S.score+=200*p.n;S.boss=Math.max(0,S.boss-3);
-          setTimeout(()=>{if(tb.party===p)tb.party=null;},500);
-        }
+        if(p.linger<=0)leaveParty(tb,p);
       }
+      if(p.leaveAt>0&&S.t>=p.leaveAt&&!p.away&&!p.leaving)leaveParty(tb,p); // 食べ残して帰る客
     }else if(tb.items.length){bossGain+=1.0;maxLeft=tb.i;}
   });
 
-  if(maxLeft!==null&&Math.random()<dt*.6)bossSay('left',maxLeft+1);
+  if(maxLeft!==null&&Math.random()<dt*.6)bossSay('left');
   else if(maxDirty!==null&&Math.random()<dt*.6)bossSay('dirty',maxDirty+1);
   else if(S.queue.length>=4&&Math.random()<dt*.4)bossSay('queue');
   else if(bossGain<.3&&Math.random()<dt*.08)bossSay('calm');
@@ -519,8 +531,6 @@ const tableTex=canvasTex(256,256,(g,w,h)=>{
 });
 
 /* ---------- emoji & face textures ---------- */
-const checkTex=canvasTex(128,128,(g)=>{g.fillStyle='#16a34a';g.beginPath();g.arc(64,64,58,0,Math.PI*2);g.fill();g.strokeStyle='#fff';g.lineWidth=8;g.stroke();
-  g.strokeStyle='#fff';g.lineWidth=16;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(34,66);g.lineTo(56,88);g.lineTo(96,42);g.stroke();});
 const emojiCache={};
 function emojiTex(ch){
   if(!emojiCache[ch])emojiCache[ch]=canvasTex(128,128,(g,w,h)=>{
@@ -659,7 +669,7 @@ function makeBag(){
   g.visible=false;return g;
 }
 function makeItemMesh(it){
-  const g=new THREE.Group();const o={g,food:null,liquid:null,liqH:0,liqBase:0,cutlery:new THREE.Group()};
+  const g=new THREE.Group();const o={g,food:null,liquid:null,liqH:0,liqBase:0};
   const plate=()=>{const p=cyl(.3,.24,.04,white,28);p.position.y=.02;g.add(p);const r=cyl(.2,.2,.005,M(0xf1ebe2),28);r.position.y=.042;g.add(r);};
   const saucer=()=>{const p=cyl(.2,.16,.03,white,24);p.position.y=.015;g.add(p);};
   const cup=(liqCol)=>{
@@ -706,15 +716,7 @@ function makeItemMesh(it){
         const ch=mesh(new THREE.SphereGeometry(.03,10,8),M(0xd62828,{roughness:.3}));ch.position.y=.17;f.add(ch);}
     }
   }
-  if(o.food&&it.k!=='parfait'){
-    const fk=mesh(new THREE.BoxGeometry(.022,.008,.3),silver);fk.position.set(.05,.07,0);const kn=mesh(new THREE.BoxGeometry(.026,.008,.3),silver);kn.position.set(.1,.07,0);
-    o.cutlery.add(fk,kn);o.cutlery.rotation.y=-.6;
-  }else{const sp=mesh(new THREE.BoxGeometry(.018,.008,.18),silver);sp.position.set(.1,.04,.1);o.cutlery.add(sp);o.cutlery.rotation.y=.6;}
-  o.cutlery.visible=false;g.add(o.cutlery);
   o.ring=mesh(new THREE.TorusGeometry(.33,.025,8,32),M(0xe3342f,{emissive:0xe3342f,emissiveIntensity:.6}),false);o.ring.rotation.x=Math.PI/2;o.ring.position.y=.02;o.ring.visible=false;g.add(o.ring);
-  o.okRing=mesh(new THREE.TorusGeometry(.36,.035,8,36),new THREE.MeshBasicMaterial({color:0x22c55e}),false);o.okRing.rotation.x=Math.PI/2;o.okRing.position.y=.05;o.okRing.visible=false;g.add(o.okRing);
-  o.okDisc=new THREE.Mesh(new THREE.CircleGeometry(.36,32),new THREE.MeshBasicMaterial({color:0x22c55e,transparent:true,opacity:.28,depthWrite:false}));o.okDisc.rotation.x=-Math.PI/2;o.okDisc.position.y=.004;o.okDisc.visible=false;g.add(o.okDisc);
-  o.okSp=new THREE.Sprite(new THREE.SpriteMaterial({map:checkTex,depthTest:false}));o.okSp.scale.set(.34,.34,1);o.okSp.position.set(0,.62,0);o.okSp.renderOrder=11;o.okSp.visible=false;g.add(o.okSp);
   o.handSp=sprite('hand',.36);o.handSp.position.set(-.12,.5,0);o.handSp.visible=false;g.add(o.handSp);
   o.hit=new THREE.Mesh(new THREE.SphereGeometry(.34,10,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));o.hit.position.y=.15;g.add(o.hit);
   g.scale.setScalar(.01);o.s=.01;
@@ -724,14 +726,14 @@ function setFill(o,it){
   const f=clamp(it.fill,0,1);
   if(o.liquid){
     const h=Math.max(.002,o.liqH*f);o.liquid.scale.y=h;o.liquid.position.y=o.liqBase+h/2;o.liquid.visible=f>.01;
-    if(o.ice)o.ice.position.y=o.liqBase+Math.max(.03,h-.02);
+    if(o.ice){o.ice.position.y=o.liqBase+Math.max(.03,h-.02);o.ice.visible=f>.01;}
   }
   if(o.food){const s=f<.02?0:Math.sqrt(f)*.85+.15;o.food.scale.set(s,s,s);o.food.visible=s>0;}
 }
 
 /* ---------- room & layout ---------- */
 const TR=1.15, IS=1.4;
-const L={cols:0,rows:0,sx:3.7,sz:3.5,centers:[],backZ:0,leftX:0,rightX:0,frontZ:0,door:new THREE.Vector3(),toilet:new THREE.Vector3(),mgr:new THREE.Vector3()};
+const L={cols:0,rows:0,sx:3.7,sz:3.5,centers:[],backZ:0,leftX:0,rightX:0,frontZ:0,door:new THREE.Vector3(),mgr:new THREE.Vector3()};
 const room=new THREE.Group();scene.add(room);
 const tableObjs=[];
 const signTex=canvasTex(512,128,(g,w,h)=>{
@@ -765,10 +767,6 @@ function buildRoom(){
   const dgl=mesh(new THREE.BoxGeometry(.12,1,.7),winM,false);dgl.position.set(L.leftX+.07,1.5,L.door.z);room.add(dgl);
   const mat=mesh(new THREE.BoxGeometry(1.1,.02,1.4),M(0x7a1f1f),false,true);mat.position.set(L.leftX+.65,.01,L.door.z);room.add(mat);
   // restroom door (left wall, front)
-  L.toilet.set(L.leftX+.35,0,L.backZ+4.6);
-  const td=mesh(new THREE.BoxGeometry(.1,2.2,1),M(0x3d5a80),false);td.position.set(L.leftX+.06,1.1,L.toilet.z);room.add(td);
-  const tk=mesh(new THREE.SphereGeometry(.05,8,6),silver,false);tk.position.set(L.leftX+.14,1.1,L.toilet.z+.35);room.add(tk);
-  const ts=new THREE.Sprite(new THREE.SpriteMaterial({map:iconTex('wc')}));ts.scale.set(.6,.6,1);ts.position.set(L.leftX+.2,2.55,L.toilet.z);room.add(ts);
   // counter + manager spot
   const ct=mesh(new THREE.BoxGeometry(3.2,1,.7),M(0x4a2a17),true,true);ct.position.set(cx,.5,cz);room.add(ct);
   const top=mesh(new THREE.BoxGeometry(3.4,.08,.85),M(0xd8b48a,{roughness:.4}),true,true);top.position.set(cx,1.04,cz);room.add(top);
@@ -850,10 +848,9 @@ function seatPos(i,n,j){
   const angs=n===1?[0]:n===2?[-50,50]:[-50,0,50];const r=angs[j]*Math.PI/180;const c=L.centers[i];
   return new THREE.Vector3(c.x+Math.sin(r)*(TR+.3),0,c.z-Math.cos(r)*(TR+.3));
 }
-function slotPos(i,m,j,pushed){
+function slotPos(i,m,j){
   const c=L.centers[i];let x,z;
   if(m<=3){x=(j-(m-1)/2)*.74;z=-.12;}else{x=(j%2-.5)*.8;z=(Math.floor(j/2)-.5)*.7-.1;}
-  if(pushed){z+=.5;x*=1.08;}
   return new THREE.Vector3(c.x+x,.8,c.z+z);
 }
 let clock=0;
@@ -870,7 +867,7 @@ function sync(dt){
         const qv=queueViews.get(p.id);
         pv={p,tb:tb.i,figs:[],status:sprite('call',.45),infl:p.influencer?sprite('infl',.42):null,born:clock,leaveT:-1,from:qv?qv.g.position.clone():L.door.clone()};
         for(let j=0;j<p.n;j++){const f=makeFigure();f.g.traverse(o=>o.userData={type:'guest',i:tb.i});scene.add(f.g);pv.figs.push(f);
-          f.ax=0;f.bag=makeBag();scene.add(f.bag);f.wc=sprite('wc',.5);f.wc.visible=false;scene.add(f.wc);}
+          f.ax=0;f.bag=makeBag();scene.add(f.bag);}
         scene.add(pv.status);if(pv.infl)scene.add(pv.infl);
         partyViews.set(p.id,pv);
       }
@@ -878,31 +875,21 @@ function sync(dt){
     }
     items.forEach((it,j)=>{
       let iv=itemViews.get(it.id);
-      if(!iv){iv=makeItemMesh(it);iv.hit.userData={type:'item',i:tb.i,id:it.id};scene.add(iv.g);itemViews.set(it.id,iv);iv.g.position.copy(slotPos(tb.i,items.length,j,false));}
+      if(!iv){iv=makeItemMesh(it);iv.hit.userData={type:'item',i:tb.i,id:it.id};scene.add(iv.g);itemViews.set(it.id,iv);iv.g.position.copy(slotPos(tb.i,items.length,j));}
       iv._seen=true;
-      const pushed=it.done&&!it.water&&(S.t-it.doneT>it.pd);
-      const target=slotPos(tb.i,items.length,j,pushed);
+      const target=slotPos(tb.i,items.length,j);
       if(it.gone)target.y+=.9;
       iv.g.position.lerp(target,Math.min(1,dt*(it.gone?14:8)));
       iv.s=it.gone?Math.max(.01,1-(S.t-it.goneT)*3):Math.min(1,iv.s+dt*4);
       iv.g.scale.setScalar(iv.s*IS);
       iv.handSp.visible=it.hand>0&&!it.done&&!!tb.party&&!tb.party.leaving;
       if(iv.handSp.visible)iv.handSp.position.x=-.12+Math.sin(clock*12)*.03;
-      iv.g.rotation.y=lerp(iv.g.rotation.y,pushed?.5:0,Math.min(1,dt*6));
-      iv.cutlery.visible=pushed;
-      const ok=it.done&&!it.water&&!it.gone&&(pushed||it.fill<=.001), call=ok&&S.t-it.doneT>it.pd+CALL_DELAY;
-      iv.okRing.visible=iv.okDisc.visible=iv.okSp.visible=ok;
-      if(ok){const pu=1+Math.sin(clock*(call?14:6))*.08;iv.okRing.scale.set(pu,pu,pu);
-        const col=call?0xf97316:0x22c55e;iv.okRing.material.color.setHex(col);iv.okDisc.material.color.setHex(col);
-        iv.okSp.position.y=.62+Math.sin(clock*5)*.04;}
       iv.ring.visible=it.nope>0&&!it.done;
       setFill(iv,it);
       if(it.nope>0&&!it.done&&!it.gone)place(label('n'+it.id,'tag','まだです'),iv.g.position.clone().add(new THREE.Vector3(0,.85,0)));
     });
     const to=tableObjs[tb.i];
-    const dirty=!p&&items.length>0;
-    to.ring.visible=dirty;if(dirty){const s=1+Math.sin(clock*8)*.04;to.ring.scale.set(s,s,s);}
-    if(dirty)place(label('d'+tb.i,'tag dirty','帰った！タップで片付け'),L.centers[tb.i].clone().add(new THREE.Vector3(0,1.3,.9)));
+    to.ring.visible=false;
   });
   for(const [id,iv] of itemViews){if(!iv._seen){scene.remove(iv.g);itemViews.delete(id);}else iv._seen=false;}
 
@@ -914,7 +901,8 @@ function sync(dt){
     const age=clock-pv.born;
     const items=present&&tb?tb.items.filter(it=>!it.gone):[];
     const food=items.filter(x=>!x.water);
-    const calling=present&&!p.leaving&&items.some(it=>it.done&&!it.water&&S.t-it.doneT>it.pd+CALL_DELAY);
+    const allAway=!!(p.away&&p.away.set.length===p.n);
+    const calling=present&&!p.leaving&&!allAway&&items.some(it=>it.done&&!it.water&&S.t-it.doneT>CALL_DELAY);
     const allDone=food.length>0&&food.every(x=>x.done);
     const sipping=food.some(x=>x.beh==='chibi'&&!x.done&&x.fill<=x.stop+.02);
     let topY=1.9;
@@ -922,7 +910,7 @@ function sync(dt){
     pv.figs.forEach((f,j)=>{
       const sp=seatPos(pv.tb,p.n,j);
       if(pv.leaveT>=0){
-        const t=clock-pv.leaveT;const k=clamp(t/1.6,0,1);f.bag.visible=false;f.wc.visible=false;
+        const t=clock-pv.leaveT;const k=clamp(t/1.6,0,1);f.bag.visible=false;
         f.g.position.lerpVectors(sp,L.door,k);f.g.position.y=Math.abs(Math.sin(t*10))*.05;
         f.g.lookAt(L.door.x,f.g.position.y,L.door.z);
         f.setFace('happy');
@@ -930,16 +918,15 @@ function sync(dt){
         f.g.visible=k<1;f.arm.visible=f.hand.visible=k<1;
       }else{
         const k=clamp(age/.7,0,1);
-        const isAway=!!(p.away&&p.away.j===j);
-        f.ax=clamp(f.ax+(isAway?dt:-dt)/1.3,0,1);
+        const isAway=!!(p.away&&p.away.set.includes(j));
+        f.ax=clamp(f.ax+(isAway?dt:-dt)/1.6,0,1);
         const seatDir=sp.clone().sub(c).setY(0).normalize();
-        f.bag.visible=isAway||f.ax>.02;
-        f.bag.position.copy(sp).addScaledVector(seatDir,.12).setY(.5);f.bag.lookAt(c.x,.5,c.z);
-        f.wc.visible=isAway;f.wc.position.copy(sp).setY(1.35+Math.sin(clock*4)*.05);
-        if(f.ax>0){
-          f.g.position.lerpVectors(sp,L.toilet,f.ax);f.g.position.y=f.ax<1?Math.abs(Math.sin(clock*10))*.05:0;
-          f.g.lookAt(isAway?L.toilet.x:sp.x,0,isAway?L.toilet.z:sp.z);
-          f.g.visible=f.ax<.97;f.setFace('neutral');
+        f.bag.visible=k>=1;
+        f.bag.position.copy(sp).addScaledVector(seatDir,.14).setY(.5);f.bag.lookAt(c.x,.5,c.z);
+        if(f.ax>0){ // 帰る時と同じように入口へ歩いて行く（荷物だけ残る）
+          f.g.position.lerpVectors(sp,L.door,f.ax);f.g.position.y=f.ax<1?Math.abs(Math.sin(clock*10))*.05:0;
+          f.g.lookAt(isAway?L.door.x:sp.x,0,isAway?L.door.z:sp.z);
+          f.g.visible=f.ax<.97;f.setFace('happy');
           updateArm(f,f.g.localToWorld(new THREE.Vector3(.3,.9,0)),dt);f.arm.visible=f.hand.visible=f.g.visible;
           topY=Math.max(topY,1.9);return;
         }
@@ -971,18 +958,18 @@ function sync(dt){
     });
     const mid=seatPos(pv.tb,p.n,Math.floor((p.n-1)/2));
     let st=null;
-    if(pv.leaveT<0&&present){
+    if(pv.leaveT<0&&present&&!allAway){
       if(p.angry>0)st='anger';else if(calling)st='call';else if(p.act==='phone')st='phone';else if(p.act==='talk'&&p.n>1)st='talk';else if(sipping)st='sip';
     }
     pv.status.visible=!!st;if(st)pv.status.material.map=iconTex(st);
     pv.status.position.set(mid.x+.45,topY+.05+(calling?Math.sin(clock*8)*.05:0),mid.z);
-    if(pv.infl){pv.infl.position.set(mid.x-.45,topY,mid.z);pv.infl.visible=pv.leaveT<0;}
+    if(pv.infl){pv.infl.position.set(mid.x-.45,topY,mid.z);pv.infl.visible=pv.leaveT<0&&!allAway;}
     if(present&&tb){
       const bpos=new THREE.Vector3(mid.x,topY+.35,mid.z);
       if(tb.bubble)place(label('b'+tb.i,'bub'+(tb.bubble.bad?' bad':''),tb.bubble.txt),bpos);
       else if(calling)place(label('b'+tb.i,'bub call','すみませ〜ん！'),bpos);
     }
-    if(pv.leaveT>=0&&clock-pv.leaveT>1.7){pv.figs.forEach(f=>{f.dispose();scene.remove(f.bag,f.wc);});scene.remove(pv.status);if(pv.infl)scene.remove(pv.infl);partyViews.delete(id);}
+    if(pv.leaveT>=0&&clock-pv.leaveT>1.7){pv.figs.forEach(f=>{f.dispose();scene.remove(f.bag);});scene.remove(pv.status);if(pv.infl)scene.remove(pv.infl);partyViews.delete(id);}
   }
 
   const qIds=new Set();
@@ -1071,7 +1058,7 @@ function frame(ts){
 
 /* ---------- flow ---------- */
 function clearViews(){
-  for(const [,pv] of partyViews){pv.figs.forEach(f=>{f.dispose();scene.remove(f.bag,f.wc);});scene.remove(pv.status);if(pv.infl)scene.remove(pv.infl);}partyViews.clear();
+  for(const [,pv] of partyViews){pv.figs.forEach(f=>{f.dispose();scene.remove(f.bag);});scene.remove(pv.status);if(pv.infl)scene.remove(pv.infl);}partyViews.clear();
   for(const [,iv] of itemViews)scene.remove(iv.g);itemViews.clear();
   for(const [,qv] of queueViews){qv.dispose();scene.remove(qv.mad);}queueViews.clear();
 }
