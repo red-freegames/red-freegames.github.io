@@ -92,7 +92,7 @@ body[data-hi="1"]{--bg:#ffe066}
 .rare.lim.hi{background:linear-gradient(90deg,#d4a017,#e5631a)}.rare.lim.lo{background:#5a1010}
 .tnote{display:block;font-size:13px;color:#6b6456;margin-top:2px}
 .treset{background:none;border:2px solid currentColor;color:inherit;border-radius:999px;padding:2px 14px;font:700 14px "BIZ UDPGothic",sans-serif;min-height:36px;margin-top:10px;cursor:pointer}
-.back .treset{margin:0 0 0 14px;vertical-align:middle}
+.trust .tbar{margin:0;min-height:28px;padding:0 10px;font-size:13px;border-width:2px;white-space:nowrap}
 .trust b{font-variant-numeric:tabular-nums;min-width:2.2em;text-align:right}
 .main{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;align-items:stretch}
 @media(min-width:900px){.main{column-gap:68px}}
@@ -322,7 +322,6 @@ button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
  .call{inset:8px;border-radius:22px}
  .call .cav{width:80px;height:80px}
  .back{margin-top:20px}
- .back .treset{display:block;margin:12px auto 0}
  .shcard{padding:14px;border-radius:18px}
  .shcard h3{font-size:20px}
  .shmsg{font-size:14px}
@@ -447,7 +446,7 @@ body{letter-spacing:.02em}
 <nav class="top">
   <a class="brand" href="#home">休む理由メーカー</a>
   <div class="links"><a href="#home" id="navHome">HOME</a><a href="#play" id="navPlay">ゲーム</a><a class="other" href="https://red-freegames.github.io/">ほかのゲーム</a></div>
-  <div class="trust"><span><span class="tl">上司の</span>信頼度</span><div class="meter" id="meter"><i id="meterBar"></i></div><b id="trustNum">100</b><span class="moodchip" id="mood">ふつう</span></div></nav>
+  <div class="trust"><span><span class="tl">上司の</span>信頼度</span><div class="meter" id="meter"><i id="meterBar"></i></div><b id="trustNum">100</b><span class="moodchip" id="mood">ふつう</span><button class="treset tbar" id="tReset2" data-lab="100に戻す" data-arm="もう一度押す" title="信頼度を100に戻す">100に戻す</button></div></nav>
 
 <section class="view" id="vHome" aria-label="HOME">
   <div class="hero">
@@ -552,9 +551,7 @@ body{letter-spacing:.02em}
   </section>
 </div>
 
-<p class="back"><a href="#home">実績と分岐表を見る（HOME）</a><button class="treset" id="tReset2">信頼度を100に戻す</button></p>
 </section>
-<p class="foot"><a href="https://red-freegames.github.io/">RED FREE GAMES のほかのゲームを見る</a></p>
 </div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -1070,9 +1067,9 @@ function drawAll(hit,fresh){drawTrust();drawModes();drawGrid(hit);drawHist();dra
 function drawLegend(gm){$('legend').innerHTML=Object.entries(VD).map(([k,v])=>{const d=MODES[gm].D?.[k]??v.d;return `<span style="--c:${v.c}">${v.t}（信頼度 ${d>0?'+'+d:d?d:'±0'}${k==='ok'?'〜':''}）</span>`}).join('')+'<span style="--c:#d4a017">レア返信</span>';}
 // trust reset (back to 100) with a confirm click
 for(const id of ['tReset','tReset2'])$(id).addEventListener('click',e=>{
-  const b=e.currentTarget,lab='信頼度を100に戻す';
+  const b=e.currentTarget,lab=b.dataset.lab||'信頼度を100に戻す';
   if(phase!=='idle')return;
-  if(!b.dataset.armed){b.dataset.armed='1';b.textContent='もう一度押すと100に戻ります';setTimeout(()=>{delete b.dataset.armed;b.textContent=lab},4000);return}
+  if(!b.dataset.armed){b.dataset.armed='1';b.textContent=b.dataset.arm||'もう一度押すと100に戻ります';setTimeout(()=>{delete b.dataset.armed;b.textContent=lab},4000);return}
   delete b.dataset.armed;b.textContent=lab;
   state.trust=100;state.streak={v:'',n:0};save();drawTrust();setHead('base');
   $('toast').innerHTML='<small>信頼度リセット</small>信頼度を100に戻しました';$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),2400);
