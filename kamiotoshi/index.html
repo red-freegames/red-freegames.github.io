@@ -3,20 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>神殺しのピエロ</title>
-<meta name="description" content="夜の廃聖堂の見世物小屋で、丸卓をはさんで1対1。神・人間・ピエロ、3種類の札だけで戦う1人称3Dの心理戦カードゲーム。神は人間を裁き、人間はピエロを見破り、ピエロは神を笑い殺す。ピエロ側は「神が降りる手」をぴたりと当てたときだけ勝つが、勝てば4点。泣き虫の天使、嘘つきの女神、記録する審問官、仮面の座長。1試合4局で読み勝て。">
-<meta property="og:title" content="神殺しのピエロ">
-<meta property="og:description" content="神は人間を裁き、人間はピエロを見破り、ピエロは神を笑い殺す。廃聖堂の見世物小屋で向かい合う、1人称3Dの心理戦。">
+<title>神落とし</title>
+<meta name="description" content="夜の廃聖堂の見世物小屋で、丸卓をはさんで1対1。神・人間・ピエロ、3種類の札だけで戦う1人称3Dの心理戦カードゲーム。神は人間を裁き、人間はピエロを見破り、ピエロは神を引きずり落とす。ピエロ側は「神が降りる手」をぴたりと当てたときだけ勝つが、勝てば4点。札を出す前の「揺さぶり」で、相手を騙すこともできる。泣き虫の天使、嘘つきの女神、記録する審問官、仮面の座長。1試合4局で読み勝て。">
+<meta property="og:title" content="神落とし">
+<meta property="og:description" content="神は人間を裁き、人間はピエロを見破り、ピエロは神を引きずり落とす。廃聖堂の見世物小屋で向かい合う、1人称3Dの心理戦。">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://red-freegames.github.io/kamigoroshi-pierrot/">
+<meta property="og:url" content="https://red-freegames.github.io/kamiotoshi/">
 <meta property="og:site_name" content="RED FREE GAMES">
 <meta property="og:locale" content="ja_JP">
-<meta property="og:image" content="https://red-freegames.github.io/kamigoroshi-pierrot/og.png">
+<meta property="og:image" content="https://red-freegames.github.io/kamiotoshi/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://red-freegames.github.io/kamigoroshi-pierrot/og.png">
-<link rel="canonical" href="https://red-freegames.github.io/kamigoroshi-pierrot/">
+<meta name="twitter:image" content="https://red-freegames.github.io/kamiotoshi/og.png">
+<link rel="canonical" href="https://red-freegames.github.io/kamiotoshi/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap" rel="stylesheet">
@@ -61,6 +61,15 @@ a{color:inherit}
 .side.clown{background:var(--redbg);color:#ff8aa0}
 #guide{display:none;font-size:12.5px;font-weight:800;color:var(--ink);background:rgba(10,7,16,.78);border-radius:12px;padding:4px 14px;text-align:center;line-height:1.5;pointer-events:none!important}
 #guide.on{display:block}
+#guideWrap{flex-direction:column;align-items:center;gap:6px}
+/* 揺さぶり */
+#shake{display:none;gap:6px;justify-content:center;flex-wrap:wrap}
+#shake.on{display:flex}
+#shake button{background:rgba(20,14,26,.9);border:1.5px solid var(--gold);color:var(--gold);border-radius:99px;padding:6px 12px;font-size:12.5px;font-weight:900;min-height:36px}
+#shake button.no{border-color:#ff8aa0;color:#ff8aa0}
+#shake button:active{transform:scale(.96)}
+#mine{display:none;background:var(--gold);color:#1e1503;border-radius:12px;padding:4px 12px;font-size:13px;font-weight:900}
+#mine.on{display:block;animation:pop .25s}
 #center{top:40%;display:grid;place-items:center;pointer-events:none}
 #center span{font-family:"Dela Gothic One",sans-serif;font-size:clamp(30px,10vw,52px);padding:0 22px;border-radius:12px;background:rgba(10,7,16,.82);border:2px solid currentColor;animation:stamp .35s cubic-bezier(.3,1.6,.5,1);text-align:center;line-height:1.35}
 #center span small{display:block;font-size:.38em;letter-spacing:.2em}
@@ -168,15 +177,15 @@ a{color:inherit}
 </div>
 <div id="bubble"></div>
 <div class="ui" id="center"></div>
-<div class="ui" id="guideWrap" style="bottom:24%;display:flex;justify-content:center"><div id="guide"></div></div>
+<div class="ui" id="guideWrap" style="bottom:24%;display:flex;justify-content:center"><div id="mine"></div><div id="shake"></div><div id="guide"></div></div>
 <div class="ui" id="sheet"></div>
 <div id="panel"><div class="box" id="pbox"></div></div>
 
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js";
 {
-const GAME_URL = "https://red-freegames.github.io/kamigoroshi-pierrot/";
-const SAVE_KEY = "kamigoroshi-pierrot-v1";
+const GAME_URL = "https://red-freegames.github.io/kamiotoshi/";
+const SAVE_KEY = "kamiotoshi-v1";
 const $ = id => document.getElementById(id);
 const rand = n => Math.floor(Math.random() * n);
 const pick = a => a[rand(a.length)];
@@ -186,7 +195,7 @@ const DISP = '"Dela Gothic One","Hiragino Kaku Gothic ProN",sans-serif';
 
 /* ── ルール ──
    神側：神1＋人間4。ピエロ側：ピエロ1＋人間4。毎手1枚ずつ同時に出す。
-   人間どうしは何も起きない。神＞人間（裁く）、人間＞ピエロ（見破る）、ピエロ＞神（笑い殺す）。
+   人間どうしは何も起きない。神＞人間（裁く）、人間＞ピエロ（見破る）、ピエロ＞神（引きずり落とす）。
    ＝ ピエロ側は「神が降りる手」と同じ手にピエロを出したときだけ勝つ。 */
 const PTS = { god: 1, clown: 4 };
 const ROUNDS = 4;
@@ -208,7 +217,7 @@ const OPP = [
   {
     id: "angel", name: "泣き虫天使ルル", role: "見習いの天使",
     q: "あ、あの……ルル、嘘をつくと光輪がちらついちゃうんです……。",
-    hint: "嘘がつけない。動揺すると光輪がちらつき、羽が震え、涙ぐむ。動揺した手で切り札を出すことが多い。",
+    hint: "嘘がつけない。動揺すると光輪がちらつき、羽が震え、涙ぐむ。動揺した手で切り札を出すことが多い。あなたの揺さぶりも素直に信じる。",
     dist: { god: [6, 3, 2, 1, 1], clown: [1, 2, 3, 3, 2] }, adapt: 0,
     look: { robe: 0xf2eee6, inner: 0xe8c25a, hair: "angel", skin: 0xf6dcc4, brow: "#8a6a3a", halo: 1, wings: 1 },
     tell(now) {
@@ -223,7 +232,7 @@ const OPP = [
   {
     id: "goddess", name: "嘘つき女神ヴェラ", role: "気まぐれな女神",
     q: "わたくしは嘘しか言わないの。……今のも嘘かもしれないけれど。",
-    hint: "言うことの逆をしがち。ただし、いつも逆とは限らない。",
+    hint: "言うことの逆をしがち。自分が嘘つきなので、あなたの揺さぶりも逆に取る。",
     dist: { god: [2, 1, 2, 1, 3], clown: [3, 1, 2, 1, 2] }, adapt: 0.25,
     look: { robe: 0x16606a, inner: 0xe8c25a, hair: "goddess", skin: 0xf4dccb, brow: "#b8c0cc", lips: 1, crown: 1 },
     tell(now, side) {
@@ -244,7 +253,7 @@ const OPP = [
   {
     id: "judge", name: "審問官グラウス", role: "記録する審問官",
     q: "顔など見ぬ。わしは、お前の「手」を記録しておる。",
-    hint: "顔には出さない。そのかわり、あなたの出し方の癖を記録して読んでくる。",
+    hint: "顔には出さない。あなたの出し方の癖と、揺さぶりが何割本当だったかを記録して読んでくる。",
     dist: { god: [1, 1, 1, 1, 1], clown: [1, 1, 1, 1, 1] }, adapt: 0.75,
     look: { robe: 0x6a1424, inner: 0xe8c25a, hair: "mitre", skin: 0xe6c39c, brow: "#e8e4dc", beard: 1, book: 1 },
     tell(now, side, S) {
@@ -279,20 +288,49 @@ const OPP = [
   },
 ];
 
+/* ── 揺さぶりへの反応 ──
+   stmt：あなたの宣言（"now"＝この手で出す／"not"＝まだ出さない）
+   相手は「あなたがこの手で切り札を出す確率 q」を見積もり、信じたら出し方を変える */
+function honesty() { return (S.hon.t + 1) / (S.hon.n + 2); }
+const REACT = {
+  angel(stmt) {
+    const q = stmt === "now" ? .8 : .2, trust = Math.random() < .65;
+    return { q, trust, line: trust ? pick(stmt === "now" ? ["「えっ、ほ、本当ですか！？」", "「そ、そうなんですね……！」"] : ["「よ、よかったぁ……信じますね」", "「そうなんですね。ほっ……」"]) : pick(["「う、うーん……どうしよう……」", "「ルル、騙されませんよ……たぶん」"]) };
+  },
+  goddess(stmt) {
+    const q = stmt === "now" ? .2 : .8, trust = Math.random() < .65;
+    return { q, trust, line: trust ? pick(["「あら、見え透いた嘘ね」", "「わたくしに嘘は通じないわ。逆でしょう？」", "「ふふ、嘘つきの言うことは逆よ」"]) : pick(["「ふうん。信じてあげてもいいわよ？」", "「……どうかしらね」"]) };
+  },
+  judge(stmt) {
+    const h = honesty(), q = stmt === "now" ? h : 1 - h, trust = S.hon.n >= 2 && Math.random() < .85;
+    if (S.hon.n < 2) return { q, trust: false, line: "「まだ記録が足りぬ。……様子を見よう」" };
+    return { q, trust, line: `「記録によれば、お前の言葉は${S.hon.n}回中${S.hon.t}回が本当だ。${h >= .5 ? "……今回も信じよう" : "……今回も、逆だろう"}」` };
+  },
+  master(stmt) {
+    let h = honesty(); const flip = Math.random() < .5;
+    if (flip) h = 1 - h;
+    const q = stmt === "now" ? h : 1 - h, trust = Math.random() < .8;
+    return { q, trust, line: pick(S.hon.n >= 2 ? [`「きみの言葉は${S.hon.n}回中${S.hon.t}回が本当。……と、わたしが数えているのも知っているね？」`, "「正直者を演じるのかい？　それとも嘘つきを？」"] : ["「いい台詞だ。……信じるかどうかは、わたしの台本しだい」", "「ほう。その台詞、覚えておこう」"]) };
+  },
+};
+// 動揺したときの様子（揺さぶりの反応に添える）
+const NERV_DESC = { angel: ["（光輪がちらちらしている）", "（羽がふるえている）", "（目に涙がたまっている）"], master: ["（仮面の下で、なにかが震えている）", "（指先がふるえている）"] };
+
 /* ── 称号 ── */
 const TITLES = [
-  { id: "master", ic: "🎪", t: "神殺し", h: "仮面の座長ノクスに勝つ" },
+  { id: "master", ic: "🎪", t: "神落とし", h: "仮面の座長ノクスに勝つ" },
   { id: "angel", ic: "😇", t: "天使の涙", h: "泣き虫天使ルルに勝つ" },
   { id: "goddess", ic: "🪞", t: "嘘を見抜く者", h: "嘘つき女神ヴェラに勝つ" },
   { id: "judge", ic: "📜", t: "審問を覆す", h: "審問官グラウスに勝つ" },
-  { id: "first", ic: "⚡", t: "開幕の一撃", h: "ピエロで1手目に神を殺す" },
-  { id: "last", ic: "🎭", t: "カーテンコール", h: "ピエロで5手目に神を殺す" },
+  { id: "first", ic: "⚡", t: "開幕の一撃", h: "ピエロで1手目に神を落とす" },
+  { id: "last", ic: "🎭", t: "カーテンコール", h: "ピエロで5手目に神を落とす" },
   { id: "triple", ic: "🤡", t: "喜劇王", h: "1試合でピエロ側の局をすべて勝つ" },
-  { id: "wall", ic: "☀️", t: "揺るがぬ神", h: "1試合、神側で一度も殺されない" },
+  { id: "wall", ic: "☀️", t: "揺るがぬ神", h: "1試合、神側で一度も落とされない" },
   { id: "shutout", ic: "🏆", t: "完封", h: "相手を0点に抑えて勝つ" },
   { id: "comeback", ic: "🔥", t: "大逆転", h: "4点以上負けていた試合に勝つ" },
   { id: "extra", ic: "⏳", t: "延長の鬼", h: "延長戦で勝つ" },
-  { id: "naked", ic: "💀", t: "笑われた神", h: "神側で3局続けて殺される" },
+  { id: "naked", ic: "💀", t: "笑われた神", h: "神側で3局続けて落とされる" },
+  { id: "liar", ic: "🃏", t: "大嘘つき", h: "揺さぶりの嘘で、神を落とす" },
 ];
 
 /* ── 保存 ── */
@@ -942,6 +980,7 @@ let S = null;
 const G = {};
 function newRun(stage, keep) {
   S = { stage, round: 1, p: 0, c: 0, ph: keep ? keep.ph : { god: [], clown: [] }, streak: keep ? keep.streak : 0,
+    hon: keep ? keep.hon : { n: 0, t: 0 },
     extra: 0, newTitles: [], busy: false, maxBehind: 0, m: { rounds: [] } };
 }
 const canPlay = () => S && S.phase === "play" && !S.busy && !S.done;
@@ -949,7 +988,7 @@ const canPlay = () => S && S.phase === "play" && !S.busy && !S.done;
 function showPanel(html, light) {
   $("pbox").innerHTML = html; $("panel").className = "on" + (light ? " light" : "");
   $("panel").scrollTop = 0;
-  $("hud").className = ""; $("bubble").className = ""; $("sheet").innerHTML = ""; $("center").innerHTML = ""; $("guide").className = "";
+  $("hud").className = ""; $("bubble").className = ""; $("sheet").innerHTML = ""; $("center").innerHTML = ""; $("guide").className = ""; shakeBar(false); mine("");
 }
 function hidePanel() { $("panel").className = ""; }
 function say(text, e, nerv) {
@@ -969,6 +1008,35 @@ function hud() {
   $("hud").className = "on";
 }
 function guide(text) { $("guide").innerHTML = text; $("guide").className = text ? "on" : ""; }
+function mine(text) { $("mine").innerHTML = text; $("mine").className = text ? "on" : ""; }
+function shakeBar(on) {
+  if (!on || !S) { $("shake").className = ""; return; }
+  const sp = spName(S.side);
+  $("shake").innerHTML = `<button onclick="G.shake('now')">🗣 この手で${sp}を出す</button><button class="no" onclick="G.shake('not')">🗣 まだ${sp}は出さない</button>`;
+  $("shake").className = "on";
+}
+// 揺さぶり：宣言して、相手の反応を見る
+G.shake = async stmt => {
+  if (!canPlay() || S.said || S.turn >= 5) return;
+  S.busy = true; S.said = stmt; shakeBar(false); guide("");
+  const sp = spName(S.side);
+  mine(`あなた「${stmt === "now" ? `この手で${sp}を出す` : `まだ${sp}は出さない`}」`);
+  await wait(650);
+  const o = OPP[S.stage], cpuSide = other(S.side);
+  const r = REACT[o.id](stmt);
+  if (r.trust && Math.abs(r.q - .5) > .12) {
+    const youNow = r.q > .5;
+    // ピエロ側の相手は、あなたの神に合わせたい。神側の相手は、あなたのピエロを避けたい
+    const act = cpuSide === "clown" ? (youNow ? "now" : "not") : (youNow ? "not" : "now");
+    if (act === "now") S.cpuT = S.turn;
+    else if (S.cpuT === S.turn) S.cpuT = S.turn + 1 + rand(5 - S.turn);
+  }
+  // 反応のあとの様子（ルルと座長は、また動揺が出ることがある）
+  const tl = o.tell(S.turn === S.cpuT, cpuSide, S);
+  S.nervNow = !!tl.nerv;
+  say(r.line + (tl.nerv && NERV_DESC[o.id] ? pick(NERV_DESC[o.id]) : ""), tl.nerv ? "nervous" : (r.trust ? (o.id === "angel" ? "smile" : "smug") : "think"), tl.nerv);
+  S.busy = false;
+};
 function center(html) { $("center").innerHTML = html; }
 
 G.title = () => {
@@ -977,7 +1045,7 @@ G.title = () => {
   const sv = loadSave(), best = sv.best || 0;
   showPanel(`<div class="title">
       <div class="ey">神 か 、人 か 、道 化 か</div>
-      <h1 class="disp"><span class="k">神</span>殺しの<br><span class="p">ピエロ</span></h1>
+      <h1 class="disp"><span class="k">神</span><span class="p">落とし</span></h1>
       <p>夜の見世物小屋で、仮面の座長が待っている</p>
     </div>
     <div class="card"><h2>🎪 遊び方</h2>
@@ -985,10 +1053,11 @@ G.title = () => {
         <li>札は<b>神・人間・ピエロ</b>。神側は神1枚＋人間4枚、ピエロ側は<em>ピエロ1枚</em>＋人間4枚。毎手1枚ずつ同時に出す。</li>
         <li>人間どうしは何も起きない。ピエロ側が勝てるのは<em>神が降りる手にピエロを合わせたときだけ</em>。ピエロで勝てば<em>4点</em>、神で勝つと<b>1点</b>。</li>
         <li>1試合4局。1局ごとに神側とピエロ側が入れ替わり、後半2局は<em>点数2倍</em>。</li>
+        <li>札を出す前に<b>揺さぶり</b>で「この手で出す」「まだ出さない」と言える。本当でも嘘でもいい。信じるかどうかは相手しだい。</li>
       </ul>
-      <div class="tri"><div><b>神 ＞ 人</b>神は人間を裁く</div><div><b>人 ＞ 道化</b>人間はピエロを見破る</div><div><b>道化 ＞ 神</b>ピエロは神を笑い殺す</div></div>
+      <div class="tri"><div><b>神 ＞ 人</b>神は人間を裁く</div><div><b>人 ＞ 道化</b>人間はピエロを見破る</div><div><b>道化 ＞ 神</b>ピエロは神を引きずり落とす</div></div>
     </div>
-    <button class="btn" onclick="G.newGame()">▶ 幕を上げる<small>${best ? `これまでの最高：${best >= 4 ? "神殺し達成" : OPP[best].name + "まで"}` : "1人目：泣き虫天使ルル"}</small></button>
+    <button class="btn" onclick="G.newGame()">▶ 幕を上げる<small>${best ? `これまでの最高：${best >= 4 ? "神落とし達成" : OPP[best].name + "まで"}` : "1人目：泣き虫天使ルル"}</small></button>
     ${sv.reach ? `<button class="btn sub" onclick="G.pickStage()">⏩ 相手を選んで再挑戦</button>` : ""}
     <button class="btn sub" onclick="G.titles()">🏅 称号図鑑 <small>${Object.keys(sv.titles || {}).length} / ${TITLES.length}</small></button>
     <p class="note">このゲームはフィクションです。<br>実況・配信・動画投稿・収益化OK ／ <a href="https://red-freegames.github.io/">RED FREE GAMES</a> の他のゲームで遊ぶ</p>`);
@@ -1037,19 +1106,24 @@ async function startRound() {
 }
 function newTurn() {
   const tl = OPP[S.stage].tell(S.turn === S.cpuT, other(S.side), S);
-  S.nervTurns = S.nervTurns || [];
-  if (tl.nerv) S.nervTurns.push(S.turn);
+  S.nervNow = !!tl.nerv; S.said = null;
   say(tl.t, tl.e, tl.nerv);
   hud();
+  mine("");
+  // 5手目はおたがい切り札しか残らないので、揺さぶりは使えない
+  shakeBar(S.turn < 5);
   // 説明は最初の2局の1手目だけ
-  guide(S.turn === 1 && S.round <= 2 && S.stage === 0 ? (S.side === "god" ? "神を降ろす手を、ピエロに読まれるな<br>手札をタップして出す" : "神が降りる手を読んで、ピエロを合わせろ<br>手札をタップして出す") : "");
+  guide(S.turn === 1 && S.round <= 2 && S.stage === 0 ? (S.side === "god" ? "神を降ろす手を、ピエロに読まれるな<br>手札をタップして出す（先に揺さぶってもいい）" : "神が降りる手を読んで、ピエロを合わせろ<br>手札をタップして出す（先に揺さぶってもいい）") : "");
   S.busy = false;
 }
 
 G.play = async i => {
   if (!canPlay() || !hand[i]) return;
-  S.busy = true; hoverIdx = -1; guide("");
+  S.busy = true; hoverIdx = -1; guide(""); shakeBar(false);
   const h = hand.splice(i, 1)[0];
+  if (S.nervNow) S.nervTurns.push(S.turn);
+  // 宣言が本当だったか（この手で切り札を出したかどうか）
+  if (S.said) { const truth = (S.said === "now") === (h.kind !== "human"); S.hon.n++; if (truth) S.hon.t++; S.lied = !truth; } else S.lied = false;
   const pk = h.kind, ck = S.turn === S.cpuT ? other(S.side) : "human";
   layoutHand();
   scene.attach(h.mesh); h.flying = true; tableCards.push(h.mesh);
@@ -1083,10 +1157,10 @@ async function clash(pk, ck, pm, cm) {
   const godMesh = pk === "god" ? pm : ck === "god" ? cm : null;
   const at = (godMesh || pm).position.clone(); at.y += .03;
   if (kinds.includes("god") && kinds.includes("clown")) {
-    // 神殺し：神の札が割れ、金の破片と紙吹雪
+    // 神落とし：神の札が割れ、金の破片と紙吹雪
     shake = .03; flash(true);
     crackCard(godMesh);
-    center(`<span class="kill">神殺し</span>`);
+    center(`<span class="kill">神落とし</span>`);
     burst(at, [0xffd860, 0xfff0b0, 0xe8a820], 46, { add: 1, size: .012, long: 2.2, speed: 1.3, up: 1.5 });
     burst(at, [0xc0283c, 0x2a52c8, 0xefc75e, 0xf6f0e6, 0x7a2ab0], 70, { size: .016, speed: 1, up: 1.8, g: 1.6, life: 2.2 });
     await moveTo(godMesh, godMesh.position.clone().setY(TABLE_Y + .004), Q(0, godMesh === pm ? .35 : -.35, 0), 400);
@@ -1115,6 +1189,7 @@ function endRound(pk, ck) {
   if (pk !== "human") S.ph[S.side].push(S.turn);
   S.m.rounds.push({ r: S.round, side: S.side, win: iWin, t: S.turn });
   if (S.side === "clown" && iWin) {
+    if (S.lied) unlock("liar");
     if (S.turn === 1) unlock("first");
     if (S.turn === 5) unlock("last");
   }
@@ -1124,8 +1199,8 @@ function endRound(pk, ck) {
   center(`<span class="${iWin ? "win" : "lose"}">${iWin ? "勝ち" : "負け"}</span>`);
   say(pick(iWin ? o.lose : o.win), iWin ? "sad" : (o.id === "master" ? "glare" : "glee"));
   hand.forEach(h => { h.flying = true; tween(300, t => { h.mesh.position.y = h.base.p.y - t * .25; }); });
-  const how = pk === "clown" && ck === "god" ? "ピエロが神を笑い殺した！"
-    : pk === "god" && ck === "clown" ? "神が、ピエロに殺された……"
+  const how = pk === "clown" && ck === "god" ? "ピエロが神を引きずり落とした！"
+    : pk === "god" && ck === "clown" ? "神が、ピエロに引きずり落とされた……"
     : pk === "god" ? "神が人間を裁いた"
     : pk === "clown" ? "ピエロが人間に見破られた……"
     : ck === "god" ? "相手の神に、人間が裁かれた……"
@@ -1175,6 +1250,12 @@ function habitNote(ph) {
   return lines.length ? lines.map(l => `・${l}`).join("<br>") : "まだ癖がわかるほど札を出していない。";
 }
 
+function honNote() {
+  const { n, t } = S.hon;
+  if (!n) return "・揺さぶりはまだ使っていない。";
+  const r = t / n;
+  return `・揺さぶりは<b>${n}回中${t}回が本当</b>。${r >= .7 ? "正直者。記録する相手には信じられる（＝嘘が一度だけ効く）。" : r <= .3 ? "嘘つき。記録する相手には逆に取られる（＝本当のことを言えば騙せる）。" : "本当と嘘が混ざっていて、読まれにくい。"}`;
+}
 function matchEnd() {
   const o = OPP[S.stage], win = S.p > S.c;
   S.phase = "end";
@@ -1201,10 +1282,10 @@ function matchEnd() {
       <div class="trio">
         <div><b>${S.p}</b><small>あなた</small></div>
         <div><b>${S.c}</b><small>${o.name}</small></div>
-        <div><b>${clownW}</b><small>神を殺した</small></div>
+        <div><b>${clownW}</b><small>神を落とした</small></div>
       </div>
       <div class="say"><b class="who">${o.name}</b>${win ? o.beat : pick(o.win)}</div>
-      <div class="card" style="text-align:left"><h2>🔍 あなたの癖 <small>切り札を出した手</small></h2>${habitHTML(S.ph)}<p class="habitnote">${habitNote(S.ph)}</p></div>
+      <div class="card" style="text-align:left"><h2>🔍 あなたの癖 <small>切り札を出した手</small></h2>${habitHTML(S.ph)}<p class="habitnote">${habitNote(S.ph)}<br>${honNote()}</p></div>
       ${win ? `<button class="btn" onclick="G.nextOpp()">▶ 次の幕へ<small>${OPP[S.stage + 1].name}……？</small></button>`
         : `<button class="btn" onclick="G.begin()">▶ もう一度 ${o.name} と勝負</button>`}
       <button class="btn sub" onclick="G.title()">タイトルへ</button>
@@ -1216,18 +1297,18 @@ function finale() {
   const sv = loadSave();
   setFace("sad");
   burst(new THREE.Vector3(0, 1.2, -.4), [0xc0283c, 0x2a52c8, 0xefc75e, 0xf6f0e6, 0x7a2ab0], 160, { size: .02, speed: 1.4, up: 1.2, g: .9, life: 4 });
-  const text = `『神殺しのピエロ』で仮面の座長に勝って、神殺しを達成！\n最終戦 ${S.p}対${S.c}・称号 ${Object.keys(sv.titles || {}).length}/${TITLES.length}\n#神殺しのピエロ #REDFREEGAMES`;
+  const text = `『神落とし』で仮面の座長に勝って、神落としを達成！\n最終戦 ${S.p}対${S.c}・称号 ${Object.keys(sv.titles || {}).length}/${TITLES.length}\n#神落とし #REDFREEGAMES`;
   track("clear", { p: S.p, c: S.c });
   showPanel(`<div style="height:20vh"></div><div class="end">
       <div class="scene">C U R T A I N &nbsp; C A L L</div>
-      <h1 class="disp" style="font-size:40px">神殺し</h1>
+      <h1 class="disp" style="font-size:40px">神落とし</h1>
       <p class="lead" style="text-align:left;margin-top:8px">座長ノクスは、ゆっくりと仮面を外した。その下には――誰の顔もなかった。「……ブラボー。今夜から、きみがこの小屋の座長だ」。ステンドグラスの向こうで、夜が明けはじめていた。</p>
       <div class="trio">
         <div><b>${S.p}</b><small>あなた</small></div>
         <div><b>${S.c}</b><small>座長ノクス</small></div>
         <div><b>${S.ph.god.length + S.ph.clown.length}</b><small>切り札を出した数</small></div>
       </div>
-      <div class="card" style="text-align:left"><h2>🔍 あなたの癖 <small>この挑戦すべて</small></h2>${habitHTML(S.ph)}<p class="habitnote">${habitNote(S.ph)}</p></div>
+      <div class="card" style="text-align:left"><h2>🔍 あなたの癖 <small>この挑戦すべて</small></h2>${habitHTML(S.ph)}<p class="habitnote">${habitNote(S.ph)}<br>${honNote()}</p></div>
       <div class="share">
         <a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(GAME_URL)}" target="_blank" rel="noopener" onclick="G.track('share_x')">𝕏 結果をポスト</a>
         <button onclick="G.titles()">🏅 称号図鑑</button>
@@ -1239,7 +1320,7 @@ function finale() {
 
 G.titles = () => {
   const got = loadSave().titles || {}, fresh = S ? S.newTitles : [];
-  const text = `『神殺しのピエロ』称号 ${Object.keys(got).length}/${TITLES.length}\n${TITLES.filter(t => got[t.id]).map(t => t.ic).join("")}\n#神殺しのピエロ #REDFREEGAMES`;
+  const text = `『神落とし』称号 ${Object.keys(got).length}/${TITLES.length}\n${TITLES.filter(t => got[t.id]).map(t => t.ic).join("")}\n#神落とし #REDFREEGAMES`;
   showPanel(`<div class="scene">T I T L E S</div>
     <div class="card"><h2>🏅 称号図鑑 <small>${Object.keys(got).length} / ${TITLES.length}</small></h2>
       <div class="egrid">${TITLES.map(t => got[t.id]
@@ -1251,6 +1332,8 @@ G.titles = () => {
 
 G.track = track;
 G.state = () => S;
+// 宣伝用の画像を撮るためのカメラ固定（ゲーム中は使わない）
+G.photo = (p, l, fov) => { camBase.set(...p); look.set(...l); camera.fov = fov; camera.updateProjectionMatrix(); handGroup.visible = false; window.removeEventListener("resize", resize); };
 G.hand = () => hand.length;
 window.G = G;
 
