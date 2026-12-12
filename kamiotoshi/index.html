@@ -177,6 +177,12 @@ a{color:inherit}
 .eg .nw{margin-left:6px;font-size:10px;color:var(--gold);letter-spacing:.08em}
 .eg small{display:block;color:var(--sub);font-weight:700;font-size:11px}
 .eg.off{opacity:.4}
+.rar{margin-top:14px}
+.rar h3{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:900;color:var(--rc)}
+.rar h3 b{font-size:10.5px;letter-spacing:.06em;color:#140f1c;background:var(--rc);border-radius:6px;padding:1px 7px}
+.rar h3 small{margin-left:auto;font-size:11px;color:var(--sub);font-weight:700}
+.rar .eg.got{border-color:var(--rc);box-shadow:inset 3px 0 0 var(--rc)}
+.rar:last-child .eg.got{background:linear-gradient(135deg,rgba(239,199,94,.18),var(--panel2) 60%)}
 .eg.new{border-color:var(--gold)}
 .share{display:flex;gap:8px;margin-top:12px}
 .share a,.share button{flex:1;text-align:center;text-decoration:none;font-weight:900;font-size:14px;border-radius:12px;padding:12px;background:#000;color:#fff;border:1.5px solid #333}
@@ -384,22 +390,29 @@ const REACT = {
 const NERV_DESC = { angel: ["（光輪がちらちらしている）", "（羽がふるえている）", "（目に涙がたまっている）"], master: ["（仮面の下で、なにかが震えている）", "（指先がふるえている）"], oculus: ["（閉じた瞼がぴくりと動いた）", "（光の輪がゆらいでいる）", "（指先がふるえている）"] };
 
 /* ── 称号 ── */
+// 称号のレアリティ（r）。称号図鑑はレアリティごとにまとめて並べる
+const RARITY = [
+  { n: "ノーマル", k: "N", c: "#a79fb5" },
+  { n: "レア", k: "R", c: "#5fa8ff" },
+  { n: "スーパーレア", k: "SR", c: "#c58bff" },
+  { n: "レジェンド", k: "LR", c: "#efc75e" },
+];
 const TITLES = [
-  { id: "oculus", ic: "👁", t: "神落とし", h: "全知の神オクルスに勝つ" },
-  { id: "master", ic: "🎪", t: "座長を超えて", h: "仮面の座長ノクスに勝つ" },
-  { id: "angel", ic: "😇", t: "天使の涙", h: "泣き虫天使ルルに勝つ" },
-  { id: "goddess", ic: "🪞", t: "嘘を見抜く者", h: "嘘つき女神ヴェラに勝つ" },
-  { id: "judge", ic: "📜", t: "審問を覆す", h: "審問官グラウスに勝つ" },
-  { id: "first", ic: "⚡", t: "開幕の一撃", h: "ピエロで1手目に神を落とす" },
-  { id: "last", ic: "🎭", t: "カーテンコール", h: "ピエロで5手目に神を落とす" },
-  { id: "triple", ic: "🤡", t: "喜劇王", h: "1試合でピエロ側の局をすべて勝つ" },
-  { id: "wall", ic: "☀️", t: "揺るがぬ神", h: "1試合、神側で一度も落とされない" },
-  { id: "shutout", ic: "🏆", t: "完封", h: "相手を0点に抑えて勝つ" },
-  { id: "comeback", ic: "🔥", t: "大逆転", h: "4点以上負けていた試合に勝つ" },
-  { id: "extra", ic: "⏳", t: "延長の鬼", h: "延長戦で勝つ" },
-  { id: "naked", ic: "💀", t: "笑われた神", h: "神側で3局続けて落とされる" },
-  { id: "liar", ic: "🃏", t: "大嘘つき", h: "揺さぶりの嘘で、神を落とす" },
-  { id: "blind", ic: "🪟", t: "もう1つの顔", h: "全知の神の秘密を暴く", secret: 1 },
+  { id: "oculus", r: 3, ic: "👁", t: "神落とし", h: "全知の神オクルスに勝つ" },
+  { id: "master", r: 2, ic: "🎪", t: "座長を超えて", h: "仮面の座長ノクスに勝つ" },
+  { id: "angel", r: 0, ic: "😇", t: "天使の涙", h: "泣き虫天使ルルに勝つ" },
+  { id: "goddess", r: 0, ic: "🪞", t: "嘘を見抜く者", h: "嘘つき女神ヴェラに勝つ" },
+  { id: "judge", r: 1, ic: "📜", t: "審問を覆す", h: "審問官グラウスに勝つ" },
+  { id: "first", r: 0, ic: "⚡", t: "開幕の一撃", h: "ピエロで1手目に神を落とす" },
+  { id: "last", r: 1, ic: "🎭", t: "カーテンコール", h: "ピエロで5手目に神を落とす" },
+  { id: "triple", r: 2, ic: "🤡", t: "喜劇王", h: "1試合でピエロ側の局をすべて勝つ" },
+  { id: "wall", r: 1, ic: "☀️", t: "揺るがぬ神", h: "1試合、神側で一度も落とされない" },
+  { id: "shutout", r: 2, ic: "🏆", t: "完封", h: "相手を0点に抑えて勝つ" },
+  { id: "comeback", r: 2, ic: "🔥", t: "大逆転", h: "4点以上負けていた試合に勝つ" },
+  { id: "extra", r: 1, ic: "⏳", t: "延長の鬼", h: "延長戦で勝つ" },
+  { id: "naked", r: 0, ic: "💀", t: "笑われた神", h: "神側で3局続けて落とされる" },
+  { id: "liar", r: 0, ic: "🃏", t: "大嘘つき", h: "揺さぶりの嘘で、神を落とす" },
+  { id: "blind", r: 3, ic: "🪟", t: "もう1つの顔", h: "全知の神の秘密を暴く", secret: 1 },
 ];
 
 /* ── 保存 ── */
@@ -411,7 +424,7 @@ function unlock(id) {
   sv.titles[id] = Date.now(); storeSave(sv);
   S.newTitles.push(id);
   const t = TITLES.find(x => x.id === id);
-  toast(`称号「${t.t}」を手に入れた`);
+  toast(`${RARITY[t.r].k}称号「${t.t}」を手に入れた`);
 }
 // 称号が同時に取れたときは、1つずつ順番に出す
 let toastAt = 0;
@@ -1892,9 +1905,11 @@ G.titles = () => {
   const text = `『神落とし』で称号を${Object.keys(got).length}/${TITLES.length}個集めた！${recent ? `\n最近の称号：${recent}` : ""}\n#神落とし #REDFREEGAMES`;
   showPanel(`<div class="scene">T I T L E S</div>
     <div class="card"><h2>🏅 称号図鑑 <small>${Object.keys(got).length} / ${TITLES.length}</small></h2>
-      <div class="egrid">${TITLES.map(t => got[t.id]
-        ? `<div class="eg ${fresh.includes(t.id) ? "new" : ""}">${t.t}${fresh.includes(t.id) ? `<b class="nw">NEW</b>` : ""}<small>${t.h}</small></div>`
-        : `<div class="eg off">？？？<small>${t.secret ? "隠し称号" : t.h}</small></div>`).join("")}</div></div>
+      ${RARITY.map((ra, r) => { const ts = TITLES.filter(t => t.r === r);
+        return `<div class="rar" style="--rc:${ra.c}"><h3><b>${ra.k}</b>${ra.n}<small>${ts.filter(t => got[t.id]).length} / ${ts.length}</small></h3>
+        <div class="egrid">${ts.map(t => got[t.id]
+          ? `<div class="eg got ${fresh.includes(t.id) ? "new" : ""}">${t.t}${fresh.includes(t.id) ? `<b class="nw">NEW</b>` : ""}<small>${t.h}</small></div>`
+          : `<div class="eg off">？？？<small>${t.secret ? "隠し称号" : t.h}</small></div>`).join("")}</div></div>`; }).join("")}</div>
     <div class="share"><a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(GAME_URL)}" target="_blank" rel="noopener" onclick="G.track('share_x')">𝕏 称号をポスト</a></div>
     <button class="btn sub" onclick="G.title()">もどる</button>`);
 };
