@@ -151,8 +151,9 @@ a{color:inherit}
 .vsintro .q{font-size:15px;margin-top:8px;line-height:1.8}
 .hint{font-size:12.5px;color:var(--sub);border-left:3px solid var(--gold);padding:4px 10px;margin-top:10px;text-align:left}
 .ladder{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:10px}
-.ladder div{background:var(--panel2);border:1.5px solid var(--line);border-radius:10px;padding:5px 2px;text-align:center;font-size:10.5px;font-weight:800;color:var(--sub);line-height:1.3}
-.ladder div.done{opacity:.55}
+.ladder div,.ladder button{font-family:inherit;background:var(--panel2);border:1.5px solid var(--line);border-radius:10px;padding:5px 2px;text-align:center;font-size:10.5px;font-weight:800;color:var(--sub);line-height:1.3}
+.ladder .lock{opacity:.55}
+.ladder button{cursor:pointer}
 .ladder div.now{border-color:var(--gold);color:var(--ink)}
 .end{text-align:center}
 .end h1{font-size:clamp(19px,6.4vw,28px);line-height:1.3;margin-top:4px}
@@ -328,13 +329,18 @@ const OPP = [
     q: "わたしは、すべてを見ている。きみが次に出す、その一枚も。",
     hint: "すべての手を、ぴたりと当ててくる。",
     dist: { god: [1, 1, 1, 1, 1], clown: [1, 1, 1, 1, 1] }, adapt: 0.6, deep: 0.4,
+    // 窓を割って見えなくなったあとは、ルルと同じ（素直で、動揺が顔に出る）。トリックさえ見破れば勝てる
+    fair: { dist: { god: [6, 3, 2, 1, 1], clown: [1, 2, 3, 3, 2] }, adapt: 0 },
     look: { robe: 0xf2ede4, inner: 0xe8c25a, hair: "oculus", skin: 0xf3ece2, brow: "#000", oculus: 1 },
     tell(now, side) {
       if (!blinded) return { e: pick(["neutral", "smile", "smug"]), t: pick([`「きみの${spName(other(side))}は、まだ手の中だね」`, "「迷うふりはいい。きみは、もう決めている」", "「次の一枚。……見えているよ」", "「どの札を選んでも、同じことだ」", "「神に、隠しごとはできない」"]) };
+      if (now && Math.random() < 0.9) return { e: "nervous", nerv: 1, t: pick(NERV_DESC.oculus) };
+      if (!now && Math.random() < 0.04) return { e: "nervous", nerv: 1, t: "（閉じた瞼が、わずかに動いた）" };
       return { e: "blind", t: pick(["「……見えない。きみの番だ」", "「目に頼りすぎていたようだ」", "（閉じた目のまま、静かに待っている）", "「さあ、対等の勝負を」"]) };
     },
     win: ["「見えていたよ。最初から」", "「その一枚を選ぶことも、知っていた」", "「何度やっても、同じだ」"],
-    talk: { p: .45, honest: () => .5, now: sp => [`「次は${sp}だ。止めてごらん」`, `「この手で${sp}を出そう」`], not: sp => ["「次は人間だ」", `「まだ${sp}は出さない」`] },
+    talk: { p: .45, honest: () => blinded ? .85 : .5, now: sp => [`「次は${sp}だ。止めてごらん」`, `「この手で${sp}を出そう」`], not: sp => ["「次は人間だ」", `「まだ${sp}は出さない」`] },
+    phys: (now, truth) => blinded ? { sweat: truth === false ? .9 : .04, glance: now ? .35 : .08 } : {},
     winFair: ["「……当たったか。見えなくても、わかることはある」", "「ふふ。神の勘は、まだ鈍っていない」"],
     lose: ["「……読み違えた。見えないとは、こういうことか」", "「見事だ」"],
     beat: "",
@@ -363,7 +369,7 @@ const REACT = {
   },
   oculus(stmt) {
     if (!blinded) return { q: .5, trust: false, line: pick(["「言葉は要らない。……見えているからね」", "「嘘も本当も、わたしには同じことだ」"]) };
-    const r = REACT.master(stmt);
+    const r = REACT.angel(stmt);
     r.line = pick(["「見えない今は、きみの言葉だけが頼りだ。……さて、信じるべきか」", "「その声、震えていないね」", "「目を失って、耳がよくなった気がするよ」"]);
     return r;
   },
@@ -375,7 +381,7 @@ const REACT = {
   },
 };
 // 動揺したときの様子（揺さぶりの反応に添える）
-const NERV_DESC = { angel: ["（光輪がちらちらしている）", "（羽がふるえている）", "（目に涙がたまっている）"], master: ["（仮面の下で、なにかが震えている）", "（指先がふるえている）"] };
+const NERV_DESC = { angel: ["（光輪がちらちらしている）", "（羽がふるえている）", "（目に涙がたまっている）"], master: ["（仮面の下で、なにかが震えている）", "（指先がふるえている）"], oculus: ["（閉じた瞼がぴくりと動いた）", "（光の輪がゆらいでいる）", "（指先がふるえている）"] };
 
 /* ── 称号 ── */
 const TITLES = [
@@ -393,7 +399,7 @@ const TITLES = [
   { id: "extra", ic: "⏳", t: "延長の鬼", h: "延長戦で勝つ" },
   { id: "naked", ic: "💀", t: "笑われた神", h: "神側で3局続けて落とされる" },
   { id: "liar", ic: "🃏", t: "大嘘つき", h: "揺さぶりの嘘で、神を落とす" },
-  { id: "blind", ic: "🪟", t: "もう1つの顔", h: "全知の神の秘密を暴く" },
+  { id: "blind", ic: "🪟", t: "もう1つの顔", h: "全知の神の秘密を暴く", secret: 1 },
 ];
 
 /* ── 保存 ── */
@@ -1578,22 +1584,14 @@ G.title = () => {
       </ul>
       <div class="tri"><div><b>神 ＞ 人</b>神は人間を裁く</div><div><b>人 ＞ 道化</b>人間はピエロを見破る</div><div><b>道化 ＞ 神</b>ピエロは神を引きずり落とす</div></div>
     </div>
-    <button class="btn" onclick="G.pickStage()">▶ 幕を上げる<small>${best >= OPP.length ? "神落とし達成・好きな相手と勝負" : sv.reach ? `つづき：${OPP[sv.reach].name}` : "1人目：泣き虫天使ルル"}</small></button>
+    <button class="btn" onclick="G.fromStage(${Math.min(sv.reach || 0, OPP.length - 1)})">▶ 幕を上げる<small>${best >= OPP.length ? "神落とし達成・好きな相手と勝負" : sv.reach ? `つづき：${OPP[sv.reach].name}` : "1人目：泣き虫天使ルル"}</small></button>
     <button class="btn sub" onclick="G.titles()">🏅 称号図鑑 <small>${Object.keys(sv.titles || {}).length} / ${TITLES.length}</small></button>
     <p class="note">このゲームはフィクションです。<br>実況・配信・動画投稿・収益化OK ／ <a href="https://red-freegames.github.io/">RED FREE GAMES</a> の他のゲームで遊ぶ</p>`);
 };
 G.newGame = () => { newRun(0); G.intro(); };
-G.pickStage = () => {
-  const reach = loadSave().reach || 0;
-  showPanel(`<div class="scene">S E L E C T</div>
-    ${OPP.map((o, i) => i <= reach
-      ? `<button class="btn${i === reach ? "" : " sub"}" onclick="G.fromStage(${i})">${o.name}<small>${i === OPP.length - 1 ? "終幕" : `${i + 1}人目`}・${o.role}</small></button>`
-      : `<button class="btn sub" disabled>？？？<small>${i === OPP.length - 1 ? "終幕" : `${i + 1}人目`}</small></button>`).join("")}
-    <button class="btn sub" onclick="G.title()">もどる</button>`);
-};
 G.fromStage = i => { newRun(i); G.intro(); };
 G.intro = () => {
-  const o = OPP[S.stage];
+  const o = OPP[S.stage], reach = Math.max(S.stage, loadSave().reach || 0);
   // 終幕に入るたびに、窓の顔は元どおり（見える状態）にもどる
   blinded = false; breaking = false; wallTaps = 0; redraw(crackTex);
   windowEyes.forEach(w => { w.userData.open = 0; irisSet(w, .5, false); });
@@ -1607,7 +1605,8 @@ G.intro = () => {
       <p class="q">${o.q}</p>
     </div>
     <div class="hint">💡 ${o.hint}</div>
-    <div class="ladder">${OPP.map((x, i) => `<div class="${i < S.stage ? "done" : i === S.stage ? "now" : ""}">${i <= S.stage ? x.short : "？？？"}</div>`).join("")}</div>
+    <div class="ladder">${OPP.map((x, i) => i === S.stage ? `<div class="now">${x.short}</div>`
+      : i <= reach ? `<button onclick="G.fromStage(${i})">${x.short}</button>` : `<div class="lock">？？？</div>`).join("")}</div>
     <button class="btn" onclick="G.begin()">▶ 勝負</button>`, true);
 };
 G.begin = () => {
@@ -1622,7 +1621,7 @@ async function startRound() {
   S.dbl = noxDouble();
   S.turn = 1; S.done = false; S.busy = true; S.phase = "play"; S.nervTurns = []; S.otl = []; S.cur = null; S.roundOver = false;
   const o = OPP[S.stage];
-  S.cpuT = cpuChoose(o, other(S.side));
+  S.cpuT = cpuChoose(o.cheat && blinded ? o.fair : o, other(S.side));
   // イカサマ中の神：神側なら1〜4手目のどこかで神を出す（あなたのピエロは見えているのでかわす）
   if (o.cheat && !blinded) S.cpuT = other(S.side) === "god" ? 1 + rand(4) : 6;
   $("sheet").innerHTML = ""; center(""); $("bubble").className = "";
@@ -1881,7 +1880,7 @@ function finale() {
         <a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(GAME_URL)}" target="_blank" rel="noopener" onclick="G.track('share_x')">𝕏 結果をポスト</a>
         <button onclick="G.titles()">🏅 称号図鑑</button>
       </div>
-      <button class="btn" onclick="G.pickStage()">▶ 相手を選んでもう一度</button>
+      <button class="btn" onclick="G.fromStage(OPP.length - 1)">▶ もう一度<small>下の名前から相手を選べる</small></button>
       <p class="note">このゲームはフィクションです。<br>実況・配信・動画投稿・収益化OK ／ <a href="https://red-freegames.github.io/">RED FREE GAMES</a> の他のゲームで遊ぶ</p>
     </div>`, true);
 }
@@ -1893,7 +1892,7 @@ G.titles = () => {
     <div class="card"><h2>🏅 称号図鑑 <small>${Object.keys(got).length} / ${TITLES.length}</small></h2>
       <div class="egrid">${TITLES.map(t => got[t.id]
         ? `<div class="eg ${fresh.includes(t.id) ? "new" : ""}"><span>${t.ic}</span>${t.t}${fresh.includes(t.id) ? " 🆕" : ""}<small>${t.h}</small></div>`
-        : `<div class="eg off"><span>❔</span>？？？<small>${t.h}</small></div>`).join("")}</div></div>
+        : `<div class="eg off"><span>❔</span>？？？<small>${t.secret ? "隠し称号" : t.h}</small></div>`).join("")}</div></div>
     <div class="share"><a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(GAME_URL)}" target="_blank" rel="noopener" onclick="G.track('share_x')">𝕏 称号をポスト</a></div>
     <button class="btn sub" onclick="G.title()">もどる</button>`);
 };
