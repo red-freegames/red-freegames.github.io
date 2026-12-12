@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>残札じゃんけん</title>
+<meta name="description" content="グー・チョキ・パーの札は4枚ずつ、星は3つ。10人が集まった深夜の賭場で、札を使い切って星を3つ以上残せば生還。会場の残り札を読み、あいこ協定を持ちかけ、ときには裏切る。札が余っても、星が尽きても負け。">
+<meta property="og:title" content="残札じゃんけん">
+<meta property="og:description" content="札は12枚、星は3つ。協定か、裏切りか。札を使い切って星を残せ。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://red-freegames.github.io/zanfuda-janken/">
+<meta property="og:site_name" content="RED FREE GAMES">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:image" content="https://red-freegames.github.io/zanfuda-janken/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://red-freegames.github.io/zanfuda-janken/og.png">
+<link rel="canonical" href="https://red-freegames.github.io/zanfuda-janken/">
+<style>
+/* 深夜の地下賭場。赤は星、金は勝ち */
+:root{color-scheme:dark;--bg:#0c0809;--panel:#181012;--panel2:#22171a;--ink:#f6ede6;--sub:#a8948c;--line:#3a2a2c;--red:#e8262b;--redbg:#3a1012;--gold:#f2c14e;--goldbg:#3a2d0e;--green:#3ccf7a;--blue:#5aa8ff}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;line-height:1.6;overflow-x:hidden;min-height:100vh;
+  background-image:radial-gradient(ellipse at 50% -10%,#3a1416 0,transparent 60%)}
+button{font-family:inherit;cursor:pointer;border:0;color:inherit;background:none}
+button:disabled{cursor:default;opacity:.4}
+a{color:inherit}
+#wrap{max-width:560px;margin:0 auto;padding:10px 14px 40px}
+.topnav{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}
+.topnav button,.topnav a{color:var(--sub);border:1.5px solid currentColor;border-radius:99px;padding:3px 12px;text-decoration:none;font-size:12px;font-weight:800}
+
+/* HUD */
+#hud{position:sticky;top:0;z-index:30;padding:6px 0 8px;background:linear-gradient(var(--bg) 82%,transparent);display:none}
+#hud.on{display:block}
+.hbox{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:8px 12px}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:800;color:var(--sub)}
+.hrow b{color:var(--ink);font-size:15px}
+.stars{color:var(--red);font-size:17px;letter-spacing:1px;font-weight:900}
+.stars.ok{color:var(--gold)}
+.hhand{display:flex;gap:10px;font-size:14px;font-weight:900;color:var(--ink)}
+.hhand span{font-variant-numeric:tabular-nums}
+.rep{display:flex;align-items:center;gap:6px}
+.repbar{width:70px;height:7px;background:#2c2024;border-radius:5px;overflow:hidden}
+.repbar i{display:block;height:100%;background:var(--green)}
+
+.panel{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px}
+.ph{font-size:12px;font-weight:900;color:var(--sub);letter-spacing:.08em;margin-bottom:6px;display:flex;justify-content:space-between}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.board div{background:var(--panel2);border-radius:10px;padding:6px 0}
+.board .ic{font-size:26px;line-height:1.2}
+.board b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.board small{font-size:11px;color:var(--sub);font-weight:800}
+.board .dn{color:var(--red);font-size:11px;font-weight:900}
+.bnote{font-size:11.5px;color:var(--sub);margin-top:6px}
+
+.opps{display:flex;flex-direction:column;gap:8px}
+.opp{display:flex;gap:10px;align-items:center;background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;padding:8px 10px}
+.opp.off{opacity:.38}
+.av{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:18px;color:#140c0d;border:2px solid #000}
+.oi{flex:1;min-width:0}
+.on{font-weight:900;font-size:15px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.on .tag{font-size:10.5px;font-weight:900;border-radius:6px;padding:0 6px;background:var(--line);color:var(--ink)}
+.on .tag.bad{background:var(--redbg);color:#ff8b8e}
+.on .tag.good{background:#123522;color:#8ff0b5}
+.os{font-size:12px;color:var(--sub);font-weight:700}
+.os .st{color:var(--red);font-weight:900}
+.ob{display:flex;flex-direction:column;gap:4px}
+.ob button{font-size:12px;font-weight:900;border-radius:8px;padding:5px 10px;background:var(--red);color:#fff}
+.ob button.sub{background:var(--line);color:var(--ink)}
+.acts{display:flex;gap:8px;margin-top:10px}
+.acts button{flex:1;font-weight:900;font-size:13.5px;border-radius:12px;padding:11px 6px;background:var(--panel2);border:1.5px solid var(--line)}
+.acts button.main{background:var(--gold);color:#1a1006;border-color:var(--gold)}
+.log{font-size:12.5px;color:var(--sub);display:flex;flex-direction:column;gap:3px;max-height:220px;overflow:auto}
+.log div b{color:var(--ink)}
+.log .w{color:var(--gold)}.log .l{color:#ff8b8e}
+
+/* 勝負 */
+.duel{text-align:center}
+.duel .who{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0}
+.duel .who .av{width:56px;height:56px;font-size:24px}
+.duel .nm{font-size:18px;font-weight:900}
+.say{background:var(--panel2);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:700;font-size:15px;text-align:left;margin:8px 0;position:relative;min-height:52px}
+.say small{display:block;color:var(--sub);font-size:12px;font-weight:700;margin-top:4px}
+.say.me{border-color:#4a3a3c;background:#1c1416}
+.choices{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.choices button{font-weight:900;font-size:15px;border-radius:12px;padding:12px;background:var(--panel2);border:1.5px solid var(--line);text-align:center}
+.choices button.main{background:var(--red);color:#fff;border-color:var(--red)}
+.choices .row{display:flex;gap:8px}
+.choices .row button{flex:1}
+.hand{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.hand button{background:#f6ede6;color:#1a1006;border-radius:14px;padding:12px 0 8px;border:3px solid #000;box-shadow:0 4px 0 #000;font-weight:900}
+.hand button .ic{font-size:40px;display:block;line-height:1.2}
+.hand button small{font-size:12px}
+.hand button.deal{outline:3px solid var(--gold);outline-offset:2px}
+.hand button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #000}
+.hint{font-size:12px;color:var(--sub);margin-top:8px;font-weight:700}
+.warn{color:#ff8b8e}
+.reveal{display:flex;justify-content:center;align-items:center;gap:18px;margin:14px 0}
+.rc{width:96px;height:130px;border-radius:14px;border:3px solid #000;display:grid;place-items:center;font-size:54px;background:#f6ede6;box-shadow:0 5px 0 #000;transition:transform .35s}
+.rc.back{background:repeating-linear-gradient(45deg,#7a1014 0 8px,#5a0a0e 8px 16px);font-size:0}
+.rc.win{box-shadow:0 0 0 4px var(--gold),0 5px 0 #000}
+.rc.flip{transform:rotateY(90deg)}
+.vs{font-weight:900;color:var(--sub)}
+.res{font-size:26px;font-weight:900;margin-top:4px}
+.res.w{color:var(--gold)}.res.l{color:var(--red)}.res.d{color:var(--sub)}
+.lbl{font-size:11px;color:var(--sub);font-weight:800;margin-top:4px}
+
+/* ラウンド結果・タイトル・終了 */
+.title{text-align:center;padding:24px 0 6px}
+.title .ey{font-size:12px;font-weight:900;letter-spacing:.3em;color:var(--gold)}
+.title h1{font-size:clamp(40px,12vw,60px);font-weight:900;line-height:1.1;margin:6px 0;color:var(--ink);text-shadow:4px 4px 0 var(--red)}
+.title p{font-size:14px;color:var(--sub);font-weight:700}
+.big{display:block;width:100%;font-weight:900;font-size:18px;border-radius:14px;padding:14px;background:var(--red);color:#fff;margin-top:14px;box-shadow:0 5px 0 #6a0a0d}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #6a0a0d}
+.big.sub{background:var(--panel2);color:var(--ink);box-shadow:0 5px 0 #000;border:1.5px solid var(--line)}
+.rules{font-size:13.5px}
+.rules li{margin:0 0 6px 18px}
+.rules b{color:var(--gold)}
+.note{font-size:11.5px;color:var(--sub);text-align:center;margin-top:18px;line-height:1.8}
+.end{text-align:center;padding:10px 0}
+.end .ey{font-size:12px;font-weight:900;letter-spacing:.2em;color:var(--sub)}
+.end h2{font-size:38px;font-weight:900;line-height:1.2;margin:4px 0}
+.end h2.w{color:var(--gold)}.end h2.l{color:var(--red)}
+.end p{font-size:14px;font-weight:700}
+.ttl{display:inline-block;margin-top:8px;font-size:13px;font-weight:900;border:1.5px solid var(--gold);color:var(--gold);border-radius:99px;padding:2px 12px}
+table.rk{width:100%;border-collapse:collapse;font-size:13px}
+.rk td{padding:5px 4px;border-bottom:1px solid var(--line)}
+.rk tr.me td{color:var(--gold);font-weight:900}
+.rk .s{text-align:right;white-space:nowrap}
+.rk .ok{color:var(--green);font-weight:900}.rk .ng{color:#ff8b8e;font-weight:900}
+.eg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.eg div{border-radius:10px;padding:6px;background:var(--panel2);border:1.5px solid var(--line);font-size:12px;font-weight:800;line-height:1.35;text-align:center}
+.eg div span{display:block;font-size:20px}
+.eg div.off{opacity:.35}
+.eg div.new{border-color:var(--gold)}
+.share{display:flex;gap:8px;margin-top:14px}
+.share a,.share button{flex:1;text-align:center;text-decoration:none;font-weight:900;font-size:14px;border-radius:12px;padding:12px;background:#000;color:#fff;border:1.5px solid #333}
+.share button{background:var(--panel2);color:var(--ink);border-color:var(--line)}
+.pop{animation:pop .3s ease}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9601375144116186"
+     crossorigin="anonymous"></script>
+<!-- Googleアナリティクス4（RED FREE GAMES 共通）。本番（github.io）でだけ計測する。画面には何も出さない -->
+<script data-ga="1">
+(function () {
+  var GA_ID = 'G-FC7LD0DJTQ';
+  if (!/\.github\.io$/.test(location.hostname)) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { dataLayer.push(arguments); };
+  gtag('js', new Date()); gtag('config', GA_ID);
+  var s = document.createElement('script'); s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA_ID); document.head.appendChild(s);
+})();
+</script>
+</head>
+<body>
+<div id="wrap">
+  <nav class="topnav"><button onclick="G.title()">🏠 HOME</button><a href="https://red-freegames.github.io/">🎮 他のゲームを見る</a></nav>
+  <div id="hud"><div class="hbox">
+    <div class="hrow"><span><b id="hR">R1</b> / 8 ・ 行動 <b id="hA">2</b></span><span class="stars" id="hS"></span></div>
+    <div class="hrow" style="margin-top:4px"><span class="hhand" id="hH"></span><span class="rep">信用 <span class="repbar"><i id="hRep"></i></span></span></div>
+  </div></div>
+  <main id="main"></main>
+</div>
+<script>
+{
+const GAME_URL = 'https://red-freegames.github.io/zanfuda-janken/';
+const KEY = 'zanfuda-v1';
+const ROUNDS = 8, ACTS = 2, CARDS = 4, STARS = 3;
+const T = ['g', 'c', 'p'];
+const NM = { g: 'グー', c: 'チョキ', p: 'パー' };
+const IC = { g: '✊', c: '✌️', p: '✋' };
+const BEAT = { g: 'c', c: 'p', p: 'g' };  // キーが値に勝つ
+const CTR = { g: 'p', c: 'g', p: 'c' };   // キーに勝つ札
+const judge = (a, b) => a === b ? 0 : (BEAT[a] === b ? 1 : -1);
+const $ = id => document.getElementById(id);
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const sum = h => h.g + h.c + h.p;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const ev = (name, p) => { try { window.gtag && gtag('event', name, p || {}); } catch (e) {} };
+function wpick(w) {
+  const tot = T.reduce((s, t) => s + Math.max(0, w[t]), 0);
+  if (tot <= 0) return null;
+  let r = Math.random() * tot;
+  for (const t of T) { r -= Math.max(0, w[t]); if (r < 0) return t; }
+  return T.find(t => w[t] > 0);
+}
+const stars = (n, ok) => `<span class="stars${ok ? ' ok' : ''}">${n > 0 ? '★'.repeat(Math.min(n, 12)) : '—'}${n > 12 ? '+' : ''}</span>`;
+
+/* ===== 参加者の性格（名前との組み合わせは毎回シャッフル） ===== */
+const PERS = {
+  honest: { label: '正直者', rumor: '約束は必ず守るらしい。手札に多い札から出すクセがある。', honest: .97, accept: .85, propose: .35, raise: .25, pick: 'hand',
+    L: { hi: 'よろしく。正々堂々いこう。', acc: 'いいよ。約束は守る。', ref: 'ごめん、それは無理なんだ。', prop: t => `${IC[t]}${NM[t]}であいこにしないか？ 約束は守る。`, win: 'すまないね。', lose: 'くっ……', betrayed: 'え……約束したじゃないか。' } },
+  liar: { label: '嘘つき', rumor: 'やたらと協定を持ちかけてくる。乗った人はだいたい星を減らしている。', honest: .3, accept: .95, propose: .7, raise: .6, pick: 'hand',
+    L: { hi: 'やあやあ、仲良くしようよ。', acc: 'もちろん！ 信じてくれよ〜。', ref: 'うーん、今はやめとく。', prop: t => `ねえ、${IC[t]}${NM[t]}であいこにしよう？ お互い星は減らしたくないだろ？`, win: 'ハハッ、信じる方が悪い。', lose: 'チッ。', betrayed: 'お、おい！ 汚ねえぞ！' } },
+  reader: { label: '読み屋', rumor: '相手のクセを読むのがうまい。同じ札を続けて出すと狙われる。', honest: .8, accept: .5, propose: .15, raise: .4, pick: 'read',
+    L: { hi: '……あなたの出す札、もう見えてますよ。', acc: 'いいでしょう。', ref: '協定？ 読み合いを放棄するなんて、もったいない。', prop: t => `${IC[t]}${NM[t]}で引き分け。どうです？`, win: 'ほら、読めていた。', lose: '……読み違えたか。', betrayed: 'なるほど、そう来ますか。覚えておきます。' } },
+  bias: { label: '一点張り', rumor: t => `${IC[t]}${NM[t]}が好きすぎるらしい。`, honest: .85, accept: .6, propose: .2, raise: .5, pick: 'bias',
+    L: { hi: 'オレは自分の札を信じる。それだけだ。', acc: 'おう、乗った。', ref: 'いらん。勝負だ。', prop: t => `${IC[t]}${NM[t]}であいこ。男の約束だ。`, win: 'やっぱりこれだな！', lose: 'ぐぬぬ……', betrayed: 'てめえ……！' } },
+  calc: { label: '計算屋', rumor: '会場の残り札の枚数から、確率で出す札を決めるらしい。', honest: .75, accept: .45, propose: .1, raise: .3, pick: 'calc',
+    L: { hi: '期待値の話をしましょうか。', acc: '合理的ですね。受けましょう。', ref: '期待値がマイナスです。お断りします。', prop: t => `${IC[t]}${NM[t]}であいこが最適解です。`, win: '計算通りです。', lose: '……分散の範囲内です。', betrayed: '非合理的だ……いや、合理的なのか？' } },
+  gambler: { label: '勝負師', rumor: '倍賭けは絶対に断らない。出す札はほぼ気分。', honest: .6, accept: .4, propose: .2, raise: .95, pick: 'random',
+    L: { hi: 'ヒリつこうぜ。', acc: 'つまんねえけど、まあいいか。', ref: 'あいこ？ 退屈で死んじまう。', prop: t => `たまには${IC[t]}${NM[t]}であいこでもしてみるか？`, win: 'これだからやめられねえ！', lose: 'ハハ、負けた負けた！', betrayed: 'やるじゃねえか。' } },
+  timid: { label: '慎重派', rumor: 'とにかく星を減らしたくない。あいこ協定が大好き。', honest: .92, accept: .95, propose: .6, raise: .05, pick: 'hand',
+    L: { hi: 'あ、あの……できれば穏便に……。', acc: 'あ、ありがとうございます……！', ref: 'す、すみません、その札はもう……。', prop: t => `あの……${IC[t]}${NM[t]}で、あいこにしませんか……？`, win: 'ご、ごめんなさい！', lose: 'ううっ……', betrayed: 'ひどい……信じてたのに……。' } },
+  rookie: { label: '新人', rumor: 'こういう場は初めてらしい。緊張が顔に出る。', honest: .85, accept: .7, propose: .3, raise: .3, pick: 'random', tell: .55,
+    L: { hi: 'は、初めてなんです。お手柔らかに！', acc: 'はい！ 約束します！', ref: 'え、えっと、やめておきます！', prop: t => `${IC[t]}${NM[t]}であいこ……ってアリですか？`, win: 'か、勝っちゃった……！', lose: 'あぁ〜っ……', betrayed: 'えっ!? そういうのアリなんですか!?' } },
+  late: { label: '土壇場', rumor: '序盤は紳士的。ただ、終盤の協定は信じるなと言われている。', honest: .95, lateHonest: .12, accept: .8, propose: .45, raise: .3, pick: 'hand',
+    L: { hi: 'いい夜ですね。気持ちよくやりましょう。', acc: 'ええ、紳士協定です。', ref: 'あいにく、その札は。', prop: t => `${IC[t]}${NM[t]}で手を打ちませんか。紳士協定です。`, win: '終盤ですからね。悪く思わないでください。', lose: 'おやおや。', betrayed: 'ほう……あなたも、そちら側でしたか。' } },
+};
+const NAMES = [
+  ['田辺', '#f2c14e', '汗を拭き続けるスーツの男'], ['黒崎', '#c99bff', '指輪だらけの細身の男'], ['三輪', '#7fd3ff', '眼鏡の奥が笑っていない女'],
+  ['郷田', '#ff9a5a', '腕組みをした大男'], ['吉岡', '#9ff0b5', 'ずっと電卓を叩いている男'], ['天野', '#ff6b8b', '派手なシャツの男'],
+  ['篠原', '#d8d8d8', '小声でしか話さない女'], ['春日', '#ffe08a', 'リクルートスーツの若者'], ['真壁', '#b0a4ff', '銀髪の老紳士'],
+];
+
+/* ===== エンディング ===== */
+const ENDS = {
+  big:  { ic: '👑', name: '総取り', cls: 'w', desc: '札を使い切り、星を7つ以上抱えて会場を出た。今夜いちばんの勝者はあなただ。' },
+  win:  { ic: '🏆', name: '勝ち抜け', cls: 'w', desc: '札を使い切り、星にも余裕がある。胸を張って会場を後にした。' },
+  just: { ic: '😮‍💨', name: 'ギリギリ生還', cls: 'w', desc: '星はちょうど3つ。足が震えているが、生きて帰れる。' },
+  left: { ic: '🃏', name: '札残り', cls: 'l', desc: '時間切れ。手元に札が残っていた。星がいくつあっても、札が残れば負けだ。' },
+  zero: { ic: '💀', name: '星なし', cls: 'l', desc: '最後の星を奪われた。黒服に両脇を抱えられ、奥の部屋へ……。' },
+  dry:  { ic: '🥀', name: '札切れ', cls: 'l', desc: '札を使い切ったのに、星が3つに届かない。もう勝負する手段がない。' },
+};
+
+/* ===== 保存 ===== */
+function loadSave() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+function storeSave(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }
+
+/* ===== 状態 ===== */
+let S = null;
+function newGame() {
+  const keys = shuffle(Object.keys(PERS));
+  const names = shuffle(NAMES);
+  const npcs = keys.map((k, i) => ({
+    id: i, pers: k, name: names[i][0], color: names[i][1], look: names[i][2],
+    hand: { g: CARDS, c: CARDS, p: CARDS }, stars: STARS, known: false, seen: null, played: [],
+    betrayedMe: 0, iBetrayed: 0, out: false, fav: pick(T),
+  }));
+  S = { round: 1, act: ACTS, me: { hand: { g: CARDS, c: CARDS, p: CARDS }, stars: STARS, hist: [] }, rep: 70,
+    npcs, log: [], dumped: false, betrays: 0, honored: 0, wins: 0, losses: 0, draws: 0, prevBoard: null, over: false };
+  S.prevBoard = board();
+}
+function board() {
+  const b = { g: S.me.hand.g, c: S.me.hand.c, p: S.me.hand.p };
+  S.npcs.forEach(n => { if (!n.out) T.forEach(t => b[t] += n.hand[t]); });
+  return b;
+}
+const active = n => !n.out && sum(n.hand) > 0;
+function honestProb(n) {
+  const p = PERS[n.pers];
+  let h = p.honest;
+  if (n.pers === 'late' && S.round >= 6) h = p.lateHonest;
+  if (n.stars <= 2) h -= .15;
+  return Math.max(0, Math.min(1, h));
+}
+function persRumor(n) { const r = PERS[n.pers].rumor; return typeof r === 'function' ? r(n.fav) : r; }
+function line(n, k, t) { const v = PERS[n.pers].L[k]; return typeof v === 'function' ? v(t) : v; }
+
+/* NPC が出す札を決める。deal があれば守るか破るか */
+function npcPick(n, ctx) {
+  const h = n.hand, P = PERS[n.pers];
+  if (ctx.deal) {
+    const d = ctx.deal, honor = Math.random() < honestProb(n) * (ctx.vsMe && S.rep < 40 ? .75 : 1);
+    if (h[d] > 0 && honor) return { t: d, betray: false };
+    if (h[CTR[d]] > 0) return { t: CTR[d], betray: true };
+    if (h[d] > 0) return { t: d, betray: false };
+  }
+  const w = { g: h.g, c: h.c, p: h.p };
+  if (P.pick === 'bias') w[n.fav] *= 4;
+  else if (P.pick === 'random') T.forEach(t => w[t] = h[t] > 0 ? 1 : 0);
+  else if (P.pick === 'read' && ctx.vsMe && S.me.hist.length >= 2) {
+    const cnt = { g: 0, c: 0, p: 0 }; S.me.hist.slice(-4).forEach(t => cnt[t]++);
+    const pred = T.reduce((a, b) => cnt[b] > cnt[a] ? b : a);
+    w[CTR[pred]] *= 4;
+  } else if (P.pick === 'calc') {
+    const b = board(), o = {};
+    T.forEach(t => o[t] = Math.max(0, b[t] - h[t]));
+    const tot = sum(o) || 1;
+    T.forEach(t => { if (!h[t]) { w[t] = 0; return; } const e = (o[BEAT[t]] - o[CTR[t]]) / tot; w[t] = Math.exp(4 * e) * (0.6 + h[t] * 0.15); });
+  }
+  // 終盤は余っている札を早く捨てたい
+  if (S.round >= 6) T.forEach(t => w[t] *= (1 + h[t] * .25));
+  T.forEach(t => { if (!h[t]) w[t] = 0; });
+  return { t: wpick(w), betray: false };
+}
+
+/* ===== 画面 ===== */
+function hud(on) {
+  $('hud').classList.toggle('on', !!on);
+  if (!on || !S) return;
+  $('hR').textContent = 'R' + Math.min(S.round, ROUNDS);
+  $('hA').textContent = S.act;
+  $('hS').innerHTML = stars(S.me.stars, S.me.stars >= 3);
+  $('hH').innerHTML = T.map(t => `<span>${IC[t]}×${S.me.hand[t]}</span>`).join('');
+  $('hRep').style.width = S.rep + '%';
+  $('hRep').style.background = S.rep >= 60 ? 'var(--green)' : S.rep >= 35 ? 'var(--gold)' : 'var(--red)';
+}
+function show(html) { $('main').innerHTML = html; }
+function addLog(s) { S.log.unshift(s); if (S.log.length > 40) S.log.pop(); }
+
+function titleScreen() {
+  S = null; hud(false);
+  const sv = loadSave(), got = sv.ends || {};
+  show(`<div class="title pop">
+    <div class="ey">UNDERGROUND JANKEN</div>
+    <h1>残札<br>じゃんけん</h1>
+    <p>札は12枚、星は3つ。<br>協定か、裏切りか。</p>
+  </div>
+  <div class="panel rules"><div class="ph">ルール</div><ul>
+    <li>あなたと9人の参加者は、<b>${IC.g}${IC.c}${IC.p} を4枚ずつ（計12枚）</b>と<b>星3つ</b>を持っている。</li>
+    <li>相手を選んで札を1枚ずつ出し合う。<b>勝てば相手の星を1つ奪う</b>。あいこは星そのまま。出した札は消える。</li>
+    <li>全${ROUNDS}ラウンド。1ラウンドに行動は${ACTS}回まで。終わるまでに<b>札を全部使い切り、星を3つ以上</b>残せば生還。</li>
+    <li>札が余る・星が尽きる・星が足りないまま札が尽きる、はすべて負け。</li>
+    <li>会場の<b>残り札の枚数</b>は掲示板で誰でも見られる。少ない札は出てきにくい。</li>
+    <li>勝負の前に<b>あいこ協定</b>を持ちかけられる。守るかどうかは、出すときまで自由。<b>裏切れば噂が広まり、信用</b>が落ちる。</li>
+  </ul></div>
+  <button class="big" onclick="G.start()">▶ 会場に入る</button>
+  ${sv.plays ? `<div class="panel"><div class="ph"><span>エンディング ${Object.keys(got).length} / ${Object.keys(ENDS).length}</span><span>プレイ ${sv.plays}回 ・ 最多★${sv.best || 0}</span></div>${endsGrid(got)}</div>` : ''}
+  <p class="note">このゲームはフィクションです。実在の人物・団体とは関係ありません。<br>実況・配信・動画投稿・収益化OK ／ <a href="https://red-freegames.github.io/">RED FREE GAMES</a></p>`);
+  scrollTo(0, 0);
+}
+function endsGrid(got, fresh) {
+  return `<div class="eg">${Object.entries(ENDS).map(([k, e]) => `<div class="${got[k] ? (k === fresh ? 'new' : '') : 'off'}"><span>${got[k] ? e.ic : '？'}</span>${got[k] ? e.name : '？？？'}</div>`).join('')}</div>`;
+}
+
+function hub() {
+  if (S.over) return;
+  hud(true);
+  if (S.me.stars <= 0) return finish('zero');
+  if (sum(S.me.hand) === 0 && S.me.stars < 3) return finish('dry');
+  const b = board(), pb = S.prevBoard;
+  const done = sum(S.me.hand) === 0;
+  const opps = S.npcs.slice().sort((a, b) => (active(b) - active(a)));
+  const tot = sum(b);
+  show(`<div class="panel pop"><div class="ph"><span>会場の残り札（全員の合計）</span><span>残り ${S.npcs.filter(active).length + (sum(S.me.hand) ? 1 : 0)}人</span></div>
+    <div class="board">${T.map(t => `<div><div class="ic">${IC[t]}</div><b>${b[t]}</b><small>${NM[t]}</small>${pb && pb[t] > b[t] ? `<div class="dn">−${pb[t] - b[t]}</div>` : '<div class="dn">&nbsp;</div>'}</div>`).join('')}</div>
+    <div class="bnote">${boardHint(b, tot)}</div>
+  </div>
+  ${done ? `<div class="panel"><b>札を使い切った！</b> 星は${S.me.stars}つ。このまま会場を出れば生還だ。<button class="big" onclick="G.leave()">🚪 会場を出る（上がり）</button></div>` : `
+  <div class="panel"><div class="ph"><span>相手を選ぶ</span><span>行動 あと${S.act}回</span></div><div class="opps">
+  ${opps.map(n => oppRow(n)).join('')}
+  </div>
+  <div class="acts">
+    <button onclick="G.dump()" ${S.dumped || S.me.stars < 2 ? 'disabled' : ''}>🗑 処分屋<br><small>★1で札1枚を捨てる</small></button>
+    <button class="main" onclick="G.endRound()">⏭ ラウンドを終える${S.act > 0 ? `<br><small>行動${S.act}回を捨てる</small>` : ''}</button>
+  </div>
+  ${lastRoundWarn()}
+  </div>`}
+  <div class="panel"><div class="ph">会場の動き</div><div class="log">${S.log.slice(0, 14).map(s => `<div>${s}</div>`).join('') || '<div>まだ何も起きていない。</div>'}</div></div>`);
+}
+function boardHint(b, tot) {
+  const lo = T.reduce((a, c) => b[c] < b[a] ? c : a), hi = T.reduce((a, c) => b[c] > b[a] ? c : a);
+  if (b[hi] - b[lo] >= 4) return `${IC[lo]}${NM[lo]}が少ない。相手が${NM[lo]}を出す確率は低め → ${IC[BEAT[lo]]}${NM[BEAT[lo]]}を出しやすい場面かも。`;
+  return `合計${tot}枚。偏りが出てくると読みやすくなる。`;
+}
+function lastRoundWarn() {
+  const left = sum(S.me.hand), slots = (ROUNDS - S.round) * ACTS + S.act;
+  if (left > slots) return `<p class="hint warn">⚠ 残り札${left}枚に対して、行動はあと${slots}回しかない。処分屋も考えよう。</p>`;
+  if (S.round === ROUNDS) return `<p class="hint warn">⚠ 最終ラウンド。終わった時点で札が残っていたら負け。</p>`;
+  return '';
+}
+function oppRow(n) {
+  const P = PERS[n.pers], c = sum(n.hand), ok = active(n);
+  const tags = [];
+  if (n.known) tags.push(`<span class="tag">${P.label}</span>`);
+  if (n.betrayedMe) tags.push(`<span class="tag bad">裏切り×${n.betrayedMe}</span>`);
+  if (n.iBetrayed) tags.push(`<span class="tag bad">恨み</span>`);
+  let st = n.out ? '脱落（星なし）' : c === 0 ? (n.stars >= 3 ? '上がり' : '札切れ') : '';
+  const info = [];
+  if (n.seen) info.push(`見た：${IC[n.seen.t]}×${n.seen.n}（R${n.seen.r}）`);
+  if (n.played.length) info.push('最近：' + n.played.slice(-4).map(t => IC[t]).join(''));
+  return `<div class="opp ${ok ? '' : 'off'}">
+    <div class="av" style="background:${n.color}">${n.name[0]}</div>
+    <div class="oi"><div class="on">${n.name}${tags.join('')}</div>
+    <div class="os">${st ? `<b>${st}</b> ・ ` : ''}<span class="st">★${n.stars}</span> ・ 札${c}枚${n.known ? '' : ` ・ ${n.look}`}</div>
+    ${info.length ? `<div class="os">${info.join(' ／ ')}</div>` : ''}
+    ${n.known ? `<div class="os">噂：${persRumor(n)}</div>` : ''}</div>
+    ${ok ? `<div class="ob"><button onclick="G.duel(${n.id})" ${S.act <= 0 ? 'disabled' : ''}>勝負</button><button class="sub" onclick="G.peek(${n.id})" ${S.act <= 0 ? 'disabled' : ''}>様子見</button></div>` : ''}
+  </div>`;
+}
+
+/* ===== 様子見・処分屋 ===== */
+function peek(id) {
+  const n = S.npcs[id]; if (S.act <= 0 || !active(n)) return;
+  S.act--;
+  const t = T.reduce((a, b) => n.hand[b] > n.hand[a] ? b : a);
+  n.seen = { t, n: n.hand[t], r: S.round };
+  const wasKnown = n.known; n.known = true;
+  addLog(`👀 <b>${n.name}</b>の様子をうかがった。${IC[t]}${NM[t]}が${n.hand[t]}枚あるのが見えた。`);
+  hud(true);
+  show(`<div class="panel duel pop"><div class="who"><div class="av" style="background:${n.color}">${n.name[0]}</div><div class="nm">${n.name}</div></div>
+    <div class="say">遠くから${n.name}の手元をうかがった……<small>札${sum(n.hand)}枚のうち、${IC[t]} ${NM[t]}が<b>${n.hand[t]}枚</b>（いちばん多い札）</small></div>
+    <div class="say">${wasKnown ? 'まわりの話：' : '周りの参加者に聞いてみた：'}「${persRumor(n)}」<small>${PERS[n.pers].label}タイプらしい</small></div>
+    <button class="big" onclick="G.hub()">戻る</button></div>`);
+}
+function dump() {
+  if (S.dumped || S.me.stars < 2) return;
+  hud(true);
+  show(`<div class="panel duel pop"><div class="who"><div class="av" style="background:#555">処</div><div class="nm">処分屋</div></div>
+    <div class="say">「星を1つくれりゃ、札を1枚こっそり引き取ってやるよ。ラウンドに1回だけな」</div>
+    <div class="hand">${T.map(t => `<button onclick="G.doDump('${t}')" ${S.me.hand[t] ? '' : 'disabled'}><span class="ic">${IC[t]}</span><small>${NM[t]} ×${S.me.hand[t]}</small></button>`).join('')}</div>
+    <button class="big sub" onclick="G.hub()">やめる</button></div>`);
+}
+function doDump(t) {
+  if (S.dumped || S.me.stars < 2 || !S.me.hand[t]) return;
+  S.me.hand[t]--; S.me.stars--; S.dumped = true;
+  addLog(`🗑 処分屋に★1を払い、${IC[t]}を1枚処分した。`);
+  hub();
+}
+
+/* ===== 勝負 ===== */
+let D = null;
+function duel(id) {
+  const n = S.npcs[id]; if (S.act <= 0 || !active(n)) return;
+  D = { n, deal: null, bet: 1, stage: 'talk', lines: [] };
+  const P = PERS[n.pers];
+  let first = line(n, 'hi');
+  if (n.iBetrayed) first = pick(['……この前のこと、忘れてないからな。', 'よく顔を出せたな。', '今度は騙されない。']);
+  D.lines.push({ who: 'n', s: first });
+  if (n.pers === 'rookie' && Math.random() < P.tell) {
+    const t = T.reduce((a, b) => n.hand[b] > n.hand[a] ? b : a);
+    D.lines.push({ who: 'x', s: `（${n.name}は手元を何度も見ている……${IC[t]}${NM[t]}が多いのが丸見えだ）` });
+  }
+  // 相手から協定を持ちかけてくる
+  const propose = n.iBetrayed ? P.propose * .3 : P.propose;
+  if (Math.random() < propose) {
+    let t;
+    if (n.pers === 'liar' || (n.pers === 'late' && S.round >= 6)) {
+      // 裏切る前提：自分が勝てる札（CTR[t]）を持っている t を提案
+      const cand = T.filter(x => n.hand[CTR[x]] > 0);
+      t = cand.length ? pick(cand) : T.reduce((a, b) => n.hand[b] > n.hand[a] ? b : a);
+    } else t = T.reduce((a, b) => n.hand[b] > n.hand[a] ? b : a);
+    D.offer = t; D.lines.push({ who: 'n', s: line(n, 'prop', t) }); D.stage = 'offer';
+  }
+  renderDuel();
+}
+function renderDuel() {
+  const n = D.n; hud(true);
+  const talk = D.lines.map(l => `<div class="say${l.who === 'm' ? ' me' : ''}">${l.who === 'm' ? '<b>あなた：</b>' : l.who === 'x' ? '' : `<b>${n.name}：</b>`}${esc(l.s)}</div>`).join('');
+  let ctl = '';
+  if (D.stage === 'offer') {
+    ctl = `<div class="choices"><button class="main" onclick="G.takeOffer(true)">🤝 乗る（${IC[D.offer]}${NM[D.offer]}であいこ）</button><button onclick="G.takeOffer(false)">断る</button></div>
+      ${S.me.hand[D.offer] ? '' : `<p class="hint warn">あなたは${NM[D.offer]}を持っていない。乗っても守りようがない（＝相手には勝つ札を出せる）。</p>`}`;
+  } else if (D.stage === 'talk') {
+    ctl = `<div class="choices"><div class="ph">あいこ協定を持ちかける</div><div class="row">${T.map(t => `<button onclick="G.propose('${t}')">${IC[t]}<br><small>${NM[t]}で</small></button>`).join('')}</div>
+      <button class="main" onclick="G.toBet()">⚔ 協定なしで勝負</button></div>
+      <p class="hint">協定を結んでも、実際に何を出すかは自由。相手も同じ。</p>`;
+  } else if (D.stage === 'bet') {
+    const can2 = S.me.stars >= 2 && n.stars >= 2;
+    ctl = `<div class="choices"><button class="main" onclick="G.bet(1)">★1を賭けて勝負</button><button onclick="G.bet(2)" ${can2 ? '' : 'disabled'}>★2の倍賭けを持ちかける</button></div>`;
+  } else if (D.stage === 'card') {
+    const left = sum(S.me.hand);
+    ctl = `<div class="ph" style="margin-top:10px"><span>出す札を選ぶ（★${D.bet}）</span><span>${D.deal ? `協定：${IC[D.deal]}` : '協定なし'}</span></div>
+      <div class="hand">${T.map(t => `<button class="${D.deal === t ? 'deal' : ''}" onclick="G.play('${t}')" ${S.me.hand[t] ? '' : 'disabled'}><span class="ic">${IC[t]}</span><small>${NM[t]} ×${S.me.hand[t]}</small></button>`).join('')}</div>
+      ${D.deal ? `<p class="hint">金の枠＝協定の札。ほかの札を出すと<b>裏切り</b>になる。${S.me.hand[D.deal] ? '' : '<span class="warn">（協定の札をもう持っていない）</span>'}</p>` : ''}
+      ${left === 1 && S.me.stars < 3 + (D.bet - 1) ? `<p class="hint warn">⚠ これが最後の札。勝って星が3つに届かないと「札切れ」で負け。</p>` : ''}`;
+  }
+  show(`<div class="panel duel pop"><div class="who"><div class="av" style="background:${n.color}">${n.name[0]}</div><div><div class="nm">${n.name}</div><div class="os"><span class="st">★${n.stars}</span> ・ 札${sum(n.hand)}枚${n.known ? ' ・ ' + PERS[n.pers].label : ''}</div></div></div>
+    ${talk}${ctl}
+    ${D.stage === 'talk' || D.stage === 'offer' ? `<button class="big sub" onclick="G.hub()" style="margin-top:12px">やめる（行動は減らない）</button>` : ''}</div>`);
+}
+function takeOffer(yes) {
+  const t = D.offer; D.offer = null;
+  if (yes) { D.deal = t; D.lines.push({ who: 'm', s: `いいだろう。${NM[t]}であいこだ。` }); D.stage = 'bet'; }
+  else { D.lines.push({ who: 'm', s: 'いや、やめておく。' }); D.stage = 'talk'; }
+  renderDuel();
+}
+function propose(t) {
+  const n = D.n, P = PERS[n.pers];
+  D.lines.push({ who: 'm', s: `${IC[t]}${NM[t]}であいこにしないか？` });
+  let p = P.accept * (0.3 + 0.7 * S.rep / 100);
+  if (n.pers === 'liar') p = .95;
+  if (n.iBetrayed) p *= .25;
+  if (S.round >= 7) p = Math.min(1, p + .15);
+  if (n.hand[t] > 0 && Math.random() < p) { D.deal = t; D.lines.push({ who: 'n', s: line(n, 'acc') }); D.stage = 'bet'; }
+  else {
+    D.lines.push({ who: 'n', s: n.iBetrayed ? 'お前とは協定なんて結ばない。' : S.rep < 35 && n.hand[t] > 0 ? 'あんたの噂は聞いてる。信用できないね。' : line(n, 'ref') });
+    D.stage = 'bet';
+  }
+  renderDuel();
+}
+function toBet() { D.lines.push({ who: 'm', s: '協定はなしだ。勝負しよう。' }); D.stage = 'bet'; renderDuel(); }
+function bet(k) {
+  const n = D.n, P = PERS[n.pers];
+  if (k === 2) {
+    D.lines.push({ who: 'm', s: '星2つでどうだ？' });
+    let p = P.raise * (n.stars <= 2 ? .5 : 1);
+    if (D.deal && n.pers === 'liar') p = 1;
+    if (D.deal && n.pers !== 'liar') p = Math.max(p, .5);
+    if (Math.random() < p && S.me.stars >= 2 && n.stars >= 2) { D.bet = 2; D.lines.push({ who: 'n', s: pick(['いいねえ。', '乗った。', '……受けましょう。']) }); }
+    else { D.bet = 1; D.lines.push({ who: 'n', s: pick(['星1つで十分だ。', 'それは勘弁。', '倍はやめておきます。']) }); }
+  }
+  D.stage = 'card'; renderDuel();
+}
+function play(t) {
+  if (!D || D.stage !== 'card' || !S.me.hand[t]) return;
+  D.stage = 'done';
+  const n = D.n, me = S.me;
+  const np = npcPick(n, { deal: D.deal, vsMe: true });
+  const nt = np.t;
+  const myBetray = D.deal && t !== D.deal;
+  me.hand[t]--; n.hand[nt]--; me.hist.push(t); n.played.push(nt);
+  S.act--;
+  const r = judge(t, nt);
+  const amt = Math.min(D.bet, r > 0 ? n.stars : me.stars);
+  if (r > 0) { me.stars += amt; n.stars -= amt; S.wins++; }
+  else if (r < 0) { me.stars -= amt; n.stars += amt; S.losses++; }
+  else S.draws++;
+  // 協定の後始末
+  let after = '';
+  if (D.deal) {
+    if (myBetray) {
+      S.betrays++; n.iBetrayed++; S.rep = Math.max(0, S.rep - 25);
+      after = `協定を破った。噂はすぐに会場中に広まる（信用 −25）`;
+    } else if (!np.betray) { S.honored++; S.rep = Math.min(100, S.rep + 6); after = '協定は守られた（信用 +6）'; }
+    if (np.betray) { n.betrayedMe++; n.known = true; }
+  }
+  if (r !== 0 || D.deal) n.known = n.known || Math.random() < .5;
+  const res = r > 0 ? `<div class="res w">勝ち！ ★+${amt}</div>` : r < 0 ? `<div class="res l">負け… ★−${amt}</div>` : `<div class="res d">あいこ</div>`;
+  let say;
+  if (np.betray && !myBetray) say = line(n, 'win');
+  else if (myBetray) say = line(n, 'betrayed');
+  else say = r > 0 ? line(n, 'lose') : r < 0 ? line(n, 'win') : pick(['ふう。', 'あいこか。', '……']);
+  let note = '';
+  if (np.betray && !myBetray) note = `<div class="say">${n.name}は協定を破った！</div>`;
+  if (np.betray && myBetray) note = `<div class="say">お互いに協定を破っていた……</div>`;
+  const pre = r > 0 ? 'w' : r < 0 ? 'l' : '';
+  addLog(`<span class="${pre}">⚔ <b>${n.name}</b>と勝負：あなた${IC[t]} vs ${IC[nt]} → ${r > 0 ? `勝ち ★+${amt}` : r < 0 ? `負け ★−${amt}` : 'あいこ'}${D.deal ? (myBetray ? '（あなたが裏切り）' : np.betray ? '（相手が裏切り）' : '（協定どおり）') : ''}</span>`);
+  if (n.stars <= 0) { n.out = true; n.hand = { g: 0, c: 0, p: 0 }; addLog(`💀 <b>${n.name}</b>は星を失い、連れていかれた。`); }
+  hud(true);
+  const html = `<div class="panel duel"><div class="who"><div class="av" style="background:${n.color}">${n.name[0]}</div><div class="nm">${n.name}</div></div>
+    <div class="ph" style="justify-content:center">せーの……</div>
+    <div class="reveal"><div><div class="rc back" id="rc1"></div><div class="lbl">あなた</div></div><div class="vs">VS</div><div><div class="rc back" id="rc2"></div><div class="lbl">${n.name}</div></div></div>
+    <div id="rv" style="visibility:hidden">${res}${note}<div class="say"><b>${n.name}：</b>${esc(say)}</div>${after ? `<p class="hint">${after}</p>` : ''}
+    <button class="big" onclick="G.hub()">続ける</button></div></div>`;
+  show(html);
+  const c1 = $('rc1'), c2 = $('rc2');
+  setTimeout(() => { c1.classList.add('flip'); c2.classList.add('flip'); }, 450);
+  setTimeout(() => {
+    c1.classList.remove('back', 'flip'); c2.classList.remove('back', 'flip');
+    c1.textContent = IC[t]; c2.textContent = IC[nt];
+    if (r > 0) c1.classList.add('win'); if (r < 0) c2.classList.add('win');
+    $('rv').style.visibility = 'visible';
+  }, 800);
+  D = null;
+}
+
+/* ===== ラウンド進行（NPC 同士の勝負） ===== */
+function npcMatch(a, b) {
+  let deal = null;
+  const common = T.filter(t => a.hand[t] > 0 && b.hand[t] > 0);
+  const dp = (PERS[a.pers].accept + PERS[b.pers].accept) / 2 * .55 + (S.round >= 6 ? .1 : 0);
+  if (common.length && Math.random() < dp) deal = common.reduce((x, y) => Math.min(a.hand[y], b.hand[y]) > Math.min(a.hand[x], b.hand[x]) ? y : x);
+  const pa = npcPick(a, { deal }), pb = npcPick(b, { deal });
+  if (!pa.t || !pb.t) return;
+  a.hand[pa.t]--; b.hand[pb.t]--;
+  const r = judge(pa.t, pb.t);
+  if (r > 0) { a.stars++; b.stars--; } else if (r < 0) { a.stars--; b.stars++; }
+  const W = r > 0 ? a : b, L = r > 0 ? b : a;
+  let s;
+  if (r === 0) s = deal ? `🤝 ${a.name}と${b.name}は協定どおりあいこ。` : `${a.name} vs ${b.name}：あいこ。`;
+  else {
+    const bt = (r > 0 ? pa : pb).betray;
+    s = bt ? `🗡 <b>${W.name}</b>が協定を破り、${L.name}から★を奪った。` : `${W.name}が${L.name}に勝って★を奪った。`;
+  }
+  addLog(s);
+  [a, b].forEach(n => { if (n.stars <= 0 && !n.out) { n.out = true; n.hand = { g: 0, c: 0, p: 0 }; addLog(`💀 <b>${n.name}</b>は星を失い、連れていかれた。`); } });
+}
+function simRound() {
+  for (let wave = 0; wave < 2; wave++) {
+    const pool = shuffle(S.npcs.filter(active));
+    for (let i = 0; i + 1 < pool.length; i += 2) if (Math.random() < .9) npcMatch(pool[i], pool[i + 1]);
+  }
+  S.npcs.forEach(n => {
+    if (!n.out && sum(n.hand) === 0 && !n.doneLogged) { n.doneLogged = true; addLog(n.stars >= 3 ? `🚪 <b>${n.name}</b>が札を使い切って上がった（★${n.stars}）。` : `🥀 <b>${n.name}</b>は星${n.stars}つのまま札が尽きた。`); }
+  });
+}
+function endRound() {
+  S.prevBoard = board();
+  simRound();
+  if (S.round >= ROUNDS) return finish(sum(S.me.hand) > 0 ? 'left' : S.me.stars < 3 ? 'dry' : grade());
+  S.round++; S.act = ACTS; S.dumped = false;
+  addLog(`――― ラウンド${S.round} 開始 ―――`);
+  hud(true);
+  const b = board(), pb = S.prevBoard;
+  show(`<div class="panel duel pop"><div class="ph" style="justify-content:center">ROUND ${S.round} / ${ROUNDS}</div>
+    <div class="say">あなたが動いている間にも、会場では勝負が続いていた。<small>${T.map(t => `${IC[t]} ${pb[t]}→<b>${b[t]}</b>`).join('　')}</small></div>
+    <div class="log" style="max-height:260px">${S.log.slice(1, 12).filter(s => !s.startsWith('―')).map(s => `<div>${s}</div>`).join('')}</div>
+    ${S.round === ROUNDS ? '<p class="hint warn">最終ラウンド。終わった時点で札が残っていたら負け。</p>' : ''}
+    <button class="big" onclick="G.hub()">次へ</button></div>`);
+  S.prevBoard = pb;
+  scrollTo(0, 0);
+}
+function grade() { return S.me.stars >= 7 ? 'big' : S.me.stars >= 4 ? 'win' : 'just'; }
+function leave() {
+  if (sum(S.me.hand) > 0 || S.me.stars < 3) return;
+  while (S.round < ROUNDS) { simRound(); S.round++; }
+  simRound();
+  finish(grade());
+}
+
+/* ===== 終了 ===== */
+function finish(k) {
+  if (S.over) return; S.over = true;
+  const e = ENDS[k];
+  const sv = loadSave(); sv.ends = sv.ends || {}; const fresh = !sv.ends[k] ? k : null; sv.ends[k] = 1;
+  sv.plays = (sv.plays || 0) + 1;
+  const clear = ['big', 'win', 'just'].includes(k);
+  if (clear) sv.best = Math.max(sv.best || 0, S.me.stars);
+  storeSave(sv);
+  ev('janken_end', { ending: k, stars: S.me.stars, betrays: S.betrays });
+  let title = '';
+  if (clear && S.betrays === 0 && S.honored >= 2) title = '😇 一度も裏切らなかった人';
+  else if (clear && S.betrays >= 3) title = '🗡 会場一の裏切り者';
+  else if (clear && S.draws >= 6) title = '🤝 あいこの達人';
+  else if (clear && S.wins >= 6) title = '⚡ じゃんけんの鬼';
+  const rows = [{ name: 'あなた', stars: S.me.stars, cards: sum(S.me.hand), me: true, out: S.me.stars <= 0 }]
+    .concat(S.npcs.map(n => ({ name: n.name + `（${PERS[n.pers].label}）`, stars: n.stars, cards: sum(n.hand), out: n.out })))
+    .map(r => ({ ...r, ok: !r.out && r.cards === 0 && r.stars >= 3 }))
+    .sort((a, b) => (b.ok - a.ok) || (b.stars - a.stars));
+  const survivors = rows.filter(r => r.ok).length;
+  const text = clear ? `【残札じゃんけん】${e.ic}${e.name}！ 星${S.me.stars}つで生還した（裏切り${S.betrays}回）` : `【残札じゃんけん】${e.ic}${e.name}……（星${S.me.stars}・札${sum(S.me.hand)}枚）`;
+  hud(true);
+  show(`<div class="panel end pop"><div class="ey">${clear ? 'SURVIVED' : 'GAME OVER'}</div>
+    <div style="font-size:52px">${e.ic}</div><h2 class="${e.cls}">${e.name}</h2><p>${e.desc}</p>
+    ${title ? `<div class="ttl">${title}</div>` : ''}
+    <p class="hint">勝ち${S.wins} ・ 負け${S.losses} ・ あいこ${S.draws} ／ 協定を守った${S.honored} ・ 裏切った${S.betrays}</p>
+  </div>
+  <div class="panel"><div class="ph"><span>最終結果</span><span>生還 ${survivors} / 10人</span></div>
+    <table class="rk">${rows.map(r => `<tr class="${r.me ? 'me' : ''}"><td>${esc(r.name)}</td><td class="s">★${r.stars} ・ 札${r.cards}</td><td class="s ${r.ok ? 'ok' : 'ng'}">${r.ok ? '生還' : r.out ? '脱落' : r.cards ? '札残り' : '星不足'}</td></tr>`).join('')}</table>
+  </div>
+  <div class="panel"><div class="ph"><span>エンディング ${Object.keys(sv.ends).length} / ${Object.keys(ENDS).length}</span><span>最多★${sv.best || 0}</span></div>${endsGrid(sv.ends, fresh)}</div>
+  <div class="share">
+    <a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(GAME_URL)}" target="_blank" rel="noopener" onclick="G.ev('share_x')">𝕏 結果をポスト</a>
+    <button onclick="G.start()">もう一度</button>
+  </div>
+  <p class="note">このゲームはフィクションです。実在の人物・団体とは関係ありません。<br>実況・配信・動画投稿・収益化OK ／ <a href="https://red-freegames.github.io/">RED FREE GAMES</a> の他のゲームで遊ぶ</p>`);
+  scrollTo(0, 0);
+}
+
+window.G = {
+  title: titleScreen,
+  start() { newGame(); ev('janken_start'); addLog('――― ラウンド1 開始 ―――'); hub(); scrollTo(0, 0); },
+  hub() { D = null; hub(); },
+  duel, peek, dump, doDump, takeOffer, propose, toBet, bet, play, endRound, leave, ev,
+  _s: () => S,
+};
+titleScreen();
+}
+</script>
+</body>
+</html>
