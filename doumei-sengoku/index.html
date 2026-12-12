@@ -1,0 +1,2071 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>同盟ルーレット戦国記</title>
+<meta name="description" content="戦国大名になりきり、最初の同盟相手はルーレットで決まる。毎季ひとつ軍令を下し、いつどこを攻めるかは自分で決める。攻めれば留守を突かれ、二家に同時に攻められれば兵は二手に割れる。織田信長から今川氏真まで、同盟相手は9人。">
+<meta property="og:title" content="同盟ルーレット戦国記">
+<meta property="og:description" content="最初の同盟相手はルーレットで決まる。いつ攻めるか、二正面をどう凌ぐか、敵の手を読めるか。信長と組むか、氏真と組むか。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://red-freegames.github.io/doumei-sengoku/">
+<meta property="og:site_name" content="RED FREE GAMES">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:image" content="https://red-freegames.github.io/doumei-sengoku/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://red-freegames.github.io/doumei-sengoku/og.png">
+<link rel="canonical" href="https://red-freegames.github.io/doumei-sengoku/">
+<style>
+/* 和紙と墨と朱。金は「天下」、藍は「同盟」 */
+:root{color-scheme:light;--paper:#f2e9d6;--paper2:#e8dcc2;--card:#fbf6ea;--ink:#221d17;--sub:#6e604d;--line:#cdbd9c;--line2:#b9a47c;
+  --shu:#c0392b;--shu2:#962a1f;--shubg:#f6dcd4;--gold:#b0852a;--goldbg:#f3e6c4;--ai:#2c4a6e;--aibg:#dfe6ee;--good:#3c7a3a;--goodbg:#dcebd6;--bad:#b3261e;--warn:#b86e0e;--warnbg:#f6e5c8;
+  --mincho:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP",serif}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--paper);color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;line-height:1.6;min-height:100vh;overflow-x:hidden;
+  background-image:radial-gradient(circle at 20% 10%,rgba(255,255,255,.5),transparent 40%),radial-gradient(circle at 80% 70%,rgba(176,133,42,.08),transparent 45%)}
+button{font-family:inherit;cursor:pointer;border:0;color:inherit;background:none;font-size:inherit}
+button:disabled{cursor:default}
+a{color:inherit}
+.num{font-variant-numeric:tabular-nums}
+#wrap{max-width:480px;margin:0 auto;padding:8px 12px calc(40px + env(safe-area-inset-bottom))}
+#wrap.playing{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+#wrap.playing ~ .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
+.topnav{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px}
+.topnav button,.topnav a{color:var(--sub);border:1.5px solid var(--line2);border-radius:99px;padding:2px 12px;text-decoration:none;font-size:12px;font-weight:800;background:var(--card)}
+
+/* ── 上部の常時表示 ── */
+#hud{position:sticky;top:0;z-index:20;margin:0 -12px;padding:6px 12px 8px;background:linear-gradient(var(--paper) 88%,rgba(242,233,214,0))}
+.hdr{display:flex;align-items:center;gap:8px;background:var(--ink);color:#f6efe0;border-radius:12px;padding:6px 8px 6px 12px}
+.hdr .date{font-family:var(--mincho);font-weight:800;font-size:17px;letter-spacing:.04em;white-space:nowrap}
+.hdr .date small{font-size:11px;opacity:.7;margin-left:4px;font-family:inherit}
+.hdr .rest{margin-left:auto;text-align:right;font-size:11px;line-height:1.25;opacity:.9;white-space:nowrap}
+.hdr .rest b{font-size:16px;color:#ffd37a}
+/* 画面下の「次の季へ」 */
+#turnbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:linear-gradient(rgba(242,233,214,0),var(--paper) 18px);padding:18px 12px calc(10px + env(safe-area-inset-bottom))}
+#turnbar .in{max-width:456px;margin:0 auto}
+#turnbar .news{background:var(--ink);color:#f6efe0;border-radius:12px 12px 0 0;padding:6px 12px;font-size:12px;line-height:1.5;min-height:30px}
+#turnbar .news .h{color:#ffd37a;font-weight:900;margin-right:6px}
+#turnbar .news .good{color:#a8e0a0} #turnbar .news .bad{color:#ff9d8f;font-weight:700} #turnbar .news .warn{color:#ffcf8a} #turnbar .news .dim{color:#c9bca5}
+#turnbar .btns{display:grid;grid-template-columns:1fr 1.5fr .9fr;gap:6px;background:var(--card);border:2px solid var(--ink);border-top:0;border-radius:0 0 14px 14px;padding:8px}
+#turnbar .btn{text-align:center;padding:8px 6px;font-size:17px}
+#turnbar .btn small{font-size:11px}
+#turnbar #bYear{font-size:14px}
+#turnbar #bOrd{font-size:16px;background:var(--goldbg)}
+#turnbar #bOrd.ready{background:#fff3c9;border-color:var(--gold);box-shadow:0 3px 0 var(--gold);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{background:#ffe08a}}
+/* 軍令 */
+.oh{font-size:13px;font-weight:900;margin:12px 0 6px;color:var(--sub)}
+.ordg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ordg .btn,.obtns .btn{text-align:center;padding:8px 4px;font-size:14px}
+.ordg .btn small,.obtns .btn small{font-size:10.5px}
+.ocard{border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px;background:#fffdf7}
+.ocard.focus{border-color:var(--shu);box-shadow:0 0 0 2px var(--shubg)}
+.ocard .oh2{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.ocard .oh2 .n{font-family:var(--mincho);font-weight:900;font-size:15px}
+.ocard .oh2 .m{font-size:11px;color:var(--sub);font-weight:800}
+.obtns{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px}
+.ochips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.ochips span{font-size:10.5px;font-weight:900;border-radius:5px;padding:0 6px;background:var(--paper2)}
+.ochips .gap{background:#fff3c9;color:var(--gold)} .ochips .inv{background:var(--bad);color:#fff} .ochips .na{background:var(--goodbg);color:var(--good)}
+.ostat{font-size:12.5px;background:var(--paper);border-radius:10px;padding:6px 10px;font-weight:700;line-height:1.6}
+.ostat .dn{color:var(--bad)} .ostat .up{color:var(--good)}
+.mood{text-align:center;font-size:12.5px;font-weight:800;margin:4px 0;color:var(--ink)}
+.mood.switch{color:var(--ai)} .mood.repeat{color:var(--bad)}
+.scout{font-size:12.5px;background:var(--aibg);border-radius:10px;padding:6px 10px;font-weight:700;margin:6px 0}
+.dm{cursor:pointer}
+.dm.dead,.dm.ally,.dm.vassal{cursor:default}
+.dm .gapc{font-size:10px;font-weight:900;color:var(--gold);background:#fff3c9;border-radius:4px;padding:0 4px;margin-left:4px}
+.polbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:12px;color:var(--sub);font-weight:700}
+.polchip{display:inline-flex;align-items:center;gap:4px;background:var(--card);border:1.5px solid var(--line2);border-radius:99px;padding:1px 10px;color:var(--ink);font-weight:900}
+
+/* ── カード共通 ── */
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px;box-shadow:0 1px 0 rgba(0,0,0,.04)}
+.card h3{font-family:var(--mincho);font-size:14px;font-weight:800;color:var(--sub);letter-spacing:.08em;display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.card h3 .r{margin-left:auto;font-family:inherit;font-size:11px;letter-spacing:0;font-weight:700}
+
+/* 同盟相手 */
+.ally{display:flex;gap:10px;align-items:flex-start}
+.mon{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;font-family:var(--mincho);font-weight:900;font-size:26px;border:3px solid rgba(255,255,255,.65);box-shadow:0 0 0 1.5px var(--ink)}
+.mon.sm{width:30px;height:30px;font-size:15px;border-width:2px}
+.mon.lg{width:84px;height:84px;font-size:44px;border-width:4px}
+.ally .who{flex:1;min-width:0}
+.ally .nm{font-family:var(--mincho);font-weight:900;font-size:19px;line-height:1.2}
+.ally .ttl{font-size:11px;color:var(--sub);font-weight:700}
+.ally .line{font-size:13px;margin-top:4px;font-family:var(--mincho)}
+.bar{position:relative;height:8px;background:var(--paper2);border-radius:5px;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;transition:width .4s}
+.trow{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:var(--sub);margin-top:5px}
+.trow .bar{flex:1}
+.trow b{color:var(--ink);font-size:13px;min-width:24px;text-align:right}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.tag{font-size:10.5px;font-weight:800;border-radius:6px;padding:0 6px;border:1.5px solid currentColor}
+.tag.gold{color:var(--gold)} .tag.bad{color:var(--bad)} .tag.ai{color:var(--ai)} .tag.sub{color:var(--sub)}
+.gone{opacity:.55;filter:grayscale(.8)}
+
+/* 戦力 */
+.pow{display:flex;align-items:flex-end;gap:10px}
+.pow .big{font-family:var(--mincho);font-size:32px;font-weight:900;line-height:1}
+.pow .sub{font-size:12px;color:var(--sub);font-weight:700;line-height:1.4}
+.pow .sub b{color:var(--ink)}
+.cmp{margin-top:8px;font-size:11px;color:var(--sub);font-weight:700}
+.cmp .bar{height:10px;margin-top:3px}
+.split{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--paper2);margin-top:6px}
+.split i{display:block;height:100%}
+.legend{display:flex;gap:10px;font-size:10.5px;color:var(--sub);font-weight:700;margin-top:3px}
+.legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:3px;background:var(--c)}
+
+/* 国力 */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.st{background:var(--paper);border-radius:10px;padding:5px 8px;line-height:1.25}
+.st .k{font-size:10.5px;color:var(--sub);font-weight:800}
+.st .v{font-size:17px;font-weight:900}
+.st .d{font-size:10.5px;font-weight:800;min-height:13px}
+.up{color:var(--good)} .dn{color:var(--bad)}
+.st.alert{background:var(--shubg)}
+
+/* 版図 */
+.map{display:flex;flex-wrap:wrap;gap:3px}
+.map i{width:calc((100% - 45px)/16);min-width:14px;aspect-ratio:1;border-radius:3px;display:block}
+.map i.me{box-shadow:inset 0 0 0 2px rgba(255,255,255,.6)}
+.map i.ally{opacity:.45} .map i.vassal{opacity:.6;background-image:repeating-linear-gradient(45deg,transparent 0 3px,rgba(255,255,255,.45) 3px 5px)!important}
+
+/* 諸大名 */
+.dm{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed var(--line)}
+.dm:first-of-type{border-top:0}
+.dm .info{flex:1;min-width:0}
+.dm .r1{display:flex;align-items:baseline;gap:6px}
+.dm .n{font-family:var(--mincho);font-weight:900;font-size:15px}
+.dm .pv{font-size:11px;color:var(--sub);font-weight:800}
+.dm .pw{margin-left:auto;font-size:13px;font-weight:900}
+.dm .bar{height:6px;margin-top:3px}
+.dm .hint{font-size:10.5px;color:var(--sub)}
+.chip{flex:none;font-size:11px;font-weight:900;border-radius:6px;padding:1px 7px;min-width:44px;text-align:center}
+.chip.hostile{background:var(--paper2);color:var(--ink)} .chip.ally{background:var(--aibg);color:var(--ai)} .chip.vassal{background:var(--goldbg);color:var(--gold)}
+.chip.nonagg{background:var(--goodbg);color:var(--good)} .chip.dead{background:transparent;color:var(--sub);text-decoration:line-through}
+.dm.dead{opacity:.45}
+.dm.inv{background:var(--shubg);margin:0 -12px;padding:6px 12px;border-top:0;border-radius:0}
+.invmsg{font-size:11px;font-weight:900;color:var(--bad)}
+.dm.inv .chip{background:var(--bad);color:#fff}
+
+/* ログ */
+.log{max-height:240px;overflow-y:auto;font-size:12.5px;line-height:1.5;-webkit-overflow-scrolling:touch}
+.log div{padding:3px 0;border-bottom:1px dotted var(--line)}
+.log .t{color:var(--sub);font-size:10.5px;margin-right:6px;font-weight:700}
+.log .good{color:var(--good)} .log .bad{color:var(--bad);font-weight:700} .log .warn{color:var(--warn)} .log .dim{color:var(--sub)} .log .big{font-weight:900}
+
+/* ── オーバーレイ ── */
+#ov{position:fixed;inset:0;z-index:50;display:none;background:rgba(25,18,10,.6);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px calc(24px + env(safe-area-inset-bottom))}
+#ov.on{display:block}
+#ov.solid{background:var(--paper)}
+.sheet{max-width:456px;margin:4vh auto 0;background:var(--card);border-radius:18px;padding:18px 16px 16px;border:2px solid var(--ink);box-shadow:0 6px 0 rgba(0,0,0,.25);animation:pop .22s ease-out}
+#ov.solid .sheet{border:0;box-shadow:none;background:transparent;margin-top:0;padding:4px 4px 16px;animation:none}
+@keyframes pop{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+.kicker{font-size:11px;font-weight:900;letter-spacing:.2em;color:var(--shu);text-align:center}
+.sheet h2{font-family:var(--mincho);font-size:24px;font-weight:900;text-align:center;line-height:1.3;margin:2px 0 10px}
+.say{display:flex;gap:10px;align-items:flex-start;margin:8px 0 12px}
+.say .txt{flex:1;font-family:var(--mincho);font-size:15.5px;line-height:1.75;white-space:pre-line}
+.narr{font-size:14.5px;line-height:1.75;white-space:pre-line;margin:6px 0 12px}
+.choices{display:flex;flex-direction:column;gap:8px}
+.btn{display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--ink);border-radius:12px;padding:10px 14px;font-weight:900;font-size:15px;box-shadow:0 3px 0 var(--ink);transition:transform .05s}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 0 0 var(--ink)}
+.btn small{display:block;font-size:11.5px;font-weight:700;color:var(--sub);margin-top:1px}
+.btn small.fx{color:var(--ai)}
+.btn:disabled{opacity:.45;box-shadow:none}
+.btn.pri{background:var(--shu);color:#fff;border-color:var(--shu2);box-shadow:0 3px 0 var(--shu2);text-align:center}
+.btn.pri small{color:#ffe3dc}
+.btn.ghost{background:transparent;text-align:center;box-shadow:none;border-color:var(--line2);color:var(--sub);font-size:13px}
+.reply{background:var(--paper);border-radius:12px;padding:12px 14px;font-family:var(--mincho);font-size:15px;line-height:1.7;margin:6px 0 14px;white-space:pre-line}
+.okng{display:inline-block;font-weight:900;border-radius:6px;padding:0 8px;font-size:13px;margin-bottom:4px}
+.okng.ok{background:var(--goodbg);color:var(--good)} .okng.ng{background:var(--shubg);color:var(--bad)}
+
+/* タイトル */
+.title{text-align:center;padding:18px 0 6px}
+.title .logo{font-family:var(--mincho);font-weight:900;font-size:40px;line-height:1.1;letter-spacing:.04em}
+.title .logo em{font-style:normal;color:var(--shu)}
+.title .tl{font-size:13px;color:var(--sub);font-weight:700;margin-top:10px;line-height:1.7}
+.hanko{display:inline-block;margin-top:12px;border:2.5px solid var(--shu);color:var(--shu);font-family:var(--mincho);font-weight:900;font-size:12px;padding:3px 8px;border-radius:6px;transform:rotate(-4deg)}
+.stage{position:relative;display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:12px 14px;margin-top:10px;box-shadow:0 4px 0 var(--ink)}
+.stage:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.stage .sn{font-family:var(--mincho);font-weight:900;font-size:19px}
+.stage .sn small{font-family:inherit;font-size:11px;color:var(--sub);margin-left:6px}
+.stage .cand{font-size:13px;font-weight:800;margin-top:2px}
+.stage .meta{font-size:11px;color:var(--sub);font-weight:700;margin-top:2px}
+.stage .seal{position:absolute;right:12px;top:10px;font-size:11px;font-weight:900;color:#fff;background:var(--shu);border-radius:6px;padding:1px 8px}
+.stage:disabled{opacity:.55;box-shadow:none;border-style:dashed}
+.stage:disabled .seal{background:var(--sub)}
+.howto{margin-top:16px;font-size:13px;line-height:1.75;background:var(--card);border-radius:14px;padding:12px 14px;border:1.5px solid var(--line)}
+.howto summary{font-weight:900;cursor:pointer}
+.howto ol{padding-left:1.3em;margin-top:6px}
+.howto li{margin-top:3px}
+
+/* ルーレット */
+.wheel{display:flex;flex-direction:column;gap:8px;margin:10px 0 14px}
+.cand3{display:flex;align-items:center;gap:12px;border:2px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff;transition:transform .08s,border-color .08s,background .08s}
+.cand3 .nm{font-family:var(--mincho);font-weight:900;font-size:19px;line-height:1.2}
+.cand3 .ttl{font-size:11px;color:var(--sub);font-weight:700}
+.cand3.hl{border-color:var(--shu);background:var(--shubg);transform:scale(1.03)}
+.cand3.win{border-color:var(--shu);background:var(--shubg);box-shadow:0 0 0 3px var(--shu)}
+.cand3.lose{opacity:.35}
+.prof{background:var(--paper);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.7;margin-bottom:12px}
+.prof .row{display:flex;flex-wrap:wrap;gap:4px 12px;font-weight:800;font-size:12px;margin-top:4px}
+.prof .row span b{color:var(--shu)}
+
+/* 方針 */
+.pol{display:flex;gap:12px;align-items:center}
+.pol .ic{font-size:28px;width:40px;text-align:center}
+
+/* 合戦 */
+.vs{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;text-align:center;margin:4px 0 8px}
+.vs .side{background:var(--paper);border-radius:12px;padding:8px 6px;line-height:1.3}
+.vs .side .k{font-size:11px;color:var(--sub);font-weight:800}
+.vs .side .v{font-family:var(--mincho);font-size:24px;font-weight:900}
+.vs .side .s{font-size:10.5px;color:var(--sub);font-weight:700}
+.vs .x{font-family:var(--mincho);font-weight:900;color:var(--shu);font-size:20px}
+.hintbox{font-size:12.5px;background:var(--goldbg);border-radius:10px;padding:6px 10px;font-weight:700;margin-bottom:10px}
+.hintbox b{color:var(--gold)}
+.advwrap{margin:6px 0 4px}
+.adv{position:relative;height:22px;border-radius:11px;background:linear-gradient(90deg,var(--shubg),var(--paper2) 45%,var(--paper2) 55%,var(--goodbg))}
+.adv .zone{position:absolute;top:0;bottom:0;background:rgba(0,0,0,.06)}
+.adv .mid{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.35}
+.adv .mk{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--ink);border:3px solid #fff;box-shadow:0 0 0 1.5px var(--ink);transition:left .5s cubic-bezier(.3,1.4,.5,1)}
+.advlbl{display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;color:var(--sub);margin-top:2px}
+.advnow{text-align:center;font-weight:900;font-size:13px;margin-top:2px}
+.pips{display:flex;justify-content:center;gap:8px;margin:8px 0}
+.pips i{width:12px;height:12px;border-radius:50%;background:var(--paper2);border:1.5px solid var(--line2)}
+.pips i.done{background:var(--ink);border-color:var(--ink)}
+.tacs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tacs .btn{text-align:center;padding:10px 6px}
+.rlog{margin:8px 0;font-size:13px;line-height:1.6}
+.rlog div{display:flex;gap:8px;align-items:baseline;padding:3px 0;border-bottom:1px dotted var(--line)}
+.rlog .d{margin-left:auto;font-weight:900}
+.mtab{width:100%;border-collapse:collapse;font-size:12px;text-align:center;margin-top:6px}
+.mtab th,.mtab td{border:1px solid var(--line);padding:3px}
+.mtab th{background:var(--paper);font-weight:800}
+.mtab td.p{color:var(--good);font-weight:900} .mtab td.m{color:var(--bad);font-weight:900}
+details.mt{font-size:12px;margin-top:10px;color:var(--sub)}
+details.mt summary{cursor:pointer;font-weight:800}
+.outcome{text-align:center;font-family:var(--mincho);font-weight:900;font-size:34px;margin:4px 0}
+.outcome.win{color:var(--good)} .outcome.lose{color:var(--bad)} .outcome.draw{color:var(--warn)}
+
+/* 結果 */
+.res{text-align:center}
+.res .big{font-family:var(--mincho);font-weight:900;font-size:44px;line-height:1.1;margin:6px 0}
+.res .big.unify{color:var(--gold)} .res .big.fall{color:var(--bad)} .res .big.timeout{color:var(--sub)}
+.res .route{display:inline-block;background:var(--ink);color:#ffd37a;font-weight:900;border-radius:8px;padding:2px 12px;font-size:15px}
+.res canvas,.res img.shot{width:100%;height:auto;border-radius:10px;border:1.5px solid var(--line);margin:12px 0 6px;display:block}
+.resbtns{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.resbtns a{text-decoration:none}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:99px;padding:6px 16px;font-size:13px;font-weight:800;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:.92}
+@media (max-width:360px){.pow .big{font-size:26px}.hdr .date{font-size:15px}.stats .v{font-size:15px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9601375144116186"
+     crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="wrap">
+  <nav class="topnav"><button onclick="UI.toTitle()">🏯 タイトル</button><a href="https://red-freegames.github.io/">🎮 他のゲームを見る</a></nav>
+  <div id="game" hidden>
+    <div id="hud">
+      <div class="hdr">
+        <div class="date" id="hDate">1560年 春</div>
+        <div class="rest">残り<br><b id="hRest" class="num">40</b>季</div>
+      </div>
+      <div class="polbar"><span>方針 <span class="polchip" id="hPol">⚔ 武力強化</span></span><span id="hStage"></span></div>
+    </div>
+    <div class="card" id="cAlly"></div>
+    <div class="card" id="cPow"></div>
+    <div class="card"><h3>国力<span class="r" id="hVas"></span></h3><div class="stats" id="cStats"></div></div>
+    <div class="card"><h3>天下の版図<span class="r" id="hMap"></span></h3><div class="map" id="cMap"></div></div>
+    <div class="card"><h3>諸大名<span class="r">タップで軍令／倍率は自軍の合計戦力と比べて</span></h3><div id="cDm"></div></div>
+    <div class="card"><h3>記録</h3><div class="log" id="cLog"></div></div>
+    <div id="turnbar"><div class="in"><div class="news" id="tbNews"></div><div class="btns">
+      <button class="btn" id="bOrd" onclick="UI.orders()">⚑ 軍令<small id="bOrdSub"></small></button>
+      <button class="btn pri" id="bNext" onclick="UI.nextSeason()">次の季へ ▶<small id="bNextSub"></small></button>
+      <button class="btn" id="bYear" onclick="UI.nextYear()">1年<small>まとめて</small></button>
+    </div></div></div>
+  </div>
+</div>
+<div id="ov"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+/* =====================================================================
+   同盟ルーレット戦国記 ― ゲームロジック（DOM に触れない純粋部分）
+   UI からは globalThis.__DS__ 経由で使う。乱数は setRng() で差し替え可能
+   ===================================================================== */
+(function(){
+let rnd = Math.random;
+function setRng(f){ rnd = f || Math.random; }
+function R(){ return rnd(); }
+function mulberry32(a){ return function(){ a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ri = (a, b) => a + Math.floor(R() * (b - a + 1));   /* a〜b の整数 */
+const wobble = () => 0.9 + R() * 0.2;                       /* ±10% のブレ */
+
+/* ── ステージ ── */
+const STAGES = [
+  { id: 1, name: '天下人の章', cls: '天下人クラス', allies: ['nobunaga', 'hideyoshi', 'ieyasu'], maxTurn: 48, enemyMul: 0.95, growth: 0.014, trouble: 0, warRate: 0.05, minutes: '約15分', diff: '多少ミスっても統一できる' },
+  { id: 2, name: '名将の章',   cls: '名将クラス',   allies: ['masamune', 'masayuki', 'yoshihiro'], maxTurn: 72, enemyMul: 1.35, growth: 0.022, trouble: 1, warRate: 0.12, minutes: '約30分', diff: 'バランス型' },
+  { id: 3, name: '曲者の章',   cls: '無名・曲者クラス', allies: ['harukata', 'naoie', 'ujizane'], maxTurn: 96, enemyMul: 1.6, growth: 0.034, trouble: 2, warRate: 0.18, minutes: '約45分〜', diff: '正解を選び続けてやっと統一' },
+];
+
+/* ── 方針 ── */
+const POLICIES = {
+  mil: { name: '武力強化', icon: '⚔', short: '兵と練兵が伸びる。敵の隙が見つかりやすく、出陣の間隔が短い', warEvery: 2, warP: 0.75, dipEvery: 5, dipP: 0.4, rest: 3 },
+  dip: { name: '外交強化', icon: '🤝', short: '信頼と金が伸びる。向こうから外交の使者がよく来る', warEvery: 4, warP: 0.5, dipEvery: 3, dipP: 0.65, rest: 4 },
+  eco: { name: '国力強化', icon: '🌾', short: '食料と金が伸び、蓄えで装備も整う。国力が天下の4割を超えると帰順を迫りやすい', warEvery: 3, warP: 0.5, dipEvery: 3, dipP: 0.5, rest: 4 },
+};
+const POLICY_KEYS = ['mil', 'dip', 'eco'];
+
+/* ── 合戦の作戦と相性 ── */
+const TACTICS = { charge: '突撃', hold: '堅守', ambush: '奇襲', siege: '兵糧攻め' };
+const TACTIC_KEYS = ['charge', 'hold', 'ambush', 'siege'];
+/* 行：自軍の作戦、列：敵の構え */
+const MATCHUP = {
+  charge: { charge: 0, hold: -1, ambush: -2, siege: 1 },
+  hold:   { charge: 1, hold: 0, ambush: 1, siege: -1 },
+  ambush: { charge: 2, hold: -1, ambush: 0, siege: 1 },
+  siege:  { charge: -1, hold: 1, ambush: -1, siege: 0 },
+};
+
+/* ── 敵大名 ── w は戦の構えの出やすさ（隠し情報。hint だけ見せる） */
+const ENEMY_DEFS = [
+  { id: 'takeda',  name: '武田信玄', house: '武田', prov: 3, base: 520, color: '#b8322a', hint: '騎馬隊の突撃を好む', w: { charge: 5, hold: 1.7, ambush: 1.7, siege: 1.6 } },
+  { id: 'uesugi',  name: '上杉謙信', house: '上杉', prov: 3, base: 500, color: '#3f6fb5', hint: '正面からの戦いを好む', w: { charge: 3.5, hold: 3.5, ambush: 1.5, siege: 1.5 } },
+  { id: 'hojo',    name: '北条氏康', house: '北条', prov: 3, base: 480, color: '#6b8f3a', hint: '堅城と兵糧戦に長ける', w: { charge: 1.5, hold: 3.5, ambush: 1.5, siege: 3.5 } },
+  { id: 'mori',    name: '毛利元就', house: '毛利', prov: 2, base: 430, color: '#7a4f9a', hint: '謀略と伏兵を得意とする', w: { charge: 1.7, hold: 1.6, ambush: 5, siege: 1.7 } },
+  { id: 'chosokabe', name: '長宗我部元親', house: '長宗我部', prov: 2, base: 400, color: '#c07a1e', hint: '一領具足の突撃が鋭い', w: { charge: 4.5, hold: 1.5, ambush: 2.5, siege: 1.5 } },
+  { id: 'otomo',   name: '大友宗麟', house: '大友', prov: 2, base: 390, color: '#2f8f8a', hint: '大砲を擁し、守りに自信を持つ', w: { charge: 1.7, hold: 5, ambush: 1.6, siege: 1.7 } },
+];
+/* 同盟相手が敵に回ったとき */
+const REBEL_DEFS = {
+  masamune: { id: 'r_masamune', name: '伊達政宗', house: '伊達', color: '#222', hint: '奇襲と突撃を織り交ぜる', w: { charge: 3.5, hold: 1.5, ambush: 3.5, siege: 1.5 } },
+  harukata: { id: 'r_harukata', name: '陶晴賢', house: '陶', color: '#5a2a2a', hint: '厳島の奇襲を得意とする', w: { charge: 1.7, hold: 1.6, ambush: 5, siege: 1.7 } },
+};
+
+const STATE_NAMES = { hostile: '敵対', ally: '同盟', vassal: '従属', nonagg: '不可侵', dead: '滅亡' };
+
+/* =====================================================================
+   同盟相手（9人）
+   fx の書式: trust / gold / food / soldiers / drill / equip / betray / weaken（最強の敵を弱体化する割合）
+             / annex（最強の敵から奪う国数）/ armyMul（援軍倍率に掛ける）
+   ===================================================================== */
+const ALLIES = {
+  nobunaga: {
+    name: '織田信長', title: '尾張の風雲児', stage: 0, base: 2150, econ: 1.05, dip: 0, request: true, betray: 'never', color: '#a3271f', kamon: '木瓜',
+    persona: '苛烈で有能。要求は厳しいが、応える者には強い援軍で報いる',
+    lines: { low: '「使えぬなら、それまでよ」', mid: '「で、あるか。次の働きを見せよ」', high: '「おぬしとならば、天下が獲れる」' },
+    story: [
+      { title: '桶狭間の奇襲', text: '「今川の大軍が来る。……雨じゃ。この雨に紛れて本陣を突く。おぬしも駆けるか？」',
+        choices: [
+          { label: '共に駆ける', fx: { trust: 10, weaken: 0.25, soldiers: -120 }, reply: '「で、あるか。おぬしの兵、見事であった」' },
+          { label: '止める', fx: { trust: -8 }, reply: '「臆したか。……まあよい、儂ひとりで行く」' },
+        ] },
+      { title: '楽市楽座の断行', text: '「座の特権を潰し、誰でも商いができる市を開く。古い連中は騒ぐだろうがな」',
+        choices: [
+          { label: '断行する', fx: { gold: 180, food: 120, trust: 8 }, reply: '「銭が回れば兵も回る。わかっておるではないか」' },
+          { label: '断る', fx: { trust: -10 }, reply: '「古いものに縋るか。つまらぬ」' },
+        ] },
+      { title: '比叡山の影', text: '「坊主どもが敵に兵と寝床を貸しておる。……儂に任せるか。それとも、何か言うか」',
+        choices: [
+          { label: '任せる', fx: { weaken: 0.30, trust: 6, gold: -60 }, reply: '「よかろう。後のことは儂が背負う」' },
+          { label: '進言する', fx: { trust: 12 }, reply: '「……儂に意見する者は、おぬしくらいだ。覚えておく」' },
+        ] },
+    ],
+    marry: '「儂の妹を娶れ。これで我らは一族よ。……妹を泣かせたら、斬るぞ」',
+    unify: '「天下布武――この国は、おぬしと儂のものだ」',
+    fall: '「是非もなし。……だが、おぬしと駆けた日々は悪くなかったぞ」',
+  },
+  hideyoshi: {
+    name: '豊臣秀吉', title: '天下の人たらし', stage: 0, base: 1950, econ: 1.2, dip: 15, request: true, betray: 'never', color: '#c8901a', kamon: '桐',
+    persona: '金と笑顔で人を味方にする天才。外交と蓄財が回る',
+    lines: { low: '「殿ぉ、わしのこと、お忘れでは……？」', mid: '「殿！ 次はどこを口説きまする？」', high: '「殿のためなら、この猿めは何でもいたしまする！」' },
+    story: [
+      { title: '墨俣一夜城', text: '「殿！ 川向こうに一晩で城を建ててみせまする。資材と銭さえあれば！」',
+        choices: [
+          { label: '全力で協力', fx: { trust: 10, gold: -80, weaken: 0.15 }, reply: '「見なされ殿、朝には城が建っておりまする！」' },
+          { label: '資材だけ出す', fx: { trust: 3, gold: -40 }, reply: '「……まあ、小さな砦くらいにはなりましょう」' },
+        ] },
+      { title: '黄金の人材登用', text: '「身分なんぞどうでもよい。できる者を取り立てるのでござる。わしがその見本！」',
+        choices: [
+          { label: '倣う', fx: { drill: 8, equip: 1, trust: 6 }, reply: '「さすが殿、話がわかる！ 腕利きを連れてまいりましたぞ」' },
+          { label: '家臣を優先する', fx: { soldiers: 150, trust: -4 }, reply: '「……ま、古株を大事にするのも殿の良いところでござるな」' },
+        ] },
+      { title: '中国大返しの策', text: '「殿、ここで全軍を走らせれば敵の背を突けまする。兵糧は食い潰しますがな！」',
+        choices: [
+          { label: '賭ける', fx: { food: -150, weaken: 0.35, trust: 10 }, reply: '「走れ走れ！ 天下は足で獲るものでござる！」' },
+          { label: '堅実にいく', fx: { trust: 2 }, reply: '「殿は慎重でござるなあ。それもまた良し」' },
+        ] },
+    ],
+    marry: '「殿、わしの縁者に器量よしがおりまして……ぜひ殿の奥方に！ これで親戚でござる！」',
+    unify: '「殿の天下じゃ！ わしを選んだ殿の目に狂いはなかったでござる」',
+    fall: '「殿……わしは、殿に拾われて幸せ者でござった。来世でもまた、草履を温めまする」',
+  },
+  ieyasu: {
+    name: '徳川家康', title: '忍耐の大器', stage: 0, base: 1850, econ: 1.1, dip: 5, request: false, betray: 'never', color: '#3d5a3a', kamon: '三つ葉葵',
+    persona: '派手さはないが裏切らない。じっくり育てる相性が良い',
+    lines: { low: '「……鳴かぬなら、鳴くまで待とう」', mid: '「急いてはならぬ。焦りは敵じゃ」', high: '「あなたとなら、重荷も分け合えるわい」' },
+    story: [
+      { title: '三河一向一揆', text: '「わしの家臣まで一揆に加わってしもうた。……さて、どう収めるべきか」',
+        choices: [
+          { label: '対話で収める', fx: { trust: 8, food: 60 }, reply: '「話せばわかる者もおる。民は宝じゃからの」' },
+          { label: '力で抑える', fx: { soldiers: -100, food: 100, trust: 2 }, reply: '「……やむを得ん。だが、この痛みは忘れまい」' },
+        ] },
+      { title: '長篠の備え', text: '「馬防柵と鉄砲を揃えておけば、騎馬は怖くない。銭はかかるがの」',
+        choices: [
+          { label: '備える', fx: { gold: -160, equip: 2, trust: 6 }, reply: '「これで騎馬が来ても慌てずに済むわい」' },
+          { label: '内政を優先する', fx: { trust: 3 }, reply: '「それもまた道じゃ。わしは待てる」' },
+        ] },
+      { title: '狸寝入りの我慢比べ', text: '「敵は我らが動くのを待っておる。……ここはひとつ、寝たふりで根比べといこうかの」',
+        choices: [
+          { label: '耐える', fx: { weaken: 0.25, trust: 10 }, reply: '「ふぉっふぉ。先に痺れを切らしたのは、あちらじゃ」' },
+          { label: '出撃する', fx: { soldiers: -220, weaken: 0.15, trust: -5 }, reply: '「……若いのう。まあ、それなりの手柄にはなった」' },
+        ] },
+    ],
+    marry: '「わしの娘を嫁がせたい。地味な家じゃが、末永く頼みますぞ」',
+    unify: '「長かったのう。重荷を降ろせる日が、やっと来たわい」',
+    fall: '「力及ばなんだ。じゃが……あなたの家臣と領民だけは守り抜いた。それで良しとしてくだされ」',
+  },
+  masamune: {
+    name: '伊達政宗', title: '独眼竜', stage: 1, base: 1550, econ: 1.0, dip: 0, request: true, betray: 'independence', color: '#1f2a44', kamon: '竹に雀',
+    persona: '野心家。格下扱いを嫌い、器量次第で態度が変わる',
+    lines: { low: '「俺を下に見るなら、いつでも出ていくぞ」', mid: '「あんたの器、もう少し見せてもらおうか」', high: '「あんたとなら、天下も悪くない」' },
+    story: [
+      { title: '摺上原の雪', text: '「雪が敵の足を止めている。今なら蘆名の軍を叩ける。……兵を貸せ」',
+        choices: [
+          { label: '援軍を出す', fx: { soldiers: -150, weaken: 0.20, trust: 10 }, reply: '「見たか。独眼竜の戦、とくと見せたぞ」' },
+          { label: '兵を温存する', fx: { trust: -8, weaken: 0.10 }, reply: '「……ふん。俺ひとりでも勝てる戦だった」' },
+        ] },
+      { title: '政宗の野心', text: '「俺はいずれ天下を獲る。……あんたは俺を、家臣として見ているのか？」',
+        choices: [
+          { label: '対等に扱う', fx: { trust: 14 }, reply: '「……面白い。あんたは他の大名とは違うな」' },
+          { label: '牽制する', fx: { trust: -6 }, reply: '「そうか。覚えておこう」' },
+        ] },
+      { title: '天下への距離', text: '「生まれるのが二十年遅かった、とよく言われる。だが、あんたと組めば間に合うかもしれん」',
+        choices: [
+          { label: '盃を交わす', fx: { trust: 10, armyMul: 1.15 }, reply: '「よし。この盃にかけて、俺の兵はあんたのために動く」' },
+          { label: '用心する', fx: { trust: 2 }, reply: '「慎重な男だ。……嫌いじゃない」' },
+        ] },
+    ],
+    marry: '「伊達の姫を嫁がせる。……これで俺とあんたは身内だ。裏切るなよ。俺もしない」',
+    unify: '「天下は俺の手には来なかった。だが、天下を獲る男の隣に立った。……悪くない眺めだ」',
+    fall: '「ここまでか。……独眼竜の名は、あんたの名と一緒に残してやる」',
+  },
+  masayuki: {
+    name: '真田昌幸', title: '表裏比興の者', stage: 1, base: 1350, econ: 1.0, dip: 10, request: false, betray: 'never', color: '#8c1f1f', kamon: '六文銭',
+    persona: '謀略の達人。敵を欺く策が冴えるが、たまに味方も煙に巻く',
+    lines: { low: '「ふふ、殿は本当にわしを信じておられるのかな？」', mid: '「策はいくつも用意してござる。どれを使うかは殿次第」', high: '「殿のためなら、天下を三度騙してみせましょう」' },
+    story: [
+      { title: '上田城の籠城策', text: '「城に籠もって敵を引き込み、川の水で押し流す。少数でも大軍に勝てまするぞ」',
+        choices: [
+          { label: '策を取り入れる', fx: { drill: 7, trust: 8 }, reply: '「よろしい。兵どもに籠城の妙を叩き込んでおきましょう」' },
+          { label: '攻めを優先する', fx: { soldiers: 150, trust: 2 }, reply: '「攻めもまた良し。兵を集めておきまする」' },
+        ] },
+      { title: '沼田の駆け引き', text: '「沼田の地を、敵同士に取り合わせてみせましょう。こちらは一歩も動かずに」',
+        choices: [
+          { label: '任せる', fx: { weaken: 0.20, trust: 8, gold: 60 }, reply: '「ふふ、両方から礼金までいただいてしまいました」' },
+          { label: '正直にいく', fx: { trust: 3 }, reply: '「殿は真っ直ぐなお方だ。……それもまた、得難い」' },
+        ] },
+      { title: '犬伏の別れ', text: '「息子たちを東と西に分けておこうと思いましてな。どちらが勝っても真田は残る」',
+        choices: [
+          { label: '尊重する', fx: { trust: 12 }, reply: '「……かたじけない。殿には、隠し事はいたしませぬ」' },
+          { label: '引き留める', fx: { trust: 6 }, reply: '「わかりました。真田は、殿の側に揃えておきましょう」' },
+        ] },
+    ],
+    marry: '「真田の娘を、殿の家に。……いえいえ、策ではござらんよ。今回ばかりは」',
+    unify: '「表裏比興も、主君次第で忠義に変わる」',
+    fall: '「ふふ、最後に一杯食わされたのは、わしの方でしたな。……殿、生き延びなされ」',
+  },
+  yoshihiro: {
+    name: '島津義弘', title: '鬼島津', stage: 1, base: 1700, econ: 0.9, dip: -10, request: false, betray: 'never', color: '#24324d', kamon: '丸に十字',
+    persona: '戦は最強クラス。だが外交が大の苦手',
+    lines: { low: '「口より先に、刀が出るのが島津でごわす」', mid: '「戦なら任せっくいやんせ」', high: '「殿のためなら、敵中だって突っ切ってみせもんそ」' },
+    story: [
+      { title: '釣り野伏せ', text: '「囮が退くふりをして、伏兵の中に敵を誘い込む。囮役は死ぬ覚悟がいるが……」',
+        choices: [
+          { label: '囮を買って出る', fx: { soldiers: -180, weaken: 0.30, trust: 12 }, reply: '「見事な退き口でごわした！ 敵はまんまと袋の中じゃ」' },
+          { label: '正攻法でいく', fx: { soldiers: -260, weaken: 0.15, trust: 2 }, reply: '「勝つには勝ったが……血が流れすぎもした」' },
+        ] },
+      { title: '外交の席', text: '「どうも口が下手で、使者を怒らせてしもうた……。殿、すまんが助けてくいやんせ」',
+        choices: [
+          { label: '取りなす', fx: { trust: 8, gold: 100 }, reply: '「助かりもした。詫びの品まで向こうから届いたでごわす」' },
+          { label: '島津に合わせる', fx: { trust: 5, soldiers: 200 }, reply: '「話がこじれたついでに、兵が集まりもした！」' },
+        ] },
+      { title: '撤退戦の覚悟', text: '「敵に囲まれた。退くなら前へ。敵の真ん中を突っ切って退くでごわす」',
+        choices: [
+          { label: '共に戦う', fx: { soldiers: -300, weaken: 0.30, trust: 14 }, reply: '「殿と並んで駆けた退き口、一生の誉れでごわす」' },
+          { label: '島津に任せる', fx: { trust: -10, drill: -5 }, reply: '「……生きては戻った。じゃが、兵がだいぶ減りもした」' },
+        ] },
+    ],
+    marry: '「島津の娘を、殿に。……おなごの扱いは、おいよりずっと上手でごわそう」',
+    unify: '「鬼島津の名に恥じぬ戦ができた。殿の天下、悪くない」',
+    fall: '「負け戦でも、背中は見せもさん。殿、先に退きなされ。殿（しんがり）は、おいが務める」',
+  },
+  harukata: {
+    name: '陶晴賢', title: '主君を討った男', stage: 2, base: 1150, econ: 1.0, dip: 0, request: true, betray: 'meter', color: '#4a2323', kamon: '大内菱',
+    persona: '厳島で名を上げた実力者。だが彼は、かつて主君・大内義隆を討った男でもある',
+    lines: { low: '「……あんたも、あの殿と同じか」', mid: '「働きには報いてもらう。それだけだ」', high: '「今度こそ、主を最後まで支えてみせる」' },
+    story: [
+      { title: '厳島の再来', text: '「敵を狭い島に誘い込み、嵐の夜に叩く。……俺が負けた策だ。だから、よく知っている」',
+        choices: [
+          { label: '策を採用する', fx: { weaken: 0.25, trust: 8 }, reply: '「……負けた策で勝つ。悪くない気分だ」' },
+          { label: '別の策にする', fx: { trust: 3 }, reply: '「そうか。あんたの戦だ、好きにしろ」' },
+        ] },
+      { title: '不穏な噂', text: '家中に噂が流れている。「陶殿は、いずれこの家も乗っ取るつもりだ」――晴賢は黙ってこちらを見ている。',
+        choices: [
+          { label: '晴賢を信じる', fx: { trust: 12, betray: -30 }, reply: '「……信じる、か。久しく聞かない言葉だ」' },
+          { label: '監視をつける', fx: { trust: -8, betray: -10 }, reply: '「好きにしろ。見られて困ることはない。……今はな」' },
+        ] },
+      { title: '晴賢の条件', text: '「働きには報いてもらう。一国、俺に任せろ。そうすれば敵の一つくらい潰してやる」',
+        choices: [
+          { label: '一国を任せる', fx: { weaken: 0.30, trust: 10, betray: 10 }, reply: '「話が早い。……だが、国を持つと人は変わるぞ。俺も含めてな」' },
+          { label: '金で報いる', fx: { gold: -150, trust: 5, betray: -15 }, reply: '「銭か。……まあ、裏切りの種にはならんな」' },
+        ] },
+    ],
+    marry: '「俺に縁談だと？ ……主君を討った男に、娘をやる家があるとはな。受けよう」',
+    unify: '「主君を討った男が、今度は天下人を支えきったか。悪くない結末だ」',
+    fall: '「……主を二度も失うのは、ごめんだったんだがな」',
+  },
+  naoie: {
+    name: '宇喜多直家', title: '暗殺と謀略の人', stage: 2, base: 1000, econ: 1.0, dip: -5, request: false, betray: 'unrest', color: '#3b3b3b', kamon: '児文字',
+    persona: '敵を消す天才。味方にすると自国の家臣団が静かに荒れていく',
+    lines: { low: '「おや、殿まで私を疑いますか。……慣れておりますよ」', mid: '「邪魔者がおりましたら、いつでも」', high: '「殿の前でだけは、刃を置いておきましょう」' },
+    story: [
+      { title: '消えた敵将', text: '「昨夜、敵の重臣が急な病で亡くなったそうで。……ええ、急な病で。空いた城をいただきましょうか」',
+        choices: [
+          { label: '黙って受け取る', fx: { assassinate: true, trust: 6 }, reply: '「さすが殿。世の中には、知らぬほうが良いこともございます」' },
+          { label: '釘を刺す', fx: { trust: -4 }, reply: '「おやおや。……次からは、お耳に入れぬようにいたします」' },
+        ] },
+      { title: '家臣の不満', text: '「家中の者どもが、私を毒蛇のように避けるのです。……殿、私はどうすれば？」',
+        choices: [
+          { label: '直家をかばう', fx: { trust: 12, drill: -6 }, reply: '「……殿だけは、私の味方でいてくださる」' },
+          { label: '直家を諌める', fx: { trust: 4, drill: 3 }, reply: '「承知いたしました。少し、大人しくしておきましょう」' },
+        ] },
+      { title: '最後の暗殺依頼', text: '「最後にひとつ、大きな仕事をさせていただけませんか。銭は少々かかりますが」',
+        choices: [
+          { label: '依頼する', fx: { assassinate: true, trust: 8, gold: -100 }, reply: '「確かに。……これで、私の仕事は終わりです」' },
+          { label: '正攻法でいく', fx: { trust: 10 }, reply: '「……殿は、私に刃を置かせてくださるのですね」' },
+        ] },
+    ],
+    marry: '「宇喜多の娘を、殿に。……ご安心を。この婚礼では、誰も死にませんよ」',
+    unify: '「闇の仕事は、もう終わりですな。殿の天下では、儂のような男は不要になる。それで良い」',
+    fall: '「毒も刃も、天運には勝てませなんだな。……殿は、きれいなまま逝きなされ」',
+  },
+  ujizane: {
+    name: '今川氏真', title: '蹴鞠大名', stage: 2, base: 620, econ: 1.5, dip: 10, request: false, betray: 'never', color: '#6b4c8a', kamon: '赤鳥',
+    persona: '戦はからきし弱い。だが文化と内政の才は本物で、金と食料が異常によく回る',
+    lines: { low: '「麿……いや、拙者、何かお気に障りましたかな」', mid: '「戦は苦手でござるが、蔵の中身は任されよ」', high: '「そなたの天下、拙者が雅やかに彩ってみせよう」' },
+    story: [
+      { title: '蹴鞠大会の効用', text: '「諸国の公家や商人を招いて、蹴鞠の大会を開きたいのでござる。人と銭が集まりますぞ」',
+        choices: [
+          { label: '盛大に開く', fx: { gold: 200, trust: 8 }, reply: '「見事な鞠でござった！ 祝儀もたっぷりと」' },
+          { label: '質素に開く', fx: { gold: 80, trust: 3 }, reply: '「ささやかなれど、良き会でござった」' },
+        ] },
+      { title: '氏真の内政改革', text: '「検地をやり直し、用水を引き直せば、蔵はもっと満ちまする。拙者に任せてみませぬか」',
+        choices: [
+          { label: '委ねる', fx: { food: 250, gold: 150, trust: 10 }, reply: '「ほれ、この通り。戦より、こちらが性に合っておる」' },
+          { label: '一部だけ採用する', fx: { food: 100, trust: 4 }, reply: '「少しずつでも、民は喜んでおりまする」' },
+        ] },
+      { title: '戦場の氏真', text: '「今度の戦、拙者も前に出ようと思う。……震えてはおらぬ。武者震いでござる」',
+        choices: [
+          { label: '共に立つ', fx: { drill: 10, trust: 12 }, reply: '「……生きておる！ 拙者、戦場で生きておりまするぞ！」' },
+          { label: '後方を任せる', fx: { food: 200, trust: 6 }, reply: '「兵糧の差配なら、誰にも負けませぬ」' },
+        ] },
+    ],
+    marry: '「拙者の縁者を、そなたの家に。和歌と蹴鞠の得意な、良い娘でござる」',
+    unify: '「戦が下手な男が、天下人の隣にいる。これもまた、一興でござるな」',
+    fall: '「国は滅べど、歌は残る。……そなたとの日々、一首にしたためておこう」',
+  },
+};
+const ALLY_KEYS = Object.keys(ALLIES);
+
+/* ── 共通イベント（各1回まで）。when(G) が真のときだけ候補 ── */
+const COMMON = [
+  { id: 'harvest', title: '豊作', text: '今年は稲がよく実った。蔵に入りきらないほどだ。',
+    when: () => true, weight: G => 1,
+    choices: [ { label: '蔵に納める', fx: { food: 220 } }, { label: '民に振る舞う', fx: { food: 90, drill: 3, trust: 2 } } ] },
+  { id: 'famine', title: '凶作の兆し', text: '長雨が続き、田の様子がおかしい。このままでは秋の実りが危うい。',
+    when: () => true, weight: G => G.food < 400 ? 3 : 0.6,
+    choices: [ { label: '他国から米を買う（金90）', fx: { gold: -90, food: 40 }, need: { gold: 90 } }, { label: '天に祈る', fx: { food: -160 } } ] },
+  { id: 'ikki', title: '一揆の兆し', text: '兵の徴発が重いと、村々で寄り合いが開かれている。',
+    when: G => G.soldiers > 1800, weight: G => 1.5,
+    choices: [ { label: '年貢を減らす（金120）', fx: { gold: -120, food: -60 }, need: { gold: 120 } }, { label: '力で鎮める', fx: { soldiers: -200, drill: 3 } } ] },
+  { id: 'merchant', title: '商人の献金', text: '堺の商人が、商いの許しと引き換えに献金を申し出てきた。',
+    when: () => true, weight: G => 1,
+    choices: [ { label: '受け取る', fx: { gold: 160 } }, { label: '茶会で返礼する', fx: { gold: 70, trust: 5 } } ] },
+  { id: 'temptation', title: '敵方からの誘い', text: '敵方の使者がひそかに訪れた。「同盟相手を見限れば、金三百を進ぜよう」',
+    when: G => G.allyActive, weight: G => 0.8,
+    choices: [ { label: '誘いに乗る（同盟相手は永久に去る）', fx: { gold: 300, leave: true } }, { label: '使者を追い返す', fx: { trust: 6 } } ] },
+  { id: 'remonstrance', title: '家臣の諫言', text: '古参の家臣が進み出た。「近ごろの軍は浮ついております。鍛え直すべきかと」',
+    when: () => true, weight: G => 1,
+    choices: [ { label: '聞き入れる（金50）', fx: { drill: 6, gold: -50 }, need: { gold: 50 } }, { label: '退ける', fx: { drill: -2, gold: 20 } } ] },
+  /* ここから下はトラブル（ステージ2以降で起きる） */
+  { id: 'feud', title: '内紛', trouble: 1, text: '重臣同士が領地の境をめぐって刀を抜きかけた。家中が二つに割れている。',
+    when: () => true, weight: G => 1.2,
+    choices: [ { label: '金で調停する（金120）', fx: { gold: -120 }, need: { gold: 120 } }, { label: '片方を処断する', fx: { soldiers: -180, drill: -3 } } ] },
+  { id: 'assassin', title: '刺客', trouble: 2, text: '寝所の天井裏から刺客が捕らえられた。背後には誰かがいる。',
+    when: () => true, weight: G => 1.4,
+    choices: [ { label: '警備を固める（金80）', fx: { gold: -80, drill: 2 }, need: { gold: 80 } }, { label: '同盟相手を疑う', fx: { trust: -10, betray: 12 } } ] },
+  { id: 'rumor', title: '流言', trouble: 2, text: '「当主は病で長くない」という噂が領内に広まり、兵が浮き足立っている。',
+    when: () => true, weight: G => 1.2,
+    choices: [ { label: '自ら馬で領内を回る（食料60）', fx: { food: -60, drill: 2 }, need: { food: 60 } }, { label: '放っておく', fx: { soldiers: -150, trust: -4 } } ] },
+  { id: 'revolt', title: '国人の反乱', trouble: 2, text: '新しく得た土地の国人衆が、旧主を担いで兵を挙げた。',
+    when: G => G.prov >= 2, weight: G => 1.2,
+    choices: [ { label: '兵を出して鎮める', fx: { soldiers: -220, food: -60 } }, { label: '所領を安堵して懐柔（金150）', fx: { gold: -150 }, need: { gold: 150 } } ] },
+];
+
+/* =====================================================================
+   状態
+   ===================================================================== */
+function newGame(stageIdx, allyKey, policy){
+  const st = STAGES[stageIdx];
+  const G = {
+    stage: stageIdx, ally: allyKey, policy: policy || 'mil', turn: 0, maxTurn: st.maxTurn,
+    food: 320, gold: 220, soldiers: 850, equip: 1, equipProg: 0, drill: 22, trust: 50, prov: 1,
+    allyActive: true, allyLeft: null, married: false, armyMul: 1, betray: 0, bw40: false, bw70: false,
+    enemies: ENEMY_DEFS.map(d => ({ id: d.id, name: d.name, house: d.house, color: d.color, hint: d.hint, w: d.w,
+      prov: d.prov, power: d.base * d.prov * st.enemyMul, state: 'hostile', nonaggUntil: 0, resolved: null, invadeCd: 0, gapUntil: -1, dipCd: 0 })),
+    invasions: [], pending: [], log: [], result: null,
+    orderUsed: false, tiredUntil: -1, readyAt: 0, habit: { charge: 0, hold: 0, ambush: 0, siege: 0 }, nextCoalitionAt: [18, 14, 12][stageIdx],
+    storyIdx: 0, eventSlot: 0, commonsUsed: {},
+    nextEventAt: ri(3, 5), nextReqAt: ALLIES[allyKey].request ? ri(6, 9) : Infinity,
+    lastWarCheck: 0, lastDipCheck: 0, marryOffered: false, independenceDone: false,
+    stats: { won: 0, lost: 0, draw: 0, defended: 0, conquered: 0, events: 0, requestsMet: 0, requestsRefused: 0 },
+    lastResolve: null,
+  };
+  addLog(G, '天下取りの旅が始まった。同盟相手は' + ALLIES[allyKey].name + '。', 'big');
+  return G;
+}
+
+function addLog(G, text, cls){ G.log.push({ t: G.turn, text, cls: cls || '' }); if (G.log.length > 200) G.log.shift(); }
+function ally(G){ return ALLIES[G.ally]; }
+function econMul(G){ return G.allyActive ? ally(G).econ : 1; }
+function aliveEnemies(G){ return G.enemies.filter(e => e.state !== 'dead'); }
+function hostiles(G){ return G.enemies.filter(e => e.state === 'hostile'); }
+function threats(G){ return G.enemies.filter(e => e.state === 'hostile' || e.state === 'nonagg'); }
+function vassalCount(G){ return G.enemies.filter(e => e.state === 'vassal').length; }
+function allyHouseCount(G){ return G.enemies.filter(e => e.state === 'ally').length; }
+
+/* 戦力 */
+function ownPower(G){ return G.soldiers * (1 + G.drill / 100) * (1 + G.equip * 0.15); }
+function scaleFactor(G){ return clamp(G.soldiers / 1000, 0.25, 1); }
+function aidPower(G){
+  if (!G.allyActive) return 0;
+  return ally(G).base * (0.45 + G.trust / 100) * scaleFactor(G) * G.armyMul;
+}
+function totalPower(G){ return ownPower(G) + aidPower(G); }
+/* 全勢力に占める自国の割合（敵対・不可侵の家と比べる） */
+function share(G){ const t = totalPower(G); return t / (t + threats(G).reduce((s, e) => s + e.power, 0)); }
+function strongest(G, list){ return (list || threats(G)).reduce((a, e) => (!a || e.power > a.power ? e : a), null); }
+function weakest(G, list){ return (list || threats(G)).reduce((a, e) => (!a || e.power < a.power ? e : a), null); }
+
+function seasonName(turn){ return ['春', '夏', '秋', '冬'][turn % 4]; }
+function yearOf(turn){ return 1560 + Math.floor(turn / 4); }
+function reignYears(G){ return Math.max(1, Math.ceil(G.turn / 4)); }
+
+/* =====================================================================
+   効果（fx）の適用と説明
+   ===================================================================== */
+const FX_LABEL = { trust: '信頼', gold: '金', food: '食料', soldiers: '兵', drill: '練兵', equip: '装備' };
+function fxText(fx){
+  const out = [];
+  for (const k of ['trust', 'gold', 'food', 'soldiers', 'drill', 'equip']){
+    if (fx[k]) out.push(FX_LABEL[k] + (fx[k] > 0 ? '+' : '') + fx[k]);
+  }
+  if (fx.weaken) out.push('最強の敵を' + Math.round(fx.weaken * 100) + '%弱体');
+  if (fx.assassinate) out.push('暗殺：最強の敵-35%・1国併合');
+  if (fx.armyMul) out.push('援軍×' + fx.armyMul);
+  if (fx.leave) out.push('同盟相手が去る');
+  return out.join('・');
+}
+function canAfford(G, need){
+  if (!need) return true;
+  return Object.keys(need).every(k => G[k] >= need[k]);
+}
+function applyFx(G, fx){
+  if (!fx) return;
+  if (fx.gold) G.gold += fx.gold;
+  if (fx.food) G.food += fx.food;
+  if (fx.soldiers) G.soldiers += fx.soldiers;
+  if (fx.drill) G.drill += fx.drill;
+  if (fx.equip) G.equip += fx.equip;
+  if (fx.trust && G.allyActive) G.trust += fx.trust;
+  if (fx.betray && G.allyActive && ally(G).betray === 'meter') G.betray = clamp(G.betray + fx.betray, 0, 100);
+  if (fx.armyMul) G.armyMul *= fx.armyMul;
+  if (fx.weaken){ const e = strongest(G, hostiles(G)); if (e){ e.power *= (1 - fx.weaken); addLog(G, e.name + 'の戦力が' + Math.round(fx.weaken * 100) + '%落ちた。', 'good'); } }
+  if (fx.assassinate){
+    const e = strongest(G, hostiles(G));
+    if (e){
+      e.power *= 0.65;
+      addLog(G, e.name + 'の重臣が「急な病」で倒れた。戦力-35%。', 'good');
+      takeProvince(G, e, 'war');
+    }
+  }
+  if (fx.leave) allyLeaves(G, 'temptation');
+  normalize(G);
+}
+function normalize(G){
+  G.food = Math.max(0, G.food); G.gold = Math.max(0, G.gold);
+  G.soldiers = Math.max(0, Math.round(G.soldiers));
+  G.drill = clamp(G.drill, 0, 100); G.trust = clamp(G.trust, 0, 100); G.equip = clamp(G.equip, 0, 10);
+}
+/* 敵から1国を奪う。敵が0国になれば滅亡 */
+function takeProvince(G, e, how){
+  e.prov -= 1; G.prov += 1; G.stats.conquered++;
+  addLog(G, e.house + '家から1国を奪った。（領国' + G.prov + '）', 'good');
+  if (e.prov <= 0) destroy(G, e, how);
+}
+function destroy(G, e, how){
+  e.prov = 0; e.state = 'dead'; e.power = 0; e.resolved = how || 'war';
+  cancelInvasion(G, e.id);
+  if (how) G.lastResolve = how;
+  addLog(G, e.house + '家は滅亡した。', 'big');
+}
+function allyLeaves(G, why){
+  if (!G.allyActive) return;
+  G.allyActive = false; G.allyLeft = why;
+  addLog(G, ally(G).name + 'との同盟は終わった。', 'bad');
+}
+
+/* =====================================================================
+   判断ポイント（pending）。UI は pending[0] を表示する
+   kind: event / opp_war / opp_dip / reform / warning / battle
+   ===================================================================== */
+function push(G, d){ G.pending.push(d); }
+function eventChoices(choices){
+  return choices.map(c => ({ label: c.label, fx: c.fx, need: c.need, reply: c.reply }));
+}
+
+/* 1季進める */
+function advance(G){
+  if (G.result || G.pending.length) return;
+  G.turn++;
+  G.orderUsed = false;
+  const st = STAGES[G.stage], A = ally(G);
+
+  /* 方針による成長（±10%のブレ） */
+  const p = G.prov;
+  if (G.policy === 'mil'){
+    G.soldiers += (150 + p * 12) * wobble(); G.drill += 2.4 * wobble(); G.equipProg += 20 * wobble(); G.food -= 10;
+  } else if (G.policy === 'dip'){
+    if (G.allyActive) G.trust += 2.2 * wobble();
+    G.gold += (15 + p * 3) * wobble(); G.soldiers += 70 * wobble(); G.drill += 0.8 * wobble();
+  } else {
+    G.food += (100 + p * 22) * wobble(); G.gold += (40 + p * 7) * wobble(); G.soldiers += 90 * wobble(); G.drill += 0.7 * wobble(); G.equipProg += 12 * wobble();
+  }
+  if (G.equipProg >= 100 && G.equip < 10 && G.gold >= 100){
+    G.equipProg -= 100; G.equip += 1; G.gold -= 100;
+    addLog(G, '鉄砲と具足を買い揃えた。装備Lv' + G.equip + '。', 'good');
+  }
+  if (G.equip >= 10) G.equipProg = Math.min(G.equipProg, 100);
+  /* 宇喜多直家：家中が静かに荒れる */
+  if (G.allyActive && A.betray === 'unrest') G.drill -= 0.35;
+
+  /* 収入と維持費 */
+  const em = econMul(G);
+  G.food += p * 85 * em - G.soldiers * 0.022;
+  G.gold += p * 50 * em + vassalCount(G) * 30 - G.soldiers * 0.012;
+  if (G.food < 0){ const lost = Math.round(G.soldiers * 0.1); G.soldiers -= lost; G.food = 0; addLog(G, '兵糧が尽き、兵' + lost + 'が離散した。', 'bad'); }
+  if (G.gold < 0){ const lost = Math.round(G.soldiers * 0.08); G.soldiers -= lost; G.gold = 0; addLog(G, '俸給が払えず、兵' + lost + 'が去った。', 'bad'); }
+  normalize(G);
+
+  /* 敵の成長 */
+  const total = totalPower(G);
+  for (const e of G.enemies){
+    if (e.state === 'dead') continue;
+    if (e.state === 'nonagg' && G.turn >= e.nonaggUntil){ e.state = 'hostile'; addLog(G, e.house + '家との不可侵が切れた。', 'warn'); }
+    if (e.invadeCd > 0) e.invadeCd--;
+    if (e.state !== 'hostile' && e.state !== 'nonagg') continue;
+    e.power = e.power * (1 + st.growth) + e.prov * 5;
+    if (e.state === 'hostile' && e.power < total * 0.8) e.power *= 1.04;   /* 警戒して軍備を増強 */
+  }
+
+  /* 敵同士の戦（ログのみ） */
+  enemyWars(G);
+
+  /* 陶晴賢の裏切りメーター */
+  if (G.allyActive && A.betray === 'meter'){
+    if (G.trust < 35) G.betray = clamp(G.betray + 16, 0, 100);
+    if (G.betray < 40) G.bw40 = false;
+    if (G.betray < 70) G.bw70 = false;
+  }
+
+  /* ── 判断ポイントを積む（危機 → 侵攻 → 要請/結婚 → 物語 → 好機 → 変革） ── */
+  crisisChecks(G);
+  invasionChecks(G);
+  if (!G.result){
+    requestAndMarriage(G);
+    storyOrCommon(G);
+    opportunities(G);
+    if (G.turn % 14 === 0 && G.turn < G.maxTurn) push(G, reformDecision(G));
+  }
+  checkEnd(G);
+}
+
+function enemyWars(G){
+  const live = threats(G);
+  if (live.length < 2 || R() > STAGES[G.stage].warRate) return;
+  const a = live[Math.floor(R() * live.length)];
+  let b = live[Math.floor(R() * live.length)];
+  if (a === b) return;
+  const aWin = R() < a.power / (a.power + b.power);
+  const w = aWin ? a : b, l = aWin ? b : a;
+  const per = l.power / Math.max(1, l.prov);
+  l.prov -= 1; l.power *= 0.8;
+  w.prov += 1; w.power = w.power * 0.93 + per * 0.3;
+  l.gapUntil = Math.max(l.gapUntil, G.turn + 1);   /* 負けた家は立て直しに追われる（隙） */
+  addLog(G, w.house + '家が' + l.house + '家を破り、1国を奪った。（' + l.house + '家に隙）', 'dim');
+  if (l.prov <= 0){ l.state = 'dead'; l.power = 0; l.resolved = 'other'; cancelInvasion(G, l.id); addLog(G, l.house + '家は' + w.house + '家に滅ぼされた。', 'dim'); }
+}
+
+/* ── 危機：晴賢の謀反、政宗の独立 ── */
+function crisisChecks(G){
+  if (!G.allyActive) return;
+  const A = ally(G);
+  if (A.betray === 'meter'){
+    if (G.betray >= 100){ push(G, rebellionDecision(G)); return; }
+    if (G.betray >= 70 && !G.bw70){ G.bw70 = true; G.bw40 = true; push(G, rumorDecision(G, 70)); return; }
+    if (G.betray >= 40 && !G.bw40){ G.bw40 = true; push(G, rumorDecision(G, 40)); return; }
+  }
+  if (A.betray === 'independence' && !G.independenceDone && !G.married && G.turn >= Math.ceil(G.maxTurn * 0.55) && G.trust < 55){
+    G.independenceDone = true;
+    push(G, independenceDecision(G));
+  }
+}
+function rumorDecision(G, lv){
+  return { kind: 'event', crisis: true, title: '不穏な噂' + (lv >= 70 ? '（再び）' : ''), speaker: 'narr',
+    text: lv >= 70 ? '晴賢の屋敷に、夜ごと見慣れぬ者たちが出入りしている。家臣たちは目を伏せて囁き合う。「陶殿は、本気だ」'
+                   : '晴賢の周りで、妙な噂が立ち始めた。「陶殿は、主君を討ったときと同じ目をしている」',
+    choices: [
+      { label: '酒宴で歓待する（金100）', fx: { gold: -100, betray: -35 }, need: { gold: 100 }, reply: '「……馳走になった。こういうのは、嫌いじゃない」' },
+      { label: '静観する', fx: {}, reply: '晴賢は何も言わず、杯を置いて去っていった。' },
+    ] };
+}
+function rebellionDecision(G){
+  const ok = G.trust >= 55 || G.married;
+  return { kind: 'event', crisis: true, title: '謀反', speaker: 'narr',
+    text: '夜明け前、陶晴賢の兵が城を囲んだ。「……悪く思うな。俺は、こういう男だ」' + (ok ? '' : '\n（信頼度55以上か、結婚していれば説得できた）'),
+    choices: [ ok
+      ? { label: '説得する', fx: {}, special: 'persuade', reply: '「……あんたは、あの殿とは違ったな。兵を引く」' }
+      : { label: '説得する……', fx: {}, special: 'rebel', reply: '「もう遅い。国はもらっていく」' } ] };
+}
+function independenceDecision(G){
+  return { kind: 'event', crisis: true, title: '独眼竜の独立', speaker: 'ally',
+    text: '「俺はもう、誰かの下で終わるつもりはない。……奥州に戻る。止めたければ、それなりのものを見せろ」',
+    choices: [
+      { label: '金200と官位で繋ぎ止める', fx: { gold: -200, trust: 10 }, need: { gold: 200 }, reply: '「……官位か。悪くない。もう少しだけ、あんたの隣にいてやる」' },
+      { label: '放つ', fx: {}, special: 'masamune', reply: '「達者でな。次に会うときは、戦場だ」' },
+    ] };
+}
+
+/* ── 侵攻（複数の家が別々に狙ってくる。同じ季に重なれば二正面） ── */
+const TIRED_MUL = 0.8;   /* 出陣した季とその次の季は、守りの戦力が2割落ちる */
+function cancelInvasion(G, id){ G.invasions = G.invasions.filter(v => v.id !== id); }
+function plannedInvasion(G, id){ return G.invasions.find(v => v.id === id) || null; }
+function isTired(G){ return G.turn <= G.tiredUntil; }
+function defensePower(G){ return totalPower(G) * (isTired(G) ? TIRED_MUL : 1); }
+function invasionChecks(G){
+  /* 到着 */
+  const due = G.invasions.filter(v => v.at <= G.turn);
+  G.invasions = G.invasions.filter(v => v.at > G.turn);
+  const come = [];
+  for (const v of due){
+    const e = G.enemies.find(x => x.id === v.id);
+    if (!e || e.state !== 'hostile') continue;
+    e.invadeCd = 5;
+    if (v.coalition || e.power > defensePower(G) * 0.6) come.push({ e, v });
+    else addLog(G, e.house + '家は、こちらの備えを見て侵攻を取りやめた。', 'good');
+  }
+  come.sort((a, b) => b.e.power - a.e.power);
+  /* 3家以上が重なったら、3家目以降は1季遅れて来る */
+  for (const x of come.slice(2)){ x.e.invadeCd = 0; G.invasions.push(Object.assign({}, x.v, { at: G.turn + 1 })); }
+  if (come.length === 1){
+    addLog(G, come[0].e.house + '家が攻め込んできた！', 'bad');
+    push(G, newBattle(G, come[0].e, 'defense', { fort: come[0].v.fort }));
+  } else if (come.length >= 2){
+    addLog(G, come[0].e.house + '家と' + come[1].e.house + '家が同時に攻め込んできた！', 'bad');
+    push(G, twoFrontDecision(G, come[0], come[1]));
+  }
+  if (G.turn < 6 || G.result) return;
+
+  /* 包囲網：国力が天下の4割を超えると、強い2家が手を組んで同時に攻めてくる */
+  if (G.turn >= G.nextCoalitionAt && share(G) >= 0.4){
+    const hs = hostiles(G).filter(e => !plannedInvasion(G, e.id)).sort((a, b) => b.power - a.power);
+    if (hs.length >= 2){
+      G.nextCoalitionAt = G.turn + 16;
+      const at = G.turn + 3;
+      for (const e of hs.slice(0, 2)) G.invasions.push({ id: e.id, at, coalition: true });
+      addLog(G, '⚠ ' + hs[0].house + '家と' + hs[1].house + '家が手を結んだ。包囲網だ。' + (at - G.turn) + '季後に同時に攻めてくる。', 'bad');
+      push(G, coalitionDecision(G, hs[0], hs[1], at));
+      return;
+    }
+  }
+  /* 新しい侵攻計画（1季に2家まで。準備にかかる季は2〜3でまちまち） */
+  const def = defensePower(G), tired = isTired(G);
+  const sm = [0.8, 1.1, 1.3][G.stage];
+  let n = 0;
+  for (const e of hostiles(G)){
+    if (n >= 2) break;
+    if (e.invadeCd > 0 || plannedInvasion(G, e.id)) continue;
+    const r = e.power / Math.max(1, def);
+    let p = r >= 1.12 ? 0.55 : r >= 0.5 ? 0.04 + (r - 0.5) * 0.35 : 0;
+    if (tired && r >= 0.5) p += 0.15;   /* 留守を狙う */
+    if (R() < p * sm){
+      const v = { id: e.id, at: G.turn + ri(2, 3) };
+      G.invasions.push(v); n++;
+      addLog(G, '⚠ ' + e.house + '家に侵攻の兆し。あと' + (v.at - G.turn) + '季。' + (tired ? '（出陣の留守を狙われた）' : ''), 'bad');
+      push(G, warningDecision(G, e, v));
+    }
+  }
+}
+const SCHEME_COST = 120;
+function schemeChance(G, e){ return clamp(0.55 + (G.allyActive ? ally(G).dip : 0) / 100 - (e.w.ambush >= 5 ? 0.2 : 0), 0.15, 0.85); }
+function warningDecision(G, e, v){
+  const left = v.at - G.turn;
+  return { kind: 'warning', title: e.house + '家に侵攻の兆し', enemyId: e.id, speaker: 'narr',
+    text: e.name + 'が国境に兵を集めている。' + left + '季後（' + yearOf(v.at) + '年' + seasonName(v.at) + '）には攻め込んでくるだろう。\n' +
+      'こちらが育てば諦めるかもしれない。ただし、その季に別の家も攻めてくれば、兵を二手に分けることになる。',
+    choices: [
+      { label: '先手を打って攻め込む（軍令・食料60）', special: 'preempt', target: e.id, need: { food: 60 }, order: true, army: true, note: '勝つか引き分ければ侵攻は止まる' },
+      { label: '離間の計（軍令・金' + SCHEME_COST + '・成功' + Math.round(schemeChance(G, e) * 100) + '%）', special: 'scheme', target: e.id, need: { gold: SCHEME_COST }, order: true, note: '成功すれば侵攻は止まり、戦力-15%' },
+      { label: '不可侵を申し入れる（金100・成功80%）', need: { gold: 100 }, special: 'nonagg', target: e.id },
+      { label: '城の守りを固める（食料80）', special: 'fort', target: e.id, need: { food: 80 }, note: '防衛戦の有利度+1.5' },
+      { label: '迎え撃つ', fx: {}, reply: '「来るなら来い」' },
+    ] };
+}
+function coalitionDecision(G, a, b, at){
+  const weak = a.power < b.power ? a : b;
+  return { kind: 'coalition', title: '包囲網', enemyId: a.id, targets: [a.id, b.id], speaker: 'narr',
+    text: a.name + 'と' + b.name + 'が盟約を結んだ。「出る杭は打たれる」――' + (at - G.turn) + '季後（' + yearOf(at) + '年' + seasonName(at) + '）、二家が同時に攻めてくる。\n二正面になれば、兵を分けて戦うしかない。',
+    choices: [
+      { label: '離間の計で' + weak.house + '家を抜けさせる（軍令・金150・成功' + Math.round(clamp(schemeChance(G, weak) + 0.05, 0.15, 0.9) * 100) + '%）', special: 'breakup', target: weak.id, need: { gold: 150 }, order: true },
+      { label: weak.house + '家と不可侵を結ぶ（金100・成功80%）', special: 'nonagg', target: weak.id, need: { gold: 100 } },
+      { label: '先手を打って' + weak.house + '家を攻める（軍令・食料60）', special: 'preempt', target: weak.id, need: { food: 60 }, order: true, army: true, note: '勝つか引き分ければ' + weak.house + '家は来ない' },
+      { label: '迎え撃つ', fx: {}, reply: '「まとめて相手をしてやる」' },
+    ] };
+}
+/* 二正面：兵の割り振りを選ぶ。各選択肢に両戦線の初期有利度の見込みを付ける */
+function twoFrontDecision(G, A, B){
+  const a = A.e, b = B.e;
+  const opts = [
+    { label: '兵を二手に分ける（5割ずつ）', alloc: [{ own: 0.5, aid: 0.5 }, { own: 0.5, aid: 0.5 }] },
+    { label: a.house + '家に主力（7割5分）', alloc: [{ own: 0.75, aid: 0.75 }, { own: 0.25, aid: 0.25 }] },
+    { label: b.house + '家に主力（7割5分）', alloc: [{ own: 0.25, aid: 0.25 }, { own: 0.75, aid: 0.75 }] },
+  ];
+  if (G.allyActive && aidPower(G) > 0){
+    opts.push({ label: '自軍は' + a.house + '家へ、同盟の援軍は' + b.house + '家へ', alloc: [{ own: 1, aid: 0 }, { own: 0, aid: 1 }] });
+    opts.push({ label: '自軍は' + b.house + '家へ、同盟の援軍は' + a.house + '家へ', alloc: [{ own: 0, aid: 1 }, { own: 1, aid: 0 }] });
+  }
+  for (const o of opts){
+    o.special = 'twofront'; o.fronts = [a.id, b.id];
+    o.preview = [battleSetup(G, a, 'defense', { fort: A.v.fort, alloc: o.alloc[0] }).init, battleSetup(G, b, 'defense', { fort: B.v.fort, alloc: o.alloc[1] }).init];
+    o.forts = [!!A.v.fort, !!B.v.fort];
+  }
+  return { kind: 'twofront', title: '二正面の危機', targets: [a.id, b.id], speaker: 'narr',
+    text: a.name + 'と' + b.name + 'が同時に攻め込んできた！ 兵を分けねばならない。\n負けた戦線では1国を失う。どちらかを捨てて片方に全力を注ぐか、両方を守りにいくか。',
+    choices: opts };
+}
+
+/* ── 要請と政略結婚 ── */
+function requestAndMarriage(G){
+  if (!G.allyActive) return;
+  const A = ally(G);
+  if (!G.marryOffered && G.trust >= 50 && G.turn >= 10){
+    G.marryOffered = true;
+    push(G, { kind: 'event', title: '政略結婚の申し入れ', speaker: 'ally', text: A.marry,
+      choices: [
+        { label: '受ける', fx: { trust: 20, armyMul: 1.12 }, special: 'marry', reply: '婚礼は盛大に執り行われた。両家の絆は固い。' },
+        { label: '断る', fx: { trust: -5 }, reply: '「……そうか」' },
+      ] });
+    return;
+  }
+  if (A.request && G.turn >= G.nextReqAt){
+    G.nextReqAt = G.turn + ri(8, 11);
+    const kinds = [ { k: 'gold', n: 120, label: '金120', why: '軍資金が足りぬ' }, { k: 'food', n: 150, label: '食料150', why: '兵糧が心許ない' }, { k: 'soldiers', n: 200, label: '兵200', why: '前線の兵が足りぬ' } ];
+    const q = kinds[Math.floor(R() * 3)];
+    const fx = {}; fx[q.k] = -q.n; fx.trust = 7;
+    const refuse = { trust: -9 }; if (A.betray === 'meter') refuse.betray = 22;
+    push(G, { kind: 'event', request: true, title: A.name + 'からの要請', speaker: 'ally',
+      text: REQUEST_LINES[G.ally].replace('{why}', q.why).replace('{what}', q.label),
+      choices: [
+        { label: '応える（' + q.label + '）', fx, need: { [q.k]: q.n }, special: 'reqok', reply: REQUEST_OK[G.ally] },
+        { label: '断る', fx: refuse, special: 'reqng', reply: REQUEST_NG[G.ally] },
+      ] });
+  }
+}
+const REQUEST_LINES = {
+  nobunaga: '「{why}。{what}を出せ。今すぐにだ」',
+  hideyoshi: '「殿、{why}のでござる。{what}ほど、お助けくだされ！」',
+  masamune: '「{why}。{what}、回してくれ。あとで倍にして返す」',
+  harukata: '「{why}。{what}だ。……断るなら、それも答えとして受け取る」',
+};
+const REQUEST_OK = { nobunaga: '「で、あるか。働きで返す」', hideyoshi: '「さすが殿！ この恩は忘れませぬ！」', masamune: '「話がわかるな」', harukata: '「……借りにしておく」' };
+const REQUEST_NG = { nobunaga: '「そうか。覚えておく」', hideyoshi: '「……殿もお苦しいのでござるな」', masamune: '「ケチな男だ」', harukata: '「……そうか。よくわかった」' };
+
+/* ── 物語・共通イベント（約4〜6季に1回） ── */
+function storyOrCommon(G){
+  if (G.turn < G.nextEventAt) return;
+  /* 同じ季に他のイベントが積まれていたら次の季に回す */
+  if (G.pending.some(d => d.kind === 'event')){ G.nextEventAt = G.turn + 1; return; }
+  G.nextEventAt = G.turn + ri(4, 6);
+  const A = ally(G);
+  const wantStory = G.allyActive && G.storyIdx < 3 && (G.eventSlot % 2 === 0 || G.turn > G.maxTurn * 0.6);
+  G.eventSlot++;
+  if (wantStory){
+    const s = A.story[G.storyIdx++];
+    push(G, { kind: 'event', story: true, title: s.title, speaker: 'ally', text: s.text, choices: eventChoices(s.choices) });
+    return;
+  }
+  const st = STAGES[G.stage];
+  const cands = COMMON.filter(c => !G.commonsUsed[c.id] && (c.trouble || 0) <= st.trouble && c.when(G));
+  if (!cands.length){
+    if (G.allyActive && G.storyIdx < 3){ const s = A.story[G.storyIdx++]; push(G, { kind: 'event', story: true, title: s.title, speaker: 'ally', text: s.text, choices: eventChoices(s.choices) }); }
+    return;
+  }
+  /* ステージ3はトラブルが起きやすい */
+  const wt = c => c.weight(G) * (c.trouble ? 1 + st.trouble * 0.6 : 1);
+  let sum = cands.reduce((s, c) => s + wt(c), 0), x = R() * sum, c = cands[0];
+  for (const cc of cands){ x -= wt(cc); if (x <= 0){ c = cc; break; } }
+  G.commonsUsed[c.id] = true;
+  push(G, { kind: 'event', common: true, title: c.title, speaker: 'narr', text: c.text, choices: eventChoices(c.choices) });
+}
+
+/* ── 好機 ──
+   戦：敵の「隙」を物見が見つける（攻めるかどうか・いつ攻めるかは軍令で自分が決める）
+   外交：向こうから使者が来る（軍令を使わずに外交できる） */
+function opportunities(G){
+  const P = POLICIES[G.policy];
+  /* 判定に外れたら次の季にもう一度判定する（だいたい warEvery 季に1回になる） */
+  if (G.turn - G.lastWarCheck >= P.warEvery){
+    const cand = hostiles(G).filter(e => e.gapUntil < G.turn);
+    if (cand.length && R() < P.warP){
+      G.lastWarCheck = G.turn;
+      const e = cand[Math.floor(R() * cand.length)];
+      e.gapUntil = G.turn + 1;
+      addLog(G, '物見の報せ：' + e.house + '家の備えに隙がある。（この季と次の季、攻めれば有利度+' + GAP_BONUS + '）', 'warn');
+    }
+  }
+  const s = share(G);
+  const dipEvery = (G.policy === 'eco' && s >= 0.4) ? 2 : P.dipEvery;
+  const dipP = (G.policy === 'eco' && s >= 0.4) ? 0.7 : P.dipP;
+  if (G.turn - G.lastDipCheck >= dipEvery){
+    const t = weakest(G, threats(G));
+    if (t && R() < dipP){ G.lastDipCheck = G.turn; push(G, dipOpp(G, t)); }
+  }
+}
+const GAP_BONUS = 1;
+function hasGap(G, e){ return e.gapUntil >= G.turn; }
+/* 従属を迫れる上限（相手の戦力 < 合計戦力×これ）。国力方針は蓄えの威光で少し広い */
+function vassalLimit(G){ return share(G) >= 0.4 ? 1.05 : G.policy === 'eco' ? 0.9 : 0.75; }
+const DIP_POLICY_BONUS = 0.1;   /* 外交方針は同盟・従属の成功率+10% */
+const ENVOY_PENALTY = 0.2;   /* 自分から使者を送ると、向こうから来たときより20%通りにくい */
+function allianceChance(G, e, own){ return clamp(0.42 + (G.allyActive ? ally(G).dip : 0) / 100 + (totalPower(G) > e.power ? 0.15 : -0.12) + (G.policy === 'dip' ? DIP_POLICY_BONUS : 0) - (own ? ENVOY_PENALTY : 0), 0.05, 0.95); }
+/* 従属の成功率は戦力差で決まる。相手が自国の2割なら約8割、半分なら約5割、0.75倍なら約3割
+   （＋同盟相手の外交補正、外交方針+10%） */
+function vassalChance(G, e, own){
+  const r = clamp(e.power / Math.max(1, totalPower(G)), 0, 1.2);
+  return clamp(0.95 - r * 0.85 + (G.allyActive ? ally(G).dip : 0) / 100 + (G.policy === 'dip' ? DIP_POLICY_BONUS : 0) - (own ? ENVOY_PENALTY : 0), 0.05, 0.95);
+}
+function canVassal(G, e){ return e.power < totalPower(G) * vassalLimit(G); }
+function dipOpp(G, e, own){
+  const ch = [
+    { label: '同盟を申し入れる（成功' + Math.round(allianceChance(G, e, own) * 100) + '%）', special: 'alliance', target: e.id, own },
+    { label: '従属を迫る（成功' + Math.round(vassalChance(G, e, own) * 100) + '%）', special: 'vassal', target: e.id, own, disabled: !canVassal(G, e), why: '相手が強すぎる（合計戦力の' + vassalLimit(G) + '倍未満まで）' },
+    { label: '不可侵を結ぶ（金100・成功80%）', special: 'nonagg', target: e.id, need: { gold: 100 }, disabled: e.state === 'nonagg', why: '既に不可侵' },
+    own ? { label: 'やめる（軍令を使わない）', special: 'cancelOrder', target: e.id } : { label: '見送る', fx: {} },
+  ];
+  return { kind: 'opp_dip', own: !!own, title: own ? e.house + '家へ使者' : '外交の好機', speaker: 'narr', targets: [e.id],
+    text: own ? e.name + 'のもとへ使者を送る（手土産に金' + ENVOY_COST + '）。何を申し入れる？\n（自分から持ちかけると、向こうから使者が来たときより成功率が20%低い。やめれば金は戻る）'
+              : e.name + 'の使者が来ている。今なら話ができそうだ。' + (share(G) >= 0.4 ? '\n（国力が天下の4割を超え、従属を迫れる相手が広がっている）' : ''),
+    choices: ch };
+}
+
+/* 従属を拒まれた：攻め滅ぼすか、見逃すか */
+function refusalDecision(G, e){
+  return { kind: 'event', kicker: '外交決裂', title: e.house + '家、従属を拒む', speaker: 'narr', targets: [e.id],
+    text: e.name + '「誰が膝など屈するものか！」\n使者は追い返された。今なら討伐の大義名分が立つ。勝てば' + e.house + '家を滅ぼし、領地' + e.prov + '国をすべて手に入れる。',
+    choices: [
+      { label: '攻め滅ぼす（討伐戦・食料60）', special: 'conquer', target: e.id, need: { food: 60 }, army: true },
+      { label: '今は見逃す', fx: {} },
+    ] };
+}
+
+/* ── 変革の時（14季ごと） ── */
+const KEEP_BONUS = { mil: { drill: 6, equipProg: 50 }, dip: { trust: 10, gold: 80 }, eco: { food: 200, gold: 150 } };
+function reformDecision(G){
+  const others = POLICY_KEYS.filter(k => k !== G.policy);
+  const kb = KEEP_BONUS[G.policy];
+  const kbText = kb.equipProg ? '練兵+6・装備の進み+50' : fxText(kb);
+  return { kind: 'reform', title: '変革の時', speaker: 'narr',
+    text: '家臣たちが評定に集まった。「このまま' + POLICIES[G.policy].name + 'を続けるか、国の舵を切るか。ご決断を」',
+    choices: [ { label: '方針を貫く（' + kbText + '）', special: 'keep' } ]
+      .concat(others.map(k => ({ label: POLICIES[k].icon + ' ' + POLICIES[k].name + 'へ転換', special: 'switch', policy: k }))) };
+}
+
+/* =====================================================================
+   選択の処理。戻り値 { reply, outcome } を UI が表示する
+   ===================================================================== */
+function choose(G, idx){
+  const d = G.pending[0];
+  if (!d || d.kind === 'battle') return null;
+  const c = d.choices[idx];
+  if (!c || choiceBlock(G, c)) return null;
+  G.pending.shift();
+  if (c.order) G.orderUsed = true;
+  if (d.kind === 'event') G.stats.events++;
+  let reply = c.reply || '', ok = null;
+  const e = c.target ? G.enemies.find(x => x.id === c.target) : null;
+  switch (c.special){
+    case 'attack':
+    case 'conquer':
+      marchOut(G);
+      G.pending.unshift(newBattle(G, e, c.special));
+      return { reply: e.house + '家へ出陣！', battle: true };
+    case 'preempt': {
+      marchOut(G);
+      const b = newBattle(G, e, 'attack'); b.preempt = true;
+      G.pending.unshift(b);
+      return { reply: e.house + '家へ先手を打つ！', battle: true }; }
+    case 'twofront': {
+      const [ea, eb] = c.fronts.map(id => G.enemies.find(x => x.id === id));
+      const ba = newBattle(G, ea, 'defense', { fort: c.forts[0], alloc: c.alloc[0] }), bb = newBattle(G, eb, 'defense', { fort: c.forts[1], alloc: c.alloc[1] });
+      ba.front = 1; bb.front = 2;
+      G.pending.unshift(ba, bb);
+      addLog(G, '二正面：' + c.label + '。', 'warn');
+      return { reply: '', battle: true }; }
+    case 'scheme':
+    case 'breakup': {
+      const cost = c.special === 'breakup' ? 150 : SCHEME_COST;
+      G.gold -= cost; normalize(G);
+      ok = R() < clamp(schemeChance(G, e) + (c.special === 'breakup' ? 0.05 : 0), 0.15, 0.9);
+      if (ok){
+        cancelInvasion(G, e.id); e.power *= 0.85; e.invadeCd = Math.max(e.invadeCd, 3); e.gapUntil = Math.max(e.gapUntil, G.turn + 1);
+        reply = e.house + '家の家中に疑心が広がった。' + (c.special === 'breakup' ? '包囲網から抜け、' : '侵攻は取りやめ、') + '戦力-15%。いまは隙だらけだ。';
+        addLog(G, '離間の計が成った：' + e.house + '家の戦力-15%・隙あり。', 'good');
+      } else { reply = '調略は見破られた。' + e.house + '家は構わず兵を進めてくる。'; addLog(G, '離間の計は' + e.house + '家に見破られた。', 'bad'); }
+      break; }
+    case 'fort': {
+      G.food -= 80; normalize(G);
+      const v = plannedInvasion(G, e.id); if (v) v.fort = true;
+      reply = '堀を深くし、櫓を組み直した。' + e.house + '家が来れば、守りの戦で有利度+1.5。';
+      addLog(G, e.house + '家に備えて城の守りを固めた。', 'good');
+      break; }
+    case 'cancelOrder':
+      G.orderUsed = false; G.gold += ENVOY_COST; if (e) e.dipCd = d.prevCd || 0;
+      return { reply: '', ok: null };
+    case 'alliance': {
+      ok = R() < allianceChance(G, e, c.own);
+      if (ok){ e.state = 'ally'; e.resolved = 'dip'; G.lastResolve = 'dip'; cancelInvasion(G, e.id); reply = e.house + '家との同盟が成った。'; addLog(G, reply, 'good'); }
+      else { reply = e.house + '家は同盟を断ってきた。'; addLog(G, reply, 'dim'); }
+      break; }
+    case 'vassal': {
+      ok = R() < vassalChance(G, e, c.own);
+      if (ok){
+        const how = share(G) >= 0.4 && e.power >= totalPower(G) * 0.75 ? 'eco' : (share(G) >= 0.4 && G.policy === 'eco' ? 'eco' : 'dip');
+        e.state = 'vassal'; e.resolved = how; G.lastResolve = how;
+        cancelInvasion(G, e.id);
+        reply = e.house + '家が従属した。毎季、金30が入る。'; addLog(G, reply, 'good');
+      } else {
+        e.state = 'hostile';
+        reply = e.house + '家は従属を拒んだ。'; addLog(G, reply, 'bad');
+        G.pending.unshift(refusalDecision(G, e));
+      }
+      break; }
+    case 'nonagg': {
+      G.gold -= 100; normalize(G);
+      ok = R() < 0.8;
+      if (ok){
+        e.state = 'nonagg'; e.nonaggUntil = G.turn + 12;
+        cancelInvasion(G, e.id);
+        reply = e.house + '家と不可侵を結んだ（12季）。'; addLog(G, reply, 'good');
+      } else { reply = e.house + '家は金だけ受け取り、返事をよこさなかった。'; addLog(G, reply, 'bad'); }
+      break; }
+    case 'keep': {
+      const kb = KEEP_BONUS[G.policy];
+      applyFx(G, { drill: kb.drill, trust: kb.trust, gold: kb.gold, food: kb.food });
+      if (kb.equipProg) G.equipProg += kb.equipProg;
+      reply = POLICIES[G.policy].name + 'を貫く。家臣たちの士気が上がった。';
+      addLog(G, '変革の時：' + POLICIES[G.policy].name + 'を貫いた。', 'good');
+      break; }
+    case 'switch':
+      G.policy = c.policy;
+      reply = '方針を' + POLICIES[c.policy].name + 'に改めた。';
+      addLog(G, '変革の時：' + POLICIES[c.policy].name + 'へ転換。', 'big');
+      break;
+    case 'marry':
+      applyFx(G, c.fx); G.married = true; G.betray = Math.min(G.betray, 25);
+      addLog(G, ally(G).name + '家と婚姻を結んだ。援軍×1.12。', 'good');
+      break;
+    case 'reqok': applyFx(G, c.fx); G.stats.requestsMet++; addLog(G, '要請に応えた。信頼+7。', 'good'); break;
+    case 'reqng': applyFx(G, c.fx); G.stats.requestsRefused++; addLog(G, '要請を断った。信頼-9。', 'bad'); break;
+    case 'persuade':
+      G.betray = 25; G.trust = clamp(G.trust + 5, 0, 100);
+      addLog(G, '晴賢の謀反を説得で収めた。', 'good');
+      break;
+    case 'rebel': rebel(G, 'harukata'); break;
+    case 'masamune': rebel(G, 'masamune'); break;
+    default:
+      applyFx(G, c.fx);
+      if (d.story) addLog(G, '「' + d.title + '」― ' + c.label + '。' + (c.fx && fxText(c.fx) ? '（' + fxText(c.fx) + '）' : ''), '');
+      else if (d.kind === 'event') addLog(G, d.title + '：' + c.label + '。' + (c.fx && fxText(c.fx) ? '（' + fxText(c.fx) + '）' : ''), '');
+  }
+  checkEnd(G);
+  return { reply, ok };
+}
+
+/* 選べない理由（選べるなら ''） */
+function choiceBlock(G, c){
+  if (c.disabled) return c.why || '選べない';
+  if (c.order && G.orderUsed) return '今季の軍令はもう使った';
+  if (c.army && !armyReady(G)) return armyWhy(G);
+  if (!canAfford(G, c.need)) return '足りない（' + Object.keys(c.need).map(k => ({ gold: '金', food: '食料', soldiers: '兵' }[k]) + c.need[k]).join('・') + '必要）';
+  return '';
+}
+
+/* =====================================================================
+   軍令（1季に1つ。判断ポイントが片づいたあと、次の季へ進む前に出せる）
+   ===================================================================== */
+const ENVOY_COST = 80;   /* 使者の手土産 */
+const ORDERS = {
+  attack:  { name: '出陣',   need: { food: 60 } },
+  envoy:   { name: '使者',   need: { gold: ENVOY_COST } },
+  scheme:  { name: '離間の計', need: { gold: SCHEME_COST } },
+  recruit: { name: '徴兵',   need: { gold: 120 } },
+  drill:   { name: '調練',   need: { gold: 80 } },
+};
+/* 出陣のあとは兵を休ませる（武力2季・外交/国力3季） */
+function armyReady(G){ return G.turn >= G.readyAt; }
+function armyWhy(G){ return '兵が休養中（あと' + (G.readyAt - G.turn) + '季）'; }
+function marchOut(G){ G.food -= 60; G.tiredUntil = G.turn + 1; G.readyAt = G.turn + POLICIES[G.policy].rest; normalize(G); }
+function recruitAmount(G){ return 250 + G.prov * 15; }
+function canOrder(G){ return !G.result && !G.pending.length && !G.orderUsed; }
+/* 軍令を出せない理由（出せるなら ''） */
+function orderBlock(G, kind, e){
+  if (G.result || G.pending.length) return '先に目の前の判断を';
+  if (G.orderUsed) return '今季の軍令はもう使った';
+  const O = ORDERS[kind]; if (!O) return '不明な軍令';
+  if ((kind === 'attack' || kind === 'scheme' || kind === 'envoy') && !e) return '相手がいない';
+  if (kind === 'attack' && e.state !== 'hostile') return e.state === 'nonagg' ? '不可侵を結んでいる' : '敵対していない';
+  if (kind === 'attack' && !armyReady(G)) return armyWhy(G);
+  if (kind === 'scheme' && e.state !== 'hostile') return '敵対している家だけ';
+  if (kind === 'envoy'){
+    if (e.state !== 'hostile' && e.state !== 'nonagg') return '敵対していない';
+    if (e.dipCd > G.turn) return 'あと' + (e.dipCd - G.turn) + '季は会ってくれない';
+  }
+  if (kind === 'drill' && G.drill >= 100) return '練兵度は最大';
+  if (!canAfford(G, O.need)) return '足りない（' + Object.keys(O.need).map(k => ({ gold: '金', food: '食料' }[k]) + O.need[k]).join('・') + '必要）';
+  return '';
+}
+/* 出陣したときの初期有利度の見込み */
+function attackPreview(G, e){ return battleSetup(G, e, 'attack').init; }
+function order(G, kind, id){
+  const e = id ? G.enemies.find(x => x.id === id) : null;
+  if (orderBlock(G, kind, e)) return null;
+  G.orderUsed = true;
+  let reply = '', ok = null;
+  switch (kind){
+    case 'attack':
+      marchOut(G);
+      G.pending.unshift(newBattle(G, e, 'attack'));
+      return { battle: true, label: e.house + '家へ出陣' };
+    case 'envoy': {
+      G.gold -= ENVOY_COST; normalize(G);
+      const d = dipOpp(G, e, true); d.prevCd = e.dipCd;
+      e.dipCd = G.turn + 4;
+      G.pending.unshift(d);
+      return { decision: true, label: e.house + '家へ使者' }; }
+    case 'scheme': {
+      G.gold -= SCHEME_COST; normalize(G);
+      ok = R() < schemeChance(G, e);
+      if (ok){
+        cancelInvasion(G, e.id); e.power *= 0.85; e.gapUntil = Math.max(e.gapUntil, G.turn + 1); e.invadeCd = Math.max(e.invadeCd, 3);
+        reply = e.house + '家の重臣たちが疑い合い、家中が割れた。戦力-15%。この季と次の季は隙だらけだ。';
+        addLog(G, '離間の計が成った：' + e.house + '家の戦力-15%・隙あり。', 'good');
+      } else { reply = '調略は見破られ、使った金は戻らなかった。'; addLog(G, '離間の計は' + e.house + '家に見破られた。', 'bad'); }
+      return { ok, reply, label: e.house + '家へ離間の計' }; }
+    case 'recruit': {
+      const n = recruitAmount(G);
+      G.gold -= 120; G.soldiers += n; normalize(G);
+      addLog(G, '徴兵：兵+' + n + '。', 'good');
+      return { ok: null, reply: '村々から兵' + n + 'を集めた。', label: '徴兵（金120）' }; }
+    case 'drill':
+      G.gold -= 80; G.drill += 6; normalize(G);
+      addLog(G, '調練：練兵度+6。', 'good');
+      return { ok: null, reply: '兵たちを鍛え直した。練兵度+6。', label: '調練（金80）' };
+  }
+  return null;
+}
+
+/* 同盟相手が敵になる */
+function rebel(G, key){
+  const def = REBEL_DEFS[key], st = STAGES[G.stage];
+  let prov, power;
+  if (key === 'harukata'){
+    const take = Math.min(2, G.prov - 1);
+    G.prov -= take; prov = Math.max(1, take);
+    const lost = Math.round(G.soldiers * 0.3); G.soldiers -= lost;
+    power = 2000;
+    addLog(G, '陶晴賢が謀反！ ' + (take ? take + '国と' : '') + '兵' + lost + 'を奪って独立した。', 'bad');
+  } else {
+    prov = 2; power = 1550 * st.enemyMul;
+    addLog(G, '伊達政宗が独立し、奥州2国の大名として敵に回った。', 'bad');
+  }
+  allyLeaves(G, 'rebel');
+  G.enemies.push({ id: def.id, name: def.name, house: def.house, color: def.color, hint: def.hint, w: def.w,
+    prov, power, state: 'hostile', nonaggUntil: 0, resolved: null, invadeCd: 3, gapUntil: -1, dipCd: 0, rebel: true });
+  normalize(G);
+}
+
+/* =====================================================================
+   合戦
+   ===================================================================== */
+/* 戦力と初期有利度（乱数を使わない。見込みの表示にも使う）
+   opts.alloc：二正面での割り振り { own, aid }／opts.fort：籠城の備え */
+const SIEGE_MUL = 1.15;
+function battleSetup(G, e, mode, opts){
+  opts = opts || {};
+  const al = opts.alloc || { own: 1, aid: 1 };
+  const tm = mode === 'defense' && isTired(G) ? TIRED_MUL : 1;
+  const own = ownPower(G) * al.own * tm, aid = aidPower(G) * al.aid * tm, total = own + aid;
+  const mods = [];
+  let bonus = 0;
+  if (mode !== 'defense' && hasGap(G, e)){ bonus += GAP_BONUS; mods.push('隙あり +' + GAP_BONUS); }
+  if (mode === 'defense' && opts.fort){ bonus += 1.5; mods.push('籠城の備え +1.5'); }
+  if (tm < 1) mods.push('出陣の疲れ（守り-20%）');
+  if (opts.alloc && (al.own < 1 || al.aid < 1)) mods.push('兵の割り振り：自軍' + Math.round(al.own * 100) + '%・援軍' + Math.round(al.aid * 100) + '%');
+  /* 攻める側は城を落とさねばならないぶん不利（戦力が敵の1.15倍でやっと五分） */
+  const need = mode === 'defense' ? 1 : SIEGE_MUL;
+  const init = clamp((total / Math.max(1, e.power * need) - 1) * 2.5, -2.5, 2.5) + bonus;
+  return { own, aid, total, init, mods, ownFrac: al.own };
+}
+function newBattle(G, e, mode, opts){
+  const s = battleSetup(G, e, mode, opts);
+  const b = { kind: 'battle', mode, enemyId: e.id, title: (mode === 'attack' ? e.house + '家への出陣' : mode === 'conquer' ? e.house + '家討伐' : e.house + '家の侵攻'),
+    own: s.own, aid: s.aid, total: s.total, enemyPower: e.power, init: s.init, adv: s.init, mods: s.mods, ownFrac: s.ownFrac,
+    rounds: [], outcome: null, scouted: null, next: null };
+  b.next = drawStance(e, stanceWeights(G, b, e));
+  return b;
+}
+/* 自軍の作戦 t に一番効く敵の構え */
+function counterOf(t){ return TACTIC_KEYS.reduce((a, k) => (MATCHUP[t][k] < MATCHUP[t][a] ? k : a), TACTIC_KEYS[0]); }
+/* いちばん多く使っている作戦（2回分以上のクセがあるとき） */
+function habitOf(G){
+  const k = TACTIC_KEYS.reduce((a, x) => (G.habit[x] > G.habit[a] ? x : a), TACTIC_KEYS[0]);
+  return G.habit[k] >= 2 ? k : null;
+}
+/* 敵の構えの出やすさ：家ごとの傾向＋こちらのクセへの対策＋前の陣の結果 */
+function stanceWeights(G, b, e){
+  const w = Object.assign({}, e.w);
+  const h = habitOf(G);
+  if (h) w[counterOf(h)] += Math.min(4, G.habit[h] * 0.7);
+  const last = b && b.rounds[b.rounds.length - 1];
+  if (last){
+    if (last.m > 0) w[last.stance] *= 0.3;        /* 読み負けた構えは捨てる */
+    else if (last.m < 0) w[last.stance] *= 2.5;   /* 読み勝った構えは繰り返す */
+  }
+  return w;
+}
+function drawStance(e, w){
+  w = w || e.w;
+  const tot = TACTIC_KEYS.reduce((s, k) => s + w[k], 0);
+  let x = R() * tot;
+  for (const k of TACTIC_KEYS){ x -= w[k]; if (x <= 0) return k; }
+  return 'hold';
+}
+/* 前の陣のあと、敵陣の様子（UIの読み筋） */
+function battleMood(b){
+  const last = b.rounds[b.rounds.length - 1];
+  if (!last || b.outcome) return null;
+  return last.m > 0 ? 'switch' : last.m < 0 ? 'repeat' : 'even';
+}
+function tacticBonus(G, tactic){
+  let b = 0;
+  if (tactic === 'ambush' && G.drill >= 60) b += 0.5;
+  if (tactic === 'siege' && G.food < 150) b -= 1;
+  return b;
+}
+/* 物見：1回の合戦で1度だけ。次の陣の敵の構えを探る。謀略に長けた家には偽の報せをつかまされやすい */
+const SCOUT_COST = 40;
+function scoutAccuracy(e){ return e.w.ambush >= 5 ? 0.5 : 0.75; }
+function scout(G){
+  const b = G.pending[0];
+  if (!b || b.kind !== 'battle' || b.outcome || b.scouted || G.gold < SCOUT_COST) return null;
+  const e = G.enemies.find(x => x.id === b.enemyId);
+  G.gold -= SCOUT_COST;
+  const acc = scoutAccuracy(e);
+  let said = b.next;
+  if (R() >= acc){ const others = TACTIC_KEYS.filter(k => k !== b.next); said = others[Math.floor(R() * others.length)]; }
+  b.scouted = { round: b.rounds.length, said, acc, truth: said === b.next };
+  return b.scouted;
+}
+/* 作戦を1回指示する。tactic=null はオート（堅守固定・補正なし）で残りを全部解決 */
+function battleRound(G, tactic){
+  const b = G.pending[0];
+  if (!b || b.kind !== 'battle' || b.outcome) return null;
+  const e = G.enemies.find(x => x.id === b.enemyId);
+  const auto = tactic == null;
+  do {
+    const t = auto ? 'hold' : tactic;
+    const stance = b.next || drawStance(e, stanceWeights(G, b, e));
+    const bonus = auto ? 0 : tacticBonus(G, t);
+    const m = MATCHUP[t][stance];
+    const delta = m + bonus;
+    b.adv += delta;
+    b.rounds.push({ tactic: t, stance, delta, bonus, auto, m });
+    G.habit[t] += 1;
+    b.next = b.rounds.length < 3 ? drawStance(e, stanceWeights(G, b, e)) : null;
+  } while (auto && b.rounds.length < 3);
+  if (b.rounds.length >= 3) finishBattle(G, b, e);
+  return b;
+}
+function finishBattle(G, b, e){
+  const res = b.adv > 0.4 ? 'win' : b.adv < -0.4 ? 'lose' : 'draw';
+  b.outcome = res;
+  for (const k of TACTIC_KEYS) G.habit[k] *= 0.7;   /* クセの噂は少しずつ薄れる */
+  const s0 = G.soldiers;
+  const loss = r => { G.soldiers *= 1 - r * (b.ownFrac == null ? 1 : b.ownFrac); };
+  if (b.mode === 'conquer' && res === 'win'){
+    /* 討伐戦に勝てば、その家を滅ぼして領地をすべて奪う */
+    const n = e.prov;
+    loss(0.16); G.stats.won++;
+    G.prov += n; G.stats.conquered += n;
+    addLog(G, e.house + '家を討伐！ 領地' + n + '国をすべて手に入れた。（領国' + G.prov + '）', 'good');
+    destroy(G, e, 'war');
+  } else if (b.mode === 'attack' || b.mode === 'conquer'){
+    if (res === 'win'){
+      loss(0.16); e.power *= 0.75; G.stats.won++;
+      addLog(G, e.house + '家との戦に勝利！', 'good');
+      takeProvince(G, e, 'war');
+      if (e.state === 'dead') G.lastResolve = 'war';
+    } else if (res === 'lose'){
+      loss(0.32); G.drill -= 4; G.stats.lost++;
+      addLog(G, e.house + '家との戦に敗れた……', 'bad');
+    } else {
+      loss(0.16); e.power *= 0.88; G.stats.draw++;
+      addLog(G, e.house + '家との戦は痛み分けに終わった。', 'warn');
+    }
+    if (b.preempt && res !== 'lose' && plannedInvasion(G, e.id)){
+      cancelInvasion(G, e.id); e.invadeCd = Math.max(e.invadeCd, 3);
+      addLog(G, '先手を取られた' + e.house + '家は、侵攻を取りやめた。', 'good');
+    }
+  } else {
+    if (res === 'win'){
+      loss(0.1); e.power *= 0.70; G.stats.defended++;
+      e.gapUntil = Math.max(e.gapUntil, G.turn + 1);   /* 退いた敵は反撃の好機 */
+      addLog(G, e.house + '家の侵攻を撃退した！（反撃の好機）', 'good');
+    } else if (res === 'lose'){
+      loss(0.2); G.prov -= 1; e.prov += 1; G.stats.lost++;
+      addLog(G, e.house + '家に1国を奪われた。（領国' + G.prov + '）', 'bad');
+    } else {
+      loss(0.16); e.power *= 0.88; G.stats.draw++;
+      addLog(G, e.house + '家の侵攻を食い止めた（痛み分け）。', 'warn');
+    }
+  }
+  b.lost = Math.round(s0 - G.soldiers);
+  normalize(G);
+  /* 二正面で先の戦線で国を失いきったら、残りの戦は無い */
+  if (G.prov <= 0) G.pending = G.pending.filter(x => x === b);
+}
+function closeBattle(G){
+  const b = G.pending[0];
+  if (!b || b.kind !== 'battle' || !b.outcome) return;
+  G.pending.shift();
+  checkEnd(G);
+}
+
+/* =====================================================================
+   決着
+   ===================================================================== */
+/* ルート：どの手段で何国ぶんを片づけたか。戦で奪った国数と、同盟・従属で取り込んだ家の国数を比べる */
+function routeOf(G){
+  const cnt = { war: G.stats.conquered, dip: 0, eco: 0 };
+  G.enemies.forEach(e => { if (e.resolved === 'dip' || e.resolved === 'eco') cnt[e.resolved] += e.prov; });
+  let best = G.lastResolve || 'war', bv = -1;
+  for (const k of ['war', 'dip', 'eco']){ if (cnt[k] > bv || (cnt[k] === bv && k === G.lastResolve)){ bv = cnt[k]; best = k; } }
+  return best;
+}
+const ROUTE_NAMES = { war: '武力統一', dip: '外交統一', eco: '国力統一' };
+function checkEnd(G){
+  if (G.result) return;
+  if (G.prov <= 0){ G.result = { type: 'fall' }; G.pending = []; addLog(G, '最後の城が落ちた。', 'bad'); return; }
+  if (G.enemies.every(e => e.state === 'ally' || e.state === 'vassal' || e.state === 'dead')){
+    G.result = { type: 'unify', route: routeOf(G) }; G.pending = []; addLog(G, '天下統一！', 'big'); return;
+  }
+  if (G.turn >= G.maxTurn && !G.pending.length){ G.result = { type: 'timeout' }; addLog(G, '時は尽きた。', 'big'); }
+}
+function timeoutText(G){
+  if (G.prov >= 8) return '天下まであと一歩。後世「最も天下に近かった大名」と語られることになる。';
+  if (G.prov >= 4) return '一地方を束ねる大大名として名を残した。だが、天下には届かなかった。';
+  if (G.prov >= 2) return '国を広げはしたが、群雄の一人として歴史に埋もれていった。';
+  return '一国を守り抜いた。それもまた、ひとつの生き方だ。';
+}
+
+/* 盤面用：各家の国数 */
+function territory(G){
+  const out = [{ id: 'me', house: '自国', prov: G.prov, color: '#d23a2a', state: 'me' }];
+  G.enemies.forEach(e => { if (e.prov > 0) out.push({ id: e.id, house: e.house, prov: e.prov, color: e.color, state: e.state }); });
+  return out;
+}
+
+/* 同盟ルーレット：ステージの候補3人から1人（何度でも引き直せる） */
+function drawAlly(stageIdx){ const c = STAGES[stageIdx].allies; return c[Math.floor(R() * c.length)]; }
+function allyLine(G){
+  const L = ally(G).lines;
+  if (!G.allyActive) return '';
+  return G.trust >= 70 ? L.high : G.trust >= 40 ? L.mid : L.low;
+}
+
+globalThis.__DS__ = {
+  STAGES, POLICIES, POLICY_KEYS, TACTICS, TACTIC_KEYS, MATCHUP, ENEMY_DEFS, ALLIES, ALLY_KEYS, COMMON, STATE_NAMES, ROUTE_NAMES,
+  setRng, mulberry32, drawAlly, allyLine, R, clamp, newGame, advance, choose, battleRound, closeBattle, checkEnd,
+  ownPower, aidPower, totalPower, scaleFactor, share, strongest, weakest, hostiles, threats, vassalCount, allyHouseCount,
+  seasonName, yearOf, reignYears, fxText, canAfford, timeoutText, territory, allianceChance, vassalChance, canVassal, drawStance, tacticBonus,
+  ORDERS, order, orderBlock, armyReady, canOrder, attackPreview, recruitAmount, choiceBlock, schemeChance, hasGap, isTired, plannedInvasion, defensePower,
+  stanceWeights, habitOf, counterOf, battleMood, scout, scoutAccuracy, SCOUT_COST, SCHEME_COST, GAP_BONUS, battleSetup,
+};
+})();
+</script>
+<script>
+"use strict";
+/* =====================================================================
+   同盟ルーレット戦国記 ― UI（DOM 描画と時間の進行）
+   ===================================================================== */
+(function(){
+const D = globalThis.__DS__;
+const GAME_URL = 'https://red-freegames.github.io/doumei-sengoku/';
+const TAG = '#同盟ルーレット戦国記';
+const YEAR_STEP_MS = 260;   /* 「1年進む」で1季ずつ見せる間隔 */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = n => Math.round(n).toLocaleString('ja-JP');
+const MON = { nobunaga: '織', hideyoshi: '豊', ieyasu: '徳', masamune: '伊', masayuki: '真', yoshihiro: '島', harukata: '陶', naoie: '宇', ujizane: '今' };
+
+/* localStorage はステージ解放の記録だけ。例外環境でも止まらないようにする */
+const STORE_KEY = 'drs_clears_v1';
+function storeGet(){ try { const v = localStorage.getItem(STORE_KEY); return v ? JSON.parse(v) || {} : {}; } catch (e){ return {}; } }
+function storeSet(v){ try { localStorage.setItem(STORE_KEY, JSON.stringify(v)); } catch (e){} }
+function unlocked(i){ if (i === 0) return true; const c = storeGet(); return !!c[D.STAGES[i - 1].id]; }
+
+const S = { screen: 'title', G: null, busy: false, reply: null, prev: null, delta: {}, stage: 0, rolling: false };
+
+function mon(key, cls){ const A = D.ALLIES[key]; return '<div class="mon ' + (cls || '') + '" style="background:' + A.color + '">' + MON[key] + '</div>'; }
+function enemyMon(e){ return '<div class="mon sm" style="background:' + e.color + '">' + esc(e.house[0]) + '</div>'; }
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 1800); }
+
+/* ── オーバーレイ ── */
+function openOv(html, solid){ $('sheet').innerHTML = html; $('ov').classList.add('on'); $('ov').classList.toggle('solid', !!solid); $('ov').scrollTop = 0; }
+function closeOv(){ $('ov').classList.remove('on', 'solid'); $('sheet').innerHTML = ''; }
+function ovOpen(){ return $('ov').classList.contains('on'); }
+
+/* =====================================================================
+   タイトル（ステージ選択）
+   ===================================================================== */
+function toTitle(){
+  if (S.screen === 'game' && S.G && !S.G.result && !confirm('いまの天下取りを中断してタイトルに戻りますか？')) return;
+  S.screen = 'title'; S.G = null; S.reply = null; S.busy = false; $('game').hidden = true; $('wrap').classList.remove('playing');
+  const cl = storeGet();
+  const stages = D.STAGES.map((st, i) => {
+    const ok = unlocked(i), done = !!cl[st.id];
+    return '<button class="stage" ' + (ok ? '' : 'disabled') + ' onclick="UI.pickStage(' + i + ')">' +
+      '<span class="seal">' + (done ? '制覇' : ok ? 'ステージ' + st.id : '🔒 前章を制覇で解放') + '</span>' +
+      '<div class="sn">' + st.name + '<small>' + st.cls + '</small></div>' +
+      '<div class="cand">同盟候補：' + st.allies.map(k => D.ALLIES[k].name).join('・') + '</div>' +
+      '<div class="meta">制限 ' + st.maxTurn + '季（' + st.maxTurn / 4 + '年）／' + st.minutes + '／' + st.diff + '</div></button>';
+  }).join('');
+  openOv(
+    '<div class="title"><div class="logo"><em>同盟</em>ルーレット<br>戦国記</div>' +
+    '<div class="tl">最初の同盟相手は、ルーレットで決まる。<br>毎季ひとつ、軍令を下す。いつ、どこを攻めるか。<br>攻めれば留守を突かれ、同時に来れば兵は二手に割れる。</div>' +
+    '<div class="hanko">同盟相手は全9人</div></div>' + stages +
+    '<details class="howto"><summary>📜 遊び方</summary><ol>' +
+    '<li>ステージを選ぶと、同盟相手が<b>ルーレット</b>で決まる。気に入らなければ何度でも<b>引き直せる</b>。</li>' +
+    '<li><b>方針</b>を1つ選ぶ。「<b>次の季へ</b>」を押すたびに1季（3か月）進み、数値は方針どおりに自動で伸びる。</li>' +
+    '<li>毎季ひとつ<b>軍令</b>を出せる：<b>出陣</b>（どの家をいつ攻めるかは自分で決める）・<b>使者</b>（同盟・従属・不可侵）・<b>離間の計</b>・<b>徴兵</b>・<b>調練</b>。出陣のあとは兵が休み、守りも手薄になる。</li>' +
+    '<li>敵も攻めてくる。<b>侵攻の兆し</b>が見えたら、先手を打つ・離間・不可侵・籠城の備えから選ぶ。2家が同じ季に来れば<b>二正面</b>。兵をどう割り振るかを決める。強くなりすぎると<b>包囲網</b>が敷かれる。</li>' +
+    '<li>合戦では作戦を3回選ぶ。敵は家ごとの<b>傾向</b>に加えて、<b>あなたの手癖</b>を読み、前の陣の結果で構えを変えてくる。<b>物見</b>を放てば次の構えを探れるが、偽の報せもある。</li>' +
+    '<li>同盟相手の<b>信頼度</b>が援軍の強さを決める。ただし自軍が手薄だと、同盟軍も本気を出さない。</li>' +
+    '<li>すべての家を<b>同盟・従属・滅亡</b>にすれば天下統一。制限の季が尽きるか、最後の国を失えば終わり。</li>' +
+    '</ol></details>', true);
+}
+
+/* =====================================================================
+   同盟ルーレット
+   ===================================================================== */
+function pickStage(i){
+  if (!unlocked(i) || S.rolling) return;
+  S.stage = i;
+  const st = D.STAGES[i];
+  const winner = D.drawAlly(i);
+  const cands = st.allies.map((k, j) => '<div class="cand3" id="rc' + j + '">' + mon(k) + '<div><div class="nm">' + D.ALLIES[k].name + '</div><div class="ttl">' + D.ALLIES[k].title + '</div></div></div>').join('');
+  openOv('<div class="kicker">' + st.name + '</div><h2>同盟ルーレット</h2><div class="narr" style="text-align:center;margin:0">運命の同盟相手は――</div><div class="wheel">' + cands + '</div><div id="rlRes"></div>');
+  S.rolling = true;
+  const wi = st.allies.indexOf(winner);
+  /* だんだん遅くなって止まる。止まる位置は先に決めておく */
+  const steps = 14 + ((wi - 14 % 3) + 3) % 3;
+  let n = 0;
+  const tick = () => {
+    for (let j = 0; j < 3; j++){ const el = $('rc' + j); if (el) el.classList.toggle('hl', j === n % 3); }
+    if (n >= steps){ S.rolling = false; rouletteDone(winner); return; }
+    n++;
+    setTimeout(tick, 60 + Math.pow(n / steps, 3) * 420);
+  };
+  tick();
+}
+function rouletteDone(key){
+  const st = D.STAGES[S.stage], A = D.ALLIES[key];
+  st.allies.forEach((k, j) => { const el = $('rc' + j); if (el){ el.classList.remove('hl'); el.classList.add(k === key ? 'win' : 'lose'); } });
+  const feat = [];
+  feat.push('基礎兵力 <b>' + fmt(A.base) + '</b>');
+  feat.push('経済 <b>×' + A.econ + '</b>');
+  feat.push('外交 <b>' + (A.dip > 0 ? '+' : A.dip < 0 ? '' : '±') + A.dip + '</b>');
+  feat.push(A.request ? '支援の要請あり' : '要請なし');
+  const bt = { never: '裏切らない', independence: '独立の野心あり', meter: '⚠ 裏切りあり', unrest: '家中が荒れる' }[A.betray];
+  feat.push(bt);
+  $('rlRes').innerHTML = '<div class="prof"><b>' + A.name + '</b>（' + A.title + '）<br>' + A.persona + '<div class="row">' + feat.map(f => '<span>' + f + '</span>').join('') + '</div></div>' +
+    '<button class="btn pri" onclick="UI.toPolicy(\'' + key + '\')">' + A.name + 'と組む</button>' +
+    '<button class="btn ghost" style="margin-top:8px" onclick="UI.pickStage(' + S.stage + ')">🎲 引き直す</button>';
+}
+
+/* ── 方針選択 ── */
+const POL_DETAIL = {
+  mil: '毎季 兵+（150＋領国×12）・練兵+2.4・装備が少しずつ進む／食料-10',
+  dip: '毎季 信頼+2.2・金+（15＋領国×3）・兵+70・練兵+0.8',
+  eco: '毎季 食料+（100＋領国×22）・金+（40＋領国×7）・兵+90・練兵+0.7',
+};
+function toPolicy(key){
+  S.pendingAlly = key;
+  const A = D.ALLIES[key];
+  openOv('<div class="kicker">国の方針</div><h2>どう国を育てる？</h2>' +
+    '<div class="say">' + mon(key) + '<div class="txt">' + esc(A.lines.mid) + '</div></div>' +
+    '<div class="choices">' + D.POLICY_KEYS.map(k => {
+      const P = D.POLICIES[k];
+      return '<button class="btn" onclick="UI.start(\'' + k + '\')"><div class="pol"><span class="ic">' + P.icon + '</span><span>' + P.name + '<small>' + P.short + '</small><small class="fx">' + POL_DETAIL[k] + '</small></span></div></button>';
+    }).join('') + '</div><div class="narr" style="font-size:12px;color:var(--sub);margin-top:10px">出陣できるのは、武力なら3季に1度、外交・国力なら4季に1度（あいだは兵の休養）。<br>方針は14季ごとの「変革の時」にだけ変えられる。</div>');
+}
+
+/* =====================================================================
+   ゲーム開始と時の流れ
+   ===================================================================== */
+function start(policy){
+  S.G = D.newGame(S.stage, S.pendingAlly, policy);
+  S.screen = 'game'; S.busy = false; S.reply = null; S.delta = {}; S.prev = snap(S.G);
+  $('game').hidden = false; $('wrap').classList.add('playing'); closeOv();
+  window.scrollTo(0, 0);
+  render();
+  toast(D.POLICIES[policy].name + 'で国づくりが始まった');
+}
+function snap(G){ return { food: G.food, gold: G.gold, soldiers: G.soldiers, equip: G.equip, drill: G.drill, prov: G.prov, trust: G.trust }; }
+function canAdvance(){ return S.screen === 'game' && S.G && !S.G.result && !S.G.pending.length && !S.reply && !S.busy && !ovOpen(); }
+/* 「次の季へ」 */
+function nextSeason(){ if (!canAdvance()) return; step(); }
+/* 「1年進む」：最大4季。事件・好機・決着が出たらそこで止まる */
+async function nextYear(){
+  if (!canAdvance()) return;
+  S.busy = true; renderTurnbar();
+  try {
+    for (let i = 0; i < 4; i++){
+      step();
+      if (!S.G || S.G.result || S.G.pending.length || S.reply) break;
+      if (i < 3) await new Promise(r => setTimeout(r, YEAR_STEP_MS));
+      if (!S.G || S.screen !== 'game') break;
+    }
+  } finally { S.busy = false; renderTurnbar(); }
+}
+function step(){
+  const G = S.G, before = snap(G);
+  D.advance(G);
+  const after = snap(G);
+  S.delta = {}; for (const k in after) S.delta[k] = after[k] - before[k];
+  render();
+  afterChange();
+}
+/* 状態が変わったあと：決着 → 判断ポイント の順に見る */
+function afterChange(){
+  const G = S.G;
+  if (!G) return;
+  if (G.result){ render(); showResult(); return; }
+  if (S.reply){ showReply(); return; }
+  if (G.pending.length){ showDecision(); return; }
+  closeOv(); render();
+}
+/* 下のバー：この季の出来事とボタン */
+function renderTurnbar(){
+  const G = S.G; if (!G) return;
+  const news = G.log.filter(l => l.t === G.turn).slice(-3);
+  $('tbNews').innerHTML = '<span class="h">' + D.yearOf(G.turn) + '年' + D.seasonName(G.turn) + '</span>' +
+    (G.turn === 0 ? '国づくりが始まった。' : news.length ? news.map(l => '<span class="' + l.cls + '">' + esc(l.text) + '</span>').join(' ') : '<span class="dim">大きな動きはなかった。</span>');
+  const nt = G.turn + 1, last = nt >= G.maxTurn;
+  $('bNextSub').textContent = '→ ' + D.yearOf(nt) + '年 ' + D.seasonName(nt) + (last ? '（最後の季）' : '');
+  const dis = !canAdvance();
+  $('bNext').disabled = dis; $('bYear').disabled = dis;
+  const ob = $('bOrd');
+  ob.disabled = dis;
+  ob.classList.toggle('ready', !G.orderUsed && !dis);
+  $('bOrdSub').textContent = G.orderUsed ? '済' : D.armyReady(G) ? '出陣できる' : '休養 あと' + (G.readyAt - G.turn) + '季';
+}
+
+/* =====================================================================
+   常時表示
+   ===================================================================== */
+function render(){
+  const G = S.G; if (!G) return;
+  const st = D.STAGES[G.stage], A = D.ALLIES[G.ally];
+  $('hDate').innerHTML = D.yearOf(G.turn) + '年 ' + D.seasonName(G.turn) + '<small>' + (G.turn + 1) + '季目</small>';
+  $('hRest').textContent = Math.max(0, G.maxTurn - G.turn);
+  const P = D.POLICIES[G.policy];
+  $('hPol').textContent = P.icon + ' ' + P.name;
+  $('hStage').textContent = st.name;
+
+  /* 同盟相手 */
+  const tags = [];
+  if (G.married) tags.push('<span class="tag gold">婚姻</span>');
+  if (G.armyMul > 1.001) tags.push('<span class="tag ai">援軍×' + G.armyMul.toFixed(2) + '</span>');
+  if (A.request) tags.push('<span class="tag sub">要請あり</span>');
+  if (A.betray === 'unrest' && G.allyActive) tags.push('<span class="tag bad">家中が荒れる（練兵 毎季-0.35）</span>');
+  let meter = '';
+  if (A.betray === 'meter' && G.allyActive){
+    const c = G.betray >= 70 ? 'var(--bad)' : G.betray >= 40 ? 'var(--warn)' : 'var(--sub)';
+    meter = '<div class="trow">謀反の気配<div class="bar"><i style="width:' + G.betray + '%;background:' + c + '"></i></div><b class="num">' + Math.round(G.betray) + '</b></div>';
+  }
+  if (A.betray === 'independence' && G.allyActive && !G.married && !G.independenceDone){
+    const at = Math.ceil(G.maxTurn * 0.55);
+    tags.push('<span class="tag ' + (G.trust < 55 ? 'bad' : 'sub') + '">' + at + '季目から独立の恐れ（信頼55未満で）</span>');
+  }
+  const tc = G.trust >= 70 ? 'var(--ai)' : G.trust >= 40 ? 'var(--gold)' : 'var(--bad)';
+  $('cAlly').className = 'card' + (G.allyActive ? '' : ' gone');
+  $('cAlly').innerHTML = '<div class="ally">' + mon(G.ally) + '<div class="who"><div class="nm">' + A.name + '</div><div class="ttl">' + A.title + (G.allyActive ? '' : '　― 同盟は失われた') + '</div>' +
+    '<div class="line">' + esc(G.allyActive ? D.allyLine(G) : '（もう、隣にはいない）') + '</div>' +
+    (G.allyActive ? '<div class="trow">信頼度<div class="bar"><i style="width:' + G.trust + '%;background:' + tc + '"></i></div><b class="num">' + Math.round(G.trust) + '</b></div>' : '') +
+    meter + (tags.length ? '<div class="tags">' + tags.join('') + '</div>' : '') + '</div></div>';
+
+  /* 戦力 */
+  const own = D.ownPower(G), aid = D.aidPower(G), total = own + aid;
+  const sf = D.scaleFactor(G);
+  const top = D.strongest(G, D.hostiles(G));
+  const sh = D.share(G);
+  $('cPow').innerHTML = '<h3>合計戦力<span class="r">天下に占める割合 ' + Math.round(sh * 100) + '%' + (sh >= 0.4 ? '（従属の範囲拡大）' : '') + '</span></h3>' +
+    '<div class="pow"><div class="big num">' + fmt(total) + '</div><div class="sub">自軍 <b class="num">' + fmt(own) + '</b> ＋ 同盟援軍 <b class="num">' + fmt(aid) + '</b>' +
+    (G.allyActive ? '<br>援軍の本気度 <b class="num" style="color:' + (sf < 1 ? 'var(--bad)' : 'var(--good)') + '">' + Math.round(sf * 100) + '%</b>' + (sf < 1 ? '（兵1000未満だと本気を出さない）' : '') : '') + '</div></div>' +
+    '<div class="split"><i style="width:' + (own / Math.max(1, total) * 100) + '%;background:var(--shu)"></i><i style="width:' + (aid / Math.max(1, total) * 100) + '%;background:var(--ai)"></i></div>' +
+    '<div class="legend"><span style="--c:var(--shu)">自軍</span><span style="--c:var(--ai)">同盟援軍</span></div>' +
+    (top ? '<div class="cmp">最強の敵 ' + top.name + '：<b class="num">' + fmt(top.power) + '</b>（' + (top.power > total ? '<span class="dn">こちらの' + (top.power / total).toFixed(2) + '倍</span>' : '<span class="up">こちらが上</span>') + '）</div>' : '');
+
+  /* 国力 */
+  const d = S.delta;
+  const dd = (k, dec) => { const v = d[k]; if (!v || Math.abs(v) < (dec ? 0.05 : 0.5)) return ''; return '<span class="' + (v > 0 ? 'up' : 'dn') + '">' + (v > 0 ? '+' : '') + (dec ? v.toFixed(1) : fmt(v)) + '</span>'; };
+  const cell = (k, label, v, extra, alert) => '<div class="st' + (alert ? ' alert' : '') + '"><div class="k">' + label + '</div><div class="v num">' + v + '</div><div class="d">' + (extra || dd(k)) + '</div></div>';
+  const foodUse = G.soldiers * 0.022, goldUse = G.soldiers * 0.012;
+  $('cStats').innerHTML =
+    cell('food', '🍚 食料', fmt(G.food), null, G.food < 150) +
+    cell('soldiers', '⚔ 兵士', fmt(G.soldiers), null, G.soldiers < 1000) +
+    cell('gold', '💰 金', fmt(G.gold), null, G.gold < 100) +
+    cell('equip', '🛡 装備Lv', G.equip + '<small style="font-size:11px">/10</small>', G.policy === 'mil' && G.equip < 10 ? '<span style="color:var(--sub)">次まで' + Math.max(0, Math.round(100 - G.equipProg)) + '%</span>' : '') +
+    cell('drill', '🎯 練兵度', Math.round(G.drill), dd('drill', true)) +
+    cell('prov', '🏯 領国', G.prov, null);
+  $('hVas').textContent = '同盟' + D.allyHouseCount(G) + '家・従属' + D.vassalCount(G) + '家　維持費 食料' + fmt(foodUse) + '／金' + fmt(goldUse);
+
+  /* 版図 */
+  const terr = D.territory(G);
+  const tot = terr.reduce((s, t) => s + t.prov, 0);
+  $('cMap').innerHTML = terr.map(t => Array.from({ length: t.prov }, () => '<i class="' + (t.state === 'me' ? 'me' : t.state) + '" style="background:' + t.color + '" title="' + esc(t.house) + '"></i>').join('')).join('');
+  $('hMap').textContent = '全' + tot + '国中 ' + G.prov + '国';
+
+  /* 諸大名 */
+  const maxP = Math.max(total, ...G.enemies.map(e => e.power));
+  const order = G.enemies.slice().sort((a, b) => (a.state === 'dead') - (b.state === 'dead') || b.power - a.power);
+  $('cDm').innerHTML = order.map(e => {
+    const iv = D.plannedInvasion(G, e.id), inv = !!iv;
+    const left = inv ? iv.at - G.turn : 0;
+    const chip = inv ? (iv.coalition ? '包囲網' : '侵攻の兆し') : e.state === 'nonagg' ? '不可侵' + Math.max(0, e.nonaggUntil - G.turn) + '季' : D.STATE_NAMES[e.state];
+    const ratio = e.state === 'dead' ? '' : '<span class="' + (e.power > total ? 'dn' : 'up') + '">' + (e.power / Math.max(1, total)).toFixed(2) + '倍</span>';
+    const tap = e.state === 'hostile' || e.state === 'nonagg' ? ' onclick="UI.orders(\'' + e.id + '\')"' : '';
+    return '<div class="dm ' + e.state + (inv ? ' inv' : '') + '"' + tap + '>' + enemyMon(e) + '<div class="info"><div class="r1"><span class="n">' + esc(e.name) + (D.hasGap(G, e) && e.state === 'hostile' ? '<span class="gapc">隙あり</span>' : '') + '</span><span class="pv">' + e.prov + '国</span><span class="pw num">' + (e.state === 'dead' ? '―' : fmt(e.power)) + '</span></div>' +
+      (e.state === 'dead' ? '' : '<div class="bar"><i style="width:' + (e.power / maxP * 100) + '%;background:' + e.color + '"></i></div>') +
+      '<div class="hint">' + (inv ? '<span class="invmsg">⚠ あと' + left + '季で攻め込んでくる' + (iv.fort ? '（籠城の備えあり）' : '') + '</span>' : esc(e.hint)) + (ratio ? '　' + ratio : '') + '</div></div>' +
+      '<span class="chip ' + (inv ? 'hostile' : e.state) + '">' + chip + '</span></div>';
+  }).join('');
+
+  /* ログ（新しい順） */
+  $('cLog').innerHTML = G.log.slice(-60).reverse().map(l => '<div class="' + l.cls + '"><span class="t">' + D.yearOf(l.t) + D.seasonName(l.t) + '</span>' + esc(l.text) + '</div>').join('');
+  renderTurnbar();
+}
+
+/* =====================================================================
+   軍令（1季に1つ）
+   ===================================================================== */
+function advWord(v){ return v >= 1.5 ? '有利' : v >= 0.4 ? 'やや有利' : v > -0.4 ? '五分' : v > -1.5 ? 'やや不利' : '不利'; }
+function advCls(v){ return v >= 0.4 ? 'up' : v <= -0.4 ? 'dn' : ''; }
+const sgn = v => (v > 0 ? '+' : '') + (Math.round(v * 10) / 10);
+function orders(focus){
+  const G = S.G;
+  if (!G || !canAdvance()) return;
+  const btn = (kind, id, label, sub) => {
+    const e = id ? G.enemies.find(x => x.id === id) : null;
+    const why = D.orderBlock(G, kind, e);
+    return '<button class="btn" ' + (why ? 'disabled' : '') + ' onclick="UI.order(\'' + kind + '\'' + (id ? ',\'' + id + '\'' : '') + ')">' + label + '<small>' + esc(why || sub) + '</small></button>';
+  };
+  /* いまの状況 */
+  const st = [];
+  st.push(G.orderUsed ? '今季の軍令は<b>済んだ</b>。' : '今季の軍令：<b>まだ</b>（1季に1つ）');
+  st.push(D.armyReady(G) ? '兵：<span class="up">出陣できる</span>（出陣後は' + D.POLICIES[G.policy].rest + '季ごと）' : '兵：<span class="dn">休養中 あと' + (G.readyAt - G.turn) + '季</span>');
+  if (D.isTired(G)) st.push('<span class="dn">出陣の疲れ：この季は守りの戦力-20%</span>');
+  const inc = G.invasions.slice().sort((a, b) => a.at - b.at).map(v => { const e = G.enemies.find(x => x.id === v.id); return e ? e.house + '（あと' + (v.at - G.turn) + '季' + (v.coalition ? '・包囲網' : '') + '）' : ''; }).filter(Boolean);
+  if (inc.length) st.push('<span class="dn">⚠ 迫る侵攻：' + inc.join('・') + '</span>');
+  const nextIn = G.invasions.filter(v => v.at === G.turn + 1);
+  const warnNext = nextIn.length && D.armyReady(G) && !G.orderUsed ? '<div class="hintbox" style="background:var(--shubg)">⚠ 次の季に ' + nextIn.map(v => G.enemies.find(x => x.id === v.id).house).join('・') + '家が来る。いま出陣すると、その戦は守りが2割落ちる。</div>' : '';
+  /* 諸大名 */
+  const list = G.enemies.filter(e => e.state === 'hostile' || e.state === 'nonagg')
+    .sort((a, b) => (b.id === focus) - (a.id === focus) || a.power - b.power);
+  const total = D.totalPower(G);
+  const cards = list.map(e => {
+    const iv = D.plannedInvasion(G, e.id);
+    const chips = [];
+    if (D.hasGap(G, e) && e.state === 'hostile') chips.push('<span class="gap">隙あり 有利度+' + D.GAP_BONUS + '</span>');
+    if (iv) chips.push('<span class="inv">' + (iv.coalition ? '包囲網' : '侵攻') + ' あと' + (iv.at - G.turn) + '季</span>');
+    if (e.state === 'nonagg') chips.push('<span class="na">不可侵 あと' + Math.max(0, e.nonaggUntil - G.turn) + '季</span>');
+    chips.push('<span>' + esc(e.hint) + '</span>');
+    const pv = D.attackPreview(G, e);
+    const atkSub = '食料60・' + advWord(pv) + '（' + sgn(pv) + '）';
+    return '<div class="ocard' + (e.id === focus ? ' focus' : '') + '"><div class="oh2">' + enemyMon(e) + '<span class="n">' + esc(e.name) + '</span><span class="m">' + e.prov + '国・戦力 ' + fmt(e.power) + '（' + (e.power / Math.max(1, total)).toFixed(2) + '倍）</span></div>' +
+      '<div class="ochips">' + chips.join('') + '</div><div class="obtns">' +
+      btn('attack', e.id, '⚔ 攻める', atkSub) +
+      btn('envoy', e.id, '🕊 使者', '金' + D.ORDERS.envoy.need.gold) +
+      btn('scheme', e.id, '🥷 離間', '金' + D.SCHEME_COST + '・' + Math.round(D.schemeChance(G, e) * 100) + '%') +
+      '</div></div>';
+  }).join('');
+  openOv('<div class="kicker">軍令</div><h2>今季の軍令</h2><div class="ostat">' + st.join('<br>') + '</div>' + warnNext +
+    '<div class="oh">内政</div><div class="ordg">' +
+    btn('recruit', null, '徴兵', '金120 → 兵+' + D.recruitAmount(G)) +
+    btn('drill', null, '調練', '金80 → 練兵+6') + '</div>' +
+    '<div class="oh">諸大名（攻める＝合戦の初期有利度の見込み。攻める側は敵の1.15倍の戦力で五分）</div>' + (cards || '<div class="narr">相手がいない。</div>') +
+    '<button class="btn ghost" style="margin-top:6px" onclick="UI.closeOrders()">閉じる</button>');
+}
+function closeOrders(){ closeOv(); render(); }
+function order(kind, id){
+  const G = S.G; if (!G) return;
+  const r = D.order(G, kind, id);
+  if (!r){ toast('いまは出せない'); return; }
+  if (r.battle || r.decision){ render(); afterChange(); return; }
+  S.reply = { title: '軍令', label: r.label, text: r.reply, ok: r.ok };
+  render(); afterChange();
+}
+
+/* =====================================================================
+   判断ポイント
+   ===================================================================== */
+function speakerHead(G, d){
+  if (d.speaker === 'ally' && G.allyActive) return '<div class="say">' + mon(G.ally) + '<div class="txt">' + esc(d.text) + '</div></div>';
+  if (d.enemyId || (d.targets && d.targets.length)){
+    const e = G.enemies.find(x => x.id === (d.enemyId || d.targets[0]));
+    if (e) return '<div class="say">' + enemyMon(e) + '<div class="txt" style="font-family:inherit;font-size:14.5px">' + esc(d.text) + '</div></div>';
+  }
+  return '<div class="narr">' + esc(d.text) + '</div>';
+}
+const KICK = { event: '事件', opp_war: '好機', opp_dip: '好機', reform: '14季ごとの評定', warning: '急報', coalition: '急報', twofront: '二正面' };
+function showDecision(){
+  const G = S.G, d = G.pending[0];
+  if (d.kind === 'battle'){ showBattle(); return; }
+  let kick = KICK[d.kind] || '';
+  if (d.kicker) kick = d.kicker; else if (d.crisis) kick = '危機'; else if (d.request) kick = '要請'; else if (d.story) kick = D.ALLIES[G.ally].name + ' 固有の物語'; else if (d.common) kick = '国内の出来事';
+  let extra = '';
+  if (d.own) kick = '軍令：使者';
+  if (d.kind === 'opp_war' || d.kind === 'opp_dip' || d.kind === 'warning' || d.kind === 'coalition' || d.kind === 'twofront'){
+    const total = D.totalPower(G);
+    const ids = d.targets || [d.enemyId];
+    extra = '<div class="hintbox">' + ids.map(id => { const e = G.enemies.find(x => x.id === id); return '<b>' + esc(e.name) + '</b> 戦力 ' + fmt(e.power) + '（' + e.prov + '国）― こちらの合計戦力 ' + fmt(total) + '<br>傾向：' + esc(e.hint); }).join('<hr style="border:0;border-top:1px dashed var(--line);margin:4px 0">') +
+      (d.kind === 'twofront' && D.isTired(G) ? '<br><span class="dn">出陣の疲れで守りの戦力-20%</span>' : '') +
+      (d.kind === 'warning' || d.kind === 'coalition' ? '<br>兵：' + (D.armyReady(G) ? '出陣できる' : '休養中（あと' + (G.readyAt - G.turn) + '季）') : '') + '</div>';
+  }
+  if (d.kind === 'reform') extra = '<div class="hintbox">いまの方針：<b>' + D.POLICIES[G.policy].icon + ' ' + D.POLICIES[G.policy].name + '</b><br>' + D.POLICY_KEYS.map(k => D.POLICIES[k].icon + ' ' + D.POLICIES[k].name + '：' + D.POLICIES[k].short).join('<br>') + '</div>';
+  const btns = d.choices.map((c, i) => {
+    const why = D.choiceBlock(G, c);
+    const fx = c.fx && D.fxText(c.fx);
+    let note = c.note || '';
+    if (c.preview){
+      const [ea, eb] = d.targets.map(id => G.enemies.find(x => x.id === id));
+      note = '見込み：' + ea.house + ' ' + advWord(c.preview[0]) + '（' + sgn(c.preview[0]) + '）／' + eb.house + ' ' + advWord(c.preview[1]) + '（' + sgn(c.preview[1]) + '）';
+    }
+    if (c.special === 'preempt' && !why){ const e = G.enemies.find(x => x.id === c.target); note += '／有利度 ' + sgn(D.attackPreview(G, e)); }
+    return '<button class="btn" ' + (why ? 'disabled' : '') + ' onclick="UI.choose(' + i + ')">' + esc(c.label) +
+      (fx ? '<small class="fx">' + esc(fx) + '</small>' : '') + (note && !why ? '<small class="fx">' + esc(note) + '</small>' : '') + (why ? '<small>' + esc(why) + '</small>' : '') + '</button>';
+  }).join('');
+  openOv('<div class="kicker">' + esc(kick) + '</div><h2>' + esc(d.title) + '</h2>' + speakerHead(G, d) + extra + '<div class="choices">' + btns + '</div>');
+}
+function choose(i){
+  const G = S.G; if (!G) return;
+  const d = G.pending[0];
+  const r = D.choose(G, i);
+  if (!r) return;
+  if (r.battle){ render(); showBattle(); return; }
+  if (d.choices[i].special === 'cancelOrder'){ render(); afterChange(); orders(d.targets[0]); return; }
+  const c = d.choices[i];
+  /* 返事を見せる（見送る・転換などで返事が無ければそのまま進む） */
+  if (r.reply || (r.ok !== null && r.ok !== undefined) || (c.fx && D.fxText(c.fx))){
+    S.reply = { title: d.title, text: r.reply, ok: r.ok, ally: d.speaker === 'ally' && G.allyActive, label: c.label, fx: c.fx && D.fxText(c.fx) };
+  }
+  render();
+  afterChange();
+}
+function showReply(){
+  const G = S.G, r = S.reply;
+  const ok = r.ok === true ? '<span class="okng ok">成功</span><br>' : r.ok === false ? '<span class="okng ng">失敗</span><br>' : '';
+  const body = r.ally && r.text ? '<div class="say">' + mon(G.ally) + '<div class="txt">' + esc(r.text) + '</div></div>' : (ok || r.text ? '<div class="reply">' + ok + esc(r.text || '') + '</div>' : '');
+  openOv('<div class="kicker">' + esc(r.title) + '</div><h2 style="font-size:19px">' + esc(r.label) + '</h2>' + body + (r.fx ? '<div class="hintbox" style="background:var(--aibg)">' + esc(r.fx) + '</div>' : '') +
+    '<button class="btn pri" onclick="UI.next()">続ける</button>');
+}
+function next(){ S.reply = null; afterChange(); }
+
+/* =====================================================================
+   合戦
+   ===================================================================== */
+const ADV_RANGE = 8;
+function advPos(v){ return (Math.max(-ADV_RANGE, Math.min(ADV_RANGE, v)) + ADV_RANGE) / (ADV_RANGE * 2) * 100; }
+function showBattle(){
+  const G = S.G, b = G.pending[0];
+  const e = G.enemies.find(x => x.id === b.enemyId);
+  const done = b.rounds.length;
+  const sign = v => (v > 0 ? '+' : '') + (Math.round(v * 10) / 10);
+  const sc = b.scouted;
+  const rl = b.rounds.map((r, i) => '<div><span>第' + (i + 1) + '陣</span><span>' + D.TACTICS[r.tactic] + (r.auto ? '（オート）' : '') + ' → 敵は<b>' + D.TACTICS[r.stance] + '</b>' + (r.bonus ? '（補正' + sign(r.bonus) + '）' : '') + (sc && sc.round === i ? (sc.truth ? '<span class="up">［物見的中］</span>' : '<span class="dn">［偽の報せ］</span>') : '') + '</span><span class="d ' + (r.delta > 0 ? 'up' : r.delta < 0 ? 'dn' : '') + '">' + sign(r.delta) + '</span></div>').join('');
+  const state = b.adv > 0.4 ? '<span class="up">優勢</span>' : b.adv < -0.4 ? '<span class="dn">劣勢</span>' : '五分';
+  const bonusNote = [];
+  if (G.drill >= 60) bonusNote.push('練兵度60以上：奇襲+0.5'); else bonusNote.push('奇襲は練兵度60以上で+0.5（いま' + Math.round(G.drill) + '）');
+  if (G.food < 150) bonusNote.push('<span class="dn">食料150未満：兵糧攻め-1</span>');
+  let ctl;
+  if (b.outcome){
+    const word = { win: b.mode === 'defense' ? '撃退' : '勝利', lose: '敗北', draw: '引き分け' }[b.outcome];
+    const res = b.mode === 'conquer' && b.outcome === 'win' ? { win: e.house + '家を滅ぼし、領地をすべて手に入れた。' }
+      : b.mode !== 'defense'
+      ? { win: e.house + '家から1国を奪った。' + (e.state === 'dead' ? e.house + '家は滅亡した。' : '敵の戦力は75%に。'), lose: '兵の32%を失い、練兵度-4。', draw: '双方に損害。敵の戦力は88%に。' }[b.outcome]
+      : { win: '敵の戦力は70%に落ちた。退いた敵には隙がある（反撃の好機）。', lose: '1国を奪われた。', draw: '双方に損害。敵の戦力は88%に。' }[b.outcome];
+    const pre = b.preempt ? (b.outcome !== 'lose' ? '<br><b>' + e.house + '家の侵攻は止まった。</b>' : '<br><span class="dn">' + e.house + '家の侵攻は止まらない。</span>') : '';
+    ctl = '<div class="outcome ' + b.outcome + '">' + word + '</div><div class="narr" style="text-align:center">' + res + pre + '<br>自軍の損害：兵' + fmt(b.lost) + '</div><button class="btn pri" onclick="UI.closeBattle()">続ける</button>';
+  } else {
+    ctl = '<div class="narr" style="text-align:center;margin:4px 0 8px;font-weight:800">第' + (done + 1) + '陣の作戦は？</div><div class="tacs">' +
+      D.TACTIC_KEYS.map(t => '<button class="btn" onclick="UI.tactic(\'' + t + '\')">' + D.TACTICS[t] + '</button>').join('') + '</div>' +
+      (sc ? '' : '<button class="btn" style="margin-top:8px;text-align:center" ' + (G.gold < D.SCOUT_COST ? 'disabled' : '') + ' onclick="UI.scout()">🔭 物見を放つ（金' + D.SCOUT_COST + '）<small>次の陣の敵の構えを探る。1回の合戦で1度。' + (D.scoutAccuracy(e) < 0.75 ? '謀略に長けた相手は偽の報せを流してくる' : 'たまに外れる') + '</small></button>') +
+      '<button class="btn ghost" style="margin-top:8px" onclick="UI.tactic(null)">オート（残りを堅守で自動解決・補正なし）</button>';
+  }
+  const mt = '<details class="mt"><summary>作戦の相性表（行：自軍、列：敵の構え）</summary><table class="mtab"><tr><th></th>' + D.TACTIC_KEYS.map(k => '<th>' + D.TACTICS[k] + '</th>').join('') + '</tr>' +
+    D.TACTIC_KEYS.map(r => '<tr><th>' + D.TACTICS[r] + '</th>' + D.TACTIC_KEYS.map(c => { const v = D.MATCHUP[r][c]; return '<td class="' + (v > 0 ? 'p' : v < 0 ? 'm' : '') + '">' + (v > 0 ? '+' : '') + v + '</td>'; }).join('') + '</tr>').join('') + '</table></details>';
+  /* 読み筋：こちらの手癖、前の陣のあとの敵陣の様子、物見の報せ */
+  const read = [];
+  const h = D.habitOf(G);
+  if (h && !b.outcome) read.push('<div class="mood">諸大名はあなたの「' + D.TACTICS[h] + '」好きを噂している。<br>それを潰す「' + D.TACTICS[D.counterOf(h)] + '」で来る家が増えている。</div>');
+  const mood = D.battleMood(b);
+  if (mood) read.push('<div class="mood ' + mood + '">' + { switch: '敵陣に動揺が走った。次は構えを変えてきそうだ。', repeat: '敵は手応えを得た。同じ構えで押してきそうだ。', even: '互角。敵の次の出方は読めない。' }[mood] + '</div>');
+  if (sc && sc.round === done && !b.outcome) read.push('<div class="scout">🔭 物見の報せ：第' + (done + 1) + '陣、敵は<b>「' + D.TACTICS[sc.said] + '」</b>の構え。<br><span style="font-size:11px">確度：' + (sc.acc < 0.75 ? '五分五分（謀略に長けた相手。偽の報せかもしれない）' : '七割五分') + '</span></div>');
+  const mods = b.mods && b.mods.length ? '<br><span style="font-size:11px">' + b.mods.map(esc).join('／') + '</span>' : '';
+  const kickTxt = b.front ? '二正面・第' + b.front + '戦線（防衛戦）' : ({ attack: b.preempt ? '先手を打つ（勝つか引き分ければ侵攻は止まる）' : '出陣', conquer: '討伐戦（勝てば滅亡させ全領地を得る）', defense: '防衛戦' }[b.mode]);
+  openOv('<div class="kicker">' + kickTxt + '</div><h2>' + esc(b.title) + '</h2>' +
+    '<div class="vs"><div class="side"><div class="k">自軍＋援軍</div><div class="v num">' + fmt(b.total) + '</div><div class="s">' + fmt(b.own) + ' ＋ ' + fmt(b.aid) + '</div></div><div class="x">VS</div>' +
+    '<div class="side"><div class="k">' + esc(e.name) + '</div><div class="v num">' + fmt(b.enemyPower) + '</div><div class="s">' + e.prov + '国</div></div></div>' +
+    '<div class="hintbox">敵の傾向：<b>' + esc(e.hint) + '</b><br><span style="font-size:11px">' + bonusNote.join('／') + '</span>' + mods + '</div>' +
+    '<div class="advwrap"><div class="adv"><div class="zone" style="left:' + advPos(-0.4) + '%;right:' + (100 - advPos(0.4)) + '%"></div><div class="mid" style="left:50%"></div><div class="mk" style="left:' + advPos(b.adv) + '%"></div></div>' +
+    '<div class="advlbl"><span>◀ 敗北</span><span>引き分け</span><span>勝利 ▶</span></div>' +
+    '<div class="advnow">有利度 <span class="num">' + sign(b.adv) + '</span>（初期 ' + sign(b.init) + '）― ' + state + '</div></div>' +
+    '<div class="pips">' + [0, 1, 2].map(i => '<i class="' + (i < done ? 'done' : '') + '"></i>').join('') + '</div>' +
+    (rl ? '<div class="rlog">' + rl + '</div>' : '') + read.join('') + ctl + mt);
+}
+function tactic(t){ const G = S.G; if (!G) return; D.battleRound(G, t); render(); showBattle(); }
+function scout(){ const G = S.G; if (!G) return; if (D.scout(G)){ render(); showBattle(); } }
+function closeBattle(){ D.closeBattle(S.G); render(); afterChange(); }
+
+/* =====================================================================
+   結果
+   ===================================================================== */
+function resultInfo(G){
+  const A = D.ALLIES[G.ally], st = D.STAGES[G.stage], y = D.reignYears(G);
+  const r = G.result;
+  if (r.type === 'unify'){
+    const route = D.ROUTE_NAMES[r.route];
+    return { big: '天下統一', cls: 'unify', route, line: A.unify, sub: y + '年で天下を統一した。',
+      share: '『同盟ルーレット戦国記』ステージ' + st.id + '、' + A.name + 'と組んで' + y + '年で天下統一（' + route + '）！' };
+  }
+  if (r.type === 'fall'){
+    return { big: '滅亡', cls: 'fall', route: '', line: G.allyActive || G.allyLeft !== 'rebel' ? A.fall : '（裏切った同盟相手は、何も言わなかった）', sub: '在位' + y + '年。最後の城が落ちた。',
+      share: '『同盟ルーレット戦国記』ステージ' + st.id + '、' + A.name + 'と組んだが' + y + '年で滅亡……' };
+  }
+  return { big: '統一ならず', cls: 'timeout', route: '', line: D.timeoutText(G), sub: '在位' + y + '年。領国' + G.prov + '国で時が尽きた。',
+    share: '『同盟ルーレット戦国記』ステージ' + st.id + '、' + A.name + 'と組んで' + y + '年、領国' + G.prov + '国。天下統一ならず。' };
+}
+function showResult(){
+  const G = S.G, info = resultInfo(G), A = D.ALLIES[G.ally], st = D.STAGES[G.stage];
+  if (G.result.type === 'unify'){ const c = storeGet(); c[st.id] = true; storeSet(c); }
+  const canvas = drawResult(G, info);
+  let img = '';
+  try { img = canvas.toDataURL('image/png'); } catch (e){ img = ''; }
+  const nextStage = G.result.type === 'unify' && G.stage < 2 ? '<button class="btn pri" onclick="UI.pickStage(' + (G.stage + 1) + ')">次の章へ：' + D.STAGES[G.stage + 1].name + '</button>' : '';
+  const text = info.share + '\n' + TAG;
+  openOv('<div class="res"><div class="kicker">' + st.name + '</div><div class="big ' + info.cls + '">' + info.big + '</div>' +
+    (info.route ? '<div class="route">' + info.route + '</div>' : '') +
+    '<div class="say" style="text-align:left;margin-top:14px">' + mon(G.ally) + '<div class="txt">' + esc(info.line) + '</div></div>' +
+    '<div class="narr" style="margin:0">' + info.sub + '<br>戦の勝利' + G.stats.won + '・防衛' + G.stats.defended + '・敗北' + G.stats.lost + '・同盟' + D.allyHouseCount(G) + '家・従属' + D.vassalCount(G) + '家</div>' +
+    (img ? '<img class="shot" src="' + img + '" alt="結果画像">' : '') +
+    '<div class="resbtns">' +
+    '<a class="btn pri" href="https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(GAME_URL) + '" target="_blank" rel="noopener">𝕏 結果をポスト</a>' +
+    (img ? '<a class="btn" style="text-align:center" href="' + img + '" download="doumei-sengoku-result.png">🖼 結果画像を保存</a>' : '') +
+    nextStage +
+    '<button class="btn" style="text-align:center" onclick="UI.pickStage(' + G.stage + ')">同じ章をもう一度（ルーレットから）</button>' +
+    '<button class="btn ghost" onclick="UI.backTitle()">タイトルへ</button></div></div>');
+}
+function backTitle(){ S.G = null; toTitle(); }
+
+/* 結果画像 1200×630 */
+function drawResult(G, info){
+  const cv = document.createElement('canvas'); cv.width = 1200; cv.height = 630;
+  const c = cv.getContext('2d');
+  const A = D.ALLIES[G.ally], st = D.STAGES[G.stage];
+  const MIN = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif';
+  const GO = '"Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP",sans-serif';
+  c.fillStyle = '#f2e9d6'; c.fillRect(0, 0, 1200, 630);
+  c.fillStyle = 'rgba(176,133,42,.10)'; c.beginPath(); c.arc(1000, 520, 360, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#221d17'; c.lineWidth = 10; c.strokeRect(24, 24, 1152, 582);
+  c.lineWidth = 2; c.strokeRect(40, 40, 1120, 550);
+  c.fillStyle = '#221d17'; c.font = '800 34px ' + GO; c.textBaseline = 'alphabetic';
+  c.fillText('同盟ルーレット戦国記', 80, 110);
+  c.fillStyle = '#6e604d'; c.font = '700 28px ' + GO;
+  c.fillText('ステージ' + st.id + '　' + st.name, 80, 156);
+  const col = { unify: '#b0852a', fall: '#b3261e', timeout: '#6e604d' }[info.cls];
+  c.fillStyle = col; c.font = '900 150px ' + MIN;
+  c.fillText(info.big, 72, 330);
+  if (info.route){
+    c.font = '900 40px ' + GO; const w = c.measureText(info.route).width + 40;
+    c.fillStyle = '#221d17'; c.fillRect(80, 360, w, 64); c.fillStyle = '#ffd37a'; c.fillText(info.route, 100, 407);
+  }
+  c.fillStyle = '#221d17'; c.font = '800 34px ' + GO;
+  c.fillText('同盟相手：' + A.name + '（' + A.title + '）', 80, 492);
+  c.fillText('在位 ' + D.reignYears(G) + '年　領国 ' + G.prov + '国', 80, 548);
+  /* 家紋の丸 */
+  c.fillStyle = A.color; c.beginPath(); c.arc(985, 300, 150, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#fff'; c.lineWidth = 12; c.beginPath(); c.arc(985, 300, 134, 0, Math.PI * 2); c.stroke();
+  c.fillStyle = '#fff'; c.font = '900 170px ' + MIN; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(MON[G.ally], 985, 310);
+  c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  c.fillStyle = '#c0392b'; c.font = '800 26px ' + GO; c.textAlign = 'right';
+  c.fillText(TAG, 1130, 572); c.textAlign = 'left';
+  return cv;
+}
+
+/* ── 起動 ── */
+globalThis.UI = { toTitle, pickStage, toPolicy, start, choose, next, tactic, scout, closeBattle, nextSeason, nextYear, backTitle, orders, order, closeOrders };
+globalThis.__DS_UI__ = { S, render, step, afterChange, showResult, drawResult };
+toTitle();
+
+/* アクセス解析（GA4）。本番（github.io）でだけ計測する */
+const GA_ID = 'G-FC7LD0DJTQ';
+if (GA_ID && /\.github\.io$/.test(location.hostname)){
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ dataLayer.push(arguments); };
+  gtag('js', new Date()); gtag('config', GA_ID);
+  const s = document.createElement('script'); s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA_ID); document.head.appendChild(s);
+}
+})();
+</script>
+</body>
+</html>
