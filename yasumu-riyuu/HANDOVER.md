@@ -25,6 +25,6 @@ yasumu-riyuu/
 ## 4. コードの要点
 - データ: `MODES.real` / `MODES.fan` に `S`（なにが）・`V`（どうした）・`R`（返信、3要素目は特別な信頼度の増減）・`RARE`
 - 保存: localStorage `yasumu-v1`。`norm()` が古い形を変換する（分岐キーは `mode:sk-vk`、レアは `mode:語|語`）
-- シェア: `drawCard()` が canvas で 1200×675 の PNG を作る。スマホは Web Share（画像ごと共有）、PC は画像コピー／保存 ＋ X の投稿画面リンク
-- GA4 イベント: `excuse`（言い訳を送った）、`share_open` / `share_native` / `share_x` / `share_save`
+- シェア: 結果が出たら `prepShare()` が `drawCard()` で 1200×675 の PNG を先に作っておく。「Xでシェア」ボタン1つで、スマホは Web Share（画像つき）、PC は画像をクリップボードにコピー（だめなら保存）してから X の投稿画面を開く
+- GA4 イベント: `excuse`（言い訳を送った）、`share_native` / `share_x`
 - スマホ（760px 以下）は結果の紙をチャットの下へ移し、リール停止でチャットまで自動スクロール

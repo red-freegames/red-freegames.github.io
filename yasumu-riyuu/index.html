@@ -475,21 +475,6 @@ button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   </div>
 </div>
 
-<div class="over sh" id="share" role="dialog" aria-modal="true" aria-labelledby="shT">
-  <div class="shcard">
-    <h3 id="shT">画像でシェア</h3>
-    <img id="shImg" alt="画像を作成中…" width="1200" height="675">
-    <p class="shmsg" id="shMsg"></p>
-    <div class="shbtns">
-      <button id="shNative" class="shn" hidden>画像ごと共有（Xなど）</button>
-      <button id="shCopy">画像をコピー</button>
-      <button id="shSave">画像を保存</button>
-      <a id="shX" class="shx" href="https://x.com/intent/post" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.3 4.7H5.5z"/></svg>Xで投稿する</a>
-      <button id="shClose" class="shc">閉じる</button>
-    </div>
-    <small class="shnote">「Xで投稿する」からは画像を自動でつけられないため、コピーか保存した画像を投稿欄に貼り付けてください。スマホでは「画像ごと共有」からXアプリを選ぶと、画像つきで投稿できます。</small>
-  </div>
-</div>
 <script>
 {
 // two modes, each with its own words, 5x5 categories, replies and rare pairs
@@ -735,9 +720,9 @@ function stop(i){
 function slip(a,b,vd,rare,tc){
   const s=$('slip');s.classList.remove('new');void s.offsetWidth;s.classList.add('new');
   const dl=tc?` <span class="chip" style="--c:${tc.d>0?'#1f8a4c':tc.d<0?'#7a1d1d':'#6b6456'}">信頼度 ${tc.d>0?'+':tc.d<0?'':'±'}${tc.d}</span>${tc.notes.length?`<small class="tnote">${tc.notes.map(esc).join('・')}</small>`:''}`:'';
-  s.innerHTML=`<p><em>${esc(a)}</em>が<em>${esc(b)}</em>ので<br>今日は休みます！</p><div class="meta"><span>${vd?`部長の判定 <span class="chip" style="--c:${vd.c}">${vd.t}</span>${rare?' <span class="chip" style="--c:#d4a017">レア</span>':''}${dl}`:'（例）前回の言い訳'}</span><span class="btns"><button class="copy" id="copy">コピー</button>${tc?'<button class="xbtn" id="xshare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.3 4.7H5.5z"/></svg>画像でシェア</button><button class="retry" id="retry">もう一回</button>':''}</span></div>`;
+  s.innerHTML=`<p><em>${esc(a)}</em>が<em>${esc(b)}</em>ので<br>今日は休みます！</p><div class="meta"><span>${vd?`部長の判定 <span class="chip" style="--c:${vd.c}">${vd.t}</span>${rare?' <span class="chip" style="--c:#d4a017">レア</span>':''}${dl}`:'（例）前回の言い訳'}</span><span class="btns"><button class="copy" id="copy">コピー</button>${tc?'<button class="xbtn" id="xshare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.3 4.7H5.5z"/></svg>Xでシェア</button><button class="retry" id="retry">もう一回</button>':''}</span></div>`;
   $('copy').addEventListener('click',e=>{navigator.clipboard?.writeText(`${a}が${b}ので今日は休みます！`).then(()=>{e.target.textContent='コピーしました'},()=>{e.target.textContent='コピーできませんでした'})});
-  if(tc){$('xshare').addEventListener('click',openShare);$('retry').addEventListener('click',()=>{if(phase!=='idle')return;scrollTo({top:$('machine').getBoundingClientRect().top+scrollY-8,behavior:'smooth'});setTimeout(start,450)})}
+  if(tc){prepShare();$('xshare').addEventListener('click',openShare);$('retry').addEventListener('click',()=>{if(phase!=='idle')return;scrollTo({top:$('machine').getBoundingClientRect().top+scrollY-8,behavior:'smooth'});setTimeout(start,450)})}
 }
 const log=$('log');
 function add(cls,text,mood){
@@ -946,7 +931,7 @@ $('lever').addEventListener('click',pull);
 $('s0').addEventListener('click',()=>stop(0));
 $('s1').addEventListener('click',()=>stop(1));
 document.addEventListener('keydown',e=>{
-  if(e.key!==' '||$('vPlay').hidden||$('share').classList.contains('on')||/^(BUTTON|INPUT|TEXTAREA|A)$/.test(e.target.tagName))return;
+  if(e.key!==' '||$('vPlay').hidden||/^(BUTTON|INPUT|TEXTAREA|A)$/.test(e.target.tagName))return;
   e.preventDefault();
   if(phase==='idle')pull();else if(phase==='spin')stop(reels[0].stopped?1:0);
 });
@@ -963,7 +948,7 @@ $('reset').addEventListener('click',e=>{
 let shareBlob=null,shareUrl='';
 const SITE='https://red-freegames.github.io/yasumu-riyuu/';
 const track=(name,params)=>{try{if(window.gtag)gtag('event',name,params||{})}catch(e){}};
-const shareFile=()=>shareBlob&&new File([shareBlob],'yasumu-riyuu.png',{type:'image/png'});
+
 const svgImg=svg=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" '))});
 // wrap text char by char; segs = [{t, hl}], returns lines of segs
 function wrapSegs(ctx,segs,maxW){
@@ -1025,44 +1010,31 @@ async function drawCard(L){
   return new Promise(r=>c.toBlob(b=>r(b),'image/png'));
 }
 const shareText=L=>`${L.a}が${L.b}ので今日は休みます！\n部長「${L.reply}」\n判定：${L.vd.t}（${MODES[L.mode].n}モード）\n#休む理由メーカー\n${SITE}`;
-async function openShare(){
-  if(!last)return;
-  const L=last,dlg=$('share');
-  $('shImg').removeAttribute('src');$('shImg').alt='画像を作成中…';$('shMsg').textContent='画像を作っています…';
-  $('shX').href='https://x.com/intent/post?text='+encodeURIComponent(shareText(L));
-  dlg.classList.add('on');$('shClose').focus();
+// one button: image + text. Phones: share sheet with the image attached. PCs: copy the image, then open X's composer.
+let sharePrep=null,sharePrepFor=null;
+function prepShare(){if(!last)return;sharePrepFor=last;shareBlob=null;sharePrep=drawCard(last).then(b=>{if(sharePrepFor===last)shareBlob=b;return b}).catch(()=>null)}
+function note(msg){const t=$('toast');t.innerHTML=`<small>シェア</small>${esc(msg)}`;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),5000)}
+async function openShare(e){
+  const L=last;if(!L)return;
+  const btn=e?.currentTarget,text=shareText(L),intent='https://x.com/intent/post?text='+encodeURIComponent(text);
   if(!state.shared){state.shared=true;const f=checkAch();save();if(f.length){drawMedals(f);drawStats();toast(f)}}
-  track('share_open',{mode:L.mode,verdict:L.vd.t});
-  $('shNative').hidden=true;
-  try{
-    shareBlob=await drawCard(L);if(shareUrl)URL.revokeObjectURL(shareUrl);shareUrl=URL.createObjectURL(shareBlob);
-    $('shImg').src=shareUrl;$('shImg').alt=`${L.a}が${L.b}ので今日は休みます！ 部長の判定：${L.vd.t}`;
-    let can=false;try{can=!!navigator.canShare?.({files:[shareFile()]})}catch(e){}
-    $('shNative').hidden=!can;
-    $('shMsg').textContent=can?'「画像ごと共有」からXを選ぶと、画像つきで投稿できます。':'① 画像をコピー（または保存） → ② 「Xで投稿する」 → ③ 投稿欄に画像を貼り付け（Ctrl+V）';
-  }catch(e){$('shMsg').textContent='画像を作れませんでした。文章だけXに投稿できます。'}
+  if(!shareBlob&&btn){btn.disabled=true;btn.lastChild.textContent='画像を準備中…'}
+  const blob=shareBlob||await sharePrep;
+  if(btn){btn.disabled=false;btn.lastChild.textContent='Xでシェア'}
+  const file=blob&&new File([blob],'yasumu-riyuu.png',{type:'image/png'});
+  let can=false;try{can=!!(file&&navigator.canShare?.({files:[file]}))}catch(err){}
+  if(can){
+    try{await navigator.share({files:[file],text});track('share_native',{mode:L.mode,verdict:L.vd.t})}
+    catch(err){if(err?.name!=='AbortError'){window.open(intent,'_blank','noopener')}}
+    return;
+  }
+  let copied=false;
+  if(blob&&window.ClipboardItem){try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);copied=true}catch(err){}}
+  if(!copied&&blob){try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=`休む理由_${L.a}が${L.b}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(err){}}
+  window.open(intent,'_blank','noopener');
+  track('share_x',{mode:L.mode,verdict:L.vd.t,copied:copied?1:0});
+  note(copied?'画像をコピーしました。Xの投稿欄に貼り付けてください（Ctrl+V）':blob?'画像を保存しました。Xの投稿に添付してください':'Xの投稿画面を開きました');
 }
-$('shNative').addEventListener('click',async()=>{
-  if(!shareBlob||!last)return;
-  try{await navigator.share({files:[shareFile()],text:shareText(last)});track('share_native',{mode:last.mode})}catch(e){}
-});
-$('shX').addEventListener('click',()=>track('share_x',{mode:last?.mode}));
-$('shCopy').addEventListener('click',async e=>{
-  const b=e.currentTarget;
-  try{if(!shareBlob||!window.ClipboardItem)throw 0;await navigator.clipboard.write([new ClipboardItem({'image/png':shareBlob})]);b.textContent='コピーしました'}
-  catch(err){b.textContent='コピーできません（画像を右クリック／長押しで保存）'}
-  setTimeout(()=>{b.textContent='画像をコピー'},3000);
-});
-$('shSave').addEventListener('click',async e=>{
-  const b=e.currentTarget;if(!shareBlob)return;
-  try{const a=document.createElement('a');a.href=shareUrl;a.download=`休む理由_${last.a}が${last.b}.png`;document.body.appendChild(a);a.click();a.remove();b.textContent='保存しました';track('share_save',{mode:last.mode})}
-  catch(err){b.textContent='保存できませんでした'}
-  setTimeout(()=>{b.textContent='画像を保存'},3000);
-});
-const closeShare=()=>{$('share').classList.remove('on');$('xshare')?.focus()};
-$('shClose').addEventListener('click',closeShare);
-$('share').addEventListener('click',e=>{if(e.target.id==='share')closeShare()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('share').classList.contains('on'))closeShare()});
 // phones: the result slip moves under the chat, so the whole loop reads top to bottom
 const narrow=matchMedia('(max-width:760px)');
 const slipHome=document.querySelector('.controls');
