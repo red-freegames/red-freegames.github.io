@@ -3,7 +3,7 @@
 最終更新: 2026-11-30 / 仕様書「claude-code-spec.pdf」（同盟ルーレット戦国記 ゲーム設計書）をもとにゼロから再構築
 
 ## 1. 状態
-- 公開状態: **未公開**。トップページ（`/index.html` の `GAMES`）には未掲載。公開するなら `GAMES` 配列の先頭に1件足す
+- 公開状態: **公開済み**（2026-12-12）。トップページ `/index.html` のゲーム一覧の先頭にカード（`#g-doumei-sengoku`）、ジャンル「駆け引き・お絵描き」にリンク、`/sitemap.xml` に URL を追加済み
 - URL（公開後）: https://red-freegames.github.io/doumei-sengoku/
 
 ## 2. ファイル構成
