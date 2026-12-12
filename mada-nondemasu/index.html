@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>まだ飲んでます！｜すぐ下げ店員シミュレーター</title>
+<meta name="description" content="カフェの「すぐ下げられる」問題を、店員側で体験するおバカなお仕事ゲーム。食べ終わったお皿は早く下げないと店長がブチギレ、でもまだ飲んでるカップを下げたらSNSで炎上。皿が端に寄ったか、手が伸びているか、お客さんのサインを読んで、120秒のランチタイムを乗り切ろう。">
+<meta property="og:title" content="まだ飲んでます！｜すぐ下げ店員シミュレーター">
+<meta property="og:description" content="下げすぎると炎上、下げなさすぎると店長がブチギレ。カフェ店員になって、お皿を下げるタイミングを見極める120秒。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://red-freegames.github.io/mada-nondemasu/">
+<meta property="og:site_name" content="RED FREE GAMES">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:image" content="https://red-freegames.github.io/mada-nondemasu/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://red-freegames.github.io/mada-nondemasu/og.png">
+<link rel="canonical" href="https://red-freegames.github.io/mada-nondemasu/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6ead8;--ink:#2b1a10;--brown:#6b3e22;--wood:#c98d58;--wood2:#a86d3b;--cream:#fffaf1;--red:#e3342f;--blue:#1d9bf0;--green:#2e9e5b;--line:#2b1a10}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);background-image:repeating-linear-gradient(45deg,rgba(107,62,34,.05) 0 12px,transparent 12px 24px);color:var(--ink);font:15px/1.6 "BIZ UDPGothic",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:1180px;margin:0 auto;padding:14px max(3vw,12px) 40px}
+[hidden]{display:none!important}
+h1,h2,.dela{font-family:"Dela Gothic One",sans-serif;font-weight:400}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.brand{font:400 19px/1.1 "Dela Gothic One",sans-serif;color:var(--ink);text-decoration:none;margin-right:auto}
+.links{display:flex;gap:4px;background:var(--cream);border:3px solid var(--line);border-radius:999px;padding:3px}
+.links a{color:var(--ink);text-decoration:none;font-weight:700;padding:0 14px;border-radius:999px;min-height:36px;display:inline-flex;align-items:center}
+.links a.on{background:var(--ink);color:#ffd9a0}
+.btn{font:400 20px "Dela Gothic One",sans-serif;background:var(--red);color:#fff;border:3px solid var(--line);border-radius:16px;padding:12px 28px;box-shadow:0 5px 0 var(--line);cursor:pointer}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--line)}
+.btn.sub{background:var(--cream);color:var(--ink);font-size:16px;padding:10px 18px}
+.btn.x{background:#111;color:#fff;font-size:16px;padding:10px 18px}
+/* title */
+.hero{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:center}
+@media(max-width:800px){.hero{grid-template-columns:1fr}}
+.hero h1{font-size:clamp(42px,8vw,78px);line-height:1.05;margin:0 0 6px;color:var(--red);text-shadow:4px 4px 0 var(--line)}
+.hero .kicker{display:inline-block;background:var(--ink);color:#ffd9a0;font-weight:700;border-radius:8px;padding:2px 10px;margin-bottom:10px}
+.hero .lead{font-size:17px;font-weight:700;margin:10px 0 18px}
+.card{background:var(--cream);border:3px solid var(--line);border-radius:18px;box-shadow:0 6px 0 var(--line);padding:16px 18px}
+.rules h2{font-size:20px;margin:0 0 8px}
+.rules ul{margin:0;padding-left:1.2em}
+.rules li{margin-bottom:6px}
+.rules b{color:var(--red)}
+.cue{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin-top:10px;font-size:14px}
+.cue span:nth-child(odd){font-size:20px;text-align:center}
+.best{margin-top:14px;font-weight:700}
+/* hud */
+.hud{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin-bottom:10px;align-items:stretch}
+@media(max-width:640px){.hud{grid-template-columns:1fr 1fr}.hud .clock{grid-column:1/-1;flex-direction:row;justify-content:space-between}}
+.meter{background:var(--cream);border:3px solid var(--line);border-radius:14px;padding:6px 10px}
+.meter .lab{display:flex;justify-content:space-between;font-weight:700;font-size:13px}
+.meter .bar{height:16px;border:2px solid var(--line);border-radius:99px;background:#eee;overflow:hidden;margin-top:3px}
+.meter .bar i{display:block;height:100%;width:0;transition:width .15s}
+#flameBar{background:linear-gradient(90deg,#ffb347,#e3342f)}
+#bossBar{background:linear-gradient(90deg,#8ecae6,#7b2cbf)}
+.meter.danger{animation:shake .25s infinite}
+@keyframes shake{0%,100%{transform:translateX(0)}50%{transform:translateX(2px)}}
+.clock{background:var(--ink);color:#ffd9a0;border-radius:14px;padding:6px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700}
+.clock b{font:400 24px "Dela Gothic One",sans-serif;color:#fff}
+.banner{background:#7b2cbf;color:#fff;font-weight:700;text-align:center;border:3px solid var(--line);border-radius:12px;padding:4px;margin-bottom:8px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.75}}
+/* layout */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px}
+@media(max-width:900px){.stage{grid-template-columns:1fr}}
+.floor{background:#e9d3b5;background-image:linear-gradient(90deg,rgba(0,0,0,.05) 1px,transparent 1px),linear-gradient(rgba(0,0,0,.05) 1px,transparent 1px);background-size:40px 40px;border:3px solid var(--line);border-radius:18px;padding:10px;position:relative}
+.door{display:flex;align-items:center;gap:6px;background:var(--cream);border:2px dashed var(--brown);border-radius:12px;padding:4px 10px;margin-bottom:10px;min-height:42px;font-weight:700;font-size:13px;flex-wrap:wrap}
+.door .q{font-size:22px;transition:transform .2s}
+.door .q.mad{filter:drop-shadow(0 0 4px red)}
+.tables{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:560px){.tables{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+.table{position:relative;background:var(--wood);background-image:radial-gradient(circle at 30% 25%,rgba(255,255,255,.25),transparent 60%);border:3px solid var(--line);border-radius:20px;min-height:150px;padding:30px 6px 8px;box-shadow:inset 0 -6px 0 var(--wood2)}
+.table .no{position:absolute;left:8px;top:5px;font:400 13px "Dela Gothic One",sans-serif;color:var(--cream);text-shadow:1px 1px 0 var(--line)}
+.table.dirty{outline:4px dashed var(--red);outline-offset:-8px;cursor:pointer}
+.table.dirty::after{content:"お客様帰った！タップで全部下げる";position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:11px;font-weight:700;color:#fff;text-shadow:0 0 3px #000}
+.guest{position:absolute;right:6px;top:2px;display:flex;align-items:center;gap:2px;background:var(--cream);border:2px solid var(--line);border-radius:99px;padding:0 8px 0 4px;font-size:20px;cursor:pointer;line-height:1.3}
+.guest .gf{display:flex;align-items:center;gap:2px}
+.guest small{font-size:11px;font-weight:700}
+.guest .badge{font-size:14px}
+.guest.call{animation:bob .5s infinite;background:#fff27a}
+@keyframes bob{50%{transform:translateY(-3px)}}
+.guest.angry{background:#ffb3b3}
+.bubble{position:absolute;left:50%;top:-14px;transform:translate(-50%,-100%);background:#fff;border:2px solid var(--line);border-radius:10px;padding:2px 8px;font-size:12px;font-weight:700;white-space:nowrap;z-index:3;pointer-events:none;animation:pop .2s}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-5px;border:5px solid transparent;border-top-color:var(--line)}
+.bubble.bad{background:#ffe0e0}
+@keyframes pop{from{transform:translate(-50%,-80%) scale(.6)}}
+.items{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.item{position:relative;width:58px;height:74px;border:none;background:none;padding:0;cursor:pointer;transition:transform .35s,opacity .3s;touch-action:manipulation}
+.item .plate{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:#fff;border:2px solid var(--line);box-shadow:0 3px 0 rgba(0,0,0,.25);font-size:28px;position:relative;overflow:hidden}
+.item .plate .em{position:relative;z-index:1;transition:opacity .3s,transform .3s}
+.item .fill{position:absolute;left:0;right:0;bottom:0;background:rgba(150,90,40,.18)}
+.item .nm{display:block;font-size:10px;font-weight:700;color:var(--ink);background:rgba(255,250,241,.85);border-radius:6px;margin-top:2px;line-height:1.4;white-space:nowrap;overflow:hidden}
+.item.water .plate{background:#e8f6ff;font-size:24px}
+.item.water .fill{background:rgba(29,155,240,.35)}
+.item.pushed{transform:translateY(10px) rotate(-12deg)}
+.item.pushed .plate::after{content:"🍴";position:absolute;right:2px;bottom:0;font-size:16px;z-index:2;transform:rotate(30deg)}
+.item.hand::before{content:"🤚";position:absolute;left:-6px;top:-8px;font-size:22px;z-index:4;animation:reach .6s infinite alternate}
+@keyframes reach{to{transform:translate(4px,4px)}}
+.item.nope .plate{outline:3px solid var(--red)}
+.item.nope::after{content:"まだです";position:absolute;left:50%;top:-12px;transform:translateX(-50%);background:var(--red);color:#fff;font-size:10px;font-weight:700;border-radius:6px;padding:0 4px;white-space:nowrap;z-index:4}
+.item.gone{opacity:0;transform:translateY(-30px) scale(.6)}
+.item:active .plate{transform:scale(.94)}
+.float{position:absolute;font:400 16px "Dela Gothic One",sans-serif;pointer-events:none;z-index:9;animation:up 1s forwards;white-space:nowrap;text-shadow:2px 2px 0 #fff}
+@keyframes up{to{transform:translateY(-40px);opacity:0}}
+.lock{position:absolute;inset:0;background:rgba(255,255,255,.35);border-radius:18px;z-index:8;display:grid;place-items:center;font-weight:700}
+/* side */
+.side{display:flex;flex-direction:column;gap:12px}
+.boss{display:flex;gap:10px;align-items:center;background:var(--cream);border:3px solid var(--line);border-radius:16px;padding:8px 10px}
+.boss .face{font-size:44px;line-height:1}
+.boss .say{font-weight:700;font-size:14px;background:#fff;border:2px solid var(--line);border-radius:12px;padding:4px 8px;flex:1;min-height:46px;display:flex;align-items:center}
+.boss.mad .say{background:#f1e0ff}
+.tl{background:#fff;border:3px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;max-height:430px}
+@media(max-width:900px){.tl{max-height:220px}}
+.tl h3{margin:0;padding:6px 10px;font-size:14px;background:#111;color:#fff;display:flex;justify-content:space-between}
+.posts{overflow:auto;flex:1}
+.post{padding:7px 10px;border-bottom:1px solid #e5e5e5;font-size:13px;animation:slide .3s}
+@keyframes slide{from{background:#fff5c2}}
+.post .who{font-weight:700}
+.post .who small{color:#777;font-weight:400}
+.post .rt{color:#777;font-size:11px}
+.post.hot .rt{color:var(--red);font-weight:700}
+.post.good .rt{color:var(--green);font-weight:700}
+.post.empty{color:#999}
+.score{display:flex;justify-content:space-between;background:var(--cream);border:3px solid var(--line);border-radius:14px;padding:6px 12px;font-weight:700}
+.score b{font:400 20px "Dela Gothic One",sans-serif}
+/* result */
+.result{max-width:640px;margin:10px auto;text-align:center}
+.result .endtag{display:inline-block;font:400 15px "Dela Gothic One",sans-serif;background:var(--ink);color:#ffd9a0;border-radius:8px;padding:2px 12px}
+.result h2{font-size:clamp(30px,6vw,46px);margin:8px 0;line-height:1.15}
+.result .big{font-size:64px;line-height:1.1}
+.result .msg{font-weight:700;font-size:16px;margin:8px 0 14px}
+.trend{background:#111;color:#fff;border-radius:14px;padding:10px 14px;text-align:left;margin:10px 0}
+.trend small{color:#aaa}
+.trend b{display:block;font-size:20px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}
+.stats div{background:#fff;border:2px solid var(--line);border-radius:10px;padding:6px}
+.stats b{display:block;font:400 20px "Dela Gothic One",sans-serif}
+.stats small{font-size:12px}
+.acts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.ptoast{position:fixed;left:50%;top:6px;pointer-events:none;opacity:.96;transform:translate(-50%,-160%);width:min(94vw,420px);background:#fff;border:3px solid var(--line);border-radius:14px;padding:6px 10px;font-size:13px;z-index:50;transition:transform .25s;box-shadow:0 4px 0 var(--line)}
+.ptoast.on{transform:translate(-50%,0)}
+@media(max-width:900px){
+ .side{order:-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px}
+ .tl{display:none}
+ .score{flex-direction:column;align-items:flex-start;padding:4px 10px;font-size:12px}
+ .score b{font-size:17px}
+ .boss{padding:4px 8px;gap:6px}.boss .face{font-size:30px}.boss .say{font-size:12px;min-height:38px;padding:2px 6px}
+ .meter{padding:4px 8px}.clock{padding:2px 12px}.clock b{font-size:20px}
+}
+@media(min-width:901px){.ptoast{display:none}}
+@media(max-width:560px){
+ .table{min-height:104px;padding:28px 4px 6px}
+ .item{width:48px;height:62px}.item .plate{width:48px;height:48px;font-size:23px}
+ .items{gap:4px}
+ .hud{gap:6px;margin-bottom:6px}
+}
+.foot{text-align:center;margin-top:28px;font-size:14px}.foot a{color:var(--ink);font-weight:700}
+.note{font-size:12px;color:#7a5a4e;margin-top:10px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9601375144116186"
+     crossorigin="anonymous"></script>
+<!-- Googleアナリティクス4（RED FREE GAMES 共通）。本番（github.io）でだけ計測する。画面には何も出さない -->
+<script data-ga="1">
+(function () {
+  var GA_ID = 'G-FC7LD0DJTQ';
+  if (!/\.github\.io$/.test(location.hostname)) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { dataLayer.push(arguments); };
+  gtag('js', new Date()); gtag('config', GA_ID);
+  var s = document.createElement('script'); s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA_ID); document.head.appendChild(s);
+})();
+</script>
+</head>
+<body>
+<div class="wrap">
+<nav class="top">
+  <a class="brand" href="#" id="brand">☕ まだ飲んでます！</a>
+  <div class="links"><a href="https://red-freegames.github.io/">ほかのゲーム</a></div>
+</nav>
+
+<!-- TITLE -->
+<section id="vTitle">
+  <div class="hero">
+    <div>
+      <span class="kicker">すぐ下げ店員シミュレーター</span>
+      <h1>まだ<br>飲んでます！</h1>
+      <p class="lead">あなたは「ほしくず珈琲」のホール係。<br>下げすぎると<b style="color:var(--red)">SNSで炎上</b>、下げなさすぎると<b style="color:#7b2cbf">店長がブチギレ</b>。<br>120秒のランチタイムを乗り切れ。</p>
+      <button class="btn" id="startBtn">シフトに入る ▶</button>
+      <p class="best" id="bestLine"></p>
+    </div>
+    <div class="card rules">
+      <h2>あそびかた</h2>
+      <ul>
+        <li>お皿・カップを<b>タップで下げる</b>。食べ終わった皿を放置すると<b>店長ゲージ</b>が上がる。</li>
+        <li>まだ食べてる・飲んでる物を下げると<b>炎上ゲージ</b>が上がる。<b>お冷</b>はお客様が帰るまで下げちゃダメ。</li>
+        <li>お客様（顔のアイコン）をタップすると<b>「お下げしてもよろしいですか？」</b>と聞ける。安全だけど少し時間がかかるし、何度も聞くとウザがられる。</li>
+        <li>どちらかのゲージが100%になったらクビ…か、トレンド入り。</li>
+      </ul>
+      <div class="cue">
+        <span>🍴</span><span>皿が端に寄ってフォークがそろった＝ごちそうさまのサイン</span>
+        <span>🤚</span><span>手が伸びてる＝まだ飲んでる（ちびちび派に注意）</span>
+        <span>🙋</span><span>「すみませ〜ん」＝早く下げて！店長が見てる</span>
+        <span>🤏</span><span>ちょっと残ってるのに手が伸びてない＝「一口残し派」かも。皿を寄せるのが遅いので、見抜けたら先に下げてOK</span>
+        <span>⚡</span><span>食べ終わった<b>瞬間</b>に下げると「急かされた」と言われる</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GAME -->
+<section id="vGame" hidden>
+  <div class="hud">
+    <div class="meter" id="flameM"><div class="lab"><span>🔥 炎上ゲージ</span><span id="flameNum">0%</span></div><div class="bar"><i id="flameBar"></i></div></div>
+    <div class="meter" id="bossM"><div class="lab"><span>💢 店長イライラ</span><span id="bossNum">0%</span></div><div class="bar"><i id="bossBar"></i></div></div>
+    <div class="clock"><span>のこり</span><b id="clock">120</b></div>
+  </div>
+  <div class="banner" id="banner" hidden></div>
+  <div class="stage">
+    <div class="floor" id="floor">
+      <div class="door" id="door">🚪 お待ちのお客様：<span id="queue"></span></div>
+      <div class="tables" id="tables"></div>
+    </div>
+    <div class="side">
+      <div class="score"><span>売上ポイント</span><b id="score">0</b></div>
+      <div class="boss" id="boss"><div class="face" id="bossFace">🧑‍🍳</div><div class="say" id="bossSay">よし、ランチ始まるぞ。回転率意識な。</div></div>
+      <div class="tl"><h3><span>𝕏 #ほしくず珈琲</span><span id="tlCount">0件</span></h3><div class="posts" id="posts"><div class="post empty">まだ誰も呟いていない…</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- RESULT -->
+<section id="vResult" hidden>
+  <div class="card result" id="resultCard"></div>
+</section>
+
+<p class="foot"><a href="https://red-freegames.github.io/">RED FREE GAMES のほかのゲームを見る</a></p>
+<div class="ptoast" id="ptoast" aria-live="polite"></div>
+<p class="note" style="text-align:center">※ このゲームはフィクションです。登場する店名・人物・投稿は架空のものです。</p>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const track=(name,params)=>{try{if(window.gtag)gtag('event',name,params||{})}catch(e){}};
+
+const SHIFT=120, NT=6, PUSH_DELAY=1.3, CALL_DELAY=6;
+const MENU=[
+  {em:'☕',nm:'ブレンド',drink:1},{em:'🥞',nm:'パンケーキ'},{em:'🍰',nm:'ショートケーキ'},
+  {em:'🥪',nm:'たまごサンド'},{em:'🧋',nm:'アイスオーレ',drink:1},{em:'🍝',nm:'ナポリタン'},
+  {em:'🍮',nm:'プリン'},{em:'🫖',nm:'紅茶',drink:1},{em:'🍨',nm:'パフェ'}
+];
+const FACES={eat:'😋',talk:'😄',phone:'🤳',sip:'😌',done:'😌',call:'🙋',angry:'😡',leave:'🚶'};
+const NAMES=['カフェ巡りのゆい','ぼっち休日OL','珈琲ソムリエ見習い','パンケーキ評論家','在宅ワーカー田中','甘党の大学生','週末ノマド','ランチ難民','喫茶店オタク','育休中のママ','営業サボり中','読書垢'];
+
+let S=null, raf=0, last=0, uid=0;
+
+function newGame(){
+  S={t:0,flame:0,boss:0,score:0,served:0,good:0,bad:0,asks:0,streak:0,maxStreak:0,
+     tables:[],queue:[],spawnIn:4,lock:0,lockT:-1,posts:0,bossLineCd:0,inspect:null,inspectDone:false,over:null,
+     lastBoss:''};
+  for(let i=0;i<NT;i++)S.tables.push({i,party:null,items:[],ver:0,askCd:0,bubble:null,bubbleT:0,seatIn:0});
+}
+
+function makeParty(){
+  const n=Math.random()<.35?1:Math.random()<.7?2:3;
+  const p={id:++uid,n,mood:'eat',influencer:S.t>25&&Math.random()<.12,linger:-1,leaving:false,angry:0,act:'eat',actT:0};
+  return p;
+}
+function makeItems(p){
+  const items=[];
+  const k=1+Math.floor(Math.random()*Math.min(3,p.n+1));
+  const speed=1+S.t/SHIFT*.7;
+  for(let j=0;j<k;j++){
+    const m=pick(MENU);
+    const r=Math.random();
+    const beh=r<.42?'normal':r<.62?'hitokuchi':r<.84?'chibi':'talk';
+    const eat=rnd(9,17)/speed;
+    items.push({id:++uid,em:m.em,nm:m.nm,water:false,fill:1,rate:1/eat,beh,done:false,doneT:-1,pause:0,hand:0,handCd:rnd(1,3),nope:0,gone:false,stop:beh==='hitokuchi'?rnd(.1,.18):beh==='chibi'?rnd(.1,.16):0,pd:beh==='hitokuchi'?rnd(3.5,6):PUSH_DELAY});
+  }
+  items.push({id:++uid,em:'🧊',nm:'お冷',water:true,fill:1,rate:0,beh:'water',done:false,doneT:-1,pause:0,hand:0,handCd:rnd(3,8),nope:0,gone:false,stop:0,pd:0});
+  return items;
+}
+
+/* ---------- posts ---------- */
+const BAD_POSTS={
+  early:[
+    'まだ{nm}{left}残ってたのに「お下げしますね〜」って持ってかれた。え？',
+    '{nm}、最後の一口のために取っておいたんだけど…目の前で消えた',
+    'ほしくず珈琲、まだ飲んでる途中でカップ下げられて固まった。これ普通なの？',
+    '友達と話してる間に{nm}が消えてた。マジックかな？',
+    '「まだ飲んでます！」って言う前に持ってかれた。反射神経の店員さん',
+  ],
+  water:[
+    'お冷まで下げられた。帰れってこと？？',
+    '水を下げられるの、人生で初めてかもしれない',
+  ],
+  instant:[
+    '最後の一口を飲み込んだ0.5秒後に皿が消えた。監視されてる？',
+    '「ごちそうさま」の「ご」で下げられた',
+    '食べ終わった瞬間に下げられて、急かされてる感すごい',
+  ],
+  ask:[
+    '「お下げしてもよろしいですか？」3回目。まだです…',
+    '店員さんが何度も様子見に来て落ち着かない',
+  ],
+  wait:[
+    '空いたお皿ずっと置かれたまま。呼んでも来ない',
+    '食べ終わってから10分放置。テーブル狭い',
+  ],
+  queue:['ほしくず珈琲、空席あるのに案内されない。30分待ち'],
+};
+const GOOD_POSTS=['ほしくず珈琲の店員さん、下げるタイミング完璧だった','食べ終わってフォーク置いたらスッと来てくれた。プロ','ほしくず珈琲、居心地よすぎて3時間いられる'];
+const INFL=['フォロワー12.4万','フォロワー8.8万','フォロワー31万'];
+
+function post(kind,vars,hot){
+  vars=vars||{};
+  let txt=kind==='good'?pick(GOOD_POSTS):pick(BAD_POSTS[kind]);
+  txt=txt.replace('{nm}',vars.nm||'ケーキ').replace('{left}',vars.left||'');
+  const infl=vars.infl;
+  const who=infl?'✨'+pick(['ゆめかわ☆カフェ巡り','東京スイーツ部','グルメ王子'])+'<small> @'+pick(INFL)+'</small>':pick(NAMES)+'<small> @user'+Math.floor(rnd(100,9999))+'</small>';
+  const rt=kind==='good'?'♡ '+Math.floor(rnd(20,400)):'🔁 '+(infl?Math.floor(rnd(8000,40000)).toLocaleString():Math.floor(rnd(30,3000)).toLocaleString())+(hot?'　🔥拡散中':'');
+  const el=document.createElement('div');
+  el.className='post '+(kind==='good'?'good':'hot');
+  el.innerHTML='<div class="who">'+who+'</div><div>'+txt+'</div><div class="rt">'+rt+'</div>';
+  const box=$('posts');
+  if(box.querySelector('.empty'))box.innerHTML='';
+  box.prepend(el);
+  while(box.children.length>30)box.lastChild.remove();
+  S.posts++;$('tlCount').textContent=S.posts+'件';
+  const tt=$('ptoast');tt.innerHTML=el.innerHTML;tt.className='ptoast on '+el.className;clearTimeout(post._t);post._t=setTimeout(()=>tt.classList.remove('on'),2600);
+}
+
+/* ---------- boss ---------- */
+const BOSS_LINES={
+  dirty:['おい、{n}番テーブル空いた皿！','{n}番、食べ終わってるぞ！見えてないのか？','{n}番のお客様呼んでるだろ！'],
+  left:['{n}番もう帰ったぞ！早く片付けろ！','{n}番が空いてるのに案内できないだろ！'],
+  queue:['お客様お待ちだぞ！回転率！','入口に行列できてるぞ、何やってんだ！'],
+  calm:['いいぞ、その調子。','回転率、悪くない。','…ふん。'],
+  flame:['おい、なんかSNSで燃えてないか？','本部から電話きたぞ…何した？'],
+};
+function bossSay(kind,n){
+  if(S.bossLineCd>0&&kind!=='flame')return;
+  const l=pick(BOSS_LINES[kind]).replace('{n}',n||'');
+  $('bossSay').textContent=l;S.bossLineCd=3.2;
+}
+
+/* ---------- actions ---------- */
+function floatText(el,txt,color){
+  const fl=$('floor').getBoundingClientRect(),r=el.getBoundingClientRect();
+  const f=document.createElement('div');
+  f.className='float';f.textContent=txt;f.style.color=color;
+  f.style.left=(r.left-fl.left+r.width/2-30)+'px';f.style.top=(r.top-fl.top-10)+'px';
+  $('floor').appendChild(f);setTimeout(()=>f.remove(),1000);
+}
+function bubble(tb,txt,bad){tb.bubble={txt,bad};tb.bubbleT=2.2;}
+
+function removeItem(tb,it){
+  it.gone=true;
+  const el=document.querySelector('[data-id="'+it.id+'"]');
+  if(el)el.classList.add('gone');
+  setTimeout(()=>{tb.items=tb.items.filter(x=>x!==it);tb.ver++;},280);
+}
+
+function clearItem(tb,it,el,viaAsk){
+  if(it.gone||S.over)return;
+  const p=tb.party;
+  const infl=p&&p.influencer;
+  const mult=infl?2.5:1;
+  if(it.water&&p&&!p.leaving){ // water while seated
+    S.flame+=18*mult;S.bad++;S.streak=0;S.score-=150;
+    p.angry=2.5;bubble(tb,'え、お水まだ…',true);
+    floatText(el,'炎上+'+Math.round(18*mult),'#e3342f');
+    post('water',{infl},infl);removeItem(tb,it);return;
+  }
+  if(!it.done&&!it.water){
+    const add=(8+30*it.fill)*mult;
+    S.flame+=add;S.bad++;S.streak=0;S.score-=150;
+    if(p){p.angry=2.5;bubble(tb,pick(['まだ飲んでます！','あっ…まだ…','え、まだ食べてる…']),true);}
+    floatText(el,'炎上+'+Math.round(add),'#e3342f');
+    const left=it.fill>.5?'半分以上':it.fill>.2?'まだ結構':'ちょっと';
+    post('early',{nm:it.nm,left,infl},infl||add>25);
+    removeItem(tb,it);checkPartyDone(tb);return;
+  }
+  // done item (or water after leave)
+  const since=S.t-it.doneT;
+  if(!viaAsk&&p&&!p.leaving&&since<PUSH_DELAY&&!it.water){
+    S.flame+=5*mult;S.streak=0;
+    bubble(tb,'あ、はい…（はやっ）',true);floatText(el,'急かし感+'+Math.round(5*mult),'#ff8c00');
+    if(Math.random()<.6)post('instant',{infl},infl);
+    S.score+=40;
+  }else{
+    let pts=100;
+    if(since<it.pd+4&&!it.water){pts+=50;floatText(el,'スマート！+'+pts,'#2e9e5b');}
+    else floatText(el,'+'+pts,'#6b3e22');
+    S.score+=pts;S.good++;S.streak++;S.maxStreak=Math.max(S.maxStreak,S.streak);
+    S.boss=Math.max(0,S.boss-1.5);
+    if(S.streak>0&&S.streak%8===0){post('good');S.flame=Math.max(0,S.flame-6);}
+  }
+  removeItem(tb,it);checkPartyDone(tb);
+}
+
+function checkPartyDone(tb){
+  const p=tb.party;if(!p||p.leaving)return;
+  const food=tb.items.filter(x=>!x.water&&!x.gone);
+  if(food.every(x=>x.done)){
+    const lin=food.length===0?4:10;
+    p.linger=p.linger<0?lin:Math.min(p.linger,lin);
+  }
+}
+
+function askTable(tb){
+  const p=tb.party;if(!p||p.leaving||S.lock>0||S.over)return;
+  S.asks++;
+  S.lock=.9;S.lockT=tb.i;
+  bubble(tb,'お下げしてもよろしいですか？',false);
+  if(tb.askCd>0){
+    const add=6*(p.influencer?2.5:1);S.flame+=add;
+    setTimeout(()=>{if(!S||S.over)return;bubble(tb,'…さっきも聞きましたよね',true);if(Math.random()<.7)post('ask',{infl:p.influencer});},500);
+  }
+  tb.askCd=12;
+  setTimeout(()=>{
+    if(!S||S.over||tb.party!==p)return;
+    let any=false;
+    tb.items.forEach(it=>{
+      if(it.gone||it.water)return;
+      if(it.done){any=true;const el=document.querySelector('[data-id="'+it.id+'"]');clearItem(tb,it,el||$('floor'),true);}
+      else it.nope=4;
+    });
+    if(tb.askCd===12)bubble(tb,any?'あ、お願いします':'まだです〜',!any);
+    S.boss+=1.5; // time spent
+  },900);
+}
+
+/* ---------- loop ---------- */
+function step(dt){
+  S.t+=dt;
+  const prog=S.t/SHIFT;
+  const inspect=S.t>58&&S.t<76;
+  if(inspect&&!S.inspect){S.inspect=1;$('banner').hidden=false;$('banner').textContent='⚠ 本社の人が視察中！ 店長イライラ1.8倍';bossSay('queue');}
+  if(!inspect&&S.inspect&&!S.inspectDone){S.inspectDone=true;$('banner').hidden=true;}
+  S.lock=Math.max(0,S.lock-dt);
+  S.bossLineCd-=dt;
+
+  // arrivals
+  S.spawnIn-=dt;
+  if(S.spawnIn<=0){
+    S.spawnIn=rnd(.7,1.3)*(6.2-3.4*prog);
+    if(S.queue.length<7)S.queue.push({p:makeParty(),wait:0});
+  }
+  let bossGain=0,maxDirty=null,maxLeft=null;
+  // queue
+  S.queue.forEach(q=>q.wait+=dt);
+  const gaveUp=S.queue.filter(q=>q.wait>28);
+  if(gaveUp.length){S.queue=S.queue.filter(q=>q.wait<=28);S.boss+=8*gaveUp.length;bossSay('queue');if(Math.random()<.5)post('queue');}
+  bossGain+=S.queue.length*.4+(S.queue.some(q=>q.wait>14)?1:0);
+
+  S.tables.forEach(tb=>{
+    tb.askCd=Math.max(0,tb.askCd-dt);
+    tb.bubbleT-=dt;if(tb.bubbleT<=0)tb.bubble=null;
+    const p=tb.party;
+    // seat
+    if(!p&&tb.items.length===0&&S.queue.length){
+      tb.seatIn+=dt;
+      if(tb.seatIn>.6){tb.seatIn=0;const q=S.queue.shift();tb.party=q.p;tb.items=makeItems(q.p);tb.ver++;S.served++;}
+      return;
+    }
+    if(p){
+      p.angry=Math.max(0,p.angry-dt);
+      // activity
+      p.actT-=dt;
+      if(p.actT<=0){p.act=pick(['eat','eat','eat','talk','phone']);p.actT=rnd(2,4);}
+      tb.items.forEach(it=>{
+        if(it.gone)return;
+        it.nope=Math.max(0,it.nope-dt);
+        if(it.water){
+          it.handCd-=dt;if(it.handCd<=0){it.hand=1;it.handCd=rnd(6,12);it.fill=Math.max(.2,it.fill-.15);}
+          it.hand=Math.max(0,it.hand-dt);return;
+        }
+        if(!it.done){
+          let r=it.rate;
+          if(it.beh==='talk'&&p.act!=='eat')r*=.1;
+          if(p.act==='phone')r*=.5;
+          if(it.beh==='chibi'&&it.fill<=it.stop)r*=.07;
+          if(it.beh==='hitokuchi'&&it.fill<=it.stop){it.done=true;it.doneT=S.t;}
+          else{
+            it.fill=Math.max(0,it.fill-r*dt);
+            if(it.fill<=0){it.done=true;it.doneT=S.t;}
+          }
+          // hand cue
+          it.handCd-=dt;
+          if(it.handCd<=0){it.hand=it.beh==='chibi'&&it.fill<=it.stop+.02?1.4:.9;it.handCd=it.beh==='chibi'?rnd(1.4,2.6):rnd(2.5,5);}
+          it.hand=Math.max(0,it.hand-dt);
+          if(it.done){it.hand=0;checkPartyDone(tb);}
+        }else{
+          const since=S.t-it.doneT;
+          if(since>it.pd+CALL_DELAY){bossGain+=1.8;maxDirty=tb.i;}
+          else if(since>it.pd)bossGain+=.9;
+          else bossGain+=.45;
+        }
+      });
+      // linger / leave
+      if(p.linger>=0&&!p.leaving){
+        p.linger-=dt;
+        if(p.linger<=0){
+          p.leaving=true;
+          tb.items.forEach(it=>{if(!it.done||it.water){it.done=true;it.pd=0;it.doneT=S.t-.01;}});
+          if(tb.items.some(it=>!it.water&&S.t-it.doneT>8))post('wait',{infl:p.influencer});
+          S.score+=200*p.n;S.boss=Math.max(0,S.boss-3);
+          setTimeout(()=>{if(tb.party===p){tb.party=null;tb.ver++;}},500);
+        }
+      }
+    }else if(tb.items.length){ // left, dirty
+      bossGain+=1.6;maxLeft=tb.i;
+    }
+  });
+
+  if(maxLeft!==null&&Math.random()<dt*.6)bossSay('left',maxLeft+1);
+  else if(maxDirty!==null&&Math.random()<dt*.6)bossSay('dirty',maxDirty+1);
+  else if(S.queue.length>=4&&Math.random()<dt*.4)bossSay('queue');
+  else if(bossGain<.3&&Math.random()<dt*.08)bossSay('calm');
+
+  if(inspect)bossGain*=1.8;
+  if(bossGain<.3)S.boss-=.6*dt;
+  S.boss+=bossGain*dt;
+  S.flame-=.3*dt;
+  if(S.flame>60&&Math.random()<dt*.15)bossSay('flame');
+  S.boss=clamp(S.boss,0,100);S.flame=clamp(S.flame,0,100);
+
+  if(S.flame>=99.5)end('flame');
+  else if(S.boss>=99.5)end('boss');
+  else if(S.t>=SHIFT)end('clear');
+}
+
+function renderTable(tb){
+  let el=document.querySelector('.table[data-t="'+tb.i+'"]');
+  if(!el){
+    el=document.createElement('div');el.className='table';el.dataset.t=tb.i;
+    el.innerHTML='<span class="no">'+(tb.i+1)+'番</span><div class="gslot"></div><div class="items"></div>';
+    el.addEventListener('click',e=>{
+      if(e.target.closest('.item')||e.target.closest('.guest'))return;
+      if(!tb.party&&tb.items.length){[...tb.items].forEach(it=>clearItem(tb,it,el));}
+    });
+    $('tables').appendChild(el);
+  }
+  const p=tb.party;
+  if(el._ver!==tb.ver){
+    el._ver=tb.ver;
+    const wrap=el.querySelector('.items');wrap.innerHTML='';
+    tb.items.forEach(it=>{
+      const b=document.createElement('button');
+      b.className='item'+(it.water?' water':'');b.dataset.id=it.id;
+      b.setAttribute('aria-label',it.nm+'を下げる');
+      b.innerHTML='<span class="plate"><span class="fill"></span><span class="em">'+it.em+'</span></span><span class="nm">'+it.nm+'</span>';
+      b.addEventListener('click',e=>{e.stopPropagation();if(S.lock>0)return;clearItem(tb,it,b);});
+      wrap.appendChild(b);
+    });
+    const gs=el.querySelector('.gslot');gs.innerHTML='';
+    if(p){
+      const g=document.createElement('div');g.className='guest';g.innerHTML='<span class="gf"></span>';
+      g.addEventListener('click',e=>{e.stopPropagation();askTable(tb);});
+      gs.appendChild(g);
+    }
+  }
+  // dynamic
+  el.classList.toggle('dirty',!p&&tb.items.length>0);
+  tb.items.forEach(it=>{
+    const b=el.querySelector('[data-id="'+it.id+'"]');if(!b)return;
+    b.querySelector('.fill').style.height=(it.fill*100)+'%';
+    b.querySelector('.em').style.opacity=it.water?1:(.35+.65*Math.min(1,it.fill*3));
+    const pushed=it.done&&(S.t-it.doneT>it.pd);
+    b.classList.toggle('pushed',pushed&&!it.water);
+    b.classList.toggle('hand',it.hand>0&&!it.done&&!!p);
+    b.classList.toggle('nope',it.nope>0&&!it.done);
+  });
+  const g=el.querySelector('.guest');
+  if(g&&p){
+    let face=FACES[p.act==='eat'?'eat':p.act];
+    const food=tb.items.filter(x=>!x.water&&!x.gone);
+    const calling=tb.items.some(it=>it.done&&!it.water&&S.t-it.doneT>it.pd+CALL_DELAY);
+    if(food.length&&food.every(x=>x.done))face=FACES.done;
+    if(food.some(x=>x.beh==='chibi'&&!x.done&&x.fill<=x.stop+.02))face=FACES.sip;
+    if(calling)face=FACES.call;
+    if(p.leaving)face=FACES.leave;
+    if(p.angry>0)face=FACES.angry;
+    const html=face+'<small>×'+p.n+'</small>'+(p.influencer?'<span class="badge" title="インフルエンサー">📸</span>':'');
+    if(g._h!==html){g.querySelector('.gf').innerHTML=html;g._h=html;}
+    g.classList.toggle('call',calling&&!p.angry);
+    g.classList.toggle('angry',p.angry>0);
+    // bubble
+    let bb=g.querySelector('.bubble');
+    if(tb.bubble){
+      if(!bb||bb._t!==tb.bubble.txt){if(bb)bb.remove();bb=document.createElement('div');bb.className='bubble'+(tb.bubble.bad?' bad':'');bb.textContent=tb.bubble.txt;bb._t=tb.bubble.txt;g.appendChild(bb);}
+    }else if(calling){
+      if(!bb||bb._t!=='c'){if(bb)bb.remove();bb=document.createElement('div');bb.className='bubble';bb.textContent='すみませ〜ん';bb._t='c';g.appendChild(bb);}
+    }else if(bb)bb.remove();
+  }
+}
+
+function render(){
+  S.tables.forEach(renderTable);
+  $('queue').innerHTML=S.queue.length?S.queue.map(q=>'<span class="q'+(q.wait>14?' mad':'')+'">'+(q.wait>14?'😤':'🙂')+'</span>').join(''):'<span style="color:#999">なし</span>';
+  $('flameBar').style.width=S.flame+'%';$('flameNum').textContent=Math.floor(S.flame)+'%';
+  $('bossBar').style.width=S.boss+'%';$('bossNum').textContent=Math.floor(S.boss)+'%';
+  $('flameM').classList.toggle('danger',S.flame>75);$('bossM').classList.toggle('danger',S.boss>75);
+  $('clock').textContent=Math.max(0,Math.ceil(SHIFT-S.t));
+  $('score').textContent=S.score.toLocaleString();
+  $('bossFace').textContent=S.boss>75?'🤬':S.boss>45?'😠':S.boss>20?'😒':'🧑‍🍳';
+  $('boss').classList.toggle('mad',S.boss>75);
+  let lk=$('floor').querySelector('.lock');
+  if(S.lock>0){if(!lk){lk=document.createElement('div');lk.className='lock';lk.textContent='（声かけ中…）';$('floor').appendChild(lk);}}
+  else if(lk)lk.remove();
+}
+
+function loop(ts){
+  const dt=Math.min(.1,(ts-last)/1000);last=ts;
+  if(S&&!S.over){step(dt);if(!S.over)render();}
+  if(S&&!S.over)raf=requestAnimationFrame(loop);
+}
+
+/* ---------- flow ---------- */
+function show(v){['vTitle','vGame','vResult'].forEach(x=>$(x).hidden=x!==v);window.scrollTo(0,0);}
+function start(){
+  newGame();
+  $('tables').innerHTML='';$('posts').innerHTML='<div class="post empty">まだ誰も呟いていない…</div>';$('tlCount').textContent='0件';
+  S.queue.push({p:makeParty(),wait:0},{p:makeParty(),wait:0},{p:makeParty(),wait:0});
+  $('banner').hidden=true;$('bossSay').textContent='よし、ランチ始まるぞ。回転率意識な。';
+  show('vGame');
+  last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
+  track('shift_start');
+}
+
+const RANKS=[
+  [16000,'S','伝説のバッシング職人','お客様は気づかないうちに皿が消え、店長は黙ってうなずいた。時給が10円上がった。'],
+  [13000,'A','気配りの鬼','「あの店員さん、いいタイミングで来るよね」と常連の間で噂に。'],
+  [10000,'B','そこそこ店員','炎上もせず、怒られもせず。普通がいちばん難しい。'],
+  [6000,'C','ギリギリ店員','なんとか定時。店長の舌打ちが3回聞こえた。'],
+  [-1e9,'D','空気の店員','誰の記憶にも残らないランチタイムだった。']
+];
+function end(kind){
+  S.over=kind;cancelAnimationFrame(raf);render();$('ptoast').classList.remove('on');
+  const st=S;
+  let best=0;try{best=+localStorage.getItem('mada-nondemasu-best')||0;}catch(e){}
+  const isBest=kind==='clear'&&st.score>best;
+  if(isBest)try{localStorage.setItem('mada-nondemasu-best',st.score)}catch(e){}
+  let html='',shareTxt='';
+  const stats='<div class="stats"><div><b>'+st.score.toLocaleString()+'</b><small>売上ポイント</small></div><div><b>'+st.good+'</b><small>ナイス下げ</small></div><div><b>'+st.bad+'</b><small>早すぎ下げ</small></div><div><b>'+st.served+'組</b><small>ご案内</small></div><div><b>'+st.maxStreak+'</b><small>最大連続</small></div><div><b>'+st.asks+'回</b><small>声かけ</small></div></div>';
+  if(kind==='flame'){
+    html='<span class="endtag">BAD END：炎上</span><div class="big">🔥📱🔥</div><h2>トレンド入り<br>しました</h2>'+
+      '<div class="trend"><small>日本のトレンド・1位</small><b>#ほしくず珈琲</b><small>'+(Math.floor(rnd(2,9))+'.'+Math.floor(rnd(0,9)))+'万件のポスト</small></div>'+
+      '<div class="trend"><small>ネットニュース</small><b style="font-size:16px">人気カフェ「まだ飲んでるのに下げられた」投稿が拡散　店側「指導を徹底」</b></div>'+
+      '<p class="msg">店長「……お前、明日から皿洗いな」</p>';
+    shareTxt='『まだ飲んでます！』で早く下げすぎて炎上しました🔥 #ほしくず珈琲 がトレンド1位に…（'+(Math.ceil(st.t))+'秒で終了）';
+  }else if(kind==='boss'){
+    html='<span class="endtag">BAD END：店長ブチギレ</span><div class="big">🤬💢</div><h2>店長が<br>ブチギレました</h2>'+
+      '<p class="msg">「空いた皿は即下げろって何回言わせんだ！！<br>回転率って言葉、知ってるか！？」<br><br>…シフトを週1に減らされた。</p>';
+    shareTxt='『まだ飲んでます！』でお皿を下げなさすぎて店長がブチギレました🤬（'+(Math.ceil(st.t))+'秒で終了）';
+  }else{
+    const r=RANKS.find(x=>st.score>=x[0]);
+    html='<span class="endtag">ランチタイム終了</span><div class="big">☕✨</div><h2>ランク '+r[1]+'<br>「'+r[2]+'」</h2><p class="msg">'+r[3]+'</p>'+(isBest?'<p class="msg" style="color:var(--red)">🎉 自己ベスト更新！</p>':'');
+    shareTxt='『まだ飲んでます！』でランチタイムを乗り切った！ランク'+r[1]+'「'+r[2]+'」売上'+st.score.toLocaleString()+'pt（炎上'+Math.floor(st.flame)+'%／店長イライラ'+Math.floor(st.boss)+'%）';
+  }
+  html+=stats+'<div class="acts"><button class="btn" id="again">もう一回シフトに入る</button><button class="btn x" id="shareX">𝕏 でシェア</button><button class="btn sub" id="toTitle">タイトルへ</button></div>';
+  $('resultCard').innerHTML=html;
+  setTimeout(()=>show('vResult'),kind==='clear'?200:700);
+  $('again').onclick=start;$('toTitle').onclick=()=>{show('vTitle');bestLine();};
+  $('shareX').onclick=()=>{track('share_x',{end:kind});const u='https://red-freegames.github.io/mada-nondemasu/';window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(shareTxt+'\n#まだ飲んでます\n')+'&url='+encodeURIComponent(u),'_blank','noopener');};
+  track('shift_end',{end:kind,score:st.score});
+}
+function bestLine(){let b=0;try{b=+localStorage.getItem('mada-nondemasu-best')||0;}catch(e){}$('bestLine').textContent=b?'自己ベスト：'+b.toLocaleString()+' pt':'';}
+$('startBtn').onclick=start;
+$('brand').onclick=e=>{e.preventDefault();if(S)S.over=S.over||'quit';cancelAnimationFrame(raf);show('vTitle');bestLine();};
+bestLine();
+window.__game={get S(){return S},start};
+}
+</script>
+</body>
+</html>
