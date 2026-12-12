@@ -68,10 +68,6 @@ body{background:var(--bg);color:var(--ink);font:15px/1.6 "BIZ UDPGothic",system-
 .float{position:absolute;transform:translate(-50%,-50%);font:400 16px "Dela Gothic One",sans-serif;z-index:6;animation:up 1s forwards;white-space:nowrap;text-shadow:2px 2px 0 #fff,-1px -1px 0 #fff}
 @keyframes up{to{transform:translate(-50%,-180%);opacity:0}}
 .lockmsg{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);background:rgba(43,26,16,.85);color:#fff;font-weight:700;border-radius:99px;padding:4px 16px;z-index:6}
-.ptoast{position:absolute;left:50%;top:60px;transform:translate(-50%,-30px);opacity:0;width:min(92%,420px);background:#fff;border:2px solid var(--line);border-radius:12px;padding:5px 10px;font-size:12.5px;z-index:7;transition:.25s;pointer-events:none}
-.ptoast.on{transform:translate(-50%,0);opacity:.97}
-@media(min-width:901px){.ptoast{display:none}}
-@media(max-width:560px){.ptoast{top:92px}}
 .modal{position:absolute;inset:0;display:grid;place-items:center;padding:14px;z-index:10;background:radial-gradient(rgba(43,26,16,.1),rgba(43,26,16,.5));overflow:auto}
 .card{background:var(--cream);border:3px solid var(--line);border-radius:18px;box-shadow:0 6px 0 var(--line);padding:16px 18px;max-width:640px;width:100%;max-height:100%;overflow:auto}
 .title h1{font:400 clamp(38px,7vw,64px)/1.05 "Dela Gothic One",sans-serif;margin:4px 0 8px;color:var(--red);text-shadow:3px 3px 0 var(--line)}
@@ -159,7 +155,6 @@ a.btn{text-decoration:none;display:inline-block}
       <div class="pill s">売上<b id="score">0</b></div>
     </div>
     <div class="banner" id="banner" hidden></div>
-    <div class="ptoast" id="ptoast" aria-live="polite"></div>
     <div class="bossMini"><canvas id="bossFace2" width="96" height="96"></canvas><span id="bossSay2">よし、ランチ始まるぞ。</span></div>
 
     <div class="modal" id="mTitle">
@@ -271,7 +266,6 @@ function post(kind,vars,hot){
   box.prepend(el);
   while(box.children.length>30)box.lastChild.remove();
   S.posts++;$('tlCount').textContent=S.posts+'件';
-  const tt=$('ptoast');tt.innerHTML=el.innerHTML;tt.className='ptoast on '+el.className;clearTimeout(post._t);post._t=setTimeout(()=>tt.classList.remove('on'),2600);
 }
 
 /* ---------- boss ---------- */
@@ -426,8 +420,8 @@ function step(dt){
       if(p.away){
         p.away.t-=dt;
         if(p.away.t<=0){p.away=null;if(p.lost){p.angry=3;bubble(tb,'え、私の'+p.lost+'は…？',true);p.lost=null;}}
-      }else if(!p.leaving&&S.t>5&&!p.wentAway&&Math.random()<dt*.025&&S.tables.filter(x=>x.party&&x.party.away).length<(S.t>30?2:1)){
-        const owners=[...new Set(tb.items.filter(it=>!it.water&&!it.done&&!it.gone&&it.fill>.25).map(it=>it.owner))];
+      }else if(!p.leaving&&S.t>4&&!p.wentAway&&Math.random()<dt*.07&&S.tables.filter(x=>x.party&&x.party.away).length<(S.t>25?3:2)){
+        const owners=[...new Set(tb.items.filter(it=>!it.water&&!it.done&&!it.gone&&it.fill>.15).map(it=>it.owner))];
         if(owners.length){const all=p.n===1||Math.random()<.5;p.away={set:all?[...Array(p.n).keys()]:[pick(owners)],t:rnd(7,10)};p.wentAway=true;}
       }
       tb.items.forEach(it=>{
@@ -1083,7 +1077,7 @@ const RANKS=[
   [-1e9,'D','空気の店員','誰の記憶にも残らないランチタイムだった。']
 ];
 function end(kind){
-  S.over=kind;hud();$('ptoast').classList.remove('on');
+  S.over=kind;hud();
   const st=S;
   let best=0;try{best=+localStorage.getItem('mada-nondemasu-best')||0;}catch(e){}
   const isBest=kind==='clear'&&st.score>best;
