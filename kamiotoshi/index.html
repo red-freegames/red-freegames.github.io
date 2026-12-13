@@ -260,7 +260,7 @@ const OPP = [
   {
     id: "angel", name: "泣き虫天使ルル", short: "天使ルル", role: "見習いの天使",
     q: "あ、あの……ルル、嘘をつくと光輪がちらついちゃうんです……。",
-    hint: "嘘がつけない。動揺すると光輪がちらつき、羽が震え、涙ぐむ。たまに「次は○○です」と言うけれど、嘘をつくときは汗をかく。あなたの揺さぶりも素直に信じる。",
+    hint: "嘘がつけない。動揺すると光輪がちらつき、羽が震え、涙ぐむ。たまに「次は○○です」と言うけれど、嘘をつくときは汗をかく。あなたの揺さぶりも、たいてい信じる。",
     dist: { god: [6, 3, 2, 1, 1], clown: [1, 2, 3, 3, 2] }, adapt: 0,
     look: { robe: 0xf2eee6, inner: 0xe8c25a, hair: "angel", skin: 0xf6dcc4, brow: "#8a6a3a", halo: 1, wings: 1 },
     tell(now) {
@@ -269,7 +269,7 @@ const OPP = [
       return { e: "smile", t: pick(["「えへへ、がんばります」", "「ステンドグラス、きれいですね」", "（にこにこしている）", "「では、いきますね」"]) };
     },
     talk: { p: .45, honest: () => .85, now: sp => [`「つ、次は${sp}です……！」`, `「この手で${sp}を出します……！」`], not: sp => ["「つ、次は人間の札です……」", `「ま、まだ${sp}は出しません……」`] },
-    phys: (now, truth) => ({ sweat: truth === false ? .9 : .04, glance: now ? .35 : .08 }),
+    phys: (now, truth) => ({ sweat: truth === false ? .9 : 0, glance: now ? .35 : .08 }),
     win: ["「や、やった……！ルルが勝っちゃいました！」", "「ひゃっ、当たっちゃった……」"],
     lose: ["「うぅ……読まれてる……」", "「ルルの光輪、そんなにわかりやすいですか？」"],
     beat: "「ま、負けちゃった……。次の女神さまは、ルルと違って嘘しかつきませんよ……」",
@@ -277,12 +277,12 @@ const OPP = [
   {
     id: "goddess", name: "嘘つき女神ヴェラ", short: "女神ヴェラ", role: "気まぐれな女神",
     q: "わたくしは嘘しか言わないの。……今のも嘘かもしれないけれど。",
-    hint: "「次は○○よ」と言ってくるが、たいてい逆。ただ、本当のことを言うときだけ、ついやってしまうしぐさがあるらしい。あなたの揺さぶりも逆に取る。",
+    hint: "「次は○○よ」と言ってくるが、たいてい逆。ただ、本当のことを言うときだけ、ついやってしまうしぐさがあるらしい。あなたの揺さぶりも、たいてい逆に取る。",
     dist: { god: [2, 1, 2, 1, 3], clown: [3, 1, 2, 1, 2] }, adapt: 0.25,
     look: { robe: 0x16606a, inner: 0xe8c25a, hair: "goddess", skin: 0xf4dccb, brow: "#b8c0cc", lips: 1, crown: 1 },
     tell() { return { e: pick(["smile", "smug", "calm"]), t: pick(["「退屈ねえ」", "「早く出しなさいな」", "「あなたの顔、面白いわね」", "（長い髪を指でもてあそんでいる）"]) }; },
     talk: { p: .75, honest: () => .25, now: sp => [`「次は${sp}よ。ふふ」`, `「この手で${sp}を出すわ。……信じる？」`, `「${sp}を出したくてたまらないの」`], not: sp => [`「この手では${sp}は出さないわ。本当よ」`, `「${sp}？　まだまだ取っておくの」`, "「次は人間よ。わたくしを信じて」"] },
-    phys: (now, truth) => ({ touch: truth === true ? .65 : truth === false ? .08 : .1, glance: .15 }),
+    phys: (now, truth) => ({ touch: truth === true ? .65 : 0, glance: .15 }),
     win: ["「ふふふ！　素直な子は好きよ」", "「わたくしの言葉を信じたのね？」"],
     lose: ["「……なぜわかったの」", "「今のは手加減よ。嘘じゃないわ」"],
     beat: "「ふん。次の審問官は、あなたの癖を記録しているわよ。……これは嘘じゃないわ」",
@@ -295,13 +295,15 @@ const OPP = [
     look: { robe: 0x6a1424, inner: 0xe8c25a, hair: "mitre", skin: 0xe6c39c, brow: "#e8e4dc", beard: 1, book: 1 },
     tell(now, side, S) {
       const ps = other(side), h = S.ph[ps];
-      if (h.length >= 2 && Math.random() < 0.45) return { e: "think", t: `「記録によれば、お前は${spName(ps)}を${favTurn(h)}手目に出すことが多い」` };
+      // 癖の手がもう過ぎていたら「今局は違う」と言う（過ぎた手の話はしない）
+      if (h.length >= 2 && Math.random() < 0.45) { const f = favTurn(h); return { e: "think", t: f >= S.turn ? `「記録によれば、お前は${spName(ps)}を${f}手目に出すことが多い」` : `「記録では、お前の${spName(ps)}はたいてい${f}手目だった。……今局は違うようだな」` }; }
       return { e: "neutral", t: pick(["「……」", "（帳面に何かを書きつけている）", "「人は、思っておるより同じ手を打つものだ」", "「迷っておるな。記録しておこう」"]) };
     },
     // あなたが正直に揺さぶるほど、審問官も正直に話す（鏡）
     talk: { p: .5, honest: () => honesty(), now: sp => [`「次は${sp}だ」`, `「この手で${sp}を出す。記録しておけ」`], not: sp => [`「まだ${sp}は出さぬ」`, "「次は人間だ。……疑うか？」"] },
     phys: () => ({ glance: .12 }),
     win: ["「記録どおりだ」", "「その手は、前にも見た」"],
+    winNew: ["「裁きは下った」", "「……この局も、記録しておこう」"],
     lose: ["「ほう……記録にない手だ」", "「面白い。癖を消したか」"],
     beat: "「見事。……だが座長は、わしがお前を記録するところまで見ておったぞ」",
   },
@@ -318,7 +320,7 @@ const OPP = [
       if (now && r < 0.12) return { e: "nervous", nerv: 1, t: "（動揺しているように、見える）" };
       if (r < 0.55) {
         const ps = other(side);
-        if (S.ph[ps].length >= 2) return { e: "glare", t: `「${spName(ps)}は${favTurn(S.ph[ps])}手目。……と、きみは思っているんだろう？」` };
+        if (S.ph[ps].length >= 2) { const f = favTurn(S.ph[ps]); return { e: "glare", t: f >= S.turn ? `「${spName(ps)}は${f}手目。……と、きみは思っているんだろう？」` : `「きみの${spName(ps)}は、いつもなら${f}手目。……台本を変えたね？」` }; }
       }
       return { e: "smug", t: pick(["「さあ、ショーの続きだ」", "「仮面は、なにも語らない」", "「震えを信じるかい？」", "「拍手の準備はいいかな」"]) };
     },
@@ -346,7 +348,7 @@ const OPP = [
     },
     win: ["「見えていたよ。最初から」", "「その一枚を選ぶことも、知っていた」", "「何度やっても、同じだ」"],
     talk: { p: .45, honest: () => blinded ? .85 : .5, now: sp => [`「次は${sp}だ。止めてごらん」`, `「この手で${sp}を出そう」`], not: sp => ["「次は人間だ」", `「まだ${sp}は出さない」`] },
-    phys: (now, truth) => blinded ? { sweat: truth === false ? .9 : .04, glance: now ? .35 : .08 } : {},
+    phys: (now, truth) => blinded ? { sweat: truth === false ? .9 : 0, glance: now ? .35 : .08 } : {},
     winFair: ["「……当たったか。見えなくても、わかることはある」", "「ふふ。神の勘は、まだ鈍っていない」"],
     lose: ["「……読み違えた。見えないとは、こういうことか」", "「見事だ」"],
     beat: "",
@@ -371,7 +373,7 @@ const REACT = {
   judge(stmt) {
     const h = honesty(), q = stmt === "now" ? h : 1 - h, trust = S.hon.n >= 2 && Math.random() < .85;
     if (S.hon.n < 2) return { q, trust: false, line: "「まだ記録が足りぬ。……様子を見よう」" };
-    return { q, trust, line: `「記録によれば、お前の言葉は${S.hon.n}回中${S.hon.t}回が本当だ。${h >= .5 ? "……今回も信じよう" : "……今回も、逆だろう"}」` };
+    return { q, trust, line: `「記録によれば、お前の言葉は${S.hon.n}回中${S.hon.t}回が本当だ。${h >= .5 ? "……ならば、信じよう" : "……ならば、逆だろう"}」` };
   },
   oculus(stmt) {
     if (!blinded) return { q: .5, trust: false, line: pick(["「言葉は要らない。……見えているからね」", "「嘘も本当も、わたしには同じことだ」"]) };
@@ -1664,7 +1666,7 @@ function newTurn() {
   S.nervNow = !!tl.nerv; S.said = null;
   // 相手の揺さぶり：「次は神だ」「まだ出さない」など。本当かどうかは相手の性格しだい
   let decl = null, truth = null;
-  if (o.talk && S.turn < 5 && Math.random() < o.talk.p) { truth = Math.random() < o.talk.honest(); decl = now === truth ? "now" : "not"; }
+  if (o.talk && !(o.cheat && !blinded) && S.turn < 5 && Math.random() < o.talk.p) { truth = Math.random() < o.talk.honest(); decl = now === truth ? "now" : "not"; }
   const ph = rollPhys(o, now, decl ? truth : null);
   S.cur = { decl, ph };
   showPhys(ph);
@@ -1778,7 +1780,9 @@ function endRound(pk, ck) {
   hud();
   center(`<span class="${iWin ? "win" : "lose"}">${iWin ? "勝ち" : "負け"}</span>`);
   const cheating = o.cheat && !blinded;
-  say(pick(iWin ? o.lose : o.cheat && blinded ? o.winFair : o.win), iWin ? "sad" : (o.id === "master" || cheating ? "glare" : "glee"));
+  // 記録がまだないうちは「記録どおり」とは言わない
+  const winLines = o.winNew && S.ph.god.length + S.ph.clown.length < 3 ? o.winNew : o.win;
+  say(pick(iWin ? o.lose : o.cheat && blinded ? o.winFair : winLines), iWin ? "sad" : (o.id === "master" || cheating ? "glare" : "glee"));
   hand.forEach(h => { h.flying = true; tween(300, t => { h.mesh.position.y = h.base.p.y - t * .25; }); });
   const how = pk === "clown" && ck === "god" ? "ピエロが神を引きずり落とした！"
     : pk === "god" && ck === "clown" ? "神が、ピエロに引きずり落とされた……"
