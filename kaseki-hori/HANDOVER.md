@@ -3,7 +3,7 @@
 最終更新: 2026-12-13
 
 ## 1. 状態
-- 試作版（5ステージ）。トップページ（`/index.html`）のゲーム一覧と `/sitemap.xml` にはまだ載せていない
+- 公開状態: **公開済み**（2026-12-13）。トップページ `/index.html` のゲーム一覧の先頭にカード（`#g-kaseki-hori`）、ジャンル「アクション・反射神経」にリンク、`/sitemap.xml` に URL を追加、公開本数を30本に
 - URL（公開後）: https://red-freegames.github.io/kaseki-hori/
 - スマホ縦持ち向け。画像ファイルなし（絵はすべて canvas で描く）
 
