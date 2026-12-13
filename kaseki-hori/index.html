@@ -222,10 +222,10 @@
     <button class="go" id="bGo">掘りはじめる<small id="goSub"></small></button>
     <div class="row"><button id="bHow">遊び方</button><button id="bSnd">音：ON</button><a href="https://red-freegames.github.io/">ほかのゲーム</a></div>
     <div id="howto">
-      <b>叩く：</b>ハンマーで画面をタップするとゲージが出る。もう一度タップで叩く。てっぺん（会心）で叩くと大きく掘れる。<br>
+      <b>叩く：</b>ハンマーで画面をタップするとゲージが出る。もう一度タップで叩く。てっぺん（会心）で叩くと、満タンの1.5倍掘れる。<br>
       <b>予兆：</b>化石が近づくと、岩の中にうっすら何かが見える。勢いよく叩きすぎると、化石にぶつかってヒビが入る。<br>
       <b>掘り出す：</b>化石に届いたらハケに持ちかえて、指でこする。ハンマーで叩き続けると割れる。<br>
-      <b>売る：</b>図鑑にあるものがかぶったら、自動で売ってお金になる。お金で道具を強くすると、もっと深く掘れる。<br>
+      <b>お金：</b>新しい化石を見つけると発見ボーナス。図鑑にあるものがかぶったら、自動で売ってお金になる。お金で道具を強くすると、もっと深く掘れる。<br>
       <b>深い地層ほどレア。</b>いちばんレアな化石は20分くらい掘らないと出てこない。
     </div>
   </div>
@@ -251,8 +251,8 @@ const LAYERS=[
   {d:0,  n:'現代の地層',  sub:'ついこのあいだ', c:[122,90,60]},
   {d:20, n:'新生代の地層',sub:'〜6600万年前',   c:[176,138,90]},
   {d:90, n:'中生代の地層',sub:'恐竜の時代',     c:[154,92,64]},
-  {d:200,n:'古生代の地層',sub:'三葉虫の時代',   c:[93,100,112]},
-  {d:400,n:'謎の層',      sub:'年代不明',       c:[62,47,82]},
+  {d:260,n:'古生代の地層',sub:'三葉虫の時代',   c:[93,100,112]},
+  {d:480,n:'謎の層',      sub:'年代不明',       c:[62,47,82]},
 ];
 const layerIdx=d=>{let l=0;for(let i=0;i<LAYERS.length;i++)if(d>=LAYERS[i].d)l=i;return l};
 
@@ -307,13 +307,13 @@ const W=[
 const NOD_SELL=[30,120,350,900,1800];
 
 /* ===== 道具 ===== */
-const BASE=0.19;  // ハンマーLv1・力100%で掘れるm
+const BASE=0.28;  // ハンマーLv1・力100%で掘れるm
 const TOOLS={
-  ham:{n:'ハンマー',max:5,cost:[0,40,160,500,1300,3200],val:[1,1.4,2,2.8,4,5.6],ds:l=>`掘る力 ×${TOOLS.ham.val[l]}`},
-  br: {n:'ハケ',max:4,cost:[0,50,220,700,1800],val:[1,1.3,1.6,2,2.5],ds:l=>`こする力 ×${TOOLS.br.val[l]}`},
-  lp: {n:'ルーペ',max:3,cost:[0,80,400,1500],val:[0,1,2,3],ds:l=>['予兆はかすかにしか見えない','予兆が早く・はっきり見える','あと何mか、光の色でレア度がわかる','何が埋まっているか、なんとなくわかる'][l]},
-  eye:{n:'鑑定眼',max:3,cost:[0,120,600,2000],val:[0,.2,.5,1],ds:l=>['ふつうの値段で売れる','売値 +20%。擬化石を見破れる','売値 +50%。ノジュールの中身の有無がわかる','売値 +100%'][l]},
-  dr: {n:'ドリル',max:3,cost:[0,1200,3500,8000],val:[0,.32,.52,.8],ds:l=>l?`長押しで掘り続ける（${TOOLS.dr.val[l]}m/秒）。化石に当たると一気に割れる`:'長押しで掘り続ける道具。買うと使えるようになる'},
+  ham:{n:'ハンマー',max:5,cost:[0,120,480,1500,3900,9600],val:[1,1.4,2,2.8,4,5.6],ds:l=>`掘る力 ×${TOOLS.ham.val[l]}`},
+  br: {n:'ハケ',max:4,cost:[0,150,660,2100,5400],val:[1,1.3,1.6,2,2.5],ds:l=>`こする力 ×${TOOLS.br.val[l]}`},
+  lp: {n:'ルーペ',max:3,cost:[0,240,1200,4500],val:[0,1,2,3],ds:l=>['予兆はかすかにしか見えない','予兆が早く・はっきり見える','あと何mか、光の色でレア度がわかる','何が埋まっているか、なんとなくわかる'][l]},
+  eye:{n:'鑑定眼',max:3,cost:[0,360,1800,6000],val:[0,.2,.5,1],ds:l=>['ふつうの値段で売れる','売値 +20%。擬化石を見破れる','売値 +50%。ノジュールの中身の有無がわかる','売値 +100%'][l]},
+  dr: {n:'ドリル',max:3,cost:[0,3000,9000,20000],val:[0,.5,.8,1.25],ds:l=>l?`長押しで掘り続ける（${TOOLS.dr.val[l]}m/秒）。化石に当たると一気に割れる`:'長押しで掘り続ける道具。買うと使えるようになる'},
 };
 const OMEN_D=[1.2,2.5,4,5.5], OMEN_A=[.28,.45,.6,.75], MASK_A=[.97,.93,.88,.82];
 const BR_R=[11,13,15,17,20], BR_K=[.28,.34,.4,.48,.58];
@@ -323,8 +323,8 @@ const CHIP=35, BREAK=100;
 const TITLES=[
   {id:'d20',  n:'地表をなでた人',   d:'20m掘った',               ck:s=>s.maxDepth>=20},
   {id:'d90',  n:'中生代の住人',     d:'中生代の地層（90m）に届いた', ck:s=>s.maxDepth>=90},
-  {id:'d200', n:'古生代に届いた',   d:'古生代の地層（200m）に届いた', ck:s=>s.maxDepth>=200},
-  {id:'d400', n:'謎の層へ',         d:'謎の層（400m）に届いた',  ck:s=>s.maxDepth>=400},
+  {id:'d260', n:'古生代に届いた',   d:'古生代の地層（260m）に届いた', ck:s=>s.maxDepth>=260},
+  {id:'d480', n:'謎の層へ',         d:'謎の層（480m）に届いた',  ck:s=>s.maxDepth>=480},
   {id:'d1000',n:'掘りすぎ',         d:'1000m掘った',             ck:s=>s.maxDepth>=1000},
   {id:'z50',  n:'収集家',           d:'図鑑を半分うめた',         ck:s=>zkCount()>=Math.ceil(ZK_IDS.length/2)},
   {id:'z100', n:'全部掘った',       d:'図鑑を全部うめた',         ck:s=>zkCount()>=ZK_IDS.length},
@@ -705,7 +705,9 @@ function hintWord(d){if(d===NOD)return'丸い石';const m={shell:'貝っぽい',
 /* ===== 操作 ===== */
 let gauge=null; // {x,y,t0}
 let drilling=null,rubbing=null,revealing=false;
-const GAUGE_T=.95; // ゲージ1往復の秒数
+const GAUGE_T=1.3; // ゲージ1往復の秒数
+const CRIT_V=.85;  // ここから上が会心
+const powerOf=v=>.35+.65*v; // ゲージの値→叩く力（いちばん下でも35%）
 const gaugeVal=g=>{const t=((perf-g.t0)/1000/GAUGE_T)%1;return t<.5?t*2:2-t*2};
 function setTool(t){
   if(t==='dr'&&S.tools.dr<1){openShop();return}
@@ -721,7 +723,7 @@ cv.addEventListener('pointerdown',e=>{
   const[x,y]=pos(e);
   if(S.tool==='ham'){
     if(!gauge){gauge={x,y,t0:perf};SND.brush()}
-    else{const v=gaugeVal(gauge),crit=v>=.92;hammer(gauge.x,gauge.y,Math.max(.08,v),crit);gauge=null}
+    else{const v=gaugeVal(gauge),crit=v>=CRIT_V;hammer(gauge.x,gauge.y,crit?1:powerOf(v),crit);gauge=null}
   } else if(S.tool==='br'){rubbing={x,y};try{cv.setPointerCapture(e.pointerId)}catch(_){}}
   else if(S.tool==='dr'){drilling={x,y};try{cv.setPointerCapture(e.pointerId)}catch(_){}drillSound(true);if(S.phase==='exc')addCrack(14,...toMask(x,y))}
 });
@@ -818,7 +820,7 @@ function showFind(def,c,fromNod){
   if(def.r==='LR'&&c===2&&S.st.chips===0&&S.st.broken===0)S.st.cleanLR=true;
   const res=regZk(def.id,c);let money='',top=`<span class="badge" style="background:${RAR[def.r].c}">${def.r}</span>`;
   top+=c===2?'<span class="tag ok">完品</span>':'<span class="tag chip">欠け</span>';
-  if(res==='new'){top+='<span class="tag new">NEW</span>';money='図鑑に登録した'}
+  if(res==='new'){top+='<span class="tag new">NEW</span>';const p=sellPrice(def.p,c);money=`図鑑に登録した　発見ボーナス +${yen(p)}`;addMoney(p)}
   else if(res==='up'){money='完品に更新！ 欠けたほうを売った +'+yen(sellPrice(def.p,1));addMoney(sellPrice(def.p,1))}
   else{const p=sellPrice(def.p,c);money=`かぶったので売った +${yen(p)}`;addMoney(p)}
   const judge=(c===1?'<b>ハンマーで叩きすぎた。</b>':'')+esc(def.cm)+(fromNod?'<br><small>ノジュールの中に守られていた。</small>':'');
@@ -953,7 +955,7 @@ function drawZk(){
   const st=S.st,min=Math.floor(st.sec/60);
   $('recList').innerHTML=[['いちばん深く掘った',S.maxDepth.toFixed(1)+'m'],['掘った時間',min+'分'],['掘り出した数',st.finds+'個'],['そのうち二枚貝',st.biv+'個'],['擬化石にだまされた',st.pse+'回'],['ノジュールを割った',st.nodOpen+'回'],['欠けさせた',st.chips+'個'],['割った',st.broken+'個'],['叩いた回数',st.hits+'回（会心 '+st.crit+'回）'],['売り上げ合計',yen(st.earned)],['称号',Object.keys(S.titles).length+' / '+TITLES.length]].map(([a,b])=>`<div class="rec"><span>${a}</span><b>${b}</b></div>`).join('');
 }
-function whereHint(d){if(d===PSE)return'植物の化石にそっくりな何か。';if(d.cat==='biv')return'どの地層にも埋まっている。';if(d.cat==='mod')return'現代の地層（0〜20m）に埋まっている。';if(d.cat==='R')return'新生代の地層（20m〜）に埋まっている。';if(d.cat==='SR')return'中生代の地層（90m〜）に埋まっている。';if(d.cat==='LRp')return'古生代の地層（200m〜）に埋まっている。';return'謎の層（400m〜）に埋まっている。'}
+function whereHint(d){if(d===PSE)return'植物の化石にそっくりな何か。';if(d.cat==='biv')return'どの地層にも埋まっている。';if(d.cat==='mod')return'現代の地層（0〜20m）に埋まっている。';if(d.cat==='R')return'新生代の地層（20m〜）に埋まっている。';if(d.cat==='SR')return'中生代の地層（90m〜）に埋まっている。';if(d.cat==='LRp')return'古生代の地層（260m〜）に埋まっている。';return'謎の層（480m〜）に埋まっている。'}
 function bestFind(){let b=null;for(const i of ITEMS){const z=S.zk[i.id];if(!z)continue;const sc=RAR[i.r].k*1e6+(z.best===2?5e5:0)+i.p;if(!b||sc>b.sc)b={def:i,c:z.best,sc}}return b}
 $('bShareBest').onclick=()=>{const b=bestFind();if(b)shareDef(b.def,b.c)};
 
@@ -1007,7 +1009,7 @@ function drawFx(dt){
 function drawGauge(){
   if(!gauge)return;const v=gaugeVal(gauge),gx=clamp(gauge.x+30,10,CW-34),gy=clamp(gauge.y-110,8,CH-130),h=110;
   ctx.fillStyle='rgba(0,0,0,.65)';ctx.beginPath();ctx.roundRect(gx-4,gy-4,28,h+8,8);ctx.fill();
-  ctx.fillStyle='rgba(255,214,107,.35)';ctx.fillRect(gx,gy,20,h*.08);
+  ctx.fillStyle='rgba(255,214,107,.35)';ctx.fillRect(gx,gy,20,h*(1-CRIT_V));
   const g=ctx.createLinearGradient(0,gy+h,0,gy);g.addColorStop(0,'#7fe08a');g.addColorStop(.6,'#ffd66b');g.addColorStop(1,'#ff6a4d');
   ctx.fillStyle=g;ctx.fillRect(gx,gy+h*(1-v),20,h*v);
   ctx.fillStyle='#fff';ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.fillText('会心',gx+10,gy-10);
