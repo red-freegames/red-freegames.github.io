@@ -106,6 +106,11 @@ export function runeTex(c1,c2,seed=1){const k=c1+c2+seed;if(runeCache[k])return 
 // ---------- マテリアル ----------
 const grad=(()=>{const d=new Uint8Array([70,70,70,255,150,150,150,255,255,255,255,255]);const t=new THREE.DataTexture(d,3,1);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t})();
 export function toon(color,o={}){return new THREE.MeshToonMaterial({color,gradientMap:grad,...o})}
+// 輪郭光（アニメ風のリムライト）を足す
+export function addRim(m,c='#ffffff',i=.45,pw=3){if(m.userData.rim)return m;m.userData.rim={c:new THREE.Color(c),i,pw};
+  m.onBeforeCompile=sh=>{sh.uniforms.rimC={value:m.userData.rim.c};sh.uniforms.rimI={value:i};sh.uniforms.rimP={value:pw};m.userData.rimU=sh.uniforms;
+    sh.fragmentShader='uniform vec3 rimC;uniform float rimI,rimP;\n'+sh.fragmentShader.replace('#include <opaque_fragment>','float rimF=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),rimP);outgoingLight+=rimC*rimF*rimI;\n#include <opaque_fragment>')};
+  m.customProgramCacheKey=()=>'rim';m.needsUpdate=true;return m}
 const OUT=new THREE.ShaderMaterial({uniforms:{w:{value:.025},c:{value:new THREE.Color('#0d0716')}},side:THREE.BackSide,
   vertexShader:`uniform float w;void main(){vec3 p=position+normal*w;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
   fragmentShader:`uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);}`});

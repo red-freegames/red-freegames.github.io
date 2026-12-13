@@ -170,6 +170,7 @@ function intentText(f){
 }
 const bar=(v,max,cls,label)=>`<div class="bar ${cls}"><i style="width:${Math.max(0,Math.min(100,v/max*100)).toFixed(1)}%"></i><span>${label}</span><b>${Math.max(0,Math.ceil(v))} / ${max}</b></div>`;
 function hud(){
+  const sw=$('cv').parentElement;if(sw.dataset.mode!==MODE)sw.dataset.mode=MODE;
   const inB=MODE==='battle'&&PL&&FOE;
   $('hudP').hidden=!inB;$('hudF').hidden=!inB;
   if(inB){
@@ -208,7 +209,7 @@ function renderCmds(){
   const box=$('cmds');box.innerHTML='';if(!PL)return;
   for(const sp of deckSpells()){
     const A0=analyze(sp.parts),est=calc(sp.parts,FOE);
-    const b=document.createElement('button');b.className='cmd'+(A0.awake?' awake':'');b.disabled=busy||PL.mp<A0.cost;
+    const b=document.createElement('button');b.className='cmd'+(A0.awake?' awake':'');b.style.setProperty('--c1',ELCSS[sp.parts[0].e]);b.style.setProperty('--c2',ELCSS[sp.parts[sp.parts.length-1].e]);b.disabled=busy||PL.mp<A0.cost;
     b.innerHTML=`<div class="nm"><b></b><span>MP ${A0.cost}</span></div><div class="sub"><span class="ic">${icos(sp.parts)}</span><span>約<strong>${est.total}</strong></span>${est.notes.length?'<span>'+est.notes.join('・')+'</span>':''}</div>`;
     b.querySelector('b').textContent=sp.name;b.onclick=()=>playerTurn(sp);box.append(b);
   }
@@ -296,7 +297,7 @@ function show(id){for(const v of VIEWS)$(v).hidden=v!==id;
   $('navLab').setAttribute('aria-current',id==='vLab'?'page':'false');$('navField').setAttribute('aria-current',['vField','vDeck'].includes(id)?'page':'false');
   const lock=id==='vBattle';$('navLab').disabled=lock;$('navField').disabled=lock}
 function spellTile(sp,info,{on,bd,dis,fn}={}){
-  const A0=analyze(sp.parts);const d=document.createElement('button');d.className='tile'+(on?' on':'')+(bd?' hasbd':'')+(A0.awake?' awake':'');d.disabled=!!dis;
+  const A0=analyze(sp.parts);const d=document.createElement('button');d.className='tile'+(on?' on':'')+(bd?' hasbd':'')+(A0.awake?' awake':'');d.style.setProperty('--c1',ELCSS[sp.parts[0].e]);d.style.setProperty('--c2',ELCSS[sp.parts[sp.parts.length-1].e]);d.disabled=!!dis;
   d.innerHTML=`<b></b><span class="ic">${icos(sp.parts)}</span><small>MP ${A0.cost}・${info}</small>${bd?`<span class="bd">${bd}</span>`:''}`;
   d.querySelector('b').textContent=sp.name;d.onclick=fn;return d;
 }
