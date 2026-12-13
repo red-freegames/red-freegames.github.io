@@ -611,8 +611,9 @@ const TITLES=[
 /* ===== 保存 =====
    掘っている穴は S.dig（C）。深さは全体の単位（0〜TOTAL） */
 // ur：区間ごとの激レアの深さ（出ない区間は null）。1回掘り抜くごとに決め直す
-const rollUR=(from=0)=>STG.map((_,z)=>{const a=Math.max(z*GOAL+15,from+6),b=z*GOAL+GOAL-10;return a<b&&Math.random()<URP?+rnd(a,b).toFixed(3):null});
-const freshDig=()=>({depth:0,maxDepth:0,next:null,phase:'dig',crack:0,ms:0,ur:rollUR()});
+// 激レアは各区間のいちばん深い地層にだけ埋まる（ふつうは区間の中の160単位〜。地球のまんなかは中心の内核 90〜130単位）
+const rollUR=(from=0)=>STG.map((g,z)=>{const r=g.final?[90,130]:[160,GOAL-5],a=Math.max(z*GOAL+r[0],from+6),b=z*GOAL+r[1];return a<b&&Math.random()<URP?+rnd(a,b).toFixed(3):null});
+const freshDig=()=>({depth:0,maxDepth:0,next:null,phase:'dig',crack:0,ms:0,ur:rollUR(),urv:2});
 const fresh=()=>({v:3,dig:freshDig(),money:0,tool:'ham',tools:{ham:0,br:0,lp:0,eye:0,dr:0},zk:{},
   st:{pse:0,biv:0,nodOpen:0,nodEmptyRow:0,nodEmptyMax:0,chips:0,broken:0,finds:0,crit:0,hits:0,sec:0,earned:0,cleanLR:false,coreBiv:false,through:0},
   titles:{},mute:false,seen:{},newZk:false,started:false});
@@ -621,7 +622,7 @@ const msIdx=D=>MS.filter(m=>m[0]<=D).length;
 try{
   const s=JSON.parse(localStorage.getItem(KEY)||'null');
   const base=o=>{const n=fresh();n.money=o.money||0;n.zk=o.zk||{};n.st=Object.assign(n.st,o.st||{});n.titles=o.titles||{};n.mute=!!o.mute;n.seen=o.seen||{};n.started=!!o.started;n.newZk=!!o.newZk;n.tool=o.tool||'ham';n.tools=Object.assign(n.tools,o.tools||{});return n};
-  if(s&&s.v===3){S=Object.assign(fresh(),s);S.st=Object.assign(fresh().st,s.st||{});S.tools=Object.assign(fresh().tools,s.tools||{});S.dig=Object.assign(freshDig(),s.dig||{});if(!s.dig||!s.dig.ur)S.dig.ur=rollUR(S.dig.depth)}
+  if(s&&s.v===3){S=Object.assign(fresh(),s);S.st=Object.assign(fresh().st,s.st||{});S.tools=Object.assign(fresh().tools,s.tools||{});S.dig=Object.assign(freshDig(),s.dig||{});if(!s.dig||!s.dig.ur||!s.dig.urv){S.dig.ur=rollUR(S.dig.depth);S.dig.urv=2}}
   else if(s&&s.v===2){ // ステージ制からの引っ越し：いちばん先まで進んだステージの続きから
     const n=base(s),st=s.stages||[];let i=Math.max(0,Math.min(STG.length-1,(s.unlocked||1)-1));
     const g=st[i]||{};let D=i*GOAL+Math.min(g.depth||0,GOAL-2);
@@ -648,7 +649,7 @@ function spawnNext(){
   const d=C.depth+gap;
   if(d>=TOTAL-1.5){C.next={d:TOTAL,k:'goal'};save();return}
   const ui=(C.ur||[]).findIndex(u=>u!=null&&u<=d);
-  if(ui>=0){C.ur[ui]=null;C.next={d:+d.toFixed(4),t:3,k:'item',id:'x'+ui};save();return}
+  if(ui>=0){const u=Math.max(C.ur[ui],C.depth+1);C.ur[ui]=null;C.next={d:+u.toFixed(4),t:3,k:'item',id:'x'+ui};save();return}
   const st=zoneOf(d),t=tierAt(d),kind=pickW(wAt(d));
   const n={d:+d.toFixed(4),t};
   if(kind==='pse')n.k='pse';
@@ -1504,7 +1505,7 @@ function drawZk(){
 function whereHint(d){
   if(d===PSE)return'植物の化石にそっくりな何か。';if(d.cat==='biv')return'どこにでも埋まっている。';
   const G=STG[d.st];
-  if(d.r==='UR')return`「${G.n}」のどこかに、1回掘り抜くあいだに3回に1回だけ埋まっている。赤く光る。`;
+  if(d.r==='UR')return`「${G.n}」のいちばん深い地層に、1回掘り抜くあいだに3回に1回だけ埋まっている。赤く光る。`;
   return`「${G.n}」（${fmtM(G.start,0)}〜）より深くに埋まっている。${d.r==='LR'?'とてもレア。':''}`;
 }
 function bestFind(){let b=null;for(const i of ITEMS){const z=S.zk[i.id];if(!z)continue;const sc=RAR[i.r].k*1e9+(z.best===2?5e8:0)+i.st*1e6+i.p;if(!b||sc>b.sc)b={def:i,c:z.best,sc}}return b}
@@ -1552,7 +1553,7 @@ const shareDef=(def,c)=>shareImage(drawCard(def,c),shareText(def,c),`化石掘�
 const shareClear=()=>shareImage(drawCard({sh:'ocean',r:'LR',st:4,cat:'LR'},'clear'),`化石掘りで地球を掘り抜いた。反対側は海だった。\n#化石掘り\n${SITE}`,'化石掘り_地球を掘り抜いた.png',{id:'clear'});
 // テスト用（URL の末尾が #debug のときだけ）
 if(location.hash==='#debug')window.__kh={S:()=>S,C:()=>C,setNext:(k,id,inn)=>{C.next={d:+(C.depth+.6).toFixed(4),t:tierAt(C.depth),k,id,in:inn};omenCv=null},
-  gv:()=>gauge?gaugeVal(gauge):-1,drawCard,drawDef,BYID,PSE,setDepth:u=>{C.depth=u;C.maxDepth=Math.max(C.maxDepth,u);C.ms=msIdx(u);viewD=u;spawnNext();updTop()},spawn:spawnNext,money:v=>{S.money=v;updTop()},enter:i=>{C.next=null;C.phase='dig';C.depth=C.maxDepth=i*GOAL;C.ms=msIdx(C.depth);startDig()}};
+  gv:()=>gauge?gaugeVal(gauge):-1,rollUR,drawCard,drawDef,BYID,PSE,setDepth:u=>{C.depth=u;C.maxDepth=Math.max(C.maxDepth,u);C.ms=msIdx(u);viewD=u;spawnNext();updTop()},spawn:spawnNext,money:v=>{S.money=v;updTop()},enter:i=>{C.next=null;C.phase='dig';C.depth=C.maxDepth=i*GOAL;C.ms=msIdx(C.depth);startDig()}};
 
 /* ===== 演出 ===== */
 function debris(x,y,n){const c=rockRGB(C.depth+.2)||[120,90,60];for(let i=0;i<n;i++)parts.push({x:x+rnd(-10,10),y,vx:rnd(-160,160),vy:rnd(-260,-60),life:rnd(.4,.8),max:.8,s:rnd(2,5),c:rgb(c,rnd(.6,1.3)),g:700})}
