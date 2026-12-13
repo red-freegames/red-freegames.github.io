@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>化石掘り</title>
-<meta name="description" content="タップでゲージを出して、もう一度タップで叩く。化石の気配がしたらハケでこすって掘り出す。かぶった化石は売って道具を強くして、裏山・海辺の崖・砂漠・氷の大地と掘り進み、最後は地球の反対側へ。出てくるのはだいたい二枚貝。">
+<meta name="description" content="タップでゲージを出して、もう一度タップで叩く。化石の気配がしたらハケでこすって掘り出す。かぶった化石は売って道具を強くして、裏山から地球の反対側まで1本の穴を掘り続ける。深くなるほどレアな化石が出る、スマホ向けの化石発掘ゲーム。">
 <meta property="og:title" content="化石掘り">
 <meta property="og:description" content="タップで叩いて、ハケでこすって、化石を掘り当てる。かぶりは売って道具を強化。出てくるのはだいたい二枚貝。">
 <meta property="og:type" content="website">
@@ -336,17 +336,15 @@
     <div class="sub">タップで叩いて、ハケでこすって、<br>化石を掘り当てる。目標は地球の反対側。</div>
     <canvas class="tcv" id="titleCv" width="440" height="340"></canvas>
     <button class="go" id="bGo">掘りはじめる<small id="goSub"></small></button>
-    <button class="go2" id="bStg">ステージを選ぶ</button>
     <div class="row"><button id="bHow">遊び方</button><button id="bSnd">音：ON</button><a href="https://red-freegames.github.io/">ほかのゲーム</a></div>
     <div id="howto">
       <b>叩く：</b>ハンマーで画面をタップするとゲージが出る。もう一度タップで叩く。てっぺん（会心）で叩くと、満タンの1.5倍掘れる。<br>
       <b>予兆：</b>化石が近づくと、岩の中にうっすら何かが見える。勢いよく叩きすぎると、化石にぶつかってヒビが入る。<br>
       <b>掘り出す：</b>化石に届いたらハケに持ちかえて、指でこする。ハンマーで叩き続けると割れる。<br>
       <b>お金：</b>新しい化石を見つけると発見ボーナス。図鑑にあるものがかぶったら、自動で売ってお金になる。お金で道具を強くすると、もっと深く掘れる。<br>
-      <b>ステージ：</b>決まった深さ（岩盤）に届いたらクリア。次の発掘地が開く。お金と道具は次のステージに持ち越せる。<br>
-      <b>深い地層ほどレア。</b>最後のステージの目標は、地球の反対側。
+      <b>深いほどレア：</b>掘れば掘るほどレアな化石が出やすくなり、高く売れる。そのぶん岩も硬くなる。<br>
+      <b>目標：</b>裏山から掘りはじめて、地球の反対側まで。
     </div>
-    <div id="stages" hidden><div class="stgHead"><b>ステージを選ぶ</b><button id="bStgBack">×</button></div><div id="stgList"></div></div>
   </div>
   <div id="toast"></div>
   <canvas id="fxCv"></canvas><div id="flash"></div>
@@ -372,35 +370,44 @@ function fmtM(m,dec=1){if(m<10000)return m.toFixed(dec)+'m';const km=m/1000;retu
 /* ===== レア度 ===== */
 const RAR={N:{c:'#b3bcc6',k:0},R:{c:'#4fa3ff',k:1},SR:{c:'#c46bff',k:2},LR:{c:'#ffc83d',k:3}};
 
-/* ===== ステージ =====
-   深さはステージの中では「単位」（0〜220）で扱い、表示のときに unit をかけて本当のm にする。
-   地層の t は出るものの種類（0=ガラクタ 1=R 2=SR 3=LR が出る層） */
+/* ===== 地層（1本の縦穴） =====
+   深さは「単位」で扱う。全体で 0〜TOTAL（=220×5）。220単位ごとに区間（STG）が変わり、
+   区間ごとに 1単位が何m かが違う（表示のとき realM で本当のm にする）。
+   レア度・硬さ・値段は区間ではなく深さで連続に上がる（wAt・hard・pm） */
 const GOAL=220;
 const STG=[
-  {id:'ura',n:'裏山',d:'近所の裏山。いちばん下は硬い岩盤。',goal:220,ground:'#4d7330',grass:'#6a9a3e',
+  {id:'ura',n:'裏山の地層',d:'近所の裏山。ここから掘りはじめる。',goal:220,ground:'#4d7330',grass:'#6a9a3e',
    L:[{u:0,n:'現代の地層',sub:'ついこのあいだ',c:[122,90,60],t:0},{u:20,n:'新生代の地層',sub:'〜6600万年前',c:[176,138,90],t:1},{u:80,n:'中生代の地層',sub:'恐竜の時代',c:[154,92,64],t:2},{u:160,n:'古生代の地層',sub:'三葉虫の時代',c:[93,100,112],t:3}],
    end:'硬い岩盤に届いた。この道具では、ここから先は掘れない。'},
-  {id:'umi',n:'海辺の崖',d:'昔は海の底だった崖。海の生き物が多い。',goal:600,ground:'#d9c48f',grass:'#efe0b0',
-   L:[{u:0,n:'砂浜',sub:'貝がらだらけ',c:[214,196,150],t:0},{u:20,n:'新生代の海の地層',sub:'暖かい海だった',c:[150,150,128],t:1},{u:80,n:'中生代の海の地層',sub:'海の爬虫類の時代',c:[110,120,125],t:2},{u:160,n:'深い海の地層',sub:'もっと古い海',c:[70,86,102],t:3}],
+  {id:'umi',n:'大昔の海の地層',d:'昔は海の底だった地層。海の生き物が多い。',goal:600,ground:'#d9c48f',grass:'#efe0b0',
+   L:[{u:0,n:'貝がらの層',sub:'貝がらだらけ',c:[214,196,150],t:0},{u:20,n:'新生代の海の地層',sub:'暖かい海だった',c:[150,150,128],t:1},{u:80,n:'中生代の海の地層',sub:'海の爬虫類の時代',c:[110,120,125],t:2},{u:160,n:'深い海の地層',sub:'もっと古い海',c:[70,86,102],t:3}],
    end:'岩盤に届いた。波の音が遠い。'},
-  {id:'sab',n:'砂漠の発掘地',d:'乾いた赤い大地。恐竜の化石が多い。',goal:1500,ground:'#e0b878',grass:'#f0d098',
-   L:[{u:0,n:'砂',sub:'さらさら',c:[222,184,120],t:0},{u:20,n:'赤い砂岩',sub:'新生代',c:[196,112,72],t:1},{u:80,n:'白亜紀の地層',sub:'恐竜の時代',c:[214,170,130],t:2},{u:160,n:'ジュラ紀の地層',sub:'もっと前の恐竜の時代',c:[168,96,72],t:3}],
+  {id:'sab',n:'恐竜の地層',d:'乾いた赤い地層。恐竜の化石が多い。',goal:1500,ground:'#e0b878',grass:'#f0d098',
+   L:[{u:0,n:'砂の層',sub:'さらさら',c:[222,184,120],t:0},{u:20,n:'赤い砂岩',sub:'新生代',c:[196,112,72],t:1},{u:80,n:'白亜紀の地層',sub:'恐竜の時代',c:[214,170,130],t:2},{u:160,n:'ジュラ紀の地層',sub:'もっと前の恐竜の時代',c:[168,96,72],t:3}],
    end:'岩盤に届いた。口の中が砂だらけ。'},
-  {id:'ice',n:'氷の大地',d:'ずっと凍っている北の大地。氷河期の動物が眠っている。',goal:4000,ground:'#f4f8fc',grass:'#ffffff',
-   L:[{u:0,n:'雪の層',sub:'ふかふか',c:[222,230,240],t:0},{u:20,n:'氷河の氷',sub:'青くて硬い',c:[150,188,220],t:1},{u:80,n:'永久凍土',sub:'ずっと凍っている土',c:[112,112,124],t:2},{u:160,n:'古い永久凍土',sub:'氷河期の地面',c:[80,86,102],t:3}],
+  {id:'ice',n:'氷河期の地層',d:'地下なのにずっと凍っている。氷河期の動物が眠っている。',goal:4000,ground:'#f4f8fc',grass:'#ffffff',
+   L:[{u:0,n:'氷の層',sub:'地下なのに凍っている',c:[222,230,240],t:0},{u:20,n:'氷河の氷',sub:'青くて硬い',c:[150,188,220],t:1},{u:80,n:'永久凍土',sub:'ずっと凍っている土',c:[112,112,124],t:2},{u:160,n:'古い永久凍土',sub:'氷河期の地面',c:[80,86,102],t:3}],
    end:'岩盤に届いた。指の感覚がない。'},
   {id:'core',n:'地球のまんなか',d:'地球の反対側まで掘り抜く。今の技術では、理論上たどり着けない。',goal:12742000,ground:'#4d7330',grass:'#6a9a3e',final:true,
-   L:[{u:0,n:'地殻',sub:'いつもの地面の下',c:[112,102,94],t:0},{u:0.604,n:'マントル',sub:'ゆっくり動く岩',c:[150,72,42],t:1,w:{biv:30,J:20,R:35,pse:5,nod:10}},
+   L:[{u:0,n:'地殻',sub:'いつもの地面の下',c:[112,102,94],t:0},{u:0.604,n:'マントル',sub:'ゆっくり動く岩',c:[150,72,42],t:1},
       {u:50.07,n:'外核',sub:'溶けた鉄',c:[226,120,34],t:2},{u:88.92,n:'内核',sub:'とても熱い鉄のかたまり',c:[255,214,120],t:3},
-      {u:131.08,n:'外核',sub:'反対側',c:[226,120,34],t:2},{u:169.93,n:'マントル',sub:'反対側',c:[150,72,42],t:1,w:{biv:30,J:20,R:35,pse:5,nod:10}},{u:219.4,n:'地殻',sub:'反対側の地面の下',c:[112,102,94],t:0}],
-   ms:[[12262/57918.18,'人類が掘った最深記録（12,262m）を超えた'],[0.604,'マントルに入った'],[50.07,'外核に入った。鉄が溶けている'],[88.92,'内核に入った'],[110,'地球の中心に着いた。ここから先は上り'],[131.08,'内核を抜けた'],[169.93,'マントルに戻ってきた'],[219.4,'地殻に戻ってきた。反対側はもうすぐ']],
+      {u:131.08,n:'外核',sub:'反対側',c:[226,120,34],t:2},{u:169.93,n:'マントル',sub:'反対側',c:[150,72,42],t:1},{u:219.4,n:'地殻',sub:'反対側の地面の下',c:[112,102,94],t:0}],
+   ms:[[(12262-4000)/((12742000-4000)/220),'人類が掘った最深記録（12,262m）を超えた'],[0.604,'マントルに入った'],[50.07,'外核に入った。鉄が溶けている'],[88.92,'内核に入った'],[110,'地球の中心に着いた。ここから先は上り'],[131.08,'内核を抜けた'],[169.93,'マントルに戻ってきた'],[219.4,'地殻に戻ってきた。反対側はもうすぐ']],
    end:'地球を掘り抜いた。反対側は海だった。'},
 ];
-STG.forEach((s,i)=>{s.i=i;s.unit=s.goal/GOAL;s.hard=Math.pow(1.4,3.6*i);s.pm=Math.pow(2.5,3*i)});
+STG.forEach((s,i)=>{s.i=i;s.start=i?STG[i-1].goal:0;s.unit=(s.goal-s.start)/GOAL});
+const TOTAL=GOAL*STG.length;
 const layerIdx=(st,u)=>{const L=STG[st].L;let l=0;for(let i=0;i<L.length;i++)if(u>=L[i].u)l=i;return l};
+const zoneOf=D=>clamp(Math.floor(D/GOAL),0,STG.length-1);
+const localU=D=>D-zoneOf(D)*GOAL;
+const realM=D=>{if(D>=TOTAL)return STG[STG.length-1].goal;const z=zoneOf(D);return STG[z].start+(D-z*GOAL)*STG[z].unit};
+// 深いほど硬く、高く売れる
+const hard=D=>Math.pow(1.4,3.6*D/GOAL), pm=D=>Math.pow(2.5,3*D/GOAL);
+// 区間の境目と地球の中の節目（全体の深さで）
+const MS=[];STG.forEach((g,i)=>{if(i)MS.push([i*GOAL,g.n,'ここから「'+g.n+'」。レア度アップ！']);(g.ms||[]).forEach(m=>MS.push([i*GOAL+m[0],g.n,m[1]]))});MS.sort((a,b)=>a[0]-b[0]);
 
 /* ===== 化石 =====
-   cat: biv=二枚貝（どのステージにも出る） J=ガラクタ R SR LR。st=出るステージ。p は裏山での値段（ステージが進むほど pm 倍） */
+   cat: biv=二枚貝（どこでも出る） J=ガラクタ R SR LR。st=出はじめる区間（それより深ければ出る。いまの区間のものは3倍出やすい）。p は地表での値段（深いほど pm 倍） */
 const ITEMS=[
   {id:'b1', n:'ホタテっぽい貝',       r:'N',cat:'biv',st:0,p:30, w:30,sh:'shell',v:{}, cm:'ホタテっぽい。ホタテかどうかはわからない。'},
   {id:'b2', n:'ホタテっぽい貝（左）', r:'N',cat:'biv',st:0,p:30, w:20,sh:'shell',v:{rot:-.3,ear:1}, cm:'左側。右側もどこかに埋まっている。'},
@@ -486,12 +493,18 @@ const NOD={id:'nod',n:'ノジュール',sh:'nodule'};
 const BYID=Object.fromEntries(ITEMS.map(i=>[i.id,i]));BYID.pse=PSE;
 const ZK_IDS=[...ITEMS.map(i=>i.id),'pse'];
 // 地層の種類（t）ごとに何が出るか（重み）
-const WT=[
-  {biv:30,J:50,pse:8,nod:12},
-  {biv:35,R:35,J:5,pse:12,nod:13},
-  {biv:30,R:20,SR:25,pse:12,nod:13},
-  {biv:25,R:10,SR:30,LR:15,pse:10,nod:10},
+// 出るものの重み。深さ（単位）のキーフレームの間をなめらかにつなぐ。深いほどレア
+const WKF=[
+  [0,   {biv:30,J:50,R:0, SR:0, LR:0, pse:8, nod:12}],
+  [20,  {biv:35,J:8, R:35,SR:2, LR:0, pse:12,nod:13}],
+  [100, {biv:30,J:6, R:25,SR:22,LR:3, pse:12,nod:13}],
+  [200, {biv:25,J:6, R:14,SR:28,LR:12,pse:10,nod:10}],
+  [440, {biv:22,J:6, R:12,SR:28,LR:18,pse:8, nod:10}],
+  [1100,{biv:18,J:6, R:10,SR:28,LR:26,pse:6, nod:8}],
 ];
+function wAt(D){for(let i=1;i<WKF.length;i++)if(D<=WKF[i][0]){const[a,A]=WKF[i-1],[b,B]=WKF[i],t=(D-a)/(b-a),o={};for(const k in A)o[k]=A[k]+(B[k]-A[k])*t;return o}return Object.assign({},WKF[WKF.length-1][1])}
+// レア度の段階（予兆の光・ノジュールの値段に使う）
+const tierAt=D=>{const l=localU(D);return D>=GOAL?3:l<20?0:l<80?1:l<160?2:3};
 const NOD_SELL=[30,120,350,900];
 
 /* ===== 道具 ===== */
@@ -515,14 +528,14 @@ const CHIP=35, BREAK=100;
 
 /* ===== 称号 ===== */
 const TITLES=[
-  {id:'d20',  n:'地表をなでた人',   d:'裏山で20m掘った',           ck:s=>s.stages[0].maxDepth>=20},
-  {id:'c1',   n:'裏山の主',         d:'裏山を岩盤まで掘った',       ck:s=>s.stages[0].cleared},
-  {id:'c2',   n:'崖っぷち',         d:'海辺の崖を岩盤まで掘った',   ck:s=>s.stages[1].cleared},
-  {id:'c3',   n:'砂まみれ',         d:'砂漠の発掘地を岩盤まで掘った',ck:s=>s.stages[2].cleared},
-  {id:'c4',   n:'凍えた人',         d:'氷の大地を岩盤まで掘った',   ck:s=>s.stages[3].cleared},
-  {id:'k12',  n:'人類の記録を超えた',d:'12,262mより深く掘った',      ck:s=>s.stages[4].maxDepth*STG[4].unit>=12262},
-  {id:'mid',  n:'地球のまんなか',   d:'地球の中心に着いた',         ck:s=>s.stages[4].maxDepth>=110},
-  {id:'c5',   n:'掘りすぎ',         d:'地球を掘り抜いた',           ck:s=>s.stages[4].cleared},
+  {id:'d20',  n:'地表をなでた人',   d:'20m掘った',                  ck:s=>s.dig.maxDepth>=20},
+  {id:'c1',   n:'裏山の主',         d:'裏山の地層を掘り抜いた',     ck:s=>s.dig.maxDepth>=GOAL},
+  {id:'c2',   n:'海の底の底',       d:'大昔の海の地層を掘り抜いた', ck:s=>s.dig.maxDepth>=GOAL*2},
+  {id:'c3',   n:'砂まみれ',         d:'恐竜の地層を掘り抜いた',     ck:s=>s.dig.maxDepth>=GOAL*3},
+  {id:'c4',   n:'凍えた人',         d:'氷河期の地層を掘り抜いた',   ck:s=>s.dig.maxDepth>=GOAL*4},
+  {id:'k12',  n:'人類の記録を超えた',d:'12,262mより深く掘った',      ck:s=>realM(s.dig.maxDepth)>=12262},
+  {id:'mid',  n:'地球のまんなか',   d:'地球の中心に着いた',         ck:s=>s.dig.maxDepth>=GOAL*4+110},
+  {id:'c5',   n:'掘りすぎ',         d:'地球を掘り抜いた',           ck:s=>s.st.through>=1},
   {id:'coreBiv',n:'こんなところにも',d:'地球の核で二枚貝を掘った',  ck:s=>s.st.coreBiv},
   {id:'z50',  n:'収集家',           d:'図鑑を半分うめた',           ck:s=>zkCount()>=Math.ceil(ZK_IDS.length/2)},
   {id:'z100', n:'全部掘った',       d:'図鑑を全部うめた',           ck:s=>zkCount()>=ZK_IDS.length},
@@ -547,44 +560,50 @@ const TITLES=[
 ];
 
 /* ===== 保存 =====
-   ステージごとの進み具合は S.stages[i]。いまのステージは C（S.stages[S.cur]） */
-const freshStage=()=>({depth:0,maxDepth:0,next:null,phase:'dig',crack:0,cleared:false,ms:0});
-const fresh=()=>({v:2,cur:0,unlocked:1,stages:STG.map(freshStage),money:0,tool:'ham',tools:{ham:0,br:0,lp:0,eye:0,dr:0},zk:{},
-  st:{pse:0,biv:0,nodOpen:0,nodEmptyRow:0,nodEmptyMax:0,chips:0,broken:0,finds:0,crit:0,hits:0,sec:0,earned:0,cleanLR:false,coreBiv:false},
+   掘っている穴は S.dig（C）。深さは全体の単位（0〜TOTAL） */
+const freshDig=()=>({depth:0,maxDepth:0,next:null,phase:'dig',crack:0,ms:0});
+const fresh=()=>({v:3,dig:freshDig(),money:0,tool:'ham',tools:{ham:0,br:0,lp:0,eye:0,dr:0},zk:{},
+  st:{pse:0,biv:0,nodOpen:0,nodEmptyRow:0,nodEmptyMax:0,chips:0,broken:0,finds:0,crit:0,hits:0,sec:0,earned:0,cleanLR:false,coreBiv:false,through:0},
   titles:{},mute:false,seen:{},newZk:false,started:false});
 let S=fresh();
+const msIdx=D=>MS.filter(m=>m[0]<=D).length;
 try{
   const s=JSON.parse(localStorage.getItem(KEY)||'null');
-  if(s&&s.v===2){S=Object.assign(fresh(),s);S.st=Object.assign(fresh().st,s.st||{});S.tools=Object.assign(fresh().tools,s.tools||{});S.stages=STG.map((_,i)=>Object.assign(freshStage(),(s.stages||[])[i]||{}))}
-  else if(s&&s.v===1){ // 試作版（ステージなし）からの引っ越し：裏山の途中から
-    const n=fresh();n.money=s.money||0;n.zk=s.zk||{};n.st=Object.assign(n.st,s.st||{});n.titles={};n.mute=!!s.mute;n.seen=s.seen||{};n.started=!!s.started;
-    n.tools=Object.assign(n.tools,s.tools||{});n.tools.dr=Math.min(1,n.tools.dr||0);n.tools.ham=Math.min(n.tools.ham,5);
-    n.stages[0].depth=n.stages[0].maxDepth=Math.min(s.depth||0,GOAL-10);S=n;
+  const base=o=>{const n=fresh();n.money=o.money||0;n.zk=o.zk||{};n.st=Object.assign(n.st,o.st||{});n.titles=o.titles||{};n.mute=!!o.mute;n.seen=o.seen||{};n.started=!!o.started;n.newZk=!!o.newZk;n.tool=o.tool||'ham';n.tools=Object.assign(n.tools,o.tools||{});return n};
+  if(s&&s.v===3){S=Object.assign(fresh(),s);S.st=Object.assign(fresh().st,s.st||{});S.tools=Object.assign(fresh().tools,s.tools||{});S.dig=Object.assign(freshDig(),s.dig||{})}
+  else if(s&&s.v===2){ // ステージ制からの引っ越し：いちばん先まで進んだステージの続きから
+    const n=base(s),st=s.stages||[];let i=Math.max(0,Math.min(STG.length-1,(s.unlocked||1)-1));
+    const g=st[i]||{};let D=i*GOAL+Math.min(g.depth||0,GOAL-2);
+    if(g.cleared&&STG[i].final){n.st.through=1;D=0}
+    n.dig.depth=D;n.dig.maxDepth=Math.max(D,i*GOAL+(g.maxDepth||0));n.dig.ms=msIdx(D);S=n;
+  }
+  else if(s&&s.v===1){ // 試作版（ステージなし）からの引っ越し
+    const n=base(s);n.titles={};n.tools.dr=Math.min(1,n.tools.dr||0);n.tools.ham=Math.min(n.tools.ham,5);
+    n.dig.depth=n.dig.maxDepth=Math.min(s.depth||0,GOAL-10);S=n;
   }
 }catch(e){}
-let C=S.stages[S.cur];
+let C=S.dig;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const zkCount=()=>ZK_IDS.filter(id=>S.zk[id]).length;
-const STAGE=()=>STG[S.cur];
-const realM=u=>u*STAGE().unit;
+const STAGE=()=>STG[zoneOf(C.depth)];
 
 /* ===== 次の化石を決める ===== */
 function pickW(w){let t=0;for(const k in w)t+=w[k];let r=Math.random()*t;for(const k in w){r-=w[k];if(r<0)return k}return Object.keys(w)[0]}
-function pickCat(st,cat){const a=ITEMS.filter(i=>i.cat===cat&&(cat==='biv'||i.st===st));let t=a.reduce((s,x)=>s+x.w,0),r=Math.random()*t;for(const x of a){r-=x.w;if(r<0)return x}return a[0]}
-const layerW=(st,l)=>STG[st].L[l].w||WT[STG[st].L[l].t];
-function rollItem(st,t){const w={...WT[t]};delete w.pse;delete w.nod;return pickCat(st,pickW(w))}
+// その深さまでの区間のものが出る。いまの区間のものは出やすい
+function pickCat(st,cat){const a=ITEMS.filter(i=>i.cat===cat&&(cat==='biv'||i.st<=st));let t=0;const ww=x=>x.w*(cat==='biv'||x.st===st?3:1);for(const x of a)t+=ww(x);let r=Math.random()*t;for(const x of a){r-=ww(x);if(r<0)return x}return a[0]}
+function rollItem(D){const w=wAt(D);delete w.pse;delete w.nod;return pickCat(zoneOf(D),pickW(w))}
 function spawnNext(){
-  const gap=(5+0.05*C.depth)*rnd(.75,1.25);
+  const gap=(5+0.05*localU(C.depth))*rnd(.75,1.25);
   const d=C.depth+gap;
-  if(d>=GOAL-1.5){C.next={d:GOAL,k:'goal'};save();return}
-  const st=S.cur,l=layerIdx(st,d),t=STG[st].L[l].t,kind=pickW(layerW(st,l));
+  if(d>=TOTAL-1.5){C.next={d:TOTAL,k:'goal'};save();return}
+  const st=zoneOf(d),t=tierAt(d),kind=pickW(wAt(d));
   const n={d:+d.toFixed(4),t};
   if(kind==='pse')n.k='pse';
   else if(kind==='nod'){
     n.k='nod';
     const r=Math.random();
     // 30% 空っぽ / 45% その地層のもの / 25% ひとつ下の地層のもの
-    n.in=r<.3?null:(r<.75?rollItem(st,t):rollItem(st,Math.min(t+1,3))).id;
+    n.in=r<.3?null:(r<.75?rollItem(d):rollItem(d+60)).id;
   } else {n.k='item';n.id=pickCat(st,kind).id}
   C.next=n;save();
 }
@@ -933,20 +952,20 @@ const box=()=>{const bw=Math.min(CW*.66,270),bh=bw*.78;return{x:(CW-bw)/2,y:face
 let viewD=C.depth, shake=0, parts=[], floats=[], rings=[], hitStop=0;
 const FD='"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN",sans-serif';
 
-function rockRGB(u,st=S.cur){
-  if(u<0)return null;
-  const G=STG[st];
-  if(u>=GOAL)return G.final?[40,110,175]:[56,52,50];
+function rockRGB(D){
+  if(D<0)return null;
+  if(D>=TOTAL)return[40,110,175];
+  const st=zoneOf(D),u=D-st*GOAL,G=STG[st];
   const L=G.L,l=layerIdx(st,u),c=L[l].c;let r=c[0],g=c[1],b=c[2];
-  const nx=L[l+1];const span=Math.min(2,(nx?nx.u:GOAL)-L[l].u);
+  const nxz=STG[st+1],nx=L[l+1]||(nxz&&{u:GOAL,c:nxz.L[0].c});const span=nx?Math.min(2,nx.u-L[l].u):0;
   if(nx&&nx.u-u<span){const t=1-(nx.u-u)/span;r+=(nx.c[0]-r)*t;g+=(nx.c[1]-g)*t;b+=(nx.c[2]-b)*t}
-  const n=(hash(Math.floor(u*2.2)+st*1000)-.5)*26+(hash(Math.floor(u*7)+99)-.5)*8;
+  const n=(hash(Math.floor(D*2.2)+st*1000)-.5)*26+(hash(Math.floor(D*7)+99)-.5)*8;
   return[r+n,g+n*.9,b+n*.8];
 }
 const rgb=(a,k=1)=>`rgb(${clamp(a[0]*k,0,255)|0},${clamp(a[1]*k,0,255)|0},${clamp(a[2]*k,0,255)|0})`;
 
 function drawWorld(){
-  const W=CW,H=CH,fy=faceY(),sx0=W*.12,sx1=W*.88,G=STAGE();
+  const W=CW,H=CH,fy=faceY(),sx0=W*.12,sx1=W*.88,G=STG[0];
   for(let y=0;y<H;y+=4){
     const dep=viewD+(y-fy)/PPM,c=rockRGB(dep);
     if(!c){const t=clamp(y/Math.max(1,fy-viewD*PPM),0,1);ctx.fillStyle=`rgb(${110+60*t|0},${168+40*t|0},${216+20*t|0})`;ctx.fillRect(0,y,W,4);continue}
@@ -956,19 +975,18 @@ function drawWorld(){
   if(gy>-20&&gy<H){ctx.fillStyle=G.ground;ctx.fillRect(0,gy-6,W,8);ctx.fillStyle=G.grass;for(let x=0;x<W;x+=6)ctx.fillRect(x,gy-6-hash(x)*6,2,6)}
   // 小石
   const m0=Math.floor(viewD-fy/PPM)-1,m1=Math.ceil(viewD+(H-fy)/PPM)+1;
-  for(let m=Math.max(0,m0);m<=Math.min(m1,GOAL-1);m++){
+  for(let m=Math.max(0,m0);m<=Math.min(m1,TOTAL-1);m++){
     for(let k=0;k<6;k++){const h1=hash(m*13+k),h2=hash(m*7+k*31),h3=hash(m*3+k*17);
       const x=h1*W,y=fy+(m+h2-viewD)*PPM;if(y<gy)continue;
       if(x>sx0&&x<sx1&&y<fy)continue;
       const c=rockRGB(m+h2);if(!c)continue;ctx.fillStyle=rgb(c,h3>.5?1.2:.7);ctx.beginPath();ctx.ellipse(x,y,3+h3*7,2+h3*4,h1*3,0,7);ctx.fill()}
-    if(G.final&&m>50&&m<170){ctx.fillStyle=`rgba(255,240,180,${.3+.2*Math.sin(perf/300+m)})`;for(let k=0;k<4;k++){const x=hash(m*5+k)*W,y=fy+(m+hash(m+k*9)-viewD)*PPM;ctx.fillRect(x,y,2,2)}}
+    if(m>GOAL*4+50&&m<GOAL*4+170){ctx.fillStyle=`rgba(255,240,180,${.3+.2*Math.sin(perf/300+m)})`;for(let k=0;k<4;k++){const x=hash(m*5+k)*W,y=fy+(m+hash(m+k*9)-viewD)*PPM;ctx.fillRect(x,y,2,2)}}
   }
   // 岩盤（ゴール）
-  const by=fy+(GOAL-viewD)*PPM;
+  const by=fy+(TOTAL-viewD)*PPM;
   if(by<H+10){
-    if(G.final){ctx.fillStyle='rgba(255,255,255,.35)';for(let x=0;x<W;x+=24)ctx.fillRect(x+((perf/40)%24),by+8,12,2)}
-    else{ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=2;for(let x=-H;x<W;x+=16){ctx.beginPath();ctx.moveTo(x,by);ctx.lineTo(x+H,by+H);ctx.stroke()}}
-    ctx.fillStyle='rgba(255,245,225,.9)';ctx.font='900 13px '+FD;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(G.final?'地球の反対側（海）':'岩盤（ゴール）',W/2,by+24);
+    ctx.fillStyle='rgba(255,255,255,.35)';for(let x=0;x<W;x+=24)ctx.fillRect(x+((perf/40)%24),by+8,12,2);
+    ctx.fillStyle='rgba(255,245,225,.9)';ctx.font='900 13px '+FD;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('地球の反対側（海）',W/2,by+24);
   }
   // 掘った穴
   const top=Math.max(gy,0);
@@ -978,10 +996,10 @@ function drawWorld(){
     for(let y=top;y<=fy;y+=8){ctx.lineTo(sx0+(hash(Math.floor((y-fy)/8+viewD*7))-.5)*8,y)}
     ctx.lineTo(sx1,fy);for(let y=fy;y>=top;y-=8){ctx.lineTo(sx1+(hash(Math.floor((y-fy)/8+viewD*7)+500)-.5)*8,y)}ctx.closePath();ctx.fill();
     ctx.fillStyle='rgba(255,240,210,.55)';ctx.font='bold 10px sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
-    for(let m=Math.ceil(viewD-(fy-top)/PPM);m<=Math.floor(viewD);m++){if(m<0)continue;const y=fy+(m-viewD)*PPM;ctx.fillRect(sx0+4,y,m%5?6:12,1.5);if(m%5===0&&m>0)ctx.fillText(fmtM(m*G.unit,0),sx0+18,y)}
+    for(let m=Math.ceil(viewD-(fy-top)/PPM);m<=Math.floor(viewD);m++){if(m<0)continue;const y=fy+(m-viewD)*PPM;ctx.fillRect(sx0+4,y,m%5?6:12,1.5);if(m%5===0&&m>0)ctx.fillText(fmtM(realM(m),0),sx0+18,y)}
   }
   // 地層の境目
-  for(let i=1;i<G.L.length;i++){const y=fy+(G.L[i].u-viewD)*PPM;if(y>-10&&y<H+10){ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(0,y,W,1.5);ctx.fillStyle='rgba(255,245,225,.85)';ctx.font='900 11px '+FD;ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText('ここから '+G.L[i].n,W-8,y-8)}}
+  STG.forEach((Z,zi)=>Z.L.forEach((Ly,i)=>{if(!zi&&!i)return;const y=fy+(zi*GOAL+Ly.u-viewD)*PPM;if(y>-10&&y<H+10){const big=!i;ctx.fillStyle=big?'rgba(255,214,107,.6)':'rgba(255,255,255,.18)';ctx.fillRect(0,y,W,big?3:1.5);ctx.fillStyle=big?'#ffd66b':'rgba(255,245,225,.85)';ctx.font=`900 ${big?13:11}px `+FD;ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText(big?'ここから「'+Z.n+'」 レア度UP':'ここから '+Ly.n,W-8,y-9)}}));
   // 掘っている面
   ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.moveTo(sx0,fy);for(let x=sx0;x<=sx1;x+=10)ctx.lineTo(x,fy-2-hash(Math.floor(x/10)+Math.floor(viewD*9))*6);ctx.lineTo(sx1,fy+3);ctx.lineTo(sx0,fy+3);ctx.fill();
   ctx.fillStyle='rgba(255,240,210,.35)';ctx.fillRect(sx0,fy,sx1-sx0,1.5);
@@ -1110,10 +1128,10 @@ let bumpT=0;
 function afterMove(){
   C.maxDepth=Math.max(C.maxDepth,C.depth);
   if(perf-bumpT>160){bumpT=perf;const d=$('depth');d.classList.remove('bump');void d.offsetWidth;d.classList.add('bump')}
-  const ms=STAGE().ms;if(ms)while(C.ms<ms.length&&C.depth>=ms[C.ms][0]){toast(STAGE().n,ms[C.ms][1]);C.ms++}
+  while(C.ms<MS.length&&C.depth>=MS[C.ms][0]){const m=MS[C.ms];toast(m[1],m[2]);if(m[0]%GOAL===0){SND.reveal(2);flash()}C.ms++}
   updTop();
 }
-const digPow=()=>BASE*HV(S.tools.ham)/STAGE().hard;
+const digPow=()=>BASE*HV(S.tools.ham)/hard(C.depth);
 function hammer(x,y,p,crit){
   S.st.hits++;if(crit)S.st.crit++;
   const pw=p*(crit?1.5:1);shake=Math.max(shake,3+Math.min(1.5,pw)*7);SND.hit(Math.min(1,pw));buzz(crit?25:12);
@@ -1145,7 +1163,7 @@ function brush(x0,y0,x1,y1){
     checkExposed();
   } else if(C.phase==='dig'){
     brushDig+=dist;if(brushDig>400){brushDig=0;if(!S.seen.brushDig){S.seen.brushDig=1;setHint('ハケじゃ岩は掘れない！ <b>ハンマー</b>で叩こう','warn',2500)}}
-    advance(dist*.0004/STAGE().hard);
+    advance(dist*.0004/hard(C.depth));
   }
 }
 let drillCrackAcc=0;
@@ -1163,8 +1181,8 @@ function drillTick(dt){
 
 /* ===== 掘り出した後 ===== */
 const cond=()=>C.crack>=CHIP?1:2;
-// 値段：裏山の値段 × いまのステージの倍率 × 状態 × 鑑定眼
-const sellPrice=(p,c,st=S.cur)=>Math.round(p*STG[st].pm*(c===1?.4:1)*(1+TOOLS.eye.val[S.tools.eye]));
+// 値段：地表での値段 × 掘った深さの倍率 × 状態 × 鑑定眼
+const sellPrice=(p,c,D=C.depth)=>Math.round(p*pm(D)*(c===1?.4:1)*(1+TOOLS.eye.val[S.tools.eye]));
 function finishExc(){
   revealing=true;drillSound(false);drilling=null;rubbing=null;gauge=null;
   const n=C.next,def=excDef,c=cond();
@@ -1206,7 +1224,7 @@ function regZk(id,c){
   z.n++;if(c>z.best){z.best=c;return'up'}return'dup';
 }
 function showFind(def,c,fromNod,t){
-  S.st.finds++;if(def.cat==='biv'){S.st.biv++;if(STAGE().final&&t===3)S.st.coreBiv=true}if(c===1)S.st.chips++;
+  S.st.finds++;if(def.cat==='biv'){S.st.biv++;if(STAGE().final&&localU(C.depth)>50&&localU(C.depth)<170)S.st.coreBiv=true}if(c===1)S.st.chips++;
   if(def.r==='LR'&&c===2&&S.st.chips===0&&S.st.broken===0)S.st.cleanLR=true;
   const res=regZk(def.id,c);let money='',stamp='',top=`<span class="badge" style="background:${RAR[def.r].c}">${def.r}</span>`;
   top+=c===2?'<span class="tag ok">完品</span>':'<span class="tag chip">欠け</span>';
@@ -1216,8 +1234,8 @@ function showFind(def,c,fromNod,t){
   else{money=`ダブり！ 売却 +${yen(p)}`;addMoney(p)}
   let judge=(c===1?'<b>叩きすぎて欠けた…</b> ':'')+esc(def.cm);
   if(fromNod)judge+='<br><small>ノジュールの中から出てきた！</small>';
-  if(def.cat==='biv'&&STAGE().final&&t>=2)judge+='<br><small>なぜこんなところにも。</small>';
-  SND.reveal(RAR[def.r].k);track('find',{id:def.id,rarity:def.r,cond:c,stage:STAGE().id});
+  if(def.cat==='biv'&&STAGE().final&&localU(C.depth)>1)judge+='<br><small>なぜこんなところにも。</small>';
+  SND.reveal(RAR[def.r].k);track('find',{id:def.id,rarity:def.r,cond:c,zone:STAGE().id});
   openCard({def,top,name:def.n,judge,money,r:def.r,share:def.r==='SR'||def.r==='LR',c,stamp});
 }
 function showPseudo(){
@@ -1229,7 +1247,7 @@ function showPseudo(){
   },1300);
 }
 function showNodule(n){
-  const sell=Math.round(NOD_SELL[n.t]*STAGE().pm*(1+TOOLS.eye.val[S.tools.eye]));
+  const sell=Math.round(NOD_SELL[n.t]*pm(n.d)*(1+TOOLS.eye.val[S.tools.eye]));
   let hint='割ってみるまで中身はわからない。';
   if(S.tools.eye>=2)hint=n.in?'<b>鑑定眼：</b>中に何か入っていそうだ。':'<b>鑑定眼：</b>たぶん空っぽだ。';
   openCard({def:NOD,top:'<span class="tag">ノジュール</span>',name:'ノジュール',judge:'丸い石の塊。<b>中に化石が入っているかも？</b><br>'+hint,money:'',r:'N',
@@ -1242,25 +1260,17 @@ function openNodule(n,c,broken){
   S.st.nodEmptyRow=0;showFind(BYID[n.in],c,true,n.t);
 }
 
-/* ステージクリア */
+/* 地球を掘り抜いた */
 function clearStage(){
-  revealing=true;drillSound(false);drilling=null;rubbing=null;gauge=null;
-  const G=STAGE(),first=!C.cleared;C.cleared=true;C.phase='dig';
-  if(first&&S.cur+1<STG.length)S.unlocked=Math.max(S.unlocked,S.cur+2);
-  track('clear',{stage:G.id,first:first?1:0});
+  revealing=true;drillSound(false);drilling=null;rubbing=null;gauge=null;C.phase='dig';
+  S.st.through++;track('clear',{n:S.st.through});
   SND.reveal(3);shake=10;buzz([30,40,30]);
-  const nx=STG[S.cur+1];
-  if(G.final){
-    openCard({def:{sh:'ocean'},stamp:'ALL CLEAR!',bigStamp:true,top:'',name:'地球を掘り抜いた！',
-      judge:'12,742km掘って、地球の反対側に出た。<b>反対側は海だった。</b><br><small>人類が実際に掘れた最深記録は12,262m。あなたはその約1000倍掘った。</small>',
-      money:`掘った時間 ${Math.floor(S.st.sec/60)}分　図鑑 ${zkCount()}/${ZK_IDS.length}`,r:'LR',
-      btns:[{t:'シェア',x:true,f:()=>shareClear()},{t:'ステージを選ぶ',primary:true,f:()=>{closeCard(true);openStages()}}]});
-    return;
-  }
-  openCard({def:{sh:'bedrock'},stamp:'STAGE CLEAR!',bigStamp:true,top:'',name:G.n+' 制覇！',
-    judge:esc(G.end)+(nx?`<br>次は「<b>${esc(nx.n)}</b>」。目標は${fmtM(nx.goal,0)}。`:''),money:first&&nx?'新ステージ解放！':'',r:'SR',
-    btns:[{t:'ステージを選ぶ',f:()=>{closeCard(true);openStages()}},...(nx?[{t:'次のステージへ！',primary:true,f:()=>{closeCard(true);enterStage(S.cur+1)}}]:[])]});
+  openCard({def:{sh:'ocean'},stamp:'ALL CLEAR!',bigStamp:true,top:'',name:'地球を掘り抜いた！',
+    judge:'12,742km掘って、地球の反対側に出た。<b>反対側は海だった。</b><br><small>人類が実際に掘れた最深記録は12,262m。あなたはその約1000倍掘った。</small>',
+    money:`掘った時間 ${Math.floor(S.st.sec/60)}分　図鑑 ${zkCount()}/${ZK_IDS.length}`,r:'LR',
+    btns:[{t:'シェア',x:true,f:()=>shareClear()},{t:'もう一回 地表から',primary:true,f:()=>{closeCard(true);restartDig()}}]});
 }
+function restartDig(){Object.assign(C,freshDig(),{maxDepth:C.maxDepth});viewD=0;mask=null;itemCv=null;excDef=null;omenCv=null;spawnNext();updTop();updHint();save();toast('もう一回','道具はそのまま。地表から掘りなおし')}
 
 /* 結果カード */
 function openCard(o){
@@ -1307,18 +1317,19 @@ function updHint(){
   }
   const dist=C.next.d-C.depth;
   if(C.next.k!=='goal'&&dist<OMEN_D[S.tools.lp]){setHint('<b>何かいる…！</b> 強く叩くとヒビが入るかも','warn');return}
-  const G=STAGE(),rest=fmtM(realM(GOAL-C.depth),0);
+  const G=STAGE(),lu=localU(C.depth),nz=STG[zoneOf(C.depth)+1],rest=fmtM(realM(TOTAL)-realM(C.depth),0);
   if(S.tool==='dr')setHint('長押しでギュイーン！ 化石の手前で<b>離せ</b>');
   else if(S.tool==='br')setHint('ハケは化石用。岩は<b>ハンマー</b>で！');
   else if(S.st.hits<6)setHint('タップでゲージ → <b>もう一回タップ</b>で叩け！');
   else if(S.st.hits<20)setHint('ゲージの<b>てっぺん</b>で叩くと会心！');
-  else if(G.final&&C.depth>110)setHint(`ここからは上り！ 反対側まで あと <b>${rest}</b>`);
-  else setHint(`${G.final?'地球の反対側':'ゴール'}まで あと <b>${rest}</b>`);
+  else if(G.final&&lu>110)setHint(`ここからは上り！ 反対側まで あと <b>${rest}</b>`);
+  else if(G.final)setHint(`地球の反対側まで あと <b>${rest}</b>`);
+  else setHint(`次の「${nz.n}」まで あと <b>${fmtM(nz.start-realM(C.depth),0)}</b>`);
 }
 let lastHintUpd=0;
 function updTop(){
   const dt=fmtM(realM(C.depth)),de=$('depth');de.innerHTML=dt.replace(/(m|km)$/,'<small>$1</small>');de.style.fontSize=dt.length>7?'16px':dt.length>5?'19px':'';
-  const G=STAGE(),L=G.L[layerIdx(S.cur,C.depth)];$('layerName').textContent=G.n+'・'+L.n;
+  const z=zoneOf(C.depth),L=STG[z].L[layerIdx(z,localU(C.depth))];$('layerName').textContent=L.n+'（'+L.sub+'）';
   if(shownMoney<0||S.money<shownMoney){shownMoney=S.money;$('moneyN').textContent=yen(S.money)}
   $('lvHam').textContent='Lv'+(S.tools.ham+1);$('lvBr').textContent='Lv'+(S.tools.br+1);
   const dr=document.querySelector('.tool[data-t="dr"]');dr.classList.toggle('locked',S.tools.dr<1);$('drLab').textContent=S.tools.dr?'ドリル':'ドリル🔒';$('lvDr').textContent=S.tools.dr?'Lv'+S.tools.dr:'';
@@ -1354,7 +1365,7 @@ $('bShop').onclick=()=>{ac();openShop()};
 $('bZk').onclick=()=>{ac();gauge=null;S.newZk=false;updTop();save();$('zk').hidden=false;drawZk()};
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==b.dataset.tab)});
 function drawZk(){
-  const groups=[['二枚貝（どこにでもいる）',ITEMS.filter(i=>i.cat==='biv'),true],...STG.map((g,i)=>[i<S.unlocked?g.n:'？？？（まだ行けないステージ）',ITEMS.filter(x=>x.cat!=='biv'&&x.st===i),i<S.unlocked]),['化石ではないもの',[PSE],true]];
+  const groups=[['二枚貝（どこにでもいる）',ITEMS.filter(i=>i.cat==='biv'),true],...STG.map((g,i)=>[C.maxDepth>=i*GOAL?`${g.n}（${fmtM(g.start,0)}〜）`:'？？？（もっと深く）',ITEMS.filter(x=>x.cat!=='biv'&&x.st===i),C.maxDepth>=i*GOAL]),['化石ではないもの',[PSE],true]];
   $('zkSum').innerHTML=`<b>${zkCount()}</b> / ${ZK_IDS.length} 種類　完品 ${ITEMS.filter(i=>S.zk[i.id]&&S.zk[i.id].best===2).length} 種類`;
   const L=$('zkList');L.innerHTML='';
   for(const[g,list]of groups){
@@ -1364,18 +1375,18 @@ function drawZk(){
       const cvs=document.createElement('canvas');cvs.width=160;cvs.height=128;drawDef(cvs.getContext('2d'),d,160,128,z?{}:{sil:'#1a140f'});
       el.innerHTML=`<span class="zr" style="color:${RAR[d.r].c}">${d.r}</span>${z?`<span class="zx">×${z.n}</span>`:''}`;el.appendChild(cvs);
       const nm=document.createElement('div');nm.className='zn';nm.textContent=z?d.n:'？？？';el.appendChild(nm);
-      el.onclick=()=>{const D=$('zkDetail');D.classList.add('on');D.innerHTML=z?`<b>${esc(d.n)}</b>（${d.r}・${z.best===2?'完品':'欠け'}・${z.n}個掘った）<br>${esc(d.cm)}<br>売値：${d.p?yen(sellPrice(d.p,2,d.st))+(d.cat==='biv'?'（裏山で）':''):'0円'}`:`<b>？？？</b>（${d.r}）<br>${esc(whereHint(d))}`;D.scrollIntoView({block:'nearest',behavior:'smooth'})};
+      el.onclick=()=>{const D=$('zkDetail');D.classList.add('on');D.innerHTML=z?`<b>${esc(d.n)}</b>（${d.r}・${z.best===2?'完品':'欠け'}・${z.n}個掘った）<br>${esc(d.cm)}<br>売値：${d.p?yen(sellPrice(d.p,2,GOAL*d.st))+'〜（深いほど高い）':'0円'}`:`<b>？？？</b>（${d.r}）<br>${esc(whereHint(d))}`;D.scrollIntoView({block:'nearest',behavior:'smooth'})};
       grid.appendChild(el)}
   }
   const best=bestFind();$('bShareBest').disabled=!best;$('bShareBest').lastChild.textContent=best?`いちばんレアな化石をシェア（${best.def.n}）`:'まだ化石を掘っていない';
   $('tlList').innerHTML=TITLES.map(t=>`<div class="tl ${S.titles[t.id]?'':'no'}"><div class="tn">${S.titles[t.id]?esc(t.n):'？？？'}</div><div class="td">${esc(t.d)}</div></div>`).join('');
   const st=S.st,min=Math.floor(st.sec/60);
-  $('recList').innerHTML=[...STG.map((g,i)=>[g.n,i<S.unlocked?(S.stages[i].cleared?'クリア':fmtM(S.stages[i].maxDepth*g.unit,0)+' / '+fmtM(g.goal,0)):'まだ行けない']),['掘った時間',min+'分'],['掘り出した数',st.finds+'個'],['そのうち二枚貝',st.biv+'個'],['擬化石にだまされた',st.pse+'回'],['ノジュールを割った',st.nodOpen+'回'],['欠けさせた',st.chips+'個'],['割った',st.broken+'個'],['叩いた回数',st.hits+'回（会心 '+st.crit+'回）'],['売り上げ合計',yen(st.earned)],['称号',Object.keys(S.titles).length+' / '+TITLES.length]].map(([a,b])=>`<div class="rec"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('');
+  $('recList').innerHTML=[['いまの深さ',fmtM(realM(C.depth),0)],['いちばん深く掘った',fmtM(realM(C.maxDepth),0)],['地球を掘り抜いた',S.st.through+'回'],['掘った時間',min+'分'],['掘り出した数',st.finds+'個'],['そのうち二枚貝',st.biv+'個'],['擬化石にだまされた',st.pse+'回'],['ノジュールを割った',st.nodOpen+'回'],['欠けさせた',st.chips+'個'],['割った',st.broken+'個'],['叩いた回数',st.hits+'回（会心 '+st.crit+'回）'],['売り上げ合計',yen(st.earned)],['称号',Object.keys(S.titles).length+' / '+TITLES.length]].map(([a,b])=>`<div class="rec"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('');
 }
 function whereHint(d){
-  if(d===PSE)return'植物の化石にそっくりな何か。';if(d.cat==='biv')return'どのステージにも埋まっている。';
-  const G=STG[d.st],t={J:0,R:1,SR:2,LR:3}[d.cat];let l=G.L.find(x=>(x.w?(x.w[d.cat]>0):x.t===t))||G.L[0];if(d.cat==='J'&&G.final)l=G.L[1];
-  return`${G.n}の「${l.n}」に埋まっている。`;
+  if(d===PSE)return'植物の化石にそっくりな何か。';if(d.cat==='biv')return'どこにでも埋まっている。';
+  const G=STG[d.st];
+  return`「${G.n}」（${fmtM(G.start,0)}〜）より深くに埋まっている。${d.r==='LR'?'とてもレア。':''}`;
 }
 function bestFind(){let b=null;for(const i of ITEMS){const z=S.zk[i.id];if(!z)continue;const sc=RAR[i.r].k*1e9+(z.best===2?5e8:0)+i.st*1e6+i.p;if(!b||sc>b.sc)b={def:i,c:z.best,sc}}return b}
 $('bShareBest').onclick=()=>{const b=bestFind();if(b)shareDef(b.def,b.c)};
@@ -1385,8 +1396,8 @@ const shareText=(d,c)=>`化石掘り（${STG[d.st].n}）で【${d.r}】${d.n}（
 function drawCard(def,c,og){
   const cv2=document.createElement('canvas');cv2.width=1200;cv2.height=630;const x=cv2.getContext('2d');
   const st=def.st||0,t={J:0,biv:0,R:1,SR:2,LR:3}[def.cat]??0,L=STG[st].L.find(l=>l.t===t)||STG[st].L[0];
-  for(let y=0;y<630;y+=6){const u=og?y/8:L.u+y/40,cc=rockRGB(Math.min(u,GOAL-1),og?0:st);x.fillStyle=rgb(cc,.8);x.fillRect(0,y,1200,6)}
-  for(let i=0;i<120;i++){const cc=rockRGB(og?i:L.u+i/4,og?0:st)||[100,80,60];x.fillStyle=rgb(cc,Math.random()>.5?1.15:.6);x.beginPath();x.ellipse(Math.random()*1200,Math.random()*630,3+Math.random()*10,2+Math.random()*6,Math.random()*3,0,7);x.fill()}
+  for(let y=0;y<630;y+=6){const u=og?y/8:L.u+y/40,cc=rockRGB((og?0:st*GOAL)+Math.min(u,GOAL-1));x.fillStyle=rgb(cc,.8);x.fillRect(0,y,1200,6)}
+  for(let i=0;i<120;i++){const cc=rockRGB(og?i:st*GOAL+L.u+i/4)||[100,80,60];x.fillStyle=rgb(cc,Math.random()>.5?1.15:.6);x.beginPath();x.ellipse(Math.random()*1200,Math.random()*630,3+Math.random()*10,2+Math.random()*6,Math.random()*3,0,7);x.fill()}
   x.fillStyle='rgba(10,6,3,.35)';x.fillRect(0,0,1200,630);
   const col=RAR[def.r||'LR'].c,g=x.createRadialGradient(330,315,30,330,315,330);g.addColorStop(0,col+'aa');g.addColorStop(1,col+'00');x.fillStyle=g;x.fillRect(0,0,700,630);
   x.save();x.translate(60,85);drawDef(x,def,540,460);x.restore();
@@ -1421,8 +1432,8 @@ async function shareImage(cvs,text,fname,params){
 const shareDef=(def,c)=>shareImage(drawCard(def,c),shareText(def,c),`化石掘り_${def.n}.png`,{id:def.id,rarity:def.r});
 const shareClear=()=>shareImage(drawCard({sh:'ocean',r:'LR',st:4,cat:'LR'},'clear'),`化石掘りで地球を掘り抜いた。反対側は海だった。\n#化石掘り\n${SITE}`,'化石掘り_地球を掘り抜いた.png',{id:'clear'});
 // テスト用（URL の末尾が #debug のときだけ）
-if(location.hash==='#debug')window.__kh={S:()=>S,C:()=>C,setNext:(k,id,inn)=>{C.next={d:+(C.depth+.6).toFixed(4),t:STG[S.cur].L[layerIdx(S.cur,C.depth)].t,k,id,in:inn};omenCv=null},
-  drawCard,BYID,PSE,setDepth:u=>{C.depth=C.maxDepth=u;viewD=u;spawnNext();updTop()},money:v=>{S.money=v;updTop()},enter:i=>{S.unlocked=Math.max(S.unlocked,i+1);enterStage(i)}};
+if(location.hash==='#debug')window.__kh={S:()=>S,C:()=>C,setNext:(k,id,inn)=>{C.next={d:+(C.depth+.6).toFixed(4),t:tierAt(C.depth),k,id,in:inn};omenCv=null},
+  drawCard,BYID,PSE,setDepth:u=>{C.depth=u;C.maxDepth=Math.max(C.maxDepth,u);C.ms=msIdx(u);viewD=u;spawnNext();updTop()},spawn:spawnNext,money:v=>{S.money=v;updTop()},enter:i=>{C.next=null;C.phase='dig';C.depth=C.maxDepth=i*GOAL;C.ms=msIdx(C.depth);startDig()}};
 
 /* ===== 演出 ===== */
 function debris(x,y,n){const c=rockRGB(C.depth+.2)||[120,90,60];for(let i=0;i<n;i++)parts.push({x:x+rnd(-10,10),y,vx:rnd(-160,160),vy:rnd(-260,-60),life:rnd(.4,.8),max:.8,s:rnd(2,5),c:rgb(c,rnd(.6,1.3)),g:700})}
@@ -1466,35 +1477,20 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 
-/* ===== タイトル・ステージ選択 ===== */
+/* ===== タイトル ===== */
 function drawTitleArt(){const c=$('titleCv').getContext('2d');c.clearRect(0,0,440,340);c.save();c.translate(20,10);drawDef(c,BYID.s1,260,220);c.restore();c.save();c.translate(210,120);drawDef(c,BYID.b1,200,170);c.restore();c.save();c.translate(-10,170);c.globalAlpha=.9;drawDef(c,PSE,180,150);c.restore()}
-function showTitle(){running=false;drillSound(false);drilling=null;gauge=null;$('title').hidden=false;$('stages').hidden=true;
-  $('goSub').textContent=S.started?`${STAGE().n} ${fmtM(realM(C.depth),0)}・図鑑 ${zkCount()}/${ZK_IDS.length}`:'';$('bGo').firstChild.textContent=S.started?'続きを掘る':'掘りはじめる';
+function showTitle(){running=false;drillSound(false);drilling=null;gauge=null;$('title').hidden=false;
+  $('goSub').textContent=S.started?`${fmtM(realM(C.depth),0)}・図鑑 ${zkCount()}/${ZK_IDS.length}`:'';$('bGo').firstChild.textContent=S.started?'続きを掘る':'掘りはじめる';
   $('bSnd').textContent='音：'+(S.mute?'OFF':'ON');drawTitleArt();save()}
-function openStages(){
-  running=false;$('title').hidden=false;$('stages').hidden=false;
-  $('stgList').innerHTML=STG.map((g,i)=>{const s=S.stages[i],open=i<S.unlocked,pct=clamp(s.maxDepth/GOAL,0,1)*100;
-    const stat=!open?'前のステージをクリアすると開く':s.cleared?'クリア ✓　もう一度0mから掘れる':s.depth>0?`${fmtM(s.depth*g.unit,0)} まで掘った`:'まだ掘っていない';
-    return`<button class="stg ${open?'':'lock'} ${s.cleared?'done':''}" data-stg="${i}" ${open?'':'disabled'} style="--c:${rgb(g.L[1].c)};--c2:${rgb(g.L[3].c)}">
-      <span class="sn">STAGE<i>${i+1}</i></span><span class="sb"><b>${open?esc(g.n):'？？？'}</b><small>${open?esc(g.d):''}</small><small>目標：${open?fmtM(g.goal,0):'？？？'}　${esc(stat)}</small>
-      <span class="bar"><i style="width:${s.cleared?100:pct}%"></i></span></span></button>`}).join('');
-}
-$('stgList').addEventListener('click',e=>{const b=e.target.closest('[data-stg]');if(!b||b.disabled)return;ac();enterStage(+b.dataset.stg)});
-function enterStage(i){
-  if(i>=S.unlocked)return;
-  S.cur=i;C=S.stages[i];S.started=true;
-  if(C.cleared&&C.depth>=GOAL){Object.assign(C,{depth:0,next:null,phase:'dig',crack:0,ms:0})}
+function startDig(){
+  S.started=true;
   viewD=C.depth;mask=null;itemCv=null;excDef=null;omenCv=null;gauge=null;parts=[];floats=[];
-  $('reveal').hidden=true;revealing=false;$('title').hidden=true;$('stages').hidden=true;running=true;
+  $('reveal').hidden=true;revealing=false;$('title').hidden=true;running=true;
   if(!C.next)spawnNext();
   if(C.phase==='exc')startExc(true);
   updTop();updHint();save();
-  const G=STG[i];toast(`STAGE ${i+1}　${G.n}`,`目標：${G.final?'地球の反対側':'岩盤'}（${fmtM(G.goal,0)}）`);
-  track('stage',{stage:G.id});
 }
-$('bGo').onclick=()=>{ac();enterStage(S.started?S.cur:0)};
-$('bStg').onclick=()=>{ac();openStages()};
-$('bStgBack').onclick=()=>{$('stages').hidden=true};
+$('bGo').onclick=()=>{ac();startDig()};
 $('bHome').onclick=showTitle;
 $('bHow').onclick=()=>$('howto').classList.toggle('on');
 $('bSnd').onclick=()=>{S.mute=!S.mute;if(S.mute)drillSound(false);$('bSnd').textContent='音：'+(S.mute?'OFF':'ON');save()};
