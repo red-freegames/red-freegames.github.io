@@ -396,13 +396,16 @@ const NOD_SELL=[30,120,350,900];
 const BASE=0.28;  // ハンマーLv1・力100%で、裏山で掘れる深さ（単位）
 const HAMN=['ふつうのハンマー','ちょっといいハンマー','プロ用ハンマー','両手ハンマー','鉄球ハンマー','削岩ハンマー','工事現場のハンマー','ビル解体ハンマー','岩盤割りハンマー','巨大ハンマー','隕石ハンマー','地殻ハンマー','マントル砕きハンマー','重力ハンマー','惑星ハンマー','恒星ハンマー','理論上つくれないハンマー','物理法則を無視したハンマー','概念ハンマー'];
 const HV=l=>Math.pow(1.4,l);
+// ドリル：ハンマーの強さで回る。Lvが上がるほど速い（倍率はハンマー満タン1回あたり／秒）
+const DRN=['','ハンドドリル','電動ドリル','工事用ドリル','掘削ドリル','トンネル掘削機','超深度ドリル','地殻貫通ドリル','惑星貫通ドリル'];
+const DRV=[0,1.1,1.4,1.7,2,2.4,2.8,3.3,4];
 const fmtX=v=>v<10?v.toFixed(1).replace(/\.0$/,''):Math.round(v).toLocaleString('ja-JP');
 const TOOLS={
   ham:{n:'ハンマー',max:HAMN.length-1,cost:l=>Math.round(40*Math.pow(2.5,l-1)),ds:l=>`${HAMN[l]}（掘る力 ×${fmtX(HV(l))}）`},
   br: {n:'ハケ',max:4,cost:l=>[0,50,220,700,1800][l],val:[1,1.3,1.6,2,2.5],ds:l=>`こする力 ×${TOOLS.br.val[l]}`},
   lp: {n:'ルーペ',max:3,cost:l=>[0,80,400,1500][l],ds:l=>['予兆はかすかにしか見えない','予兆が早く・はっきり見える','あと何mか、光の色でレア度がわかる','何が埋まっているか、なんとなくわかる'][l]},
   eye:{n:'鑑定眼',max:3,cost:l=>[0,120,600,2000][l],val:[0,.2,.5,1],ds:l=>['ふつうの値段で売れる','売値 +20%。擬化石を見破れる','売値 +50%。ノジュールの中身の有無がわかる','売値 +100%'][l]},
-  dr: {n:'ドリル',max:1,cost:l=>[0,2000][l],ds:l=>l?'長押しで掘り続ける（ハンマーの強さで回る）。化石に当たると一気に割れる':'長押しで掘り続ける道具。買うと使えるようになる'},
+  dr: {n:'ドリル',max:DRN.length-1,cost:l=>Math.round(2000*Math.pow(3,l-1)),ds:l=>l?`${DRN[l]}（ハンマーの ×${DRV[l]} の速さで掘り続ける）`:'長押しで掘り続ける道具。買うと使えるようになる。化石に当たると一気に割れる'},
 };
 const OMEN_D=[1.2,2.5,4,5.5], OMEN_A=[.28,.45,.6,.75], MASK_A=[.97,.93,.88,.82];
 const BR_R=[11,13,15,17,20], BR_K=[.28,.34,.4,.48,.58];
@@ -434,6 +437,7 @@ const TITLES=[
   {id:'b10',  n:'破壊神',           d:'化石を10回割った',           ck:s=>s.st.broken>=10},
   {id:'crit', n:'会心の一撃',       d:'会心で100回叩いた',          ck:s=>s.st.crit>=100},
   {id:'dr',   n:'文明の利器',       d:'ドリルを手に入れた',         ck:s=>s.tools.dr>=1},
+  {id:'drmax',n:'貫通',             d:'ドリルを最後まで強化した',   ck:s=>s.tools.dr>=TOOLS.dr.max},
   {id:'hmax', n:'概念',             d:'ハンマーを最後まで強化した', ck:s=>s.tools.ham>=TOOLS.ham.max},
   {id:'lr1',  n:'大発見',           d:'LRの化石を掘った',           ck:s=>ITEMS.some(i=>i.r==='LR'&&s.zk[i.id])},
   {id:'clean',n:'無傷',             d:'1回も欠けさせず・割らずにLRを掘った', ck:s=>s.st.cleanLR},
@@ -1041,7 +1045,7 @@ function drillTick(dt){
   if(!drilling)return;
   shake=Math.max(shake,2.2);if(Math.random()<.5)debris(drilling.x,C.phase==='dig'?faceY():drilling.y,1);
   if(C.phase==='dig'){
-    const over=advance(digPow()*1.1*dt);
+    const over=advance(digPow()*DRV[S.tools.dr]*dt);
     if(over>=0&&C.next.k!=='pse'){addCrack(25);float('ガガッ！',CW/2,box().y+20,'#ff8a70',20)}
   } else if(C.phase==='exc'){
     const[mx,my]=toMask(drilling.x,drilling.y);erase(mx,my,24,.5);
@@ -1188,7 +1192,7 @@ function updTop(){
   const G=STAGE(),L=G.L[layerIdx(S.cur,C.depth)];$('layerName').textContent=G.n+'・'+L.n;
   $('money').textContent=yen(S.money);
   $('lvHam').textContent='Lv'+(S.tools.ham+1);$('lvBr').textContent='Lv'+(S.tools.br+1);
-  const dr=document.querySelector('.tool[data-t="dr"]');dr.classList.toggle('locked',S.tools.dr<1);$('drLab').textContent=S.tools.dr?'ドリル':'ドリル🔒';
+  const dr=document.querySelector('.tool[data-t="dr"]');dr.classList.toggle('locked',S.tools.dr<1);$('drLab').textContent=S.tools.dr?'ドリル':'ドリル🔒';$('lvDr').textContent=S.tools.dr?'Lv'+S.tools.dr:'';
   $('bZk').classList.toggle('has',!!S.newZk);
   $('bShop').classList.toggle('has',Object.keys(TOOLS).some(k=>S.tools[k]<TOOLS[k].max&&S.money>=TOOLS[k].cost(S.tools[k]+1)));
 }
@@ -1202,13 +1206,13 @@ function drawShop(){
   $('shopMoney').textContent=yen(S.money);
   $('shopList').innerHTML=['ham','br','lp','eye','dr'].map(k=>{
     const T=TOOLS[k],l=S.tools[k],max=l>=T.max,cost=max?0:T.cost(l+1);
-    const lvTxt=k==='dr'?(l?'':'未所持'):'Lv'+(l+1);
+    const lvTxt=k==='dr'?(l?'Lv'+l:'未所持'):'Lv'+(l+1);
     const next=max?'':`<br>次：${esc(T.ds(l+1))}`;
     return`<div class="shopRow"><div class="ic">${TOOL_ICON[k]}</div><div class="tx"><div class="nm">${T.n}<small>${lvTxt}</small></div><div class="ds">いま：${esc(T.ds(l))}${next}</div></div>
-      ${max?'<button class="buy max" disabled>最大</button>':`<button class="buy" data-buy="${k}" ${S.money<cost?'disabled':''}>${k==='dr'?'買う':'強化'}<br>${yen(cost)}</button>`}</div>`}).join('');
+      ${max?'<button class="buy max" disabled>最大</button>':`<button class="buy" data-buy="${k}" ${S.money<cost?'disabled':''}>${k==='dr'&&!l?'買う':'強化'}<br>${yen(cost)}</button>`}</div>`}).join('');
 }
 $('shopList').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b)return;const k=b.dataset.buy,T=TOOLS[k],l=S.tools[k];if(l>=T.max)return;const c=T.cost(l+1);if(S.money<c)return;
-  S.money-=c;S.tools[k]=l+1;SND.reveal(1);track('upgrade',{tool:k,lv:l+1});if(k==='dr')toast('ドリルを手に入れた','長押しで掘り続ける。化石の近くでは離そう');
+  S.money-=c;S.tools[k]=l+1;SND.reveal(1);track('upgrade',{tool:k,lv:l+1});if(k==='dr')toast(l?'ドリルを強化した':'ドリルを手に入れた',l?DRN[l+1]:'長押しで掘り続ける。化石の近くでは離そう');
   if(k==='ham')toast('ハンマーを強化した',HAMN[l+1]);
   omenCv=null;drawShop();updTop();checkTitles();save()});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{b.closest('.sheet').hidden=true}));
