@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>化石掘り</title>
-<meta name="description" content="タップでゲージを出して、もう一度タップで叩く。化石の気配がしたらハケでこすって掘り出す。かぶった化石は売って道具を強くして、もっと深い地層へ。出てくるのはだいたい二枚貝。">
+<meta name="description" content="タップでゲージを出して、もう一度タップで叩く。化石の気配がしたらハケでこすって掘り出す。かぶった化石は売って道具を強くして、裏山・海辺の崖・砂漠・氷の大地と掘り進み、最後は地球の反対側へ。出てくるのはだいたい二枚貝。">
 <meta property="og:title" content="化石掘り">
 <meta property="og:description" content="タップで叩いて、ハケでこすって、化石を掘り当てる。かぶりは売って道具を強化。出てくるのはだいたい二枚貝。">
 <meta property="og:type" content="website">
@@ -148,6 +148,21 @@
   #howto.on { display:block; }
   #howto b { color:#ffd66b; }
 
+  #title .go2 { width:min(300px,86%); padding:12px; border-radius:14px; background:rgba(30,22,16,.85); color:#ffd66b; font-weight:900; font-size:15px; margin-top:10px; border:1.5px solid #ffd66b; }
+  #stages { position:absolute; inset:0; background:rgba(16,12,9,.94); z-index:2; display:flex; flex-direction:column; padding:16px 14px calc(14px + env(safe-area-inset-bottom)); text-align:left; }
+  #stages[hidden] { display:none; }
+  .stgHead { display:flex; align-items:center; justify-content:space-between; font-size:18px; padding:4px 4px 12px; }
+  .stgHead button { width:38px; height:38px; border-radius:50%; background:#3d3024; font-size:18px; font-weight:900; }
+  #stgList { overflow-y:auto; display:flex; flex-direction:column; gap:9px; }
+  .stg { display:flex; gap:12px; align-items:stretch; text-align:left; padding:12px; border-radius:16px; background:linear-gradient(120deg,var(--c),var(--c2)); color:#fff; border:2px solid rgba(255,255,255,.15); text-shadow:0 1px 3px rgba(0,0,0,.7); }
+  .stg.done { border-color:#ffd66b; }
+  .stg.lock { background:#2a221a; opacity:.6; }
+  .stg .sn { flex:none; width:40px; height:40px; border-radius:12px; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:19px; }
+  .stg .sb { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+  .stg b { font-size:16px; }
+  .stg small { font-size:11.5px; line-height:1.45; opacity:.95; }
+  .stg .bar { height:6px; border-radius:9px; background:rgba(0,0,0,.4); overflow:hidden; margin-top:3px; }
+  .stg .bar i { display:block; height:100%; background:#ffd66b; }
   #toast { position:absolute; left:50%; top:96px; transform:translate(-50%,-10px); z-index:40; background:#2f2418; border:1.5px solid #ffd66b; border-radius:14px; padding:9px 14px; font-size:13px; font-weight:800; opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; width:max-content; max-width:88%; text-align:center; line-height:1.45; }
   #toast small { display:block; font-size:10.5px; color:#ffd66b; }
   #toast.on { opacity:1; transform:translate(-50%,0); }
@@ -217,17 +232,20 @@
 
   <div id="title">
     <div class="logo">化石掘り</div>
-    <div class="sub">タップで叩いて、ハケでこすって、<br>化石を掘り当てる。出るのはだいたい二枚貝。</div>
+    <div class="sub">タップで叩いて、ハケでこすって、<br>化石を掘り当てる。目標は地球の反対側。</div>
     <canvas class="tcv" id="titleCv" width="440" height="340"></canvas>
     <button class="go" id="bGo">掘りはじめる<small id="goSub"></small></button>
+    <button class="go2" id="bStg">ステージを選ぶ</button>
     <div class="row"><button id="bHow">遊び方</button><button id="bSnd">音：ON</button><a href="https://red-freegames.github.io/">ほかのゲーム</a></div>
     <div id="howto">
       <b>叩く：</b>ハンマーで画面をタップするとゲージが出る。もう一度タップで叩く。てっぺん（会心）で叩くと、満タンの1.5倍掘れる。<br>
       <b>予兆：</b>化石が近づくと、岩の中にうっすら何かが見える。勢いよく叩きすぎると、化石にぶつかってヒビが入る。<br>
       <b>掘り出す：</b>化石に届いたらハケに持ちかえて、指でこする。ハンマーで叩き続けると割れる。<br>
       <b>お金：</b>新しい化石を見つけると発見ボーナス。図鑑にあるものがかぶったら、自動で売ってお金になる。お金で道具を強くすると、もっと深く掘れる。<br>
-      <b>深い地層ほどレア。</b>いちばんレアな化石は20分くらい掘らないと出てこない。
+      <b>ステージ：</b>決まった深さ（岩盤）に届いたらクリア。次の発掘地が開く。お金と道具は次のステージに持ち越せる。<br>
+      <b>深い地層ほどレア。</b>最後のステージの目標は、地球の反対側。
     </div>
+    <div id="stages" hidden><div class="stgHead"><b>ステージを選ぶ</b><button id="bStgBack">×</button></div><div id="stgList"></div></div>
   </div>
   <div id="toast"></div>
 </div>
@@ -243,77 +261,148 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 // 決まった値を返す疑似乱数（地層の模様・小石の位置をいつも同じにする）
 const hash=n=>{let x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
-const yen=n=>Math.round(n).toLocaleString('ja-JP')+'円';
+// お金の表示（大きくなったら万・億・兆）
+function yen(n){n=Math.round(n);if(n<100000)return n.toLocaleString('ja-JP')+'円';
+  const u=[[1e12,'兆'],[1e8,'億'],[1e4,'万']];for(const[v,s]of u)if(n>=v){const x=n/v;return(x<100?x.toFixed(1).replace(/\.0$/,''):Math.round(x).toLocaleString('ja-JP'))+s+'円'}}
+// 深さの表示
+function fmtM(m,dec=1){if(m<10000)return m.toFixed(dec)+'m';const km=m/1000;return(km<100?km.toFixed(1):Math.round(km).toLocaleString('ja-JP'))+'km'}
 
-/* ===== レア度・地層 ===== */
+/* ===== レア度 ===== */
 const RAR={N:{c:'#b3bcc6',k:0},R:{c:'#4fa3ff',k:1},SR:{c:'#c46bff',k:2},LR:{c:'#ffc83d',k:3}};
-const LAYERS=[
-  {d:0,  n:'現代の地層',  sub:'ついこのあいだ', c:[122,90,60]},
-  {d:20, n:'新生代の地層',sub:'〜6600万年前',   c:[176,138,90]},
-  {d:90, n:'中生代の地層',sub:'恐竜の時代',     c:[154,92,64]},
-  {d:260,n:'古生代の地層',sub:'三葉虫の時代',   c:[93,100,112]},
-  {d:480,n:'謎の層',      sub:'年代不明',       c:[62,47,82]},
+
+/* ===== ステージ =====
+   深さはステージの中では「単位」（0〜220）で扱い、表示のときに unit をかけて本当のm にする。
+   地層の t は出るものの種類（0=ガラクタ 1=R 2=SR 3=LR が出る層） */
+const GOAL=220;
+const STG=[
+  {id:'ura',n:'裏山',d:'近所の裏山。いちばん下は硬い岩盤。',goal:220,ground:'#4d7330',grass:'#6a9a3e',
+   L:[{u:0,n:'現代の地層',sub:'ついこのあいだ',c:[122,90,60],t:0},{u:20,n:'新生代の地層',sub:'〜6600万年前',c:[176,138,90],t:1},{u:80,n:'中生代の地層',sub:'恐竜の時代',c:[154,92,64],t:2},{u:160,n:'古生代の地層',sub:'三葉虫の時代',c:[93,100,112],t:3}],
+   end:'硬い岩盤に届いた。この道具では、ここから先は掘れない。'},
+  {id:'umi',n:'海辺の崖',d:'昔は海の底だった崖。海の生き物が多い。',goal:600,ground:'#d9c48f',grass:'#efe0b0',
+   L:[{u:0,n:'砂浜',sub:'貝がらだらけ',c:[214,196,150],t:0},{u:20,n:'新生代の海の地層',sub:'暖かい海だった',c:[150,150,128],t:1},{u:80,n:'中生代の海の地層',sub:'海の爬虫類の時代',c:[110,120,125],t:2},{u:160,n:'深い海の地層',sub:'もっと古い海',c:[70,86,102],t:3}],
+   end:'岩盤に届いた。波の音が遠い。'},
+  {id:'sab',n:'砂漠の発掘地',d:'乾いた赤い大地。恐竜の化石が多い。',goal:1500,ground:'#e0b878',grass:'#f0d098',
+   L:[{u:0,n:'砂',sub:'さらさら',c:[222,184,120],t:0},{u:20,n:'赤い砂岩',sub:'新生代',c:[196,112,72],t:1},{u:80,n:'白亜紀の地層',sub:'恐竜の時代',c:[214,170,130],t:2},{u:160,n:'ジュラ紀の地層',sub:'もっと前の恐竜の時代',c:[168,96,72],t:3}],
+   end:'岩盤に届いた。口の中が砂だらけ。'},
+  {id:'ice',n:'氷の大地',d:'ずっと凍っている北の大地。氷河期の動物が眠っている。',goal:4000,ground:'#f4f8fc',grass:'#ffffff',
+   L:[{u:0,n:'雪の層',sub:'ふかふか',c:[222,230,240],t:0},{u:20,n:'氷河の氷',sub:'青くて硬い',c:[150,188,220],t:1},{u:80,n:'永久凍土',sub:'ずっと凍っている土',c:[112,112,124],t:2},{u:160,n:'古い永久凍土',sub:'氷河期の地面',c:[80,86,102],t:3}],
+   end:'岩盤に届いた。指の感覚がない。'},
+  {id:'core',n:'地球のまんなか',d:'地球の反対側まで掘り抜く。今の技術では、理論上たどり着けない。',goal:12742000,ground:'#4d7330',grass:'#6a9a3e',final:true,
+   L:[{u:0,n:'地殻',sub:'いつもの地面の下',c:[112,102,94],t:0},{u:0.604,n:'マントル',sub:'ゆっくり動く岩',c:[150,72,42],t:1,w:{biv:30,J:20,R:35,pse:5,nod:10}},
+      {u:50.07,n:'外核',sub:'溶けた鉄',c:[226,120,34],t:2},{u:88.92,n:'内核',sub:'とても熱い鉄のかたまり',c:[255,214,120],t:3},
+      {u:131.08,n:'外核',sub:'反対側',c:[226,120,34],t:2},{u:169.93,n:'マントル',sub:'反対側',c:[150,72,42],t:1,w:{biv:30,J:20,R:35,pse:5,nod:10}},{u:219.4,n:'地殻',sub:'反対側の地面の下',c:[112,102,94],t:0}],
+   ms:[[12262/57918.18,'人類が掘った最深記録（12,262m）を超えた'],[0.604,'マントルに入った'],[50.07,'外核に入った。鉄が溶けている'],[88.92,'内核に入った'],[110,'地球の中心に着いた。ここから先は上り'],[131.08,'内核を抜けた'],[169.93,'マントルに戻ってきた'],[219.4,'地殻に戻ってきた。反対側はもうすぐ']],
+   end:'地球を掘り抜いた。反対側は海だった。'},
 ];
-const layerIdx=d=>{let l=0;for(let i=0;i<LAYERS.length;i++)if(d>=LAYERS[i].d)l=i;return l};
+STG.forEach((s,i)=>{s.i=i;s.unit=s.goal/GOAL;s.hard=Math.pow(1.4,3.6*i);s.pm=Math.pow(2.5,3*i)});
+const layerIdx=(st,u)=>{const L=STG[st].L;let l=0;for(let i=0;i<L.length;i++)if(u>=L[i].u)l=i;return l};
 
 /* ===== 化石 =====
-   cat: biv=二枚貝（全層） mod=現代のガラクタ R=新生代 SR=中生代 LRp=古生代 LRm=謎の層 */
+   cat: biv=二枚貝（どのステージにも出る） J=ガラクタ R SR LR。st=出るステージ。p は裏山での値段（ステージが進むほど pm 倍） */
 const ITEMS=[
-  {id:'b1', n:'ホタテっぽい貝',       r:'N',cat:'biv',p:30, w:30,sh:'shell',v:{}, cm:'ホタテっぽい。ホタテかどうかはわからない。'},
-  {id:'b2', n:'ホタテっぽい貝（左）', r:'N',cat:'biv',p:30, w:20,sh:'shell',v:{rot:-.3,ear:1}, cm:'左側。右側もどこかに埋まっている。'},
-  {id:'b3', n:'ホタテっぽい貝（右）', r:'N',cat:'biv',p:30, w:20,sh:'shell',v:{rot:.3,ear:1,flip:1}, cm:'右側。さっきの左側とは他人。'},
-  {id:'b4', n:'アサリっぽい貝',       r:'N',cat:'biv',p:36, w:15,sh:'clam',v:{}, cm:'アサリっぽい。砂はもう抜けている。'},
-  {id:'b5', n:'シジミっぽい貝',       r:'N',cat:'biv',p:36, w:15,sh:'clam',v:{s:.55,dark:1}, cm:'小さい。とても小さい。'},
-  {id:'b6', n:'さっきと同じ貝',       r:'N',cat:'biv',p:24, w:12,sh:'shell',v:{}, cm:'さっきと同じ。'},
-  {id:'b7', n:'ちょっと大きい同じ貝', r:'N',cat:'biv',p:50, w:8, sh:'shell',v:{s:1.18}, cm:'さっきと同じ。ちょっと大きい。'},
-  {id:'b8', n:'裏返しの同じ貝',       r:'N',cat:'biv',p:40, w:8, sh:'shell',v:{inside:1}, cm:'さっきと同じ。裏返し。'},
-  {id:'b9', n:'二枚そろった貝',       r:'N',cat:'biv',p:240,w:3, sh:'pair',v:{}, cm:'二枚がくっついたまま出るのは、意外と珍しい。'},
-  {id:'b10',n:'貝がびっしりの石',     r:'N',cat:'biv',p:70, w:6, sh:'slab',v:{}, cm:'貝がびっしり。全部さっきと同じ貝。'},
-  {id:'m1', n:'空き缶',           r:'N',cat:'mod',p:50, w:20,sh:'can',   cm:'空き缶。中身も、いつのものかもわからない。'},
-  {id:'m2', n:'ガラケー',         r:'N',cat:'mod',p:60, w:15,sh:'phone', cm:'ガラケー。充電したら動きそうな顔をしている。'},
-  {id:'m3', n:'ゲームのカセット', r:'N',cat:'mod',p:80, w:12,sh:'cart',  cm:'息を吹きかけたら動くタイプ。'},
-  {id:'m4', n:'片方だけの靴下',   r:'N',cat:'mod',p:40, w:20,sh:'sock',  cm:'もう片方は、たぶん一生見つからない。'},
-  {id:'m5', n:'謎の鍵',           r:'N',cat:'mod',p:100,w:8, sh:'key',   cm:'どこの鍵かわからない。少なくとも家の鍵ではない。'},
-  {id:'m6', n:'タイムカプセル',   r:'N',cat:'mod',p:160,w:5, sh:'capsule',cm:'「20年後のわたしへ」と書いてある。そっと埋め直したい。'},
-  {id:'r1', n:'サメの歯',     r:'R',cat:'R',p:300,w:20,sh:'shark', cm:'サメの歯。化石の中では見つかりやすいほう。'},
-  {id:'r2', n:'マンモスの歯', r:'R',cat:'R',p:440,w:12,sh:'molar', cm:'奥歯。洗濯板みたいな歯で草をすりつぶしていた。'},
-  {id:'r3', n:'ビカリア',     r:'R',cat:'R',p:360,w:15,sh:'turret',cm:'とがった巻き貝。マングローブの干潟にいた。'},
-  {id:'r4', n:'葉っぱの化石', r:'R',cat:'R',p:240,w:20,sh:'leaf',  cm:'葉脈まで残っている。今度こそ本物の植物。'},
-  {id:'r5', n:'虫入りの琥珀', r:'R',cat:'R',p:800,w:6, sh:'amber', cm:'樹脂に閉じこめられた虫。ちゃんと本物。'},
-  {id:'r6', n:'カニの化石',   r:'R',cat:'R',p:400,w:12,sh:'crab',  cm:'カニ。食べるところはない。'},
-  {id:'s1', n:'アンモナイト',         r:'SR',cat:'SR',p:400,w:25,sh:'ammo',  cm:'定番中の定番。でも自分で掘ると嬉しい。'},
-  {id:'s2', n:'恐竜の歯',             r:'SR',cat:'SR',p:500,w:15,sh:'dtooth',cm:'ふちがギザギザ。肉を食べていた歯。'},
-  {id:'s3', n:'恐竜の卵',             r:'SR',cat:'SR',p:700,w:8, sh:'egg',   cm:'割れていない。温めても何も生まれない。'},
-  {id:'s4', n:'首長竜の背骨',         r:'SR',cat:'SR',p:600,w:10,sh:'vert',  cm:'背骨の1つ。残りはあと何十個かある。'},
-  {id:'s5', n:'恐竜の足跡',           r:'SR',cat:'SR',p:450,w:15,sh:'foot',  cm:'足跡。本人はとっくにいない。'},
-  {id:'s6', n:'異常巻きアンモナイト', r:'SR',cat:'SR',p:900,w:5, sh:'hetero',cm:'巻き方がおかしい。でもこれで正常。'},
-  {id:'l1', n:'三葉虫',           r:'LR',cat:'LRp',p:5000, w:6,sh:'trilo',cm:'古生代の代表。目のレンズまで残っている。'},
-  {id:'l2', n:'アノマロカリス',   r:'LR',cat:'LRp',p:8000, w:3,sh:'anom', cm:'カンブリア紀の海の王者。ほぼ完全な姿。'},
-  {id:'l3', n:'恐竜の全身骨格',   r:'LR',cat:'LRm',p:12000,w:3,sh:'skel', cm:'全身そろっている。なぜこんな深さに。'},
-  {id:'l4', n:'最初の二枚貝',     r:'LR',cat:'LRm',p:15000,w:2,sh:'shell',v:{gold:1}, cm:'すべての二枚貝の祖先。見た目はさっきと同じ。'},
+  {id:'b1', n:'ホタテっぽい貝',       r:'N',cat:'biv',st:0,p:30, w:30,sh:'shell',v:{}, cm:'ホタテっぽい。ホタテかどうかはわからない。'},
+  {id:'b2', n:'ホタテっぽい貝（左）', r:'N',cat:'biv',st:0,p:30, w:20,sh:'shell',v:{rot:-.3,ear:1}, cm:'左側。右側もどこかに埋まっている。'},
+  {id:'b3', n:'ホタテっぽい貝（右）', r:'N',cat:'biv',st:0,p:30, w:20,sh:'shell',v:{rot:.3,ear:1,flip:1}, cm:'右側。さっきの左側とは他人。'},
+  {id:'b4', n:'アサリっぽい貝',       r:'N',cat:'biv',st:0,p:36, w:15,sh:'clam',v:{}, cm:'アサリっぽい。砂はもう抜けている。'},
+  {id:'b5', n:'シジミっぽい貝',       r:'N',cat:'biv',st:0,p:36, w:15,sh:'clam',v:{s:.55,dark:1}, cm:'小さい。とても小さい。'},
+  {id:'b6', n:'さっきと同じ貝',       r:'N',cat:'biv',st:0,p:24, w:12,sh:'shell',v:{}, cm:'さっきと同じ。'},
+  {id:'b7', n:'ちょっと大きい同じ貝', r:'N',cat:'biv',st:0,p:50, w:8, sh:'shell',v:{s:1.18}, cm:'さっきと同じ。ちょっと大きい。'},
+  {id:'b8', n:'裏返しの同じ貝',       r:'N',cat:'biv',st:0,p:40, w:8, sh:'shell',v:{inside:1}, cm:'さっきと同じ。裏返し。'},
+  {id:'b9', n:'二枚そろった貝',       r:'N',cat:'biv',st:0,p:240,w:3, sh:'pair',v:{}, cm:'二枚がくっついたまま出るのは、意外と珍しい。'},
+  {id:'b10',n:'貝がびっしりの石',     r:'N',cat:'biv',st:0,p:70, w:6, sh:'slab',v:{}, cm:'貝がびっしり。全部さっきと同じ貝。'},
+  // 裏山
+  {id:'m1', n:'空き缶',           r:'N',cat:'J',st:0,p:50, w:20,sh:'can',   cm:'空き缶。中身も、いつのものかもわからない。'},
+  {id:'m2', n:'ガラケー',         r:'N',cat:'J',st:0,p:60, w:15,sh:'phone', cm:'ガラケー。充電したら動きそうな顔をしている。'},
+  {id:'m3', n:'ゲームのカセット', r:'N',cat:'J',st:0,p:80, w:12,sh:'cart',  cm:'息を吹きかけたら動くタイプ。'},
+  {id:'m4', n:'片方だけの靴下',   r:'N',cat:'J',st:0,p:40, w:20,sh:'sock',  cm:'もう片方は、たぶん一生見つからない。'},
+  {id:'m5', n:'謎の鍵',           r:'N',cat:'J',st:0,p:100,w:8, sh:'key',   cm:'どこの鍵かわからない。少なくとも家の鍵ではない。'},
+  {id:'m6', n:'タイムカプセル',   r:'N',cat:'J',st:0,p:160,w:5, sh:'capsule',cm:'「20年後のわたしへ」と書いてある。そっと埋め直したい。'},
+  {id:'r1', n:'サメの歯',     r:'R',cat:'R',st:0,p:300,w:20,sh:'shark', cm:'サメの歯。化石の中では見つかりやすいほう。'},
+  {id:'r2', n:'マンモスの歯', r:'R',cat:'R',st:0,p:440,w:12,sh:'molar', cm:'奥歯。洗濯板みたいな歯で草をすりつぶしていた。'},
+  {id:'r3', n:'ビカリア',     r:'R',cat:'R',st:0,p:360,w:15,sh:'turret',cm:'とがった巻き貝。マングローブの干潟にいた。'},
+  {id:'r4', n:'葉っぱの化石', r:'R',cat:'R',st:0,p:240,w:20,sh:'leaf',  cm:'葉脈まで残っている。今度こそ本物の植物。'},
+  {id:'r5', n:'虫入りの琥珀', r:'R',cat:'R',st:0,p:800,w:6, sh:'amber', cm:'樹脂に閉じこめられた虫。ちゃんと本物。'},
+  {id:'r6', n:'カニの化石',   r:'R',cat:'R',st:0,p:400,w:12,sh:'crab',  cm:'カニ。食べるところはない。'},
+  {id:'s1', n:'アンモナイト',         r:'SR',cat:'SR',st:0,p:400,w:25,sh:'ammo',  cm:'定番中の定番。でも自分で掘ると嬉しい。'},
+  {id:'s2', n:'恐竜の歯',             r:'SR',cat:'SR',st:0,p:500,w:15,sh:'dtooth',cm:'ふちがギザギザ。肉を食べていた歯。'},
+  {id:'s3', n:'恐竜の卵',             r:'SR',cat:'SR',st:0,p:700,w:8, sh:'egg',   cm:'割れていない。温めても何も生まれない。'},
+  {id:'s4', n:'首長竜の背骨',         r:'SR',cat:'SR',st:0,p:600,w:10,sh:'vert',  cm:'背骨の1つ。残りはあと何十個かある。'},
+  {id:'s5', n:'恐竜の足跡',           r:'SR',cat:'SR',st:0,p:450,w:15,sh:'foot',  cm:'足跡。本人はとっくにいない。'},
+  {id:'s6', n:'異常巻きアンモナイト', r:'SR',cat:'SR',st:0,p:900,w:5, sh:'hetero',cm:'巻き方がおかしい。でもこれで正常。'},
+  {id:'l1', n:'三葉虫',           r:'LR',cat:'LR',st:0,p:5000, w:6,sh:'trilo',cm:'古生代の代表。目のレンズまで残っている。'},
+  {id:'l2', n:'アノマロカリス',   r:'LR',cat:'LR',st:0,p:8000, w:3,sh:'anom', cm:'カンブリア紀の海の王者。ほぼ完全な姿。'},
+  // 海辺の崖
+  {id:'u_j1',n:'片方だけのビーチサンダル',r:'N',cat:'J',st:1,p:50, w:20,sh:'sandal',cm:'もう片方は、たぶん海の向こう。'},
+  {id:'u_j2',n:'ボトルメール',            r:'N',cat:'J',st:1,p:120,w:8, sh:'bottle',cm:'「たすけて」と書いてある。日付は30年前。'},
+  {id:'u_j3',n:'ガラスの浮き玉',          r:'N',cat:'J',st:1,p:70, w:15,sh:'float', cm:'漁で使う浮き。きれいなので持って帰りたい。'},
+  {id:'u_r1',n:'メガロドンの歯',r:'R',cat:'R',st:1,p:500,w:12,sh:'shark',v:{s:1.2},cm:'とても大きいサメの歯。手のひらくらいある。'},
+  {id:'u_r2',n:'ウニの化石',    r:'R',cat:'R',st:1,p:300,w:20,sh:'urchin',cm:'トゲは取れている。中身もない。'},
+  {id:'u_r3',n:'サンゴの化石',  r:'R',cat:'R',st:1,p:260,w:20,sh:'coral', cm:'昔ここは暖かい海だった。'},
+  {id:'u_s1',n:'モササウルスの歯',r:'SR',cat:'SR',st:1,p:550,w:15,sh:'dtooth',v:{grey:1},cm:'海のトカゲの歯。恐竜ではない。'},
+  {id:'u_s2',n:'首長竜のヒレ',    r:'SR',cat:'SR',st:1,p:650,w:10,sh:'flipper',cm:'ヒレの骨。指の骨がたくさんある。'},
+  {id:'u_s3',n:'ウミユリ',        r:'SR',cat:'SR',st:1,p:500,w:15,sh:'crinoid',cm:'ユリっぽいが動物。ウニやヒトデの仲間。'},
+  {id:'u_l1',n:'首長竜の全身骨格',r:'LR',cat:'LR',st:1,p:9000, w:3,sh:'plesio',cm:'首が長い。思っていたより長い。'},
+  {id:'l4',  n:'最初の二枚貝',    r:'LR',cat:'LR',st:1,p:12000,w:2,sh:'shell',v:{gold:1}, cm:'すべての二枚貝の祖先。見た目はさっきと同じ。'},
+  // 砂漠の発掘地
+  {id:'d_j1',n:'古い水筒',          r:'N',cat:'J',st:2,p:60, w:18,sh:'canteen',cm:'中身はもう砂。'},
+  {id:'d_j2',n:'だれかのサングラス',r:'N',cat:'J',st:2,p:90, w:12,sh:'glasses',cm:'片方のレンズがない。'},
+  {id:'d_j3',n:'さびた缶詰',        r:'N',cat:'J',st:2,p:50, w:20,sh:'can',v:{tin:1},cm:'ラベルが読めない。開けないほうがいい。'},
+  {id:'d_r1',n:'恐竜のうんちの化石',r:'R',cat:'R',st:2,p:350,w:15,sh:'poop',   cm:'うんち。でも化石なので石。においもしない。'},
+  {id:'d_r2',n:'珪化木',            r:'R',cat:'R',st:2,p:300,w:20,sh:'wood',   cm:'木が石になったもの。年輪まで残っている。'},
+  {id:'d_r3',n:'恐竜の卵の殻',      r:'R',cat:'R',st:2,p:260,w:20,sh:'eggshard',cm:'殻のかけら。残りは見つからない。'},
+  {id:'d_s1',n:'恐竜のツメ',        r:'SR',cat:'SR',st:2,p:600,w:15,sh:'claw',cm:'大きなツメ。引っかかれたくない。'},
+  {id:'d_s2',n:'角竜のツノ',        r:'SR',cat:'SR',st:2,p:550,w:15,sh:'horn',cm:'顔についていたツノ。3本のうちの1本。'},
+  {id:'d_s3',n:'恐竜の巣',          r:'SR',cat:'SR',st:2,p:800,w:8, sh:'nest',cm:'卵が並んだまま見つかった。'},
+  {id:'l3',  n:'恐竜の全身骨格',    r:'LR',cat:'LR',st:2,p:12000,w:3,sh:'skel', cm:'全身そろっている。博物館の人を呼ぼう。'},
+  {id:'d_l2',n:'肉食恐竜の頭骨',    r:'LR',cat:'LR',st:2,p:9000, w:3,sh:'skull',cm:'歯がそろっている。目が合った気がする。'},
+  // 氷の大地
+  {id:'i_j1',n:'片方だけの手袋',r:'N',cat:'J',st:3,p:50, w:20,sh:'glove',  cm:'もう片方は、たぶん雪の下。'},
+  {id:'i_j2',n:'雪だるまの鼻',  r:'N',cat:'J',st:3,p:60, w:15,sh:'carrot', cm:'にんじん。雪だるま本体は見当たらない。'},
+  {id:'i_j3',n:'凍ったおにぎり',r:'N',cat:'J',st:3,p:90, w:12,sh:'onigiri',cm:'具は梅。カチカチ。'},
+  {id:'i_r1',n:'マンモスの毛',    r:'R',cat:'R',st:3,p:300,w:20,sh:'hair',  cm:'ふさふさ。思ったより赤茶色。'},
+  {id:'i_r2',n:'ケサイのツノ',    r:'R',cat:'R',st:3,p:400,w:15,sh:'rhorn', cm:'毛の生えたサイのツノ。平たい。'},
+  {id:'i_r3',n:'オオツノジカのツノ',r:'R',cat:'R',st:3,p:450,w:12,sh:'antler',cm:'とても大きいシカのツノ。頭が重そう。'},
+  {id:'i_s1',n:'マンモスの牙',        r:'SR',cat:'SR',st:3,p:700,w:15,sh:'tusk',  cm:'ぐるっと曲がった長い牙。'},
+  {id:'i_s2',n:'サーベルタイガーの牙',r:'SR',cat:'SR',st:3,p:650,w:15,sh:'saber', cm:'長い牙。口は閉じられたのだろうか。'},
+  {id:'i_s3',n:'氷漬けの古代の花',    r:'SR',cat:'SR',st:3,p:800,w:8, sh:'flower',cm:'何万年も前の花。まだ色が残っている。'},
+  {id:'i_l1',n:'冷凍マンモス',            r:'LR',cat:'LR',st:3,p:12000,w:3,sh:'icemam', cm:'まるごと凍っている。毛までふさふさ。'},
+  {id:'i_l2',n:'凍った古代オオカミの子ども',r:'LR',cat:'LR',st:3,p:9000,w:3,sh:'icewolf',cm:'眠っているみたいに見える。'},
+  // 地球のまんなか
+  {id:'c_j1',n:'先に掘った人のヘルメット',      r:'N',cat:'J',st:4,p:120,w:15,sh:'helmet',cm:'ここまで掘った人がいたらしい。'},
+  {id:'c_j2',n:'反対側から掘ってきた人のスコップ',r:'N',cat:'J',st:4,p:160,w:10,sh:'shovel',cm:'向こうからも掘っている人がいる。'},
+  {id:'c_r1',n:'かんらん石',      r:'R',cat:'R',st:4,p:350,w:20,sh:'gem',v:{c:'#8fcf3c'},cm:'マントルの主な成分。宝石の名前はペリドット。'},
+  {id:'c_r2',n:'ダイヤモンド',    r:'R',cat:'R',st:4,p:600,w:10,sh:'gem',v:{c:'#e4f7ff',dia:1},cm:'深いところでできる。ここではわりと落ちている。'},
+  {id:'c_r3',n:'とても熱い石',    r:'R',cat:'R',st:4,p:300,w:20,sh:'hotrock',cm:'持てない。軍手が溶けた。'},
+  {id:'c_s1',n:'溶けた鉄のしずく',r:'SR',cat:'SR',st:4,p:650,w:15,sh:'drop',   cm:'外核は鉄が溶けている。熱い。'},
+  {id:'c_s2',n:'方位磁針が回る石',r:'SR',cat:'SR',st:4,p:700,w:12,sh:'compass',cm:'地球の磁石の力は、ここで生まれている。'},
+  {id:'c_s3',n:'地球ができたころの隕石',r:'SR',cat:'SR',st:4,p:800,w:10,sh:'meteor',cm:'46億年前のかけら。'},
+  {id:'c_l1',n:'地球の核のかけら',  r:'LR',cat:'LR',st:4,p:15000,w:3,sh:'core',cm:'とても重くて、とても熱い。'},
+  {id:'c_l2',n:'地球のまんなかの印',r:'LR',cat:'LR',st:4,p:12000,w:2,sh:'pin', cm:'ここがまんなか。だれが置いたのか。'},
 ];
-const PSE={id:'pse',n:'擬化石',r:'N',p:0,sh:'pseudo',cm:'植物の化石…ではなく、ただの模様（マンガンが枝分かれして固まったもの）。'};
+const PSE={id:'pse',n:'擬化石',r:'N',p:0,st:0,sh:'pseudo',cm:'植物の化石…ではなく、ただの模様（マンガンが枝分かれして固まったもの）。'};
 const NOD={id:'nod',n:'ノジュール',sh:'nodule'};
 const BYID=Object.fromEntries(ITEMS.map(i=>[i.id,i]));BYID.pse=PSE;
 const ZK_IDS=[...ITEMS.map(i=>i.id),'pse'];
-// 地層ごとに何が出るか（重み）
-const W=[
-  {biv:30,mod:50,pse:8,nod:12},
-  {biv:35,R:35,mod:5,pse:12,nod:13},
+// 地層の種類（t）ごとに何が出るか（重み）
+const WT=[
+  {biv:30,J:50,pse:8,nod:12},
+  {biv:35,R:35,J:5,pse:12,nod:13},
   {biv:30,R:20,SR:25,pse:12,nod:13},
-  {biv:25,R:10,SR:30,LRp:15,pse:10,nod:10},
-  {biv:20,SR:28,LRp:12,LRm:10,pse:15,nod:15},
+  {biv:25,R:10,SR:30,LR:15,pse:10,nod:10},
 ];
-const NOD_SELL=[30,120,350,900,1800];
+const NOD_SELL=[30,120,350,900];
 
 /* ===== 道具 ===== */
-const BASE=0.28;  // ハンマーLv1・力100%で掘れるm
+const BASE=0.28;  // ハンマーLv1・力100%で、裏山で掘れる深さ（単位）
+const HAMN=['ふつうのハンマー','ちょっといいハンマー','プロ用ハンマー','両手ハンマー','鉄球ハンマー','削岩ハンマー','工事現場のハンマー','ビル解体ハンマー','岩盤割りハンマー','巨大ハンマー','隕石ハンマー','地殻ハンマー','マントル砕きハンマー','重力ハンマー','惑星ハンマー','恒星ハンマー','理論上つくれないハンマー','物理法則を無視したハンマー','概念ハンマー'];
+const HV=l=>Math.pow(1.4,l);
+const fmtX=v=>v<10?v.toFixed(1).replace(/\.0$/,''):Math.round(v).toLocaleString('ja-JP');
 const TOOLS={
-  ham:{n:'ハンマー',max:5,cost:[0,120,480,1500,3900,9600],val:[1,1.4,2,2.8,4,5.6],ds:l=>`掘る力 ×${TOOLS.ham.val[l]}`},
-  br: {n:'ハケ',max:4,cost:[0,150,660,2100,5400],val:[1,1.3,1.6,2,2.5],ds:l=>`こする力 ×${TOOLS.br.val[l]}`},
-  lp: {n:'ルーペ',max:3,cost:[0,240,1200,4500],val:[0,1,2,3],ds:l=>['予兆はかすかにしか見えない','予兆が早く・はっきり見える','あと何mか、光の色でレア度がわかる','何が埋まっているか、なんとなくわかる'][l]},
-  eye:{n:'鑑定眼',max:3,cost:[0,360,1800,6000],val:[0,.2,.5,1],ds:l=>['ふつうの値段で売れる','売値 +20%。擬化石を見破れる','売値 +50%。ノジュールの中身の有無がわかる','売値 +100%'][l]},
-  dr: {n:'ドリル',max:3,cost:[0,3000,9000,20000],val:[0,.5,.8,1.25],ds:l=>l?`長押しで掘り続ける（${TOOLS.dr.val[l]}m/秒）。化石に当たると一気に割れる`:'長押しで掘り続ける道具。買うと使えるようになる'},
+  ham:{n:'ハンマー',max:HAMN.length-1,cost:l=>Math.round(40*Math.pow(2.5,l-1)),ds:l=>`${HAMN[l]}（掘る力 ×${fmtX(HV(l))}）`},
+  br: {n:'ハケ',max:4,cost:l=>[0,50,220,700,1800][l],val:[1,1.3,1.6,2,2.5],ds:l=>`こする力 ×${TOOLS.br.val[l]}`},
+  lp: {n:'ルーペ',max:3,cost:l=>[0,80,400,1500][l],ds:l=>['予兆はかすかにしか見えない','予兆が早く・はっきり見える','あと何mか、光の色でレア度がわかる','何が埋まっているか、なんとなくわかる'][l]},
+  eye:{n:'鑑定眼',max:3,cost:l=>[0,120,600,2000][l],val:[0,.2,.5,1],ds:l=>['ふつうの値段で売れる','売値 +20%。擬化石を見破れる','売値 +50%。ノジュールの中身の有無がわかる','売値 +100%'][l]},
+  dr: {n:'ドリル',max:1,cost:l=>[0,2000][l],ds:l=>l?'長押しで掘り続ける（ハンマーの強さで回る）。化石に当たると一気に割れる':'長押しで掘り続ける道具。買うと使えるようになる'},
 };
 const OMEN_D=[1.2,2.5,4,5.5], OMEN_A=[.28,.45,.6,.75], MASK_A=[.97,.93,.88,.82];
 const BR_R=[11,13,15,17,20], BR_K=[.28,.34,.4,.48,.58];
@@ -321,59 +410,79 @@ const CHIP=35, BREAK=100;
 
 /* ===== 称号 ===== */
 const TITLES=[
-  {id:'d20',  n:'地表をなでた人',   d:'20m掘った',               ck:s=>s.maxDepth>=20},
-  {id:'d90',  n:'中生代の住人',     d:'中生代の地層（90m）に届いた', ck:s=>s.maxDepth>=90},
-  {id:'d260', n:'古生代に届いた',   d:'古生代の地層（260m）に届いた', ck:s=>s.maxDepth>=260},
-  {id:'d480', n:'謎の層へ',         d:'謎の層（480m）に届いた',  ck:s=>s.maxDepth>=480},
-  {id:'d1000',n:'掘りすぎ',         d:'1000m掘った',             ck:s=>s.maxDepth>=1000},
-  {id:'z50',  n:'収集家',           d:'図鑑を半分うめた',         ck:s=>zkCount()>=Math.ceil(ZK_IDS.length/2)},
-  {id:'z100', n:'全部掘った',       d:'図鑑を全部うめた',         ck:s=>zkCount()>=ZK_IDS.length},
+  {id:'d20',  n:'地表をなでた人',   d:'裏山で20m掘った',           ck:s=>s.stages[0].maxDepth>=20},
+  {id:'c1',   n:'裏山の主',         d:'裏山を岩盤まで掘った',       ck:s=>s.stages[0].cleared},
+  {id:'c2',   n:'崖っぷち',         d:'海辺の崖を岩盤まで掘った',   ck:s=>s.stages[1].cleared},
+  {id:'c3',   n:'砂まみれ',         d:'砂漠の発掘地を岩盤まで掘った',ck:s=>s.stages[2].cleared},
+  {id:'c4',   n:'凍えた人',         d:'氷の大地を岩盤まで掘った',   ck:s=>s.stages[3].cleared},
+  {id:'k12',  n:'人類の記録を超えた',d:'12,262mより深く掘った',      ck:s=>s.stages[4].maxDepth*STG[4].unit>=12262},
+  {id:'mid',  n:'地球のまんなか',   d:'地球の中心に着いた',         ck:s=>s.stages[4].maxDepth>=110},
+  {id:'c5',   n:'掘りすぎ',         d:'地球を掘り抜いた',           ck:s=>s.stages[4].cleared},
+  {id:'coreBiv',n:'こんなところにも',d:'地球の核で二枚貝を掘った',  ck:s=>s.st.coreBiv},
+  {id:'z50',  n:'収集家',           d:'図鑑を半分うめた',           ck:s=>zkCount()>=Math.ceil(ZK_IDS.length/2)},
+  {id:'z100', n:'全部掘った',       d:'図鑑を全部うめた',           ck:s=>zkCount()>=ZK_IDS.length},
   {id:'zall', n:'完璧主義',         d:'図鑑を全部「完品」でうめた', ck:s=>ITEMS.every(i=>s.zk[i.id]&&s.zk[i.id].best===2)},
-  {id:'p1',   n:'だまされた',       d:'擬化石を掘った',           ck:s=>s.st.pse>=1},
-  {id:'p10',  n:'マンガン愛好家',   d:'擬化石を10回掘った',       ck:s=>s.st.pse>=10},
-  {id:'p30',  n:'模様に詳しい',     d:'擬化石を30回掘った',       ck:s=>s.st.pse>=30},
-  {id:'biv',  n:'二枚貝の権威',     d:'二枚貝を全種類そろえた',   ck:s=>ITEMS.filter(i=>i.cat==='biv').every(i=>s.zk[i.id])},
-  {id:'biv100',n:'貝しか見ていない',d:'二枚貝を100個掘った',       ck:s=>s.st.biv>=100},
-  {id:'n10',  n:'割らずにいられない',d:'ノジュールを10回割った',   ck:s=>s.st.nodOpen>=10},
+  {id:'p1',   n:'だまされた',       d:'擬化石を掘った',             ck:s=>s.st.pse>=1},
+  {id:'p10',  n:'マンガン愛好家',   d:'擬化石を10回掘った',         ck:s=>s.st.pse>=10},
+  {id:'p30',  n:'模様に詳しい',     d:'擬化石を30回掘った',         ck:s=>s.st.pse>=30},
+  {id:'biv',  n:'二枚貝の権威',     d:'二枚貝を全種類そろえた',     ck:s=>ITEMS.filter(i=>i.cat==='biv').every(i=>s.zk[i.id])},
+  {id:'biv100',n:'貝しか見ていない',d:'二枚貝を100個掘った',        ck:s=>s.st.biv>=100},
+  {id:'n10',  n:'割らずにいられない',d:'ノジュールを10回割った',     ck:s=>s.st.nodOpen>=10},
   {id:'ne3',  n:'空っぽ',           d:'ノジュールが3回続けて空っぽ', ck:s=>s.st.nodEmptyMax>=3},
-  {id:'c10',  n:'ヒビ入れ名人',     d:'欠けた化石を10個掘った',   ck:s=>s.st.chips>=10},
-  {id:'b1',   n:'粉砕',             d:'化石を割った',             ck:s=>s.st.broken>=1},
-  {id:'b10',  n:'破壊神',           d:'化石を10回割った',         ck:s=>s.st.broken>=10},
-  {id:'crit', n:'会心の一撃',       d:'会心で50回叩いた',         ck:s=>s.st.crit>=50},
-  {id:'dr',   n:'文明の利器',       d:'ドリルを手に入れた',       ck:s=>s.tools.dr>=1},
-  {id:'brush',n:'初期装備',         d:'ハンマーを強化せずに中生代に届いた', ck:s=>s.maxDepth>=90&&s.tools.ham===0},
-  {id:'lr1',  n:'大発見',           d:'LRの化石を掘った',         ck:s=>ITEMS.some(i=>i.r==='LR'&&s.zk[i.id])},
+  {id:'c10',  n:'ヒビ入れ名人',     d:'欠けた化石を10個掘った',     ck:s=>s.st.chips>=10},
+  {id:'b1',   n:'粉砕',             d:'化石を割った',               ck:s=>s.st.broken>=1},
+  {id:'b10',  n:'破壊神',           d:'化石を10回割った',           ck:s=>s.st.broken>=10},
+  {id:'crit', n:'会心の一撃',       d:'会心で100回叩いた',          ck:s=>s.st.crit>=100},
+  {id:'dr',   n:'文明の利器',       d:'ドリルを手に入れた',         ck:s=>s.tools.dr>=1},
+  {id:'hmax', n:'概念',             d:'ハンマーを最後まで強化した', ck:s=>s.tools.ham>=TOOLS.ham.max},
+  {id:'lr1',  n:'大発見',           d:'LRの化石を掘った',           ck:s=>ITEMS.some(i=>i.r==='LR'&&s.zk[i.id])},
   {id:'clean',n:'無傷',             d:'1回も欠けさせず・割らずにLRを掘った', ck:s=>s.st.cleanLR},
-  {id:'rich', n:'化石長者',         d:'合計30000円売り上げた',    ck:s=>s.st.earned>=30000},
+  {id:'rich', n:'化石長者',         d:'合計1億円売り上げた',        ck:s=>s.st.earned>=1e8},
 ];
 
-/* ===== 保存 ===== */
-const fresh=()=>({v:1,depth:0,maxDepth:0,money:0,tool:'ham',tools:{ham:0,br:0,lp:0,eye:0,dr:0},zk:{},
-  st:{pse:0,biv:0,nodOpen:0,nodEmptyRow:0,nodEmptyMax:0,chips:0,broken:0,finds:0,crit:0,hits:0,sec:0,earned:0,cleanLR:false},
-  titles:{},next:null,phase:'dig',crack:0,mute:false,seen:{},newZk:false,started:false});
+/* ===== 保存 =====
+   ステージごとの進み具合は S.stages[i]。いまのステージは C（S.stages[S.cur]） */
+const freshStage=()=>({depth:0,maxDepth:0,next:null,phase:'dig',crack:0,cleared:false,ms:0});
+const fresh=()=>({v:2,cur:0,unlocked:1,stages:STG.map(freshStage),money:0,tool:'ham',tools:{ham:0,br:0,lp:0,eye:0,dr:0},zk:{},
+  st:{pse:0,biv:0,nodOpen:0,nodEmptyRow:0,nodEmptyMax:0,chips:0,broken:0,finds:0,crit:0,hits:0,sec:0,earned:0,cleanLR:false,coreBiv:false},
+  titles:{},mute:false,seen:{},newZk:false,started:false});
 let S=fresh();
-try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===1){S=Object.assign(fresh(),s);S.st=Object.assign(fresh().st,s.st||{});S.tools=Object.assign(fresh().tools,s.tools||{});}}catch(e){}
+try{
+  const s=JSON.parse(localStorage.getItem(KEY)||'null');
+  if(s&&s.v===2){S=Object.assign(fresh(),s);S.st=Object.assign(fresh().st,s.st||{});S.tools=Object.assign(fresh().tools,s.tools||{});S.stages=STG.map((_,i)=>Object.assign(freshStage(),(s.stages||[])[i]||{}))}
+  else if(s&&s.v===1){ // 試作版（ステージなし）からの引っ越し：裏山の途中から
+    const n=fresh();n.money=s.money||0;n.zk=s.zk||{};n.st=Object.assign(n.st,s.st||{});n.titles={};n.mute=!!s.mute;n.seen=s.seen||{};n.started=!!s.started;
+    n.tools=Object.assign(n.tools,s.tools||{});n.tools.dr=Math.min(1,n.tools.dr||0);n.tools.ham=Math.min(n.tools.ham,5);
+    n.stages[0].depth=n.stages[0].maxDepth=Math.min(s.depth||0,GOAL-10);S=n;
+  }
+}catch(e){}
+let C=S.stages[S.cur];
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const zkCount=()=>ZK_IDS.filter(id=>S.zk[id]).length;
+const STAGE=()=>STG[S.cur];
+const realM=u=>u*STAGE().unit;
 
 /* ===== 次の化石を決める ===== */
 function pickW(w){let t=0;for(const k in w)t+=w[k];let r=Math.random()*t;for(const k in w){r-=w[k];if(r<0)return k}return Object.keys(w)[0]}
-function pickCat(cat){const a=ITEMS.filter(i=>i.cat===cat);let t=a.reduce((s,x)=>s+x.w,0),r=Math.random()*t;for(const x of a){r-=x.w;if(r<0)return x}return a[0]}
-function rollItem(L){const w={...W[L]};delete w.pse;delete w.nod;return pickCat(pickW(w))}
+function pickCat(st,cat){const a=ITEMS.filter(i=>i.cat===cat&&(cat==='biv'||i.st===st));let t=a.reduce((s,x)=>s+x.w,0),r=Math.random()*t;for(const x of a){r-=x.w;if(r<0)return x}return a[0]}
+const layerW=(st,l)=>STG[st].L[l].w||WT[STG[st].L[l].t];
+function rollItem(st,t){const w={...WT[t]};delete w.pse;delete w.nod;return pickCat(st,pickW(w))}
 function spawnNext(){
-  const gap=(5+0.05*S.depth)*rnd(.75,1.25);
-  const d=S.depth+gap, L=layerIdx(d), kind=pickW(W[L]);
-  const n={d:+d.toFixed(3),L};
+  const gap=(5+0.05*C.depth)*rnd(.75,1.25);
+  const d=C.depth+gap;
+  if(d>=GOAL-1.5){C.next={d:GOAL,k:'goal'};save();return}
+  const st=S.cur,l=layerIdx(st,d),t=STG[st].L[l].t,kind=pickW(layerW(st,l));
+  const n={d:+d.toFixed(4),t};
   if(kind==='pse')n.k='pse';
   else if(kind==='nod'){
     n.k='nod';
     const r=Math.random();
     // 30% 空っぽ / 45% その地層のもの / 25% ひとつ下の地層のもの
-    n.in=r<.3?null:(r<.75?rollItem(L):rollItem(Math.min(L+1,LAYERS.length-1))).id;
-  } else {n.k='item';n.id=pickCat(kind).id}
-  S.next=n;save();
+    n.in=r<.3?null:(r<.75?rollItem(st,t):rollItem(st,Math.min(t+1,3))).id;
+  } else {n.k='item';n.id=pickCat(st,kind).id}
+  C.next=n;save();
 }
-const nextDef=()=>S.next.k==='pse'?PSE:S.next.k==='nod'?NOD:BYID[S.next.id];
+const nextDef=()=>C.next.k==='pse'?PSE:C.next.k==='nod'?NOD:C.next.k==='goal'?null:BYID[C.next.id];
 
 /* ===== 音 ===== */
 let AC=null;
@@ -445,12 +554,17 @@ function stoneBg(c,col='#8f8676',seed=1){
   c.fillStyle=col;c.fill();c.strokeStyle='rgba(0,0,0,.35)';c.lineWidth=.03;c.stroke();
   c.fillStyle='rgba(255,255,255,.08)';for(let i=0;i<30;i++){c.beginPath();c.arc(hash(seed*31+i)*1.7-.85,hash(seed*17+i*3)*1.2-.6,.015+hash(i+seed)*.025,0,7);c.fill()}
 }
+// 氷のかたまりの中に何かを描く
+function iceBlock(c,inner){c.save();c.beginPath();c.roundRect(-.9,-.72,1.8,1.44,.18);const g=c.createLinearGradient(-.9,-.7,.9,.7);g.addColorStop(0,'#e8f6ff');g.addColorStop(1,'#8cc4e8');c.fillStyle=g;c.fill();c.clip();
+  c.globalAlpha=.85;inner();c.globalAlpha=1;c.fillStyle='rgba(220,240,255,.35)';c.fillRect(-.9,-.72,1.8,1.44);
+  c.strokeStyle='rgba(255,255,255,.8)';c.lineWidth=.03;c.beginPath();c.moveTo(-.75,-.55);c.lineTo(-.35,-.6);c.moveTo(-.8,-.4);c.lineTo(-.6,-.42);c.stroke();c.restore();
+  c.strokeStyle='#5a8ab0';c.lineWidth=.03;c.beginPath();c.roundRect(-.9,-.72,1.8,1.44,.18);c.stroke()}
 const SHAPES={
   shell:(c,v)=>drawShell(c,v||{}),
   clam:(c,v)=>drawClam(c,v||{}),
   pair:c=>{c.save();c.translate(-.28,.05);c.rotate(-.5);c.scale(.72,.72);drawShell(c,{});c.restore();c.save();c.translate(.28,.05);c.rotate(.5);c.scale(.72,.72);drawShell(c,{flip:1});c.restore()},
   slab:c=>{stoneBg(c,'#857d70',3);const P=[[-.55,-.3,.3],[.1,-.4,-.4],[.55,-.15,.9],[-.25,.25,-.2],[.35,.35,.5],[-.65,.35,1.2],[0,0,2.4]];for(const[x,y,r]of P){c.save();c.translate(x,y);c.rotate(r);c.scale(.3,.3);drawShell(c,{});c.restore()}},
-  can:c=>{c.save();c.rotate(-.25);const g=c.createLinearGradient(-.4,0,.4,0);g.addColorStop(0,'#7a1e1e');g.addColorStop(.4,'#d9443c');g.addColorStop(1,'#6a1818');
+  can:(c,v)=>{c.save();c.rotate(-.25);const g=c.createLinearGradient(-.4,0,.4,0);if(v.tin){g.addColorStop(0,'#5a4030');g.addColorStop(.4,'#a8805a');g.addColorStop(1,'#4a3020')}else{g.addColorStop(0,'#7a1e1e');g.addColorStop(.4,'#d9443c');g.addColorStop(1,'#6a1818')}
     c.fillStyle=g;c.beginPath();c.roundRect(-.38,-.62,.76,1.24,.08);c.fill();c.strokeStyle='#2a0c0c';c.lineWidth=.03;c.stroke();
     c.fillStyle='#c9cdd2';c.fillRect(-.38,-.66,.76,.1);c.fillRect(-.38,.56,.76,.1);c.strokeRect(-.38,-.66,.76,.1);
     c.fillStyle='#fff';c.fillRect(-.3,-.12,.6,.16);c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.moveTo(.1,-.5);c.lineTo(.3,-.3);c.lineTo(.2,-.2);c.fill();c.restore()},
@@ -468,7 +582,7 @@ const SHAPES={
   capsule:c=>{const g=c.createLinearGradient(0,-.5,0,.5);g.addColorStop(0,'#d7dce2');g.addColorStop(.5,'#9aa2ab');g.addColorStop(1,'#6c737b');
     c.fillStyle=g;c.strokeStyle='#30353b';c.lineWidth=.03;c.beginPath();c.roundRect(-.75,-.4,1.5,.8,.4);c.fill();c.stroke();c.beginPath();c.moveTo(.35,-.4);c.lineTo(.35,.4);c.stroke();
     c.fillStyle='#f4f0e4';c.fillRect(-.45,-.14,.6,.28);c.fillStyle='#333';c.font='bold .13px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('20年後',-.15,0)},
-  shark:c=>{c.save();c.rotate(.08);c.beginPath();c.moveTo(0,-.8);c.quadraticCurveTo(.2,-.2,.52,.3);c.lineTo(-.52,.3);c.quadraticCurveTo(-.2,-.2,0,-.8);c.closePath();
+  shark:(c,v)=>{c.save();c.rotate(.08);if(v.s)c.scale(v.s*.85,v.s*.85);c.beginPath();c.moveTo(0,-.8);c.quadraticCurveTo(.2,-.2,.52,.3);c.lineTo(-.52,.3);c.quadraticCurveTo(-.2,-.2,0,-.8);c.closePath();
     const g=c.createLinearGradient(-.3,0,.3,0);g.addColorStop(0,'#35373e');g.addColorStop(.5,'#6a6e78');g.addColorStop(1,'#2a2c32');c.fillStyle=g;c.fill();c.strokeStyle='#111';c.lineWidth=.03;c.stroke();
     c.beginPath();c.moveTo(-.6,.28);c.quadraticCurveTo(-.4,.68,0,.5);c.quadraticCurveTo(.4,.68,.6,.28);c.closePath();c.fillStyle='#8a6a48';c.fill();c.stroke();
     c.strokeStyle='rgba(255,255,255,.4)';c.lineWidth=.03;c.beginPath();c.moveTo(-.08,-.55);c.lineTo(-.2,.1);c.stroke();c.restore()},
@@ -499,8 +613,8 @@ const SHAPES={
     c.lineCap='round';c.lineJoin='round';c.strokeStyle='#4a3a24';c.lineWidth=.24;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke();
     c.strokeStyle='#c7b28a';c.lineWidth=.19;c.stroke();c.strokeStyle='#e2d2b0';c.lineWidth=.06;c.stroke();
     c.strokeStyle='rgba(74,58,36,.8)';c.lineWidth=.02;for(let i=2;i<pts.length-1;i+=4){const[x,y]=pts[i],[x2,y2]=pts[i+1],dx=x2-x,dy=y2-y,L=Math.hypot(dx,dy)||1;c.beginPath();c.moveTo(x-dy/L*.1,y+dx/L*.1);c.lineTo(x+dy/L*.1,y-dx/L*.1);c.stroke()}},
-  dtooth:c=>{c.save();c.rotate(.35);c.beginPath();c.moveTo(-.25,.7);c.quadraticCurveTo(-.32,-.1,.15,-.85);c.quadraticCurveTo(.05,-.1,.3,.7);c.closePath();
-    const g=c.createLinearGradient(-.3,0,.3,0);g.addColorStop(0,'#5a3e24');g.addColorStop(.5,'#9a7448');g.addColorStop(1,'#4a321c');c.fillStyle=g;c.fill();c.strokeStyle='#22160a';c.lineWidth=.03;c.stroke();
+  dtooth:(c,v)=>{c.save();c.rotate(.35);c.beginPath();c.moveTo(-.25,.7);c.quadraticCurveTo(-.32,-.1,.15,-.85);c.quadraticCurveTo(.05,-.1,.3,.7);c.closePath();
+    const g=c.createLinearGradient(-.3,0,.3,0);if(v.grey){g.addColorStop(0,'#3e4046');g.addColorStop(.5,'#8a8c92');g.addColorStop(1,'#2e3036')}else{g.addColorStop(0,'#5a3e24');g.addColorStop(.5,'#9a7448');g.addColorStop(1,'#4a321c')};c.fillStyle=g;c.fill();c.strokeStyle='#22160a';c.lineWidth=.03;c.stroke();
     c.strokeStyle='#e8d6b0';c.lineWidth=.02;for(let i=0;i<10;i++){const t=i/10,x=.15+(.3-.15)*t*0+(.05-.15)*(1-t)*0;c.beginPath();const yy=-.7+t*1.3,xx=.12+t*.17;c.moveTo(xx,yy);c.lineTo(xx+.04,yy+.03);c.stroke()}
     c.restore()},
   egg:c=>{const g=c.createRadialGradient(-.2,-.25,.05,0,0,.85);g.addColorStop(0,'#d6cbb2');g.addColorStop(1,'#7f7462');c.fillStyle=g;c.beginPath();c.ellipse(0,0,.55,.75,.25,0,7);c.fill();c.strokeStyle='#3e372a';c.lineWidth=.03;c.stroke();
@@ -545,6 +659,149 @@ const SHAPES={
     const br=(x,y,a,l,w,d)=>{if(d>5||l<.03)return;const x2=x+Math.cos(a)*l,y2=y+Math.sin(a)*l;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(x2,y2);c.stroke();k++;
       br(x2,y2,a-.45-hash(k)*.3,l*.72,w*.75,d+1);br(x2,y2,a+.35+hash(k+50)*.3,l*.68,w*.75,d+1)};
     br(-.6,.55,-1.0,.32,.05,0);br(.2,.6,-1.6,.3,.045,0);br(.65,.3,-2.3,.25,.04,1)},
+  // ---- 海辺の崖 ----
+  sandal:c=>{c.save();c.rotate(-.4);c.fillStyle='#3f8fd0';c.strokeStyle='#1d3c58';c.lineWidth=.03;c.beginPath();c.ellipse(0,0,.34,.8,0,0,7);c.fill();c.stroke();
+    c.fillStyle='#e8eef4';c.beginPath();c.ellipse(0,0,.27,.72,0,0,7);c.fill();
+    c.strokeStyle='#f06a4a';c.lineWidth=.09;c.lineCap='round';c.beginPath();c.moveTo(-.26,-.05);c.quadraticCurveTo(0,-.3,0,-.5);c.quadraticCurveTo(0,-.3,.26,-.05);c.stroke();c.restore()},
+  bottle:c=>{c.save();c.rotate(-.6);const g=c.createLinearGradient(-.3,0,.3,0);g.addColorStop(0,'rgba(120,190,170,.75)');g.addColorStop(.5,'rgba(200,240,225,.7)');g.addColorStop(1,'rgba(90,160,140,.8)');
+    c.fillStyle='#efe6cf';c.save();c.rotate(.05);c.fillRect(-.16,-.25,.3,.7);c.strokeStyle='#8a7a5a';c.lineWidth=.012;for(let i=0;i<5;i++){c.beginPath();c.moveTo(-.12,-.15+i*.12);c.lineTo(.1,-.15+i*.12);c.stroke()}c.restore();
+    c.fillStyle=g;c.strokeStyle='#2c5a50';c.lineWidth=.03;c.beginPath();c.moveTo(-.28,.75);c.lineTo(-.28,-.2);c.quadraticCurveTo(-.28,-.42,-.1,-.5);c.lineTo(-.1,-.75);c.lineTo(.1,-.75);c.lineTo(.1,-.5);c.quadraticCurveTo(.28,-.42,.28,-.2);c.lineTo(.28,.75);c.closePath();c.fill();c.stroke();
+    c.fillStyle='#a8743c';c.fillRect(-.09,-.9,.18,.18);c.restore()},
+  float:c=>{const g=c.createRadialGradient(-.25,-.25,.05,0,0,.75);g.addColorStop(0,'#d8fff4');g.addColorStop(.5,'#5fc4b0');g.addColorStop(1,'#1f6e62');c.fillStyle=g;c.beginPath();c.arc(0,0,.68,0,7);c.fill();
+    c.strokeStyle='#7a5a32';c.lineWidth=.035;for(let i=-2;i<=2;i++){c.beginPath();c.ellipse(0,0,Math.abs(i)*.16+.02,.68,0,0,7);c.stroke()}c.beginPath();c.moveTo(-.68,0);c.lineTo(.68,0);c.stroke();
+    c.fillStyle='rgba(255,255,255,.6)';c.beginPath();c.ellipse(-.25,-.3,.12,.07,-.6,0,7);c.fill()},
+  urchin:c=>{const g=c.createRadialGradient(-.2,-.2,.05,0,0,.75);g.addColorStop(0,'#e6dcc4');g.addColorStop(1,'#a8956e');c.fillStyle=g;c.beginPath();c.ellipse(0,0,.72,.62,0,0,7);c.fill();c.strokeStyle='#6a5838';c.lineWidth=.03;c.stroke();
+    c.fillStyle='#7a6646';for(let a=0;a<5;a++){const an=a/5*Math.PI*2-Math.PI/2;for(let k=1;k<7;k++){const r=k*.1;c.beginPath();c.arc(Math.cos(an)*r,Math.sin(an)*r*.86,.03,0,7);c.arc(Math.cos(an+.18)*r,Math.sin(an+.18)*r*.86,.02,0,7);c.fill()}}
+    c.beginPath();c.arc(0,0,.06,0,7);c.fill()},
+  coral:c=>{stoneBg(c,'#9a9384',13);c.strokeStyle='#f1e6d6';c.lineCap='round';let k=0;
+    const br=(x,y,a,l,w,d)=>{if(d>4)return;const x2=x+Math.cos(a)*l,y2=y+Math.sin(a)*l;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(x2,y2);c.stroke();k++;br(x2,y2,a-.5,l*.75,w*.8,d+1);br(x2,y2,a+.45,l*.72,w*.8,d+1)};
+    br(0,.6,-1.57,.32,.11,0);c.fillStyle='#d8c8b4';for(let i=0;i<20;i++){c.beginPath();c.arc(hash(i*3)*1.2-.6,hash(i*7)*1-.55,.02,0,7);c.fill()}},
+  flipper:c=>{c.save();c.rotate(-.5);c.fillStyle='#d8cbae';c.strokeStyle=BONE_D;c.lineWidth=.03;
+    c.beginPath();c.moveTo(-.2,-.85);c.quadraticCurveTo(.4,-.4,.15,.85);c.quadraticCurveTo(-.35,.2,-.2,-.85);c.fill();c.stroke();
+    c.fillStyle=BONE;for(let r=0;r<8;r++)for(let k=0;k<4-Math.floor(r/3);k++){c.beginPath();c.ellipse(-.12+k*.1+r*.015,-.6+r*.18,.04,.07,0,0,7);c.fill();c.stroke()}c.restore()},
+  crinoid:c=>{c.strokeStyle='#8a7656';c.fillStyle='#cdb896';c.lineWidth=.02;
+    for(let i=0;i<14;i++){const t=i/14,x=-.45+t*.4+Math.sin(t*3)*.1,y=.85-t*.95;c.beginPath();c.ellipse(x,y,.07,.035,-.3,0,7);c.fill();c.stroke()}
+    c.beginPath();c.moveTo(-.12,-.05);c.lineTo(.06,-.25);c.lineTo(.12,-.05);c.closePath();c.fill();c.stroke();
+    c.lineWidth=.03;c.lineCap='round';for(let a=0;a<7;a++){const an=-2.6+a*.45;c.beginPath();c.moveTo(.02,-.2);c.quadraticCurveTo(.02+Math.cos(an)*.4,-.2+Math.sin(an)*.5,.02+Math.cos(an)*.7,-.25+Math.sin(an)*.75);c.stroke();
+      c.lineWidth=.012;for(let k=1;k<6;k++){const t=k/6,x=.02+Math.cos(an)*.7*t,y=-.2+Math.sin(an)*.7*t;c.beginPath();c.moveTo(x,y);c.lineTo(x+.05,y-.04);c.stroke()}c.lineWidth=.03}},
+  plesio:c=>{c.strokeStyle=BONE;c.lineCap='round';c.lineJoin='round';
+    const neck=[[.05,0],[.3,-.2],[.45,-.45],[.55,-.65],[.72,-.78]];const st=(pts,w,col)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke()};
+    st([[-.9,.25],[-.6,.15],[-.3,.05],[.05,0],...neck.slice(1)],.08,BONE_D);st([[-.9,.25],[-.6,.15],[-.3,.05],[.05,0],...neck.slice(1)],.05,BONE);
+    c.lineWidth=.03;for(let i=0;i<6;i++){const x=-.45+i*.1;c.beginPath();c.moveTo(x,.05);c.quadraticCurveTo(x+.03,.25,x-.02,.33);c.stroke()}
+    const fl=(x,y,a)=>{c.save();c.translate(x,y);c.rotate(a);c.fillStyle=BONE;c.strokeStyle=BONE_D;c.lineWidth=.02;c.beginPath();c.ellipse(0,.2,.07,.24,0,0,7);c.fill();c.stroke();c.restore()};
+    fl(-.05,.12,.7);fl(-.15,.1,-.3);fl(-.55,.2,.6);fl(-.62,.2,-.5);
+    c.fillStyle=BONE;c.strokeStyle=BONE_D;c.lineWidth=.02;c.beginPath();c.ellipse(.8,-.8,.12,.06,.3,0,7);c.fill();c.stroke();c.fillStyle='#3a2e20';c.beginPath();c.arc(.78,-.82,.02,0,7);c.fill()},
+  // ---- 砂漠 ----
+  canteen:c=>{c.strokeStyle='#5a4a2a';c.lineWidth=.06;c.beginPath();c.moveTo(-.55,-.1);c.quadraticCurveTo(-.5,-.85,0,-.85);c.quadraticCurveTo(.5,-.85,.55,-.1);c.stroke();
+    const g=c.createRadialGradient(-.15,0,.05,0,.1,.6);g.addColorStop(0,'#9aa86a');g.addColorStop(1,'#56603a');c.fillStyle=g;c.beginPath();c.arc(0,.15,.55,0,7);c.fill();c.lineWidth=.03;c.strokeStyle='#2e3420';c.stroke();
+    c.beginPath();c.arc(0,.15,.42,0,7);c.stroke();c.fillStyle='#8a8f96';c.fillRect(-.08,-.48,.16,.12)},
+  glasses:c=>{c.strokeStyle='#1d1d1d';c.lineWidth=.06;c.beginPath();c.ellipse(-.38,0,.3,.24,0,0,7);c.stroke();c.beginPath();c.ellipse(.38,0,.3,.24,0,0,7);c.stroke();
+    c.beginPath();c.moveTo(-.1,-.05);c.quadraticCurveTo(0,-.12,.1,-.05);c.stroke();c.beginPath();c.moveTo(-.68,-.05);c.lineTo(-.85,-.15);c.moveTo(.68,-.05);c.lineTo(.85,-.15);c.stroke();
+    c.fillStyle='rgba(30,40,60,.85)';c.beginPath();c.ellipse(-.38,0,.27,.21,0,0,7);c.fill();c.fillStyle='rgba(255,255,255,.3)';c.beginPath();c.ellipse(-.46,-.07,.08,.04,-.4,0,7);c.fill()},
+  poop:c=>{const g=c.createLinearGradient(0,-.7,0,.6);g.addColorStop(0,'#9a7a52');g.addColorStop(1,'#5a4228');c.fillStyle=g;c.strokeStyle='#3a2a18';c.lineWidth=.03;
+    [[0,.42,.62,.2],[0,.15,.46,.18],[0,-.1,.32,.15]].forEach(([x,y,w,h])=>{c.beginPath();c.ellipse(x,y,w,h,0,0,7);c.fill();c.stroke()});
+    c.beginPath();c.moveTo(-.12,-.2);c.quadraticCurveTo(0,-.55,.12,-.45);c.quadraticCurveTo(.05,-.25,.15,-.2);c.fill();c.stroke();
+    c.fillStyle='rgba(255,255,255,.15)';for(let i=0;i<14;i++){c.beginPath();c.arc(hash(i)*1-.5,hash(i+5)*.8-.2,.02,0,7);c.fill()}},
+  wood:c=>{c.save();c.rotate(-.25);const g=c.createLinearGradient(0,-.35,0,.35);g.addColorStop(0,'#c49a6a');g.addColorStop(.5,'#9a6e48');g.addColorStop(1,'#6e4a2e');
+    c.fillStyle=g;c.strokeStyle='#3a2616';c.lineWidth=.03;c.fillRect(-.8,-.35,1.3,.7);c.strokeRect(-.8,-.35,1.3,.7);
+    c.strokeStyle='rgba(60,36,20,.6)';c.lineWidth=.02;for(let i=0;i<6;i++){c.beginPath();c.moveTo(-.8,-.25+i*.1);c.bezierCurveTo(-.4,-.28+i*.1,0,-.2+i*.1,.5,-.25+i*.1);c.stroke()}
+    c.fillStyle='#d8b88a';c.beginPath();c.ellipse(.5,0,.18,.35,0,0,7);c.fill();c.strokeStyle='#3a2616';c.lineWidth=.03;c.stroke();
+    c.lineWidth=.015;c.strokeStyle='#8a6440';for(let k=1;k<5;k++){c.beginPath();c.ellipse(.5,0,.04*k,.08*k,0,0,7);c.stroke()}c.restore()},
+  eggshard:c=>{const P=[[-.4,-.2,.3],[.25,-.3,-.5],[.0,.3,1.2],[-.5,.35,-.2],[.5,.25,.6]];for(const[x,y,r]of P){c.save();c.translate(x,y);c.rotate(r);
+    c.fillStyle='#cfc2a4';c.strokeStyle='#5a4e3a';c.lineWidth=.025;c.beginPath();c.moveTo(-.22,-.1);c.lineTo(.05,-.2);c.lineTo(.24,-.02);c.lineTo(.12,.18);c.lineTo(-.18,.14);c.closePath();c.fill();c.stroke();
+    c.fillStyle='rgba(80,70,50,.4)';for(let i=0;i<5;i++){c.beginPath();c.arc(hash(i+x*9)*.3-.15,hash(i+y*7)*.24-.12,.018,0,7);c.fill()}c.restore()}},
+  claw:c=>{c.save();c.rotate(.3);const g=c.createLinearGradient(-.4,0,.4,0);g.addColorStop(0,'#3e2c1c');g.addColorStop(.5,'#7a5a3a');g.addColorStop(1,'#3a2818');
+    c.fillStyle=g;c.strokeStyle='#1a120a';c.lineWidth=.03;c.beginPath();c.moveTo(-.35,.7);c.quadraticCurveTo(-.5,-.3,.25,-.85);c.quadraticCurveTo(-.1,-.25,.3,.65);c.closePath();c.fill();c.stroke();
+    c.strokeStyle='rgba(255,230,190,.35)';c.beginPath();c.moveTo(-.2,.5);c.quadraticCurveTo(-.3,-.2,.15,-.65);c.stroke();c.restore()},
+  horn:c=>{c.save();c.rotate(.4);const g=c.createLinearGradient(-.35,0,.35,0);g.addColorStop(0,'#a8885e');g.addColorStop(.5,'#dcc4a0');g.addColorStop(1,'#8a6c48');
+    c.fillStyle=g;c.strokeStyle='#4a3620';c.lineWidth=.03;c.beginPath();c.moveTo(-.35,.75);c.quadraticCurveTo(-.3,-.2,.1,-.9);c.quadraticCurveTo(.1,-.2,.35,.75);c.closePath();c.fill();c.stroke();
+    c.strokeStyle='rgba(74,54,32,.5)';c.lineWidth=.02;for(let i=0;i<7;i++){const y=.65-i*.2,w=.33-i*.045;c.beginPath();c.moveTo(-w,y);c.quadraticCurveTo(0,y-.05,w,y);c.stroke()}c.restore()},
+  nest:c=>{c.fillStyle='#8a6a48';c.beginPath();c.ellipse(0,.25,.88,.45,0,0,7);c.fill();c.fillStyle='#6a4e34';c.beginPath();c.ellipse(0,.18,.72,.32,0,0,7);c.fill();
+    const E=[[-.4,.1],[-.12,0],[.16,.02],[.42,.12],[-.25,.28],[.05,.3],[.32,.3]];for(const[x,y]of E){const g=c.createRadialGradient(x-.05,y-.08,.01,x,y,.2);g.addColorStop(0,'#e8dcc0');g.addColorStop(1,'#9a8c70');c.fillStyle=g;c.beginPath();c.ellipse(x,y-.05,.13,.18,0,0,7);c.fill();c.strokeStyle='#4a3e2a';c.lineWidth=.02;c.stroke()}},
+  skull:c=>{c.fillStyle=BONE;c.strokeStyle=BONE_D;c.lineWidth=.035;
+    c.beginPath();c.moveTo(-.85,-.1);c.quadraticCurveTo(-.7,-.6,-.1,-.6);c.quadraticCurveTo(.5,-.55,.85,-.2);c.lineTo(.85,.05);c.lineTo(-.2,.15);c.lineTo(-.6,.45);c.quadraticCurveTo(-.9,.3,-.85,-.1);c.closePath();c.fill();c.stroke();
+    c.beginPath();c.moveTo(-.2,.2);c.lineTo(.8,.12);c.lineTo(.75,.3);c.lineTo(-.3,.42);c.closePath();c.fill();c.stroke();
+    c.fillStyle='#3a2e20';c.beginPath();c.ellipse(-.45,-.25,.13,.1,0,0,7);c.fill();c.beginPath();c.ellipse(-.08,-.25,.1,.14,0,0,7);c.fill();c.beginPath();c.ellipse(.35,-.25,.12,.08,0,0,7);c.fill();
+    c.fillStyle='#fffaf0';for(let i=0;i<9;i++){const x=-.15+i*.11;c.beginPath();c.moveTo(x,.06);c.lineTo(x+.04,.2);c.lineTo(x+.08,.06);c.fill();c.beginPath();c.moveTo(x,.26);c.lineTo(x+.04,.14);c.lineTo(x+.08,.26);c.fill()}},
+  // ---- 氷の大地 ----
+  glove:c=>{c.save();c.rotate(-.2);c.fillStyle='#d8434a';c.strokeStyle='#6a1a1e';c.lineWidth=.03;
+    c.beginPath();c.moveTo(-.4,.75);c.lineTo(-.42,-.2);c.quadraticCurveTo(-.42,-.75,0,-.75);c.quadraticCurveTo(.4,-.75,.4,-.2);c.lineTo(.42,.1);c.quadraticCurveTo(.72,-.1,.72,.15);c.quadraticCurveTo(.7,.35,.4,.42);c.lineTo(.38,.75);c.closePath();c.fill();c.stroke();
+    c.fillStyle='#f4efe6';c.fillRect(-.44,.55,.84,.25);c.strokeRect(-.44,.55,.84,.25);c.fillStyle='#fff';for(let i=0;i<4;i++){c.beginPath();c.arc(-.25+i*.15,-.2,.04,0,7);c.fill()}c.restore()},
+  carrot:c=>{c.save();c.rotate(.7);c.fillStyle='#f08a24';c.strokeStyle='#8a4410';c.lineWidth=.03;c.beginPath();c.moveTo(-.2,-.5);c.quadraticCurveTo(0,-.6,.2,-.5);c.lineTo(0,.85);c.closePath();c.fill();c.stroke();
+    c.strokeStyle='#b65a14';for(let i=0;i<5;i++){c.beginPath();c.moveTo(-.12+i*.01,-.3+i*.22);c.lineTo(.05,-.28+i*.22);c.stroke()}
+    c.strokeStyle='#4a9a3a';c.lineWidth=.06;c.lineCap='round';for(const a of[-.4,0,.4]){c.beginPath();c.moveTo(0,-.55);c.lineTo(Math.sin(a)*.3,-.55-Math.cos(a)*.32);c.stroke()}c.restore()},
+  onigiri:c=>{c.fillStyle='#f6f6f2';c.strokeStyle='#7a7a74';c.lineWidth=.03;c.beginPath();c.moveTo(0,-.72);c.quadraticCurveTo(.15,-.7,.72,.35);c.quadraticCurveTo(.75,.6,.5,.6);c.lineTo(-.5,.6);c.quadraticCurveTo(-.75,.6,-.72,.35);c.quadraticCurveTo(-.15,-.7,0,-.72);c.fill();c.stroke();
+    c.fillStyle='#1f2a22';c.fillRect(-.3,.15,.6,.47);c.fillStyle='#c8424a';c.beginPath();c.arc(0,-.12,.09,0,7);c.fill();
+    c.fillStyle='rgba(190,225,250,.45)';c.beginPath();c.moveTo(-.4,-.1);c.lineTo(-.2,-.4);c.lineTo(-.12,-.3);c.closePath();c.fill()},
+  hair:c=>{c.lineCap='round';for(let i=0;i<26;i++){const x=-.5+hash(i)*1,c1=hash(i+40);c.strokeStyle=c1>.5?'#8a4a26':'#6a3418';c.lineWidth=.03+hash(i+9)*.03;
+    c.beginPath();c.moveTo(x*.4,.7);c.bezierCurveTo(x*.5-.2,.2,x+.3,-.1,x*1.2+Math.sin(i)*.2,-.75);c.stroke()}
+    c.fillStyle='#4a2e1a';c.beginPath();c.ellipse(0,.72,.28,.1,0,0,7);c.fill()},
+  rhorn:c=>{c.save();c.rotate(.5);const g=c.createLinearGradient(-.3,0,.3,0);g.addColorStop(0,'#3a2e24');g.addColorStop(.5,'#6a5640');g.addColorStop(1,'#2e241c');
+    c.fillStyle=g;c.strokeStyle='#151008';c.lineWidth=.03;c.beginPath();c.moveTo(-.4,.75);c.quadraticCurveTo(-.55,-.2,.0,-.9);c.quadraticCurveTo(.05,-.1,.35,.75);c.closePath();c.fill();c.stroke();
+    c.strokeStyle='rgba(200,170,120,.25)';c.lineWidth=.02;for(let i=0;i<6;i++){c.beginPath();c.moveTo(-.3+i*.03,.6-i*.25);c.lineTo(.25-i*.04,.6-i*.25);c.stroke()}c.restore()},
+  antler:c=>{c.fillStyle='#d8c4a0';c.strokeStyle='#6a5434';c.lineWidth=.03;
+    c.beginPath();c.moveTo(-.75,.7);c.quadraticCurveTo(-.6,.2,-.2,.1);c.quadraticCurveTo(-.4,-.1,-.5,-.45);c.lineTo(-.38,-.35);c.lineTo(-.32,-.7);c.lineTo(-.18,-.4);c.lineTo(-.05,-.78);c.lineTo(.05,-.42);c.lineTo(.22,-.8);c.lineTo(.28,-.4);c.lineTo(.48,-.72);c.lineTo(.48,-.35);c.lineTo(.7,-.55);c.lineTo(.62,-.15);c.quadraticCurveTo(.3,.2,-.55,.75);c.closePath();c.fill();c.stroke();
+    c.fillStyle='#c0aa84';c.beginPath();c.ellipse(-.68,.72,.1,.06,0,0,7);c.fill();c.stroke()},
+  tusk:c=>{c.lineCap='round';c.strokeStyle='#a89070';c.lineWidth=.22;c.beginPath();c.moveTo(-.7,.6);c.bezierCurveTo(-.6,-.5,.5,-.8,.75,-.1);c.stroke();
+    c.strokeStyle='#efe4c8';c.lineWidth=.17;c.stroke();c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=.04;c.beginPath();c.moveTo(-.62,.45);c.bezierCurveTo(-.5,-.4,.4,-.65,.68,-.12);c.stroke()},
+  saber:c=>{c.save();c.rotate(.25);const g=c.createLinearGradient(-.2,0,.2,0);g.addColorStop(0,'#c8b894');g.addColorStop(.5,'#f2e8d0');g.addColorStop(1,'#b0a078');
+    c.fillStyle=g;c.strokeStyle='#5a4a30';c.lineWidth=.03;c.beginPath();c.moveTo(-.2,-.85);c.quadraticCurveTo(-.1,.2,.12,.9);c.quadraticCurveTo(.2,.1,.22,-.85);c.closePath();c.fill();c.stroke();
+    c.fillStyle='#8a7656';c.fillRect(-.25,-.9,.5,.18);c.strokeRect(-.25,-.9,.5,.18);c.restore()},
+  flower:c=>{iceBlock(c,()=>{c.strokeStyle='#3a7a3a';c.lineWidth=.04;c.beginPath();c.moveTo(0,.55);c.quadraticCurveTo(.05,0,0,-.15);c.stroke();
+    c.fillStyle='#4a8a3a';c.beginPath();c.ellipse(.12,.25,.12,.05,-.5,0,7);c.fill();
+    for(let i=0;i<6;i++){c.save();c.translate(0,-.25);c.rotate(i/6*Math.PI*2);c.fillStyle='#e8a6c8';c.beginPath();c.ellipse(0,-.15,.08,.15,0,0,7);c.fill();c.restore()}c.fillStyle='#f6d04a';c.beginPath();c.arc(0,-.25,.06,0,7);c.fill()})},
+  icemam:c=>{iceBlock(c,()=>{c.fillStyle='#7a4a2a';c.beginPath();c.ellipse(-.05,0,.45,.3,0,0,7);c.fill();c.beginPath();c.arc(.38,-.15,.2,0,7);c.fill();
+    c.fillRect(-.4,.15,.12,.32);c.fillRect(-.15,.18,.12,.3);c.fillRect(.1,.18,.12,.3);c.fillRect(.28,.15,.12,.3);
+    c.strokeStyle='#7a4a2a';c.lineWidth=.08;c.lineCap='round';c.beginPath();c.moveTo(.52,-.08);c.quadraticCurveTo(.62,.25,.5,.42);c.stroke();
+    c.strokeStyle='#f2ead6';c.lineWidth=.05;c.beginPath();c.moveTo(.48,0);c.quadraticCurveTo(.75,.15,.66,-.25);c.stroke();
+    c.strokeStyle='#5a3218';c.lineWidth=.015;for(let i=0;i<20;i++){const x=-.45+hash(i)*.8,y=-.2+hash(i+3)*.45;c.beginPath();c.moveTo(x,y);c.lineTo(x-.02,y+.08);c.stroke()}
+    c.fillStyle='#111';c.beginPath();c.arc(.42,-.2,.025,0,7);c.fill()})},
+  icewolf:c=>{iceBlock(c,()=>{c.fillStyle='#8a7a6a';c.beginPath();c.ellipse(0,.08,.42,.25,0,0,7);c.fill();c.beginPath();c.arc(.3,-.02,.18,0,7);c.fill();
+    c.beginPath();c.moveTo(.22,-.15);c.lineTo(.25,-.32);c.lineTo(.32,-.17);c.fill();c.beginPath();c.moveTo(.36,-.16);c.lineTo(.42,-.32);c.lineTo(.45,-.14);c.fill();
+    c.strokeStyle='#8a7a6a';c.lineWidth=.1;c.lineCap='round';c.beginPath();c.moveTo(-.38,.1);c.quadraticCurveTo(-.5,.35,-.1,.32);c.stroke();
+    c.strokeStyle='#2a2420';c.lineWidth=.02;c.beginPath();c.moveTo(.3,-.03);c.lineTo(.37,-.03);c.stroke();c.fillStyle='#222';c.beginPath();c.arc(.46,.02,.03,0,7);c.fill()})},
+  // ---- 地球のまんなか ----
+  helmet:c=>{c.fillStyle='#f2c230';c.strokeStyle='#6a5010';c.lineWidth=.035;c.beginPath();c.moveTo(-.65,.25);c.quadraticCurveTo(-.65,-.55,0,-.58);c.quadraticCurveTo(.65,-.55,.65,.25);c.closePath();c.fill();c.stroke();
+    c.beginPath();c.ellipse(0,.28,.85,.12,0,0,7);c.fill();c.stroke();c.fillStyle='#ddd';c.beginPath();c.roundRect(-.15,-.35,.3,.22,.05);c.fill();c.stroke();
+    c.fillStyle='rgba(255,250,200,.9)';c.beginPath();c.arc(0,-.24,.07,0,7);c.fill();c.strokeStyle='rgba(0,0,0,.3)';c.beginPath();c.moveTo(-.3,-.1);c.lineTo(-.5,.1);c.moveTo(.3,-.1);c.lineTo(.48,.08);c.stroke()},
+  shovel:c=>{c.save();c.rotate(.6);c.fillStyle='#a8743c';c.strokeStyle='#4a2e14';c.lineWidth=.03;c.fillRect(-.05,-.9,.1,1.05);c.strokeRect(-.05,-.9,.1,1.05);
+    c.fillRect(-.18,-.95,.36,.1);c.strokeRect(-.18,-.95,.36,.1);const g=c.createLinearGradient(-.3,0,.3,0);g.addColorStop(0,'#7a828a');g.addColorStop(.5,'#c8ced4');g.addColorStop(1,'#6a7078');
+    c.fillStyle=g;c.beginPath();c.moveTo(-.28,.12);c.lineTo(.28,.12);c.lineTo(.26,.6);c.quadraticCurveTo(0,.92,-.26,.6);c.closePath();c.fill();c.stroke();c.restore()},
+  gem:(c,v)=>{const col=v.c||'#8fcf3c';c.fillStyle=col;c.strokeStyle='rgba(0,0,0,.45)';c.lineWidth=.03;
+    const P=[[0,-.7],[.55,-.25],[.4,.55],[-.4,.55],[-.55,-.25]];c.beginPath();P.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fill();c.stroke();
+    c.fillStyle='rgba(255,255,255,.35)';c.beginPath();c.moveTo(0,-.7);c.lineTo(.2,-.15);c.lineTo(-.2,-.15);c.closePath();c.fill();
+    c.fillStyle='rgba(0,0,0,.15)';c.beginPath();c.moveTo(-.4,.55);c.lineTo(-.2,-.15);c.lineTo(.2,-.15);c.lineTo(.4,.55);c.closePath();c.fill();
+    c.strokeStyle='rgba(0,0,0,.25)';c.beginPath();c.moveTo(-.55,-.25);c.lineTo(-.2,-.15);c.lineTo(.2,-.15);c.lineTo(.55,-.25);c.moveTo(-.2,-.15);c.lineTo(-.4,.55);c.moveTo(.2,-.15);c.lineTo(.4,.55);c.stroke();
+    if(v.dia){c.fillStyle='#fff';c.save();c.translate(.35,-.45);c.rotate(.785);c.fillRect(-.12,-.015,.24,.03);c.fillRect(-.015,-.12,.03,.24);c.restore()}},
+  hotrock:c=>{const g=c.createRadialGradient(0,0,.1,0,0,.8);g.addColorStop(0,'#5a3a30');g.addColorStop(1,'#2a1a16');c.fillStyle=g;
+    c.beginPath();for(let i=0;i<=20;i++){const a=i/20*Math.PI*2,r=.62+hash(i*3)*.15;i?c.lineTo(Math.cos(a)*r,Math.sin(a)*r*.8):c.moveTo(Math.cos(a)*r,Math.sin(a)*r*.8)}c.closePath();c.fill();
+    c.strokeStyle='#ff7a20';c.lineWidth=.05;c.shadowColor='#ff5a10';c.shadowBlur=8;c.beginPath();c.moveTo(-.5,-.1);c.lineTo(-.2,0);c.lineTo(0,-.3);c.lineTo(.25,-.1);c.lineTo(.5,.1);c.moveTo(-.2,0);c.lineTo(-.1,.35);c.moveTo(.25,-.1);c.lineTo(.3,.3);c.stroke();c.shadowBlur=0},
+  drop:c=>{const g=c.createRadialGradient(-.1,.1,.05,0,.15,.6);g.addColorStop(0,'#fff6c0');g.addColorStop(.4,'#ffb030');g.addColorStop(1,'#c04a10');c.fillStyle=g;
+    c.beginPath();c.moveTo(0,-.8);c.bezierCurveTo(.15,-.4,.55,-.05,.55,.3);c.arc(0,.3,.55,0,Math.PI);c.bezierCurveTo(-.55,-.05,-.15,-.4,0,-.8);c.fill();
+    c.fillStyle='rgba(255,255,255,.6)';c.beginPath();c.ellipse(-.2,.15,.07,.15,.3,0,7);c.fill()},
+  compass:c=>{stoneBg(c,'#6a6660',17);c.fillStyle='#e8e4d8';c.strokeStyle='#333';c.lineWidth=.03;c.beginPath();c.arc(0,0,.42,0,7);c.fill();c.stroke();
+    c.save();c.rotate(((typeof perf!=='undefined'?perf:0)/300)%7);c.fillStyle='#d8323a';c.beginPath();c.moveTo(0,-.35);c.lineTo(.07,0);c.lineTo(-.07,0);c.fill();c.fillStyle='#3a5ad8';c.beginPath();c.moveTo(0,.35);c.lineTo(.07,0);c.lineTo(-.07,0);c.fill();c.restore();
+    c.fillStyle='#333';c.beginPath();c.arc(0,0,.04,0,7);c.fill()},
+  meteor:c=>{const g=c.createRadialGradient(-.2,-.2,.05,0,0,.8);g.addColorStop(0,'#5a5450');g.addColorStop(1,'#26221f');c.fillStyle=g;
+    c.beginPath();for(let i=0;i<=22;i++){const a=i/22*Math.PI*2,r=.58+hash(i*7)*.2;i?c.lineTo(Math.cos(a)*r,Math.sin(a)*r*.82):c.moveTo(Math.cos(a)*r,Math.sin(a)*r*.82)}c.closePath();c.fill();c.strokeStyle='#111';c.lineWidth=.03;c.stroke();
+    for(let i=0;i<10;i++){c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.arc(hash(i)*.9-.45,hash(i+20)*.7-.35,.04+hash(i+3)*.06,0,7);c.fill()}
+    c.fillStyle='#c8ccd2';for(let i=0;i<8;i++){c.beginPath();c.arc(hash(i+50)*.9-.45,hash(i+60)*.7-.35,.02,0,7);c.fill()}},
+  core:c=>{const g=c.createRadialGradient(-.15,-.15,.02,0,0,.8);g.addColorStop(0,'#ffffff');g.addColorStop(.3,'#fff0a0');g.addColorStop(.7,'#ffa020');g.addColorStop(1,'rgba(220,80,10,0)');
+    c.fillStyle=g;c.beginPath();c.arc(0,0,.8,0,7);c.fill();c.fillStyle='rgba(255,255,255,.5)';c.beginPath();c.arc(0,0,.3,0,7);c.fill()},
+  pin:c=>{stoneBg(c,'#d89a40',19);c.strokeStyle='#5a3a1a';c.lineWidth=.04;c.beginPath();c.moveTo(-.1,.55);c.lineTo(-.1,-.7);c.stroke();
+    c.fillStyle='#f4f0e6';c.strokeStyle='#5a3a1a';c.lineWidth=.025;c.beginPath();c.moveTo(-.1,-.7);c.lineTo(.6,-.55);c.lineTo(-.1,-.35);c.closePath();c.fill();c.stroke();
+    c.fillStyle='#c8323a';c.font='bold .14px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('まんなか',.18,-.53)},
+  // ---- ステージクリアの絵 ----
+  bedrock:c=>{stoneBg(c,'#4a4744',23);c.strokeStyle='rgba(0,0,0,.4)';c.lineWidth=.03;for(let i=0;i<6;i++){c.beginPath();c.moveTo(-.9,-.5+i*.2);c.lineTo(.9,-.55+i*.2);c.stroke()}
+    c.save();c.translate(.1,-.1);c.rotate(-.6);c.fillStyle='#9aa3ad';c.strokeStyle='#222';c.lineWidth=.03;c.fillRect(-.3,-.15,.6,.25);c.strokeRect(-.3,-.15,.6,.25);c.fillStyle='#b07a45';c.fillRect(-.05,.1,.1,.6);c.strokeRect(-.05,.1,.1,.6);c.restore();
+    c.strokeStyle='#fff';c.lineWidth=.04;c.beginPath();c.moveTo(-.2,.3);c.lineTo(-.35,.45);c.moveTo(0,.35);c.lineTo(0,.55);c.moveTo(.2,.3);c.lineTo(.35,.45);c.stroke()},
+  ocean:c=>{c.save();c.beginPath();c.roundRect(-1,-.78,2,1.56,.1);c.clip();
+    const g=c.createLinearGradient(0,-.8,0,0);g.addColorStop(0,'#7cc4f0');g.addColorStop(1,'#d8f0ff');c.fillStyle=g;c.fillRect(-1,-.8,2,.8);
+    c.fillStyle='#fff3b0';c.beginPath();c.arc(.5,-.4,.16,0,7);c.fill();
+    const s=c.createLinearGradient(0,0,0,.8);s.addColorStop(0,'#2a8ad0');s.addColorStop(1,'#0e4a80');c.fillStyle=s;c.fillRect(-1,0,2,.8);
+    c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=.025;for(let i=0;i<6;i++){c.beginPath();c.moveTo(-.9+i*.3,.15+(i%2)*.2);c.quadraticCurveTo(-.8+i*.3,.1+(i%2)*.2,-.7+i*.3,.15+(i%2)*.2);c.stroke()}
+    c.fillStyle='#1a120a';c.beginPath();c.ellipse(-.25,.35,.2,.07,0,0,7);c.fill();c.fillStyle='#ffe0b0';c.beginPath();c.arc(-.25,.22,.07,0,7);c.fill();
+    c.fillStyle='#3a2a1a';c.fillRect(-.3,.26,.1,.1);c.restore()},
   nodule:c=>{const g=c.createRadialGradient(-.25,-.25,.1,0,0,.85);g.addColorStop(0,'#a8a196');g.addColorStop(1,'#5e584f');c.fillStyle=g;
     c.beginPath();for(let i=0;i<=24;i++){const a=i/24*Math.PI*2,r=.7+hash(i*5)*.08;i?c.lineTo(Math.cos(a)*r,Math.sin(a)*r*.86):c.moveTo(Math.cos(a)*r,Math.sin(a)*r*.86)}c.closePath();c.fill();c.strokeStyle='#2e2a24';c.lineWidth=.03;c.stroke();
     c.fillStyle='rgba(255,255,255,.12)';for(let i=0;i<14;i++){c.beginPath();c.arc(hash(i*2)*1-.5,hash(i*3+1)*.9-.45,.03+hash(i)*.04,0,7);c.fill()}},
@@ -564,66 +821,72 @@ const cv=$('pit'),ctx=cv.getContext('2d');
 let CW=0,CH=0,DPR=1;
 function resize(){const r=cv.getBoundingClientRect();DPR=Math.min(2,window.devicePixelRatio||1);CW=Math.max(1,r.width);CH=Math.max(1,r.height);cv.width=Math.round(CW*DPR);cv.height=Math.round(CH*DPR)}
 new ResizeObserver(resize).observe(cv);resize();
-const PPM=58; // 1mが何px
+const PPM=58; // 1単位が何px
 const faceY=()=>Math.round(CH*.34);
 const box=()=>{const bw=Math.min(CW*.66,270),bh=bw*.78;return{x:(CW-bw)/2,y:faceY()+4,w:bw,h:bh}};
-let viewD=S.depth, shake=0, parts=[], floats=[], cracks=[];
+let viewD=C.depth, shake=0, parts=[], floats=[];
 
-function rockRGB(dep){
-  if(dep<0)return null;
-  const L=layerIdx(dep),c=LAYERS[L].c;let r=c[0],g=c[1],b=c[2];
-  const nx=LAYERS[L+1];if(nx&&nx.d-dep<2){const t=1-(nx.d-dep)/2;r+=(nx.c[0]-r)*t;g+=(nx.c[1]-g)*t;b+=(nx.c[2]-b)*t}
-  const n=(hash(Math.floor(dep*2.2))-.5)*26+(hash(Math.floor(dep*7)+99)-.5)*8;
+function rockRGB(u,st=S.cur){
+  if(u<0)return null;
+  const G=STG[st];
+  if(u>=GOAL)return G.final?[40,110,175]:[56,52,50];
+  const L=G.L,l=layerIdx(st,u),c=L[l].c;let r=c[0],g=c[1],b=c[2];
+  const nx=L[l+1];const span=Math.min(2,(nx?nx.u:GOAL)-L[l].u);
+  if(nx&&nx.u-u<span){const t=1-(nx.u-u)/span;r+=(nx.c[0]-r)*t;g+=(nx.c[1]-g)*t;b+=(nx.c[2]-b)*t}
+  const n=(hash(Math.floor(u*2.2)+st*1000)-.5)*26+(hash(Math.floor(u*7)+99)-.5)*8;
   return[r+n,g+n*.9,b+n*.8];
 }
-const rgb=(a,k=1)=>`rgb(${a[0]*k|0},${a[1]*k|0},${a[2]*k|0})`;
+const rgb=(a,k=1)=>`rgb(${clamp(a[0]*k,0,255)|0},${clamp(a[1]*k,0,255)|0},${clamp(a[2]*k,0,255)|0})`;
 
 function drawWorld(){
-  const W=CW,H=CH,fy=faceY(),sx0=W*.12,sx1=W*.88;
-  // 地層
+  const W=CW,H=CH,fy=faceY(),sx0=W*.12,sx1=W*.88,G=STAGE();
   for(let y=0;y<H;y+=4){
     const dep=viewD+(y-fy)/PPM,c=rockRGB(dep);
-    if(!c){const t=clamp(y/(fy-(viewD)*PPM),0,1);ctx.fillStyle=`rgb(${110+60*t|0},${168+40*t|0},${216+20*t|0})`;ctx.fillRect(0,y,W,4);continue}
+    if(!c){const t=clamp(y/Math.max(1,fy-viewD*PPM),0,1);ctx.fillStyle=`rgb(${110+60*t|0},${168+40*t|0},${216+20*t|0})`;ctx.fillRect(0,y,W,4);continue}
     ctx.fillStyle=rgb(c);ctx.fillRect(0,y,W,4);
   }
-  // 地面（深さ0）
   const gy=fy-viewD*PPM;
-  if(gy>-20&&gy<H){ctx.fillStyle='#4d7330';ctx.fillRect(0,gy-6,W,8);ctx.fillStyle='#6a9a3e';for(let x=0;x<W;x+=6)ctx.fillRect(x,gy-6-hash(x)*6,2,6)}
+  if(gy>-20&&gy<H){ctx.fillStyle=G.ground;ctx.fillRect(0,gy-6,W,8);ctx.fillStyle=G.grass;for(let x=0;x<W;x+=6)ctx.fillRect(x,gy-6-hash(x)*6,2,6)}
   // 小石
   const m0=Math.floor(viewD-fy/PPM)-1,m1=Math.ceil(viewD+(H-fy)/PPM)+1;
-  for(let m=Math.max(0,m0);m<=m1;m++){
+  for(let m=Math.max(0,m0);m<=Math.min(m1,GOAL-1);m++){
     for(let k=0;k<6;k++){const h1=hash(m*13+k),h2=hash(m*7+k*31),h3=hash(m*3+k*17);
       const x=h1*W,y=fy+(m+h2-viewD)*PPM;if(y<gy)continue;
-      const inShaft=x>sx0&&x<sx1&&y<fy;if(inShaft)continue;
-      const c=rockRGB(m+h2);if(!c)continue;ctx.fillStyle=rgb(c,h3>.5?1.25:.7);ctx.beginPath();ctx.ellipse(x,y,3+h3*7,2+h3*4,h1*3,0,7);ctx.fill()}
-    if(layerIdx(m)===4){ctx.fillStyle=`rgba(200,160,255,${.25+.2*Math.sin(perf/400+m)})`;for(let k=0;k<3;k++){const x=hash(m*5+k)*W,y=fy+(m+hash(m+k*9)-viewD)*PPM;ctx.fillRect(x,y,2,2)}}
+      if(x>sx0&&x<sx1&&y<fy)continue;
+      const c=rockRGB(m+h2);if(!c)continue;ctx.fillStyle=rgb(c,h3>.5?1.2:.7);ctx.beginPath();ctx.ellipse(x,y,3+h3*7,2+h3*4,h1*3,0,7);ctx.fill()}
+    if(G.final&&m>50&&m<170){ctx.fillStyle=`rgba(255,240,180,${.3+.2*Math.sin(perf/300+m)})`;for(let k=0;k<4;k++){const x=hash(m*5+k)*W,y=fy+(m+hash(m+k*9)-viewD)*PPM;ctx.fillRect(x,y,2,2)}}
   }
-  // 掘った穴（上のほう）
+  // 岩盤（ゴール）
+  const by=fy+(GOAL-viewD)*PPM;
+  if(by<H+10){
+    if(G.final){ctx.fillStyle='rgba(255,255,255,.35)';for(let x=0;x<W;x+=24)ctx.fillRect(x+((perf/40)%24),by+8,12,2)}
+    else{ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=2;for(let x=-H;x<W;x+=16){ctx.beginPath();ctx.moveTo(x,by);ctx.lineTo(x+H,by+H);ctx.stroke()}}
+    ctx.fillStyle='rgba(255,245,225,.9)';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(G.final?'地球の反対側（海）':'岩盤（ゴール）',W/2,by+24);
+  }
+  // 掘った穴
   const top=Math.max(gy,0);
   if(fy>top){
     const g=ctx.createLinearGradient(0,top,0,fy);g.addColorStop(0,'rgba(15,10,6,.45)');g.addColorStop(1,'rgba(15,10,6,.78)');
     ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(sx0,top);
     for(let y=top;y<=fy;y+=8){ctx.lineTo(sx0+(hash(Math.floor((y-fy)/8+viewD*7))-.5)*8,y)}
     ctx.lineTo(sx1,fy);for(let y=fy;y>=top;y-=8){ctx.lineTo(sx1+(hash(Math.floor((y-fy)/8+viewD*7)+500)-.5)*8,y)}ctx.closePath();ctx.fill();
-    // 深さの目盛り
     ctx.fillStyle='rgba(255,240,210,.55)';ctx.font='bold 10px sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
-    for(let m=Math.ceil(viewD-(fy-top)/PPM);m<=Math.floor(viewD);m++){if(m<0)continue;const y=fy+(m-viewD)*PPM;ctx.fillRect(sx0+4,y,m%5?6:12,1.5);if(m%5===0&&m>0)ctx.fillText(m+'m',sx0+18,y)}
+    for(let m=Math.ceil(viewD-(fy-top)/PPM);m<=Math.floor(viewD);m++){if(m<0)continue;const y=fy+(m-viewD)*PPM;ctx.fillRect(sx0+4,y,m%5?6:12,1.5);if(m%5===0&&m>0)ctx.fillText(fmtM(m*G.unit,0),sx0+18,y)}
   }
-  // 地層の境目の表示
-  for(let i=1;i<LAYERS.length;i++){const y=fy+(LAYERS[i].d-viewD)*PPM;if(y>-10&&y<H+10){ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(0,y,W,1.5);ctx.fillStyle='rgba(255,245,225,.8)';ctx.font='bold 11px sans-serif';ctx.textAlign='right';ctx.fillText('ここから '+LAYERS[i].n,W-8,y-8)}}
+  // 地層の境目
+  for(let i=1;i<G.L.length;i++){const y=fy+(G.L[i].u-viewD)*PPM;if(y>-10&&y<H+10){ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(0,y,W,1.5);ctx.fillStyle='rgba(255,245,225,.85)';ctx.font='bold 11px sans-serif';ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText('ここから '+G.L[i].n,W-8,y-8)}}
   // 掘っている面
   ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.moveTo(sx0,fy);for(let x=sx0;x<=sx1;x+=10)ctx.lineTo(x,fy-2-hash(Math.floor(x/10)+Math.floor(viewD*9))*6);ctx.lineTo(sx1,fy+3);ctx.lineTo(sx0,fy+3);ctx.fill();
   ctx.fillStyle='rgba(255,240,210,.35)';ctx.fillRect(sx0,fy,sx1-sx0,1.5);
 }
 
 /* ===== 掘り出し（ハケでこする面） ===== */
-const MW=260,MH=203; // 土のマスクの解像度
+const MW=260,MH=203;
 let mask=null,mctx=null,itemCv=null,ictx=null,itemCells=null,exposed=0,excDef=null;
 function startExc(fromLoad){
-  const n=S.next;excDef=nextDef();S.phase='exc';if(!fromLoad)S.crack=0;
+  const n=C.next;excDef=nextDef();C.phase='exc';if(!fromLoad)C.crack=0;
   itemCv=document.createElement('canvas');itemCv.width=MW*2;itemCv.height=MH*2;ictx=itemCv.getContext('2d');
   drawDef(ictx,excDef,MW*2,MH*2);
-  // 化石のある場所を記録（掘り出し率の計算用）
   const tmp=document.createElement('canvas');tmp.width=MW;tmp.height=MH;const tc=tmp.getContext('2d');drawDef(tc,excDef,MW,MH);
   const d=tc.getImageData(0,0,MW,MH).data;itemCells=[];for(let y=0;y<MH;y+=4)for(let x=0;x<MW;x+=4)if(d[(y*MW+x)*4+3]>40)itemCells.push(y*MW+x);
   mask=document.createElement('canvas');mask.width=MW;mask.height=MH;mctx=mask.getContext('2d');
@@ -634,8 +897,8 @@ function startExc(fromLoad){
   const fe=document.createElement('canvas');fe.width=MW;fe.height=MH;const fc=fe.getContext('2d');
   fc.shadowColor='#000';fc.shadowBlur=14;fc.shadowOffsetX=MW*4;fc.fillStyle='#000';fc.beginPath();fc.roundRect(14-MW*4,12,MW-28,MH-24,30);fc.fill();
   mctx.save();mctx.globalCompositeOperation='destination-in';mctx.drawImage(fe,0,0);mctx.restore();
-  exposed=0;cracks=[];
-  if(S.crack>0)for(let i=0;i<Math.ceil(S.crack/20);i++)addCrackLine(MW*rnd(.3,.7),MH*rnd(.3,.7));
+  exposed=0;
+  if(C.crack>0)for(let i=0;i<Math.ceil(C.crack/20);i++)addCrackLine(MW*rnd(.3,.7),MH*rnd(.3,.7));
   setTool(S.tool);updHint();save();
 }
 function erase(mx,my,r,k){
@@ -648,20 +911,19 @@ function checkExposed(force){
   if(!mask||(!force&&perf-lastExpCheck<120))return;lastExpCheck=perf;
   const d=mctx.getImageData(0,0,MW,MH).data;let ok=0;for(const i of itemCells)if(d[i*4+3]<110)ok++;
   exposed=itemCells.length?ok/itemCells.length:1;
-  if(exposed>=.88&&S.phase==='exc'&&!revealing)finishExc();
+  if(exposed>=.88&&C.phase==='exc'&&!revealing)finishExc();
 }
 function addCrackLine(mx,my){
-  // 化石の絵にヒビを描き足す（化石の上だけ）
   if(!ictx)return;ictx.save();ictx.globalCompositeOperation='source-atop';ictx.strokeStyle='rgba(30,20,12,.85)';ictx.lineWidth=2.6;ictx.lineCap='round';
   const n=2+Math.floor(Math.random()*3);
   for(let k=0;k<n;k++){let x=mx*2,y=my*2,a=Math.random()*7;ictx.beginPath();ictx.moveTo(x,y);for(let s=0;s<5;s++){a+=rnd(-.7,.7);x+=Math.cos(a)*rnd(10,24);y+=Math.sin(a)*rnd(10,24);ictx.lineTo(x,y)}ictx.stroke()}
   ictx.restore();
 }
 function addCrack(v,mx,my){
-  if(v<=0)return;const mult=excDef===NOD?.6:1;S.crack=Math.min(BREAK,S.crack+v*mult);
+  if(v<=0||revealing)return;const mult=excDef===NOD?.6:1;C.crack=Math.min(BREAK,C.crack+v*mult);
   addCrackLine(mx??MW*rnd(.3,.7),my??MH*rnd(.3,.7));SND.crack();buzz(30);
   float(`ヒビ +${Math.round(v*mult)}`,CW/2,box().y-6,'#ff8a70');
-  if(S.crack>=BREAK)breakItem();updHint();
+  if(C.crack>=BREAK)breakItem();updHint();
 }
 function drawExc(){
   const b=box();
@@ -669,42 +931,40 @@ function drawExc(){
   if(itemCv)ctx.drawImage(itemCv,b.x,b.y,b.w,b.h);
   if(mask){ctx.globalAlpha=MASK_A[S.tools.lp];ctx.drawImage(mask,b.x,b.y,b.w,b.h);ctx.globalAlpha=1}
   ctx.restore();
-  // ヒビと掘り出しのメーター
   const mw=Math.min(CW-40,300),mx=(CW-mw)/2,my=10;
   ctx.fillStyle='rgba(0,0,0,.55)';ctx.beginPath();ctx.roundRect(mx-8,my-4,mw+16,44,10);ctx.fill();
   ctx.font='bold 11px sans-serif';ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle='#fff';ctx.fillText('掘り出し',mx,my+8);ctx.fillText('ヒビ',mx,my+27);
   const bx=mx+52,bw=mw-52;
   ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(bx,my+3,bw,10);ctx.fillRect(bx,my+22,bw,10);
   ctx.fillStyle='#7fe08a';ctx.fillRect(bx,my+3,bw*clamp(exposed/.88,0,1),10);
-  const cr=S.crack/BREAK;ctx.fillStyle=S.crack>=CHIP?'#ff6a4d':'#ffc06b';ctx.fillRect(bx,my+22,bw*cr,10);
+  ctx.fillStyle=C.crack>=CHIP?'#ff6a4d':'#ffc06b';ctx.fillRect(bx,my+22,bw*C.crack/BREAK,10);
   ctx.fillStyle='#fff';ctx.fillRect(bx+bw*CHIP/BREAK,my+20,2,14);ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.fillText('欠け',bx+bw*CHIP/BREAK,my+40);ctx.textAlign='right';ctx.fillText('割れる',bx+bw,my+40);
 }
+let omenCv=null,omenFor=null;
 function drawOmen(){
-  if(!S.next||S.phase!=='dig')return;
-  const lp=S.tools.lp,dist=S.next.d-S.depth,od=OMEN_D[lp];if(dist>od)return;
+  if(!C.next||C.phase!=='dig'||C.next.k==='goal')return;
+  const lp=S.tools.lp,dist=C.next.d-C.depth,od=OMEN_D[lp];if(dist>od)return;
   const b=box(),y=faceY()+4+dist*PPM,def=nextDef(),t=1-dist/od,a=OMEN_A[lp]*(.35+.65*t);
-  const isPse=S.next.k==='pse';
-  // 光（ルーペLv2から、レア度の色）
-  if(lp>=2){const col=isPse?(S.tools.eye>=1?'#777777':RAR.R.c):S.next.k==='nod'?'#dddddd':RAR[def.r].c;const g=ctx.createRadialGradient(CW/2,y+b.h/2,10,CW/2,y+b.h/2,b.w*.6);g.addColorStop(0,col+'55');g.addColorStop(1,col+'00');ctx.fillStyle=g;ctx.fillRect(b.x-40,y-40,b.w+80,b.h+80)}
+  const isPse=C.next.k==='pse';
+  if(lp>=2){const col=isPse?(S.tools.eye>=1?'#777777':RAR.R.c):C.next.k==='nod'?'#dddddd':RAR[def.r].c;const g=ctx.createRadialGradient(CW/2,y+b.h/2,10,CW/2,y+b.h/2,b.w*.6);g.addColorStop(0,col+'55');g.addColorStop(1,col+'00');ctx.fillStyle=g;ctx.fillRect(b.x-40,y-40,b.w+80,b.h+80)}
   ctx.save();ctx.globalAlpha=a;
-  // 擬化石は植物の化石っぽく見える
   const shown=isPse&&S.tools.eye<1?BYID.r4:def;
   if(!omenCv||omenFor!==shown){omenCv=document.createElement('canvas');omenCv.width=MW;omenCv.height=MH;drawDef(omenCv.getContext('2d'),shown,MW,MH,{sil:'rgba(40,28,18,1)'});omenFor=shown}
   ctx.drawImage(omenCv,b.x,y,b.w,b.h);ctx.restore();
-  // きらっ
   const sp=(perf/300)%1;if(sp<.5){ctx.save();ctx.globalAlpha=(.5-sp)*2*(.4+t*.6);ctx.fillStyle='#fff';const sxp=b.x+b.w*(.3+hash(Math.floor(perf/300))*.4),syp=y+b.h*.3;ctx.translate(sxp,syp);ctx.rotate(.785);ctx.fillRect(-6,-1,12,2);ctx.fillRect(-1,-6,2,12);ctx.restore()}
-  // 文字
-  let msg='';if(lp>=2)msg=`あと ${dist.toFixed(1)}m`;
+  let msg='';if(lp>=2)msg=`あと ${fmtM(realM(dist))}`;
   if(lp>=3){msg+=' '+(isPse&&S.tools.eye<1?'（葉っぱっぽい）':'（'+hintWord(def)+'）')}
   if(isPse&&S.tools.eye>=1)msg+=' …ただの模様っぽい？';
   if(msg){ctx.fillStyle='rgba(0,0,0,.55)';ctx.font='bold 12px sans-serif';const tw=ctx.measureText(msg).width;ctx.beginPath();ctx.roundRect(CW/2-tw/2-8,y+b.h+6,tw+16,22,8);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(msg,CW/2,y+b.h+17)}
 }
-let omenCv=null,omenFor=null;
-function hintWord(d){if(d===NOD)return'丸い石';const m={shell:'貝っぽい',clam:'貝っぽい',pair:'貝っぽい',slab:'貝っぽい',can:'ゴミっぽい',phone:'ゴミっぽい',cart:'ゴミっぽい',sock:'布っぽい',key:'金属っぽい',capsule:'金属っぽい',shark:'歯っぽい',molar:'歯っぽい',dtooth:'歯っぽい',turret:'巻き貝っぽい',leaf:'葉っぱっぽい',amber:'つやつやしている',crab:'足がたくさん',ammo:'ぐるぐるしている',hetero:'ぐにゃぐにゃしている',egg:'丸い',vert:'骨っぽい',foot:'くぼみがある',trilo:'節がある',anom:'節がある',skel:'大きな骨っぽい'};return m[d.sh]||'何か'}
+const HINTW={shell:'貝っぽい',clam:'貝っぽい',pair:'貝っぽい',slab:'貝っぽい',shark:'歯っぽい',molar:'歯っぽい',dtooth:'歯っぽい',saber:'歯っぽい',turret:'巻き貝っぽい',leaf:'葉っぱっぽい',amber:'つやつやしている',crab:'足がたくさん',
+  ammo:'ぐるぐるしている',hetero:'ぐにゃぐにゃしている',egg:'丸い',vert:'骨っぽい',foot:'くぼみがある',trilo:'節がある',anom:'節がある',skel:'大きな骨っぽい',plesio:'大きな骨っぽい',skull:'大きな骨っぽい',
+  flipper:'骨っぽい',claw:'とがっている',horn:'とがっている',rhorn:'とがっている',tusk:'長い',antler:'枝分かれしている',urchin:'丸い',coral:'枝分かれしている',crinoid:'花っぽい',flower:'花っぽい',
+  icemam:'氷のかたまり',icewolf:'氷のかたまり',gem:'きらきらしている',core:'光っている',drop:'光っている',hotrock:'熱い',meteor:'重い',poop:'なんだか茶色い',hair:'ふさふさしている',nest:'丸いものが並んでいる',eggshard:'かけらがたくさん',wood:'木っぽい'};
+const hintWord=d=>d===NOD?'丸い石':d.cat==='J'?'ガラクタっぽい':HINTW[d.sh]||'何か';
 
 /* ===== 操作 ===== */
-let gauge=null; // {x,y,t0}
-let drilling=null,rubbing=null,revealing=false;
+let gauge=null,drilling=null,rubbing=null,revealing=false;
 const GAUGE_T=1.3; // ゲージ1往復の秒数
 const CRIT_V=.85;  // ここから上が会心
 const powerOf=v=>.35+.65*v; // ゲージの値→叩く力（いちばん下でも35%）
@@ -719,92 +979,93 @@ const toMask=(x,y)=>{const b=box();return[(x-b.x)/b.w*MW,(y-b.y)/b.h*MH]};
 const inBox=(x,y)=>{const b=box();return x>=b.x-20&&x<=b.x+b.w+20&&y>=b.y-20&&y<=b.y+b.h+20};
 function pos(e){const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
 cv.addEventListener('pointerdown',e=>{
-  e.preventDefault();if(revealing||!S.next)return;ac();
+  e.preventDefault();if(revealing||!C.next)return;ac();
   const[x,y]=pos(e);
   if(S.tool==='ham'){
     if(!gauge){gauge={x,y,t0:perf};SND.brush()}
     else{const v=gaugeVal(gauge),crit=v>=CRIT_V;hammer(gauge.x,gauge.y,crit?1:powerOf(v),crit);gauge=null}
   } else if(S.tool==='br'){rubbing={x,y};try{cv.setPointerCapture(e.pointerId)}catch(_){}}
-  else if(S.tool==='dr'){drilling={x,y};try{cv.setPointerCapture(e.pointerId)}catch(_){}drillSound(true);if(S.phase==='exc')addCrack(14,...toMask(x,y))}
+  else if(S.tool==='dr'){drilling={x,y};try{cv.setPointerCapture(e.pointerId)}catch(_){}drillSound(true);if(C.phase==='exc')addCrack(14,...toMask(x,y))}
 });
-cv.addEventListener('pointermove',e=>{
-  const[x,y]=pos(e);
-  if(rubbing){brush(rubbing.x,rubbing.y,x,y);rubbing={x,y}}
-  if(drilling)drilling={x,y};
-});
+cv.addEventListener('pointermove',e=>{const[x,y]=pos(e);if(rubbing){brush(rubbing.x,rubbing.y,x,y);rubbing={x,y}}if(drilling)drilling={x,y}});
 const endPtr=()=>{rubbing=null;if(drilling){drilling=null;drillSound(false)}};
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);cv.addEventListener('lostpointercapture',endPtr);
 
+// 掘り進める（単位）。化石やゴールに届いたら止める。はみ出した割合を返す
+function advance(m){
+  const left=C.next.d-C.depth;
+  if(m<left){C.depth+=m;afterMove();return -1}
+  C.depth=C.next.d;afterMove();
+  if(C.next.k==='goal'){clearStage();return -1}
+  startExc();SND.clink();return (m-left)/m;
+}
+function afterMove(){
+  C.maxDepth=Math.max(C.maxDepth,C.depth);
+  const ms=STAGE().ms;if(ms)while(C.ms<ms.length&&C.depth>=ms[C.ms][0]){toast(STAGE().n,ms[C.ms][1]);C.ms++}
+  updTop();
+}
+const digPow=()=>BASE*HV(S.tools.ham)/STAGE().hard;
 function hammer(x,y,p,crit){
   S.st.hits++;if(crit)S.st.crit++;
-  const pw=p*(crit?1.5:1);shake=Math.max(shake,3+pw*7);SND.hit(Math.min(1,pw));if(crit){SND.crit();float('会心！',x,y-30,'#ffd66b',18)}buzz(crit?25:12);
-  if(S.phase==='dig'){
-    const m=BASE*TOOLS.ham.val[S.tools.ham]*pw,left=S.next.d-S.depth;
-    debris(x,faceY(),8+pw*16);
-    if(m>=left){const over=(m-left)/m;S.depth=S.next.d;startExc();SND.clink();
-      if(S.next.k!=='pse'&&over>.08){addCrack(over*70*(crit?1.3:1));float('ガキッ！',CW/2,box().y+20,'#ff8a70',20)}
-      else float('コツン',CW/2,box().y+20,'#fff',16)}
-    else{S.depth+=m;float('+'+m.toFixed(2)+'m',x,faceY()-14,'#fff')}
-    S.maxDepth=Math.max(S.maxDepth,S.depth);
-  } else if(S.phase==='exc'){
+  const pw=p*(crit?1.5:1);shake=Math.max(shake,3+Math.min(1.5,pw)*7);SND.hit(Math.min(1,pw));if(crit){SND.crit();float('会心！',x,y-30,'#ffd66b',18)}buzz(crit?25:12);
+  if(C.phase==='dig'){
+    const m=digPow()*pw;debris(x,faceY(),8+pw*16);
+    const over=advance(m);
+    if(over<0)float('+'+fmtM(realM(m),2),x,faceY()-14,'#fff');
+    else if(C.next.k!=='pse'&&over>.08){addCrack(over*70*(crit?1.3:1));float('ガキッ！',CW/2,box().y+20,'#ff8a70',20)}
+    else float('コツン',CW/2,box().y+20,'#fff',16);
+  } else if(C.phase==='exc'){
     if(!inBox(x,y)){float('そこには何もない',x,y-20,'#ddd');return}
     const[mx,my]=toMask(x,y);erase(mx,my,18+pw*26,1);debris(x,y,6+pw*10);
     addCrack(p*26+(crit?22:0),mx,my);
     if(!revealing)checkExposed(true);
   }
-  updTop();
 }
 let brushSnd=0,brushDig=0;
 function brush(x0,y0,x1,y1){
-  const dist=Math.hypot(x1-x0,y1-y0);if(dist<1)return;
+  const dist=Math.hypot(x1-x0,y1-y0);if(dist<1||revealing)return;
   if(perf-brushSnd>90){SND.brush();brushSnd=perf}
   if(Math.random()<.4)parts.push({x:x1,y:y1,vx:rnd(-40,40),vy:rnd(-60,-10),life:.6,max:.6,s:rnd(1.5,3),c:'rgba(230,210,170,.8)',g:60});
-  if(S.phase==='exc'){
+  if(C.phase==='exc'){
     const lv=S.tools.br,r=BR_R[lv],k=BR_K[lv];
     const[a,b]=toMask(x0,y0),[c,d]=toMask(x1,y1),md=Math.hypot(c-a,d-b),steps=Math.max(1,Math.ceil(md/(r/3)));
-    for(let i=1;i<=steps;i++){erase(a+(c-a)*i/steps,b+(d-b)*i/steps,r,k*.55)}
+    for(let i=1;i<=steps;i++)erase(a+(c-a)*i/steps,b+(d-b)*i/steps,r,k*.55);
     checkExposed();
-  } else if(S.phase==='dig'){
+  } else if(C.phase==='dig'){
     brushDig+=dist;if(brushDig>400){brushDig=0;if(!S.seen.brushDig){S.seen.brushDig=1;setHint('ハケでは岩はほとんど掘れない。ハンマーで叩こう','warn',2500)}}
-    const m=dist*.0004,left=S.next.d-S.depth;
-    if(m>=left){S.depth=S.next.d;startExc()}else S.depth+=m;S.maxDepth=Math.max(S.maxDepth,S.depth);updTop();
-  }
-}
-function drillTick(dt){
-  if(!drilling)return;const lv=S.tools.dr;
-  shake=Math.max(shake,2.2);if(Math.random()<.5)debris(drilling.x,S.phase==='dig'?faceY():drilling.y,1);
-  if(S.phase==='dig'){
-    const m=TOOLS.dr.val[lv]*dt,left=S.next.d-S.depth;
-    if(m>=left){S.depth=S.next.d;startExc();SND.clink();if(S.next.k!=='pse'){addCrack(25);float('ガガッ！',CW/2,box().y+20,'#ff8a70',20)}}
-    else S.depth+=m;S.maxDepth=Math.max(S.maxDepth,S.depth);updTop();
-  } else if(S.phase==='exc'){
-    const[mx,my]=toMask(drilling.x,drilling.y);erase(mx,my,24,.5);
-    drillCrackAcc+=dt*80;if(drillCrackAcc>=8){addCrack(drillCrackAcc,mx,my);drillCrackAcc=0}checkExposed();
+    advance(dist*.0004/STAGE().hard);
   }
 }
 let drillCrackAcc=0;
+function drillTick(dt){
+  if(!drilling)return;
+  shake=Math.max(shake,2.2);if(Math.random()<.5)debris(drilling.x,C.phase==='dig'?faceY():drilling.y,1);
+  if(C.phase==='dig'){
+    const over=advance(digPow()*1.1*dt);
+    if(over>=0&&C.next.k!=='pse'){addCrack(25);float('ガガッ！',CW/2,box().y+20,'#ff8a70',20)}
+  } else if(C.phase==='exc'){
+    const[mx,my]=toMask(drilling.x,drilling.y);erase(mx,my,24,.5);
+    drillCrackAcc+=dt*80;if(drillCrackAcc>=8){addCrack(drillCrackAcc,mx,my);drillCrackAcc=0}if(!revealing)checkExposed();
+  }
+}
 
 /* ===== 掘り出した後 ===== */
-function cond(){return S.crack>=CHIP?1:2}
-function sellPrice(p,c){return Math.round(p*(c===1?.4:1)*(1+TOOLS.eye.val[S.tools.eye]))}
+const cond=()=>C.crack>=CHIP?1:2;
+// 値段：裏山の値段 × いまのステージの倍率 × 状態 × 鑑定眼
+const sellPrice=(p,c,st=S.cur)=>Math.round(p*STG[st].pm*(c===1?.4:1)*(1+TOOLS.eye.val[S.tools.eye]));
 function finishExc(){
-  revealing=true;drillSound(false);drilling=null;rubbing=null;
-  const n=S.next,def=excDef,c=cond();
+  revealing=true;drillSound(false);drilling=null;rubbing=null;gauge=null;
+  const n=C.next,def=excDef,c=cond();
   SND.clink();
-  // 掘り出した化石が光ってから結果へ
   const b=box();for(let i=0;i<24;i++)parts.push({x:b.x+b.w/2,y:b.y+b.h/2,vx:rnd(-160,160),vy:rnd(-200,40),life:.9,max:.9,s:rnd(2,4),c:'#fff6d0',g:200});
-  setTimeout(()=>{
-    if(n.k==='nod')showNodule(n,c);
-    else if(n.k==='pse')showPseudo();
-    else showFind(def,c);
-  },420);
+  setTimeout(()=>{if(n.k==='nod')showNodule(n);else if(n.k==='pse')showPseudo();else showFind(def,c,false,n.t)},420);
 }
 function breakItem(){
-  if(revealing)return;revealing=true;drillSound(false);drilling=null;rubbing=null;
-  const n=S.next,def=excDef,b=box();SND.shatter();buzz([40,30,60]);shake=14;
+  if(revealing)return;revealing=true;drillSound(false);drilling=null;rubbing=null;gauge=null;
+  const n=C.next,def=excDef,b=box();SND.shatter();buzz([40,30,60]);shake=14;
   for(let i=0;i<40;i++)parts.push({x:b.x+b.w*rnd(.25,.75),y:b.y+b.h*rnd(.25,.75),vx:rnd(-220,220),vy:rnd(-260,60),life:1.1,max:1.1,s:rnd(2,6),c:def===PSE?'#c9bda4':def===NOD?'#8a8378':'#eadfc6',g:420});
   setTimeout(()=>{
-    if(n.k==='nod'){showNodule(n,1,true);return}
+    if(n.k==='nod'){openNodule(n,1,true);return}
     if(n.k==='pse'){S.st.pse++;regZk('pse',2);openCard({def:PSE,top:'<span class="tag">割れた</span>',name:'擬化石（粉々）',judge:'ただの模様だったので、<b>だれも困らない</b>。',money:'売値 0円',r:'N'});return}
     S.st.broken++;const p=Math.max(1,Math.round(sellPrice(def.p,2)*.05));addMoney(p);
     openCard({def,broken:true,top:`<span class="badge" style="background:${RAR[def.r].c}">${def.r}</span><span class="tag chip">割れた</span>`,name:def.n+'のかけら',judge:'ハンマーで叩きすぎた。<b>図鑑には登録できない</b>。',money:`かけらを売った +${yen(p)}`,r:def.r});SND.sad();
@@ -815,46 +1076,64 @@ function regZk(id,c){
   const z=S.zk[id];if(!z){S.zk[id]={n:1,best:c};S.newZk=true;return'new'}
   z.n++;if(c>z.best){z.best=c;return'up'}return'dup';
 }
-function showFind(def,c,fromNod){
-  S.st.finds++;if(def.cat==='biv')S.st.biv++;if(c===1)S.st.chips++;
+function showFind(def,c,fromNod,t){
+  S.st.finds++;if(def.cat==='biv'){S.st.biv++;if(STAGE().final&&t===3)S.st.coreBiv=true}if(c===1)S.st.chips++;
   if(def.r==='LR'&&c===2&&S.st.chips===0&&S.st.broken===0)S.st.cleanLR=true;
   const res=regZk(def.id,c);let money='',top=`<span class="badge" style="background:${RAR[def.r].c}">${def.r}</span>`;
   top+=c===2?'<span class="tag ok">完品</span>':'<span class="tag chip">欠け</span>';
-  if(res==='new'){top+='<span class="tag new">NEW</span>';const p=sellPrice(def.p,c);money=`図鑑に登録した　発見ボーナス +${yen(p)}`;addMoney(p)}
-  else if(res==='up'){money='完品に更新！ 欠けたほうを売った +'+yen(sellPrice(def.p,1));addMoney(sellPrice(def.p,1))}
-  else{const p=sellPrice(def.p,c);money=`かぶったので売った +${yen(p)}`;addMoney(p)}
-  const judge=(c===1?'<b>ハンマーで叩きすぎた。</b>':'')+esc(def.cm)+(fromNod?'<br><small>ノジュールの中に守られていた。</small>':'');
-  SND.reveal(RAR[def.r].k);track('find',{id:def.id,rarity:def.r,cond:c});
+  const p=sellPrice(def.p,c);
+  if(res==='new'){top+='<span class="tag new">NEW</span>';money=`図鑑に登録した　発見ボーナス +${yen(p)}`;addMoney(p)}
+  else if(res==='up'){const q=sellPrice(def.p,1);money='完品に更新！ 欠けたほうを売った +'+yen(q);addMoney(q)}
+  else{money=`かぶったので売った +${yen(p)}`;addMoney(p)}
+  let judge=(c===1?'<b>ハンマーで叩きすぎた。</b>':'')+esc(def.cm);
+  if(fromNod)judge+='<br><small>ノジュールの中に守られていた。</small>';
+  if(def.cat==='biv'&&STAGE().final&&t>=2)judge+='<br><small>なぜこんなところにも。</small>';
+  SND.reveal(RAR[def.r].k);track('find',{id:def.id,rarity:def.r,cond:c,stage:STAGE().id});
   openCard({def,top,name:def.n,judge,money,r:def.r,share:def.r==='SR'||def.r==='LR',c});
 }
 function showPseudo(){
-  // いったん「植物の化石！？」と見せてから、判定
   S.st.pse++;const res=regZk('pse',2);
   openCard({def:BYID.r4,top:'<span class="badge" style="background:#888">？</span>',name:'植物の化石！？',judge:'これは大発見かもしれない…',money:'',r:'R',btns:[]});
   SND.reveal(1);
-  setTimeout(()=>{
-    SND.sad();
+  setTimeout(()=>{SND.sad();
     openCard({def:PSE,top:'<span class="badge" style="background:'+RAR.N.c+'">N</span>'+(res==='new'?'<span class="tag new">NEW</span>':''),name:'擬化石',judge:'判定：<b>ただの模様</b>。マンガンが枝分かれして固まっただけ。化石ではない。',money:res==='new'?'図鑑に登録した（だまされた記録として）':'売値 0円',r:'N'});
   },1300);
 }
-function showNodule(n,c,broken){
-  const L=n.L,sell=Math.round(NOD_SELL[L]*(1+TOOLS.eye.val[S.tools.eye]));
-  if(broken){openNodule(n,1,true);return}
+function showNodule(n){
+  const sell=Math.round(NOD_SELL[n.t]*STAGE().pm*(1+TOOLS.eye.val[S.tools.eye]));
   let hint='割ってみるまで中身はわからない。';
   if(S.tools.eye>=2)hint=n.in?'<b>鑑定眼：</b>中に何か入っていそうだ。':'<b>鑑定眼：</b>たぶん空っぽだ。';
   openCard({def:NOD,top:'<span class="tag">ノジュール</span>',name:'ノジュール',judge:'丸い石の塊。中に化石が入っていることがある。<br>'+hint,money:'',r:'N',
     btns:[{t:'割る',primary:true,f:()=>openNodule(n,2)},{t:`売る +${yen(sell)}`,f:()=>{addMoney(sell);closeCard()}}]});
 }
 function openNodule(n,c,broken){
-  S.st.nodOpen++;
-  SND.crack();
+  S.st.nodOpen++;SND.crack();
   if(!n.in){S.st.nodEmptyRow++;S.st.nodEmptyMax=Math.max(S.st.nodEmptyMax,S.st.nodEmptyRow);SND.sad();
     openCard({def:{sh:'nodOpen'},top:'<span class="tag">ノジュール</span>',name:'空っぽ',judge:broken?'ハンマーで割れてしまった。中は<b>空っぽ</b>。':'割ってみた。中は<b>空っぽ</b>。ただの石だった。',money:'',r:'N'});return}
-  S.st.nodEmptyRow=0;showFind(BYID[n.in],c,true);
+  S.st.nodEmptyRow=0;showFind(BYID[n.in],c,true,n.t);
+}
+
+/* ステージクリア */
+function clearStage(){
+  revealing=true;drillSound(false);drilling=null;rubbing=null;gauge=null;
+  const G=STAGE(),first=!C.cleared;C.cleared=true;C.phase='dig';
+  if(first&&S.cur+1<STG.length)S.unlocked=Math.max(S.unlocked,S.cur+2);
+  track('clear',{stage:G.id,first:first?1:0});
+  SND.reveal(3);shake=10;buzz([30,40,30]);
+  const nx=STG[S.cur+1];
+  if(G.final){
+    openCard({def:{sh:'ocean'},top:'<span class="badge" style="background:#ffc83d">CLEAR</span>',name:'地球を掘り抜いた',
+      judge:'12,742km掘って、地球の反対側に出た。<b>反対側は海だった。</b><br><small>人類が実際に掘れた最深記録は12,262m。あなたはその約1000倍掘った。</small>',
+      money:`掘った時間 ${Math.floor(S.st.sec/60)}分　図鑑 ${zkCount()}/${ZK_IDS.length}`,r:'LR',
+      btns:[{t:'Xでシェア',x:true,f:()=>shareClear()},{t:'ステージを選ぶ',primary:true,f:()=>{closeCard(true);openStages()}}]});
+    return;
+  }
+  openCard({def:{sh:'bedrock'},top:'<span class="badge" style="background:#ffd66b">CLEAR</span>',name:G.n+' クリア',
+    judge:esc(G.end)+(nx?`<br>次は「<b>${esc(nx.n)}</b>」。目標は${fmtM(nx.goal,0)}。`:''),money:first&&nx?'新しいステージが開いた':'',r:'SR',
+    btns:[{t:'ステージを選ぶ',f:()=>{closeCard(true);openStages()}},...(nx?[{t:'次のステージへ',primary:true,f:()=>{closeCard(true);enterStage(S.cur+1)}}]:[])]});
 }
 
 /* 結果カード */
-let rvAfter=null;
 function openCard(o){
   const rv=$('reveal'),card=$('rvCard');rv.hidden=false;card.className='r-'+(o.r||'N');
   card.style.animation='none';void card.offsetWidth;card.style.animation='';
@@ -865,13 +1144,13 @@ function openCard(o){
   if(o.broken){c.save();c.globalCompositeOperation='source-atop';c.strokeStyle='rgba(30,20,12,.9)';c.lineWidth=5;for(let i=0;i<9;i++){let x=rnd(150,370),y=rnd(110,300),a=Math.random()*7;c.beginPath();c.moveTo(x,y);for(let s=0;s<6;s++){a+=rnd(-.6,.6);x+=Math.cos(a)*24;y+=Math.sin(a)*24;c.lineTo(x,y)}c.stroke()}c.restore();
     c.save();c.globalCompositeOperation='destination-out';for(let i=0;i<5;i++){c.beginPath();c.moveTo(rnd(100,420),rnd(80,330));c.lineTo(rnd(100,420),rnd(80,330));c.lineTo(rnd(100,420),rnd(80,330));c.fill()}c.restore()}
   const bt=$('rvBtns');bt.innerHTML='';
-  const list=o.btns||[...(o.share?[{t:'Xでシェア',x:true,f:()=>shareDef(o.def,o.c||2)}]:[]),{t:'次を掘る',primary:true,f:closeCard}];
+  const list=o.btns||[...(o.share?[{t:'Xでシェア',x:true,f:()=>shareDef(o.def,o.c||2)}]:[]),{t:'次を掘る',primary:true,f:()=>closeCard()}];
   for(const b of list){const e=document.createElement('button');e.textContent=b.t;if(b.primary)e.className='primary';if(b.x)e.className='x';e.onclick=()=>{ac();b.f()};bt.appendChild(e)}
   checkTitles();save();updTop();
 }
-function closeCard(){
-  $('reveal').hidden=true;revealing=false;S.phase='dig';S.crack=0;mask=null;itemCv=null;excDef=null;omenCv=null;
-  spawnNext();updHint();updTop();checkTitles();save();
+function closeCard(noSpawn){
+  $('reveal').hidden=true;revealing=false;C.phase='dig';C.crack=0;mask=null;itemCv=null;excDef=null;omenCv=null;
+  if(!noSpawn)spawnNext();updHint();updTop();checkTitles();save();
 }
 
 /* ===== 称号 ===== */
@@ -880,36 +1159,38 @@ function checkTitles(){
   if(got.length){toast('称号を手に入れた',got.map(t=>'『'+t.n+'』').join(' '));save()}
 }
 let toastT=0;
-function toast(head,body){const t=$('toast');t.innerHTML=`<small>${esc(head)}</small>${esc(body)}`;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3200)}
+function toast(head,body){const t=$('toast');t.innerHTML=`<small>${esc(head)}</small>${esc(body)}`;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3400)}
 
 /* ===== ヒント・上のバー ===== */
 let hintLock=0;
 function setHint(txt,cls='',ms=0){const h=$('hint');h.innerHTML=txt;h.className=cls;if(ms)hintLock=perf+ms}
 function updHint(){
-  if(perf<hintLock||!S.next)return;
-  if(S.phase==='exc'){
+  if(perf<hintLock||!C.next)return;
+  if(C.phase==='exc'){
     if(excDef===PSE&&S.tools.eye>=1){setHint('ただの模様っぽい。<b>割れても困らない</b>','');return}
     if(S.tool!=='br'){setHint('化石に届いた！ <b>ハケ</b>に持ちかえてこすろう','warn');document.querySelector('.tool[data-t="br"]').classList.add('pulse')}
     else setHint('指でこすって土をどけよう','good');
     return;
   }
-  const dist=S.next.d-S.depth;
-  if(dist<OMEN_D[S.tools.lp]){setHint('何か埋まっている…！ <b>強く叩きすぎると、ぶつかってヒビが入る</b>','warn');return}
+  const dist=C.next.d-C.depth;
+  if(C.next.k!=='goal'&&dist<OMEN_D[S.tools.lp]){setHint('何か埋まっている…！ <b>強く叩きすぎると、ぶつかってヒビが入る</b>','warn');return}
+  const G=STAGE(),rest=fmtM(realM(GOAL-C.depth),0);
   if(S.tool==='dr')setHint('長押しで掘り進む。化石に当たる前に離そう');
   else if(S.tool==='br')setHint('ハケは化石を掘り出すときに使う。岩は<b>ハンマー</b>で');
   else if(S.st.hits<6)setHint('画面をタップ → ゲージが出たら、<b>もう一度タップ</b>で叩く');
   else if(S.st.hits<20)setHint('ゲージの<b>てっぺん（会心）</b>で叩くと大きく掘れる');
-  else setHint(LAYERS[layerIdx(S.depth)].n+'（'+LAYERS[layerIdx(S.depth)].sub+'）を掘っている');
+  else if(G.final&&C.depth>110)setHint(`ここから先は上り。反対側の地上まで あと <b>${rest}</b>`);
+  else setHint(`${G.final?'地球の反対側':'岩盤'}まで あと <b>${rest}</b>`);
 }
 let lastHintUpd=0;
 function updTop(){
-  $('depth').innerHTML=S.depth.toFixed(1)+'<small>m</small>';
-  const L=LAYERS[layerIdx(S.depth)];$('layerName').textContent=L.n+'・'+L.sub;
+  $('depth').innerHTML=fmtM(realM(C.depth)).replace(/(m|km)$/,'<small>$1</small>');
+  const G=STAGE(),L=G.L[layerIdx(S.cur,C.depth)];$('layerName').textContent=G.n+'・'+L.n;
   $('money').textContent=yen(S.money);
   $('lvHam').textContent='Lv'+(S.tools.ham+1);$('lvBr').textContent='Lv'+(S.tools.br+1);
-  const dr=document.querySelector('.tool[data-t="dr"]');dr.classList.toggle('locked',S.tools.dr<1);$('lvDr').textContent=S.tools.dr?'Lv'+S.tools.dr:'';$('drLab').textContent=S.tools.dr?'ドリル':'ドリル🔒';
+  const dr=document.querySelector('.tool[data-t="dr"]');dr.classList.toggle('locked',S.tools.dr<1);$('drLab').textContent=S.tools.dr?'ドリル':'ドリル🔒';
   $('bZk').classList.toggle('has',!!S.newZk);
-  $('bShop').classList.toggle('has',Object.keys(TOOLS).some(k=>S.tools[k]<TOOLS[k].max&&S.money>=TOOLS[k].cost[S.tools[k]+1]));
+  $('bShop').classList.toggle('has',Object.keys(TOOLS).some(k=>S.tools[k]<TOOLS[k].max&&S.money>=TOOLS[k].cost(S.tools[k]+1)));
 }
 
 /* ===== 店 ===== */
@@ -920,14 +1201,15 @@ const TOOL_ICON={ham:document.querySelector('.tool[data-t="ham"] svg').outerHTML
 function drawShop(){
   $('shopMoney').textContent=yen(S.money);
   $('shopList').innerHTML=['ham','br','lp','eye','dr'].map(k=>{
-    const T=TOOLS[k],l=S.tools[k],max=l>=T.max,cost=max?0:T.cost[l+1];
-    const lvTxt=k==='dr'?(l?'Lv'+l:'未所持'):'Lv'+(l+1);
+    const T=TOOLS[k],l=S.tools[k],max=l>=T.max,cost=max?0:T.cost(l+1);
+    const lvTxt=k==='dr'?(l?'':'未所持'):'Lv'+(l+1);
     const next=max?'':`<br>次：${esc(T.ds(l+1))}`;
     return`<div class="shopRow"><div class="ic">${TOOL_ICON[k]}</div><div class="tx"><div class="nm">${T.n}<small>${lvTxt}</small></div><div class="ds">いま：${esc(T.ds(l))}${next}</div></div>
-      ${max?'<button class="buy max" disabled>最大</button>':`<button class="buy" data-buy="${k}" ${S.money<cost?'disabled':''}>${k==='dr'&&!l?'買う':'強化'}<br>${yen(cost)}</button>`}</div>`}).join('');
+      ${max?'<button class="buy max" disabled>最大</button>':`<button class="buy" data-buy="${k}" ${S.money<cost?'disabled':''}>${k==='dr'?'買う':'強化'}<br>${yen(cost)}</button>`}</div>`}).join('');
 }
-$('shopList').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b)return;const k=b.dataset.buy,T=TOOLS[k],l=S.tools[k];if(l>=T.max)return;const c=T.cost[l+1];if(S.money<c)return;
-  S.money-=c;S.tools[k]=l+1;SND.reveal(1);track('upgrade',{tool:k,lv:l+1});if(k==='dr'&&l===0)toast('ドリルを手に入れた','長押しで掘り続ける。化石の近くでは離そう');
+$('shopList').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(!b)return;const k=b.dataset.buy,T=TOOLS[k],l=S.tools[k];if(l>=T.max)return;const c=T.cost(l+1);if(S.money<c)return;
+  S.money-=c;S.tools[k]=l+1;SND.reveal(1);track('upgrade',{tool:k,lv:l+1});if(k==='dr')toast('ドリルを手に入れた','長押しで掘り続ける。化石の近くでは離そう');
+  if(k==='ham')toast('ハンマーを強化した',HAMN[l+1]);
   omenCv=null;drawShop();updTop();checkTitles();save()});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{b.closest('.sheet').hidden=true}));
 document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s)s.hidden=true}));
@@ -937,7 +1219,7 @@ $('bShop').onclick=()=>{ac();openShop()};
 $('bZk').onclick=()=>{ac();gauge=null;S.newZk=false;updTop();save();$('zk').hidden=false;drawZk()};
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==b.dataset.tab)});
 function drawZk(){
-  const groups=[['二枚貝',ITEMS.filter(i=>i.cat==='biv')],['現代のもの',ITEMS.filter(i=>i.cat==='mod')],['新生代',ITEMS.filter(i=>i.cat==='R')],['中生代',ITEMS.filter(i=>i.cat==='SR')],['古生代・謎の層',ITEMS.filter(i=>i.r==='LR')],['化石ではないもの',[PSE]]];
+  const groups=[['二枚貝（どこにでもいる）',ITEMS.filter(i=>i.cat==='biv'),true],...STG.map((g,i)=>[i<S.unlocked?g.n:'？？？（まだ行けないステージ）',ITEMS.filter(x=>x.cat!=='biv'&&x.st===i),i<S.unlocked]),['化石ではないもの',[PSE],true]];
   $('zkSum').innerHTML=`<b>${zkCount()}</b> / ${ZK_IDS.length} 種類　完品 ${ITEMS.filter(i=>S.zk[i.id]&&S.zk[i.id].best===2).length} 種類`;
   const L=$('zkList');L.innerHTML='';
   for(const[g,list]of groups){
@@ -947,47 +1229,52 @@ function drawZk(){
       const cvs=document.createElement('canvas');cvs.width=160;cvs.height=128;drawDef(cvs.getContext('2d'),d,160,128,z?{}:{sil:'#1a140f'});
       el.innerHTML=`<span class="zr" style="color:${RAR[d.r].c}">${d.r}</span>${z?`<span class="zx">×${z.n}</span>`:''}`;el.appendChild(cvs);
       const nm=document.createElement('div');nm.className='zn';nm.textContent=z?d.n:'？？？';el.appendChild(nm);
-      el.onclick=()=>{const D=$('zkDetail');D.classList.add('on');D.innerHTML=z?`<b>${esc(d.n)}</b>（${d.r}・${z.best===2?'完品':'欠け'}・${z.n}個掘った）<br>${esc(d.cm)}<br>売値：${d.p?yen(sellPrice(d.p,2)):'0円'}`:`<b>？？？</b>（${d.r}）<br>${esc(whereHint(d))}`;D.scrollIntoView({block:'nearest',behavior:'smooth'})};
+      el.onclick=()=>{const D=$('zkDetail');D.classList.add('on');D.innerHTML=z?`<b>${esc(d.n)}</b>（${d.r}・${z.best===2?'完品':'欠け'}・${z.n}個掘った）<br>${esc(d.cm)}<br>売値：${d.p?yen(sellPrice(d.p,2,d.st))+(d.cat==='biv'?'（裏山で）':''):'0円'}`:`<b>？？？</b>（${d.r}）<br>${esc(whereHint(d))}`;D.scrollIntoView({block:'nearest',behavior:'smooth'})};
       grid.appendChild(el)}
   }
   const best=bestFind();$('bShareBest').disabled=!best;$('bShareBest').lastChild.textContent=best?`いちばんレアな化石をシェア（${best.def.n}）`:'まだ化石を掘っていない';
   $('tlList').innerHTML=TITLES.map(t=>`<div class="tl ${S.titles[t.id]?'':'no'}"><div class="tn">${S.titles[t.id]?esc(t.n):'？？？'}</div><div class="td">${esc(t.d)}</div></div>`).join('');
   const st=S.st,min=Math.floor(st.sec/60);
-  $('recList').innerHTML=[['いちばん深く掘った',S.maxDepth.toFixed(1)+'m'],['掘った時間',min+'分'],['掘り出した数',st.finds+'個'],['そのうち二枚貝',st.biv+'個'],['擬化石にだまされた',st.pse+'回'],['ノジュールを割った',st.nodOpen+'回'],['欠けさせた',st.chips+'個'],['割った',st.broken+'個'],['叩いた回数',st.hits+'回（会心 '+st.crit+'回）'],['売り上げ合計',yen(st.earned)],['称号',Object.keys(S.titles).length+' / '+TITLES.length]].map(([a,b])=>`<div class="rec"><span>${a}</span><b>${b}</b></div>`).join('');
+  $('recList').innerHTML=[...STG.map((g,i)=>[g.n,i<S.unlocked?(S.stages[i].cleared?'クリア':fmtM(S.stages[i].maxDepth*g.unit,0)+' / '+fmtM(g.goal,0)):'まだ行けない']),['掘った時間',min+'分'],['掘り出した数',st.finds+'個'],['そのうち二枚貝',st.biv+'個'],['擬化石にだまされた',st.pse+'回'],['ノジュールを割った',st.nodOpen+'回'],['欠けさせた',st.chips+'個'],['割った',st.broken+'個'],['叩いた回数',st.hits+'回（会心 '+st.crit+'回）'],['売り上げ合計',yen(st.earned)],['称号',Object.keys(S.titles).length+' / '+TITLES.length]].map(([a,b])=>`<div class="rec"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('');
 }
-function whereHint(d){if(d===PSE)return'植物の化石にそっくりな何か。';if(d.cat==='biv')return'どの地層にも埋まっている。';if(d.cat==='mod')return'現代の地層（0〜20m）に埋まっている。';if(d.cat==='R')return'新生代の地層（20m〜）に埋まっている。';if(d.cat==='SR')return'中生代の地層（90m〜）に埋まっている。';if(d.cat==='LRp')return'古生代の地層（260m〜）に埋まっている。';return'謎の層（480m〜）に埋まっている。'}
-function bestFind(){let b=null;for(const i of ITEMS){const z=S.zk[i.id];if(!z)continue;const sc=RAR[i.r].k*1e6+(z.best===2?5e5:0)+i.p;if(!b||sc>b.sc)b={def:i,c:z.best,sc}}return b}
+function whereHint(d){
+  if(d===PSE)return'植物の化石にそっくりな何か。';if(d.cat==='biv')return'どのステージにも埋まっている。';
+  const G=STG[d.st],t={J:0,R:1,SR:2,LR:3}[d.cat];let l=G.L.find(x=>(x.w?(x.w[d.cat]>0):x.t===t))||G.L[0];if(d.cat==='J'&&G.final)l=G.L[1];
+  return`${G.n}の「${l.n}」に埋まっている。`;
+}
+function bestFind(){let b=null;for(const i of ITEMS){const z=S.zk[i.id];if(!z)continue;const sc=RAR[i.r].k*1e9+(z.best===2?5e8:0)+i.st*1e6+i.p;if(!b||sc>b.sc)b={def:i,c:z.best,sc}}return b}
 $('bShareBest').onclick=()=>{const b=bestFind();if(b)shareDef(b.def,b.c)};
 
 /* ===== シェア ===== */
-const shareText=(d,c)=>`化石掘りで【${d.r}】${d.n}（${c===2?'完品':'欠け'}）を掘り当てた！\n#化石掘り\n${SITE}`;
+const shareText=(d,c)=>`化石掘り（${STG[d.st].n}）で【${d.r}】${d.n}（${c===2?'完品':'欠け'}）を掘り当てた！\n#化石掘り\n${SITE}`;
 function drawCard(def,c,og){
   const cv2=document.createElement('canvas');cv2.width=1200;cv2.height=630;const x=cv2.getContext('2d');
-  for(let y=0;y<630;y+=6){const dep=(og?0:LAYERS[Math.max(0,['N','R','SR','LR'].indexOf(def.r)+(def.cat==='LRm'?1:0)) ].d)+y/40,cc=rockRGB(dep+ (og?y/12:0));x.fillStyle=rgb(cc,.8);x.fillRect(0,y,1200,6)}
-  for(let i=0;i<120;i++){const cc=rockRGB(i)||[100,80,60];x.fillStyle=rgb(cc,Math.random()>.5?1.15:.6);x.beginPath();x.ellipse(Math.random()*1200,Math.random()*630,3+Math.random()*10,2+Math.random()*6,Math.random()*3,0,7);x.fill()}
+  const st=def.st||0,t={J:0,biv:0,R:1,SR:2,LR:3}[def.cat]??0,L=STG[st].L.find(l=>l.t===t)||STG[st].L[0];
+  for(let y=0;y<630;y+=6){const u=og?y/8:L.u+y/40,cc=rockRGB(Math.min(u,GOAL-1),og?0:st);x.fillStyle=rgb(cc,.8);x.fillRect(0,y,1200,6)}
+  for(let i=0;i<120;i++){const cc=rockRGB(og?i:L.u+i/4,og?0:st)||[100,80,60];x.fillStyle=rgb(cc,Math.random()>.5?1.15:.6);x.beginPath();x.ellipse(Math.random()*1200,Math.random()*630,3+Math.random()*10,2+Math.random()*6,Math.random()*3,0,7);x.fill()}
   x.fillStyle='rgba(10,6,3,.35)';x.fillRect(0,0,1200,630);
-  const col=RAR[def.r].c,g=x.createRadialGradient(330,315,30,330,315,330);g.addColorStop(0,col+'aa');g.addColorStop(1,col+'00');x.fillStyle=g;x.fillRect(0,0,700,630);
+  const col=RAR[def.r||'LR'].c,g=x.createRadialGradient(330,315,30,330,315,330);g.addColorStop(0,col+'aa');g.addColorStop(1,col+'00');x.fillStyle=g;x.fillRect(0,0,700,630);
   x.save();x.translate(60,85);drawDef(x,def,540,460);x.restore();
+  const F='"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif';
   x.fillStyle='#fff7e6';x.textAlign='left';x.textBaseline='alphabetic';
-  x.font=`900 ${og?96:46}px "Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif`;x.fillText('化石掘り',640,og?170:110);
-  if(og){x.font='900 38px "Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif';x.fillText('タップで叩いて、',640,280);x.fillText('ハケでこすって、',640,336);x.fillText('化石を掘り当てる。',640,392);
-    x.font='800 30px "Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif';x.fillStyle='#ffd66b';x.fillText('出るのはだいたい二枚貝。',640,470)}
+  x.font=`900 ${og?96:46}px ${F}`;x.fillText('化石掘り',640,og?170:110);
+  if(og){x.font=`900 38px ${F}`;x.fillText('タップで叩いて、',640,280);x.fillText('ハケでこすって、',640,336);x.fillText('化石を掘り当てる。',640,392);
+    x.font=`800 30px ${F}`;x.fillStyle='#ffd66b';x.fillText('目標は地球の反対側。',640,470)}
+  else if(c==='clear'){x.font=`900 58px ${F}`;x.fillText('地球を掘り抜いた',640,300);x.font=`800 32px ${F}`;x.fillText('12,742km掘ったら、',640,380);x.fillText('反対側は海だった。',640,428)}
   else{x.fillStyle=col;x.beginPath();x.roundRect(640,165,120,58,12);x.fill();x.fillStyle='#1a120a';x.font='900 40px sans-serif';x.textAlign='center';x.fillText(def.r,700,208);
-    x.textAlign='left';x.fillStyle=c===2?'#d6f5da':'#ffd8c8';x.font='900 30px "Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif';x.fillText(c===2?'完品':'欠け',780,206);
-    x.fillStyle='#fff7e6';let fs=64;x.font=`900 ${fs}px "Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif`;while(x.measureText(def.n).width>520&&fs>34){fs-=4;x.font=`900 ${fs}px "Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif`}
-    x.fillText(def.n,640,320);x.font='800 36px "Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif';x.fillText('を掘り当てた！',640,380);
-    x.font='600 24px "Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif';x.fillStyle='rgba(255,247,230,.85)';wrapText(x,def.cm,640,450,520,34)}
+    x.textAlign='left';x.fillStyle=c===2?'#d6f5da':'#ffd8c8';x.font=`900 30px ${F}`;x.fillText(c===2?'完品':'欠け',780,206);
+    x.fillStyle='#fff7e6';let fs=64;x.font=`900 ${fs}px ${F}`;while(x.measureText(def.n).width>520&&fs>30){fs-=4;x.font=`900 ${fs}px ${F}`}
+    x.fillText(def.n,640,320);x.font=`800 36px ${F}`;x.fillText('を掘り当てた！',640,380);
+    x.font=`600 24px ${F}`;x.fillStyle='rgba(255,247,230,.85)';wrapText(x,STG[st].n+'で。'+def.cm,640,450,520,34)}
   x.font='700 22px sans-serif';x.fillStyle='rgba(255,247,230,.7)';x.textAlign='left';x.fillText('red-freegames.github.io/kaseki-hori/',640,585);
   return cv2;
 }
 function wrapText(x,t,X,Y,w,lh){let line='';for(const ch of t){if(x.measureText(line+ch).width>w){x.fillText(line,X,Y);Y+=lh;line=ch}else line+=ch}if(line)x.fillText(line,X,Y)}
-// テスト用（URL の末尾が #debug のときだけ）
-if(location.hash==='#debug')window.__kh={S:()=>S,setNext:(k,id,inn)=>{S.next={d:+(S.depth+.6).toFixed(3),L:layerIdx(S.depth),k,id,in:inn};omenCv=null},drawCard,BYID,PSE,setDepth:d=>{S.depth=S.maxDepth=d;viewD=d;spawnNext()},money:v=>{S.money=v;updTop()}};
 const openInNewTab=url=>{let w=null;try{w=window.open(url,'_blank')}catch(e){}if(w)try{w.opener=null}catch(e){}return !!w};
 function downloadBlob(blob,fname){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
-async function shareDef(def,c){
-  const text=shareText(def,c),intent='https://x.com/intent/post?text='+encodeURIComponent(text);
-  const blob=await new Promise(r=>drawCard(def,c).toBlob(r,'image/png'));const fname=`化石掘り_${def.n}.png`,params={id:def.id,rarity:def.r};
+async function shareImage(cvs,text,fname,params){
+  const intent='https://x.com/intent/post?text='+encodeURIComponent(text);
+  const blob=await new Promise(r=>cvs.toBlob(r,'image/png'));
   const isTouch=matchMedia('(pointer:coarse)').matches;
   if(isTouch&&blob&&navigator.canShare){const file=new File([blob],fname,{type:'image/png'});let can=false;try{can=navigator.canShare({files:[file]})}catch(e){}
     if(can){try{await navigator.share({files:[file],text});track('share_native',params)}catch(err){if(err?.name!=='AbortError')openInNewTab(intent)}return}}
@@ -996,9 +1283,14 @@ async function shareDef(def,c){
   track('share_x',{...params,copied:copied?1:0});
   toast('シェア',copied?'画像を保存＆コピーした。投稿画面で貼り付けてね':'画像を保存した。投稿画面で添付してね');
 }
+const shareDef=(def,c)=>shareImage(drawCard(def,c),shareText(def,c),`化石掘り_${def.n}.png`,{id:def.id,rarity:def.r});
+const shareClear=()=>shareImage(drawCard({sh:'ocean',r:'LR',st:4,cat:'LR'},'clear'),`化石掘りで地球を掘り抜いた。反対側は海だった。\n#化石掘り\n${SITE}`,'化石掘り_地球を掘り抜いた.png',{id:'clear'});
+// テスト用（URL の末尾が #debug のときだけ）
+if(location.hash==='#debug')window.__kh={S:()=>S,C:()=>C,setNext:(k,id,inn)=>{C.next={d:+(C.depth+.6).toFixed(4),t:STG[S.cur].L[layerIdx(S.cur,C.depth)].t,k,id,in:inn};omenCv=null},
+  drawCard,BYID,PSE,setDepth:u=>{C.depth=C.maxDepth=u;viewD=u;spawnNext();updTop()},money:v=>{S.money=v;updTop()},enter:i=>{S.unlocked=Math.max(S.unlocked,i+1);enterStage(i)}};
 
 /* ===== 演出 ===== */
-function debris(x,y,n){const c=rockRGB(S.depth+.2)||[120,90,60];for(let i=0;i<n;i++)parts.push({x:x+rnd(-10,10),y,vx:rnd(-160,160),vy:rnd(-260,-60),life:rnd(.4,.8),max:.8,s:rnd(2,5),c:rgb(c,rnd(.6,1.3)),g:700})}
+function debris(x,y,n){const c=rockRGB(C.depth+.2)||[120,90,60];for(let i=0;i<n;i++)parts.push({x:x+rnd(-10,10),y,vx:rnd(-160,160),vy:rnd(-260,-60),life:rnd(.4,.8),max:.8,s:rnd(2,5),c:rgb(c,rnd(.6,1.3)),g:700})}
 function float(t,x,y,c='#fff',size=13){floats.push({t,x,y,c,size,life:1})}
 function drawFx(dt){
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;if(p.life<=0){parts.splice(i,1);continue}p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;ctx.globalAlpha=clamp(p.life/p.max*1.5,0,1);ctx.fillStyle=p.c;ctx.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}
@@ -1013,7 +1305,6 @@ function drawGauge(){
   const g=ctx.createLinearGradient(0,gy+h,0,gy);g.addColorStop(0,'#7fe08a');g.addColorStop(.6,'#ffd66b');g.addColorStop(1,'#ff6a4d');
   ctx.fillStyle=g;ctx.fillRect(gx,gy+h*(1-v),20,h*v);
   ctx.fillStyle='#fff';ctx.font='bold 9px sans-serif';ctx.textAlign='center';ctx.fillText('会心',gx+10,gy-10);
-  // 叩く場所
   ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(gauge.x,gauge.y,10+v*10,0,7);ctx.stroke();
   if(perf-gauge.t0>3500)gauge=null;
 }
@@ -1025,11 +1316,11 @@ function frame(now){
   if(running&&!document.hidden){
     S.st.sec+=dt;
     if(!revealing)drillTick(dt);
-    viewD+=(S.depth-viewD)*Math.min(1,dt*10);if(Math.abs(S.depth-viewD)>30)viewD=S.depth;
+    viewD+=(C.depth-viewD)*Math.min(1,dt*10);if(Math.abs(C.depth-viewD)>30)viewD=C.depth;
     shake*=Math.pow(.02,dt);
     ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,CW,CH);
     ctx.save();if(shake>.3)ctx.translate(rnd(-shake,shake),rnd(-shake,shake));
-    drawWorld();if(S.phase==='exc')drawExc();else drawOmen();
+    drawWorld();if(C.phase==='exc')drawExc();else drawOmen();
     drawFx(dt);ctx.restore();drawGauge();
     if(now-lastHintUpd>250){lastHintUpd=now;updHint();if(!revealing)checkTitles()}
     if(now-saveT>5000){saveT=now;save()}
@@ -1037,10 +1328,35 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 
-/* ===== タイトル ===== */
+/* ===== タイトル・ステージ選択 ===== */
 function drawTitleArt(){const c=$('titleCv').getContext('2d');c.clearRect(0,0,440,340);c.save();c.translate(20,10);drawDef(c,BYID.s1,260,220);c.restore();c.save();c.translate(210,120);drawDef(c,BYID.b1,200,170);c.restore();c.save();c.translate(-10,170);c.globalAlpha=.9;drawDef(c,PSE,180,150);c.restore()}
-function showTitle(){running=false;drillSound(false);$('title').hidden=false;$('goSub').textContent=S.started?`続きから（${S.depth.toFixed(1)}m・図鑑 ${zkCount()}/${ZK_IDS.length}）`:'';$('bGo').firstChild.textContent=S.started?'続きを掘る':'掘りはじめる';$('bSnd').textContent='音：'+(S.mute?'OFF':'ON');drawTitleArt();save()}
-$('bGo').onclick=()=>{ac();S.started=true;$('title').hidden=true;running=true;if(!S.next)spawnNext();if(S.phase==='exc'&&!mask)startExc(true);updTop();updHint();track('start',{depth:Math.round(S.depth)})};
+function showTitle(){running=false;drillSound(false);drilling=null;gauge=null;$('title').hidden=false;$('stages').hidden=true;
+  $('goSub').textContent=S.started?`${STAGE().n} ${fmtM(realM(C.depth),0)}・図鑑 ${zkCount()}/${ZK_IDS.length}`:'';$('bGo').firstChild.textContent=S.started?'続きを掘る':'掘りはじめる';
+  $('bSnd').textContent='音：'+(S.mute?'OFF':'ON');drawTitleArt();save()}
+function openStages(){
+  running=false;$('title').hidden=false;$('stages').hidden=false;
+  $('stgList').innerHTML=STG.map((g,i)=>{const s=S.stages[i],open=i<S.unlocked,pct=clamp(s.maxDepth/GOAL,0,1)*100;
+    const stat=!open?'前のステージをクリアすると開く':s.cleared?'クリア ✓　もう一度0mから掘れる':s.depth>0?`${fmtM(s.depth*g.unit,0)} まで掘った`:'まだ掘っていない';
+    return`<button class="stg ${open?'':'lock'} ${s.cleared?'done':''}" data-stg="${i}" ${open?'':'disabled'} style="--c:${rgb(g.L[1].c)};--c2:${rgb(g.L[3].c)}">
+      <span class="sn">${i+1}</span><span class="sb"><b>${open?esc(g.n):'？？？'}</b><small>${open?esc(g.d):''}</small><small>目標：${open?fmtM(g.goal,0):'？？？'}　${esc(stat)}</small>
+      <span class="bar"><i style="width:${s.cleared?100:pct}%"></i></span></span></button>`}).join('');
+}
+$('stgList').addEventListener('click',e=>{const b=e.target.closest('[data-stg]');if(!b||b.disabled)return;ac();enterStage(+b.dataset.stg)});
+function enterStage(i){
+  if(i>=S.unlocked)return;
+  S.cur=i;C=S.stages[i];S.started=true;
+  if(C.cleared&&C.depth>=GOAL){Object.assign(C,{depth:0,next:null,phase:'dig',crack:0,ms:0})}
+  viewD=C.depth;mask=null;itemCv=null;excDef=null;omenCv=null;gauge=null;parts=[];floats=[];
+  $('reveal').hidden=true;revealing=false;$('title').hidden=true;$('stages').hidden=true;running=true;
+  if(!C.next)spawnNext();
+  if(C.phase==='exc')startExc(true);
+  updTop();updHint();save();
+  const G=STG[i];toast(`ステージ${i+1}　${G.n}`,`目標：${G.final?'地球の反対側':'岩盤'}（${fmtM(G.goal,0)}）`);
+  track('stage',{stage:G.id});
+}
+$('bGo').onclick=()=>{ac();enterStage(S.started?S.cur:0)};
+$('bStg').onclick=()=>{ac();openStages()};
+$('bStgBack').onclick=()=>{$('stages').hidden=true};
 $('bHome').onclick=showTitle;
 $('bHow').onclick=()=>$('howto').classList.toggle('on');
 $('bSnd').onclick=()=>{S.mute=!S.mute;if(S.mute)drillSound(false);$('bSnd').textContent='音：'+(S.mute?'OFF':'ON');save()};
@@ -1052,6 +1368,7 @@ window.addEventListener('pagehide',save);
 
 updTop();showTitle();requestAnimationFrame(frame);
 }
+
 </script>
 </body>
 </html>
