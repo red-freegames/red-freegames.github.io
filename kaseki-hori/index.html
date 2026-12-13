@@ -120,6 +120,7 @@
   #rvCard.r-R { border-color:#4fa3ff; }
   #rvCard.r-SR { border-color:#c46bff; box-shadow:0 0 30px rgba(196,107,255,.35); }
   #rvCard.r-LR { border-color:#ffc83d; box-shadow:0 0 44px rgba(255,200,61,.5); }
+  #rvCard.r-UR { border-color:#ff3b4a; box-shadow:0 0 60px rgba(255,40,60,.7); }
   #rvTop { display:flex; justify-content:center; gap:6px; align-items:center; min-height:24px; }
   .badge { display:inline-block; font-size:12px; font-weight:900; padding:2px 8px; border-radius:7px; color:#1a120a; }
   .tag { display:inline-block; font-size:11px; font-weight:900; padding:2px 7px; border-radius:7px; background:#4a3a2a; }
@@ -211,6 +212,8 @@
   #rvCard.r-R #rvRays { --rc:rgba(79,163,255,.22); opacity:1; animation:spin 14s linear infinite; }
   #rvCard.r-SR #rvRays { --rc:rgba(196,107,255,.3); opacity:1; animation:spin 9s linear infinite; }
   #rvCard.r-LR #rvRays { --rc:rgba(255,200,61,.42); opacity:1; animation:spin 6s linear infinite; }
+  #rvCard.r-UR #rvRays { --rc:rgba(255,50,70,.5); opacity:1; animation:spin 4s linear infinite; }
+  #rvCard.r-UR #rvName { color:#ffb0b8; }
   @keyframes spin { to{ transform:translate(-50%,-50%) rotate(360deg); } }
   #rvCard > *:not(#rvRays):not(#rvStamp) { position:relative; }
   #rvCv.drop { animation:drop .5s cubic-bezier(.2,1.5,.4,1) both; }
@@ -368,7 +371,7 @@ function yen(n){n=Math.round(n);if(n<100000)return n.toLocaleString('ja-JP')+'�
 function fmtM(m,dec=1){if(m<10000)return m.toFixed(dec)+'m';const km=m/1000;return(km<100?km.toFixed(1):Math.round(km).toLocaleString('ja-JP'))+'km'}
 
 /* ===== レア度 ===== */
-const RAR={N:{c:'#b3bcc6',k:0},R:{c:'#4fa3ff',k:1},SR:{c:'#c46bff',k:2},LR:{c:'#ffc83d',k:3}};
+const RAR={N:{c:'#b3bcc6',k:0},R:{c:'#4fa3ff',k:1},SR:{c:'#c46bff',k:2},LR:{c:'#ffc83d',k:3},UR:{c:'#ff3b4a',k:4}};
 
 /* ===== 地層（1本の縦穴） =====
    深さは「単位」で扱う。全体で 0〜TOTAL（=220×5）。220単位ごとに区間（STG）が変わり、
@@ -515,7 +518,14 @@ const ITEMS=[
   {id:'c_r6',n:'エメラルド',      r:'R',cat:'R',st:4,p:600,w:10,sh:'gem',v:{c:'#20b070'},cm:'緑の宝石。ここでは足元に転がっている。'},
   {id:'c_s4',n:'地底人の土器',    r:'SR',cat:'SR',st:4,p:800,w:10,sh:'pot', cm:'模様がある。だれかがここで暮らしていた？'},
   {id:'c_l3',n:'地底人の王冠',    r:'LR',cat:'LR',st:4,p:16000,w:2,sh:'crown',cm:'地底の王様のもの。サイズは人間と同じ。'},
+  // 激レア（UR）：赤い化石。各区間で、1回掘り抜くあいだに 1/3 の確率で1個だけ出る（S.dig.ur で決める）。ふつうの抽選では出ない
+  {id:'x0',n:'紅いアンモナイト',   r:'UR',cat:'UR',st:0,p:30000,w:0,sh:'tint',v:{base:'ammo'},   cm:'真っ赤に光るアンモナイト。だれに見せても信じてもらえない。'},
+  {id:'x1',n:'紅いオウムガイ',     r:'UR',cat:'UR',st:1,p:30000,w:0,sh:'tint',v:{base:'nautilus'},cm:'海の底で、ずっと赤く光っていたらしい。'},
+  {id:'x2',n:'真っ赤な恐竜の卵',   r:'UR',cat:'UR',st:2,p:30000,w:0,sh:'tint',v:{base:'egg'},    cm:'ほんのり温かい。気のせいだと思いたい。'},
+  {id:'x3',n:'紅い氷の冷凍マンモス',r:'UR',cat:'UR',st:3,p:30000,w:0,sh:'tint',v:{base:'icemam'}, cm:'氷ごと赤い。理由はだれにもわからない。'},
+  {id:'x4',n:'地球の心臓',         r:'UR',cat:'UR',st:4,p:30000,w:0,sh:'tint',v:{base:'core'},   cm:'ドクン、と鳴った。地球にも心臓があった。'},
 ];
+const URP=1/3; // 激レアが区間に出る確率
 const PSE={id:'pse',n:'擬化石',r:'N',p:0,st:0,sh:'pseudo',cm:'植物の化石…ではなく、ただの模様（マンガンが枝分かれして固まったもの）。'};
 const NOD={id:'nod',n:'ノジュール',sh:'nodule'};
 const BYID=Object.fromEntries(ITEMS.map(i=>[i.id,i]));BYID.pse=PSE;
@@ -582,6 +592,7 @@ const TITLES=[
   {id:'dr',   n:'文明の利器',       d:'ドリルを手に入れた',         ck:s=>s.tools.dr>=1},
   {id:'drmax',n:'貫通',             d:'ドリルを最後まで強化した',   ck:s=>s.tools.dr>=TOOLS.dr.max},
   {id:'hmax', n:'概念',             d:'ハンマーを最後まで強化した', ck:s=>s.tools.ham>=TOOLS.ham.max},
+  {id:'ur1',  n:'赤い衝撃',         d:'激レア（UR）の赤い化石を掘った', ck:s=>ITEMS.some(i=>i.r==='UR'&&s.zk[i.id])},
   {id:'lr1',  n:'大発見',           d:'LRの化石を掘った',           ck:s=>ITEMS.some(i=>i.r==='LR'&&s.zk[i.id])},
   {id:'clean',n:'無傷',             d:'1回も欠けさせず・割らずにLRを掘った', ck:s=>s.st.cleanLR},
   {id:'rich', n:'化石長者',         d:'合計1億円売り上げた',        ck:s=>s.st.earned>=1e8},
@@ -589,7 +600,9 @@ const TITLES=[
 
 /* ===== 保存 =====
    掘っている穴は S.dig（C）。深さは全体の単位（0〜TOTAL） */
-const freshDig=()=>({depth:0,maxDepth:0,next:null,phase:'dig',crack:0,ms:0});
+// ur：区間ごとの激レアの深さ（出ない区間は null）。1回掘り抜くごとに決め直す
+const rollUR=(from=0)=>STG.map((_,z)=>{const a=Math.max(z*GOAL+15,from+6),b=z*GOAL+GOAL-10;return a<b&&Math.random()<URP?+rnd(a,b).toFixed(3):null});
+const freshDig=()=>({depth:0,maxDepth:0,next:null,phase:'dig',crack:0,ms:0,ur:rollUR()});
 const fresh=()=>({v:3,dig:freshDig(),money:0,tool:'ham',tools:{ham:0,br:0,lp:0,eye:0,dr:0},zk:{},
   st:{pse:0,biv:0,nodOpen:0,nodEmptyRow:0,nodEmptyMax:0,chips:0,broken:0,finds:0,crit:0,hits:0,sec:0,earned:0,cleanLR:false,coreBiv:false,through:0},
   titles:{},mute:false,seen:{},newZk:false,started:false});
@@ -598,12 +611,12 @@ const msIdx=D=>MS.filter(m=>m[0]<=D).length;
 try{
   const s=JSON.parse(localStorage.getItem(KEY)||'null');
   const base=o=>{const n=fresh();n.money=o.money||0;n.zk=o.zk||{};n.st=Object.assign(n.st,o.st||{});n.titles=o.titles||{};n.mute=!!o.mute;n.seen=o.seen||{};n.started=!!o.started;n.newZk=!!o.newZk;n.tool=o.tool||'ham';n.tools=Object.assign(n.tools,o.tools||{});return n};
-  if(s&&s.v===3){S=Object.assign(fresh(),s);S.st=Object.assign(fresh().st,s.st||{});S.tools=Object.assign(fresh().tools,s.tools||{});S.dig=Object.assign(freshDig(),s.dig||{})}
+  if(s&&s.v===3){S=Object.assign(fresh(),s);S.st=Object.assign(fresh().st,s.st||{});S.tools=Object.assign(fresh().tools,s.tools||{});S.dig=Object.assign(freshDig(),s.dig||{});if(!s.dig||!s.dig.ur)S.dig.ur=rollUR(S.dig.depth)}
   else if(s&&s.v===2){ // ステージ制からの引っ越し：いちばん先まで進んだステージの続きから
     const n=base(s),st=s.stages||[];let i=Math.max(0,Math.min(STG.length-1,(s.unlocked||1)-1));
     const g=st[i]||{};let D=i*GOAL+Math.min(g.depth||0,GOAL-2);
     if(g.cleared&&STG[i].final){n.st.through=1;D=0}
-    n.dig.depth=D;n.dig.maxDepth=Math.max(D,i*GOAL+(g.maxDepth||0));n.dig.ms=msIdx(D);S=n;
+    n.dig.depth=D;n.dig.maxDepth=Math.max(D,i*GOAL+(g.maxDepth||0));n.dig.ms=msIdx(D);n.dig.ur=rollUR(D);S=n;
   }
   else if(s&&s.v===1){ // 試作版（ステージなし）からの引っ越し
     const n=base(s);n.titles={};n.tools.dr=Math.min(1,n.tools.dr||0);n.tools.ham=Math.min(n.tools.ham,5);
@@ -624,6 +637,8 @@ function spawnNext(){
   const gap=(4+0.05*localU(C.depth))*rnd(.75,1.25);
   const d=C.depth+gap;
   if(d>=TOTAL-1.5){C.next={d:TOTAL,k:'goal'};save();return}
+  const ui=(C.ur||[]).findIndex(u=>u!=null&&u<=d);
+  if(ui>=0){C.ur[ui]=null;C.next={d:+d.toFixed(4),t:3,k:'item',id:'x'+ui};save();return}
   const st=zoneOf(d),t=tierAt(d),kind=pickW(wAt(d));
   const n={d:+d.toFixed(4),t};
   if(kind==='pse')n.k='pse';
@@ -658,7 +673,7 @@ const SND={
   brush:()=>noise(.09,3000,.8,.12,'highpass'),
   crack:()=>{noise(.12,2500,3,.35);tone(900,.08,'square',.06,0,.4)},
   shatter:()=>{noise(.5,1800,.6,.7);for(let i=0;i<5;i++)tone(2000+Math.random()*2500,.15,'triangle',.06,i*.04)},
-  reveal:k=>{const base=[523,587,659,784][k];[0,4,7,12].slice(0,2+k).forEach((s,i)=>tone(base*Math.pow(2,s/12),.25+k*.05,'triangle',.14,i*.08))},
+  reveal:k=>{const base=[523,587,659,784,880][k];[0,4,7,12,16].slice(0,2+k).forEach((s,i)=>tone(base*Math.pow(2,s/12),.25+k*.05,'triangle',.14,i*.08))},
   sad:()=>{tone(330,.25,'triangle',.12);tone(247,.4,'triangle',.12,.18)},
   coin:()=>{tone(1320,.08,'square',.06);tone(1760,.12,'square',.06,.06)},
 };
@@ -1012,6 +1027,10 @@ const SHAPES={
     for(const[x,y,col]of[[0,.1,'#d0203a'],[-.45,.2,'#2a6ad0'],[.45,.2,'#20a060'],[0,-.6,'#fff'],[-.75,-.35,'#fff'],[.75,-.35,'#fff']]){c.fillStyle=col;c.beginPath();c.arc(x,y,.07,0,7);c.fill();c.stroke()}},
   oyster:c=>{c.save();c.rotate(-.4);const g=c.createLinearGradient(-.4,-.6,.4,.6);g.addColorStop(0,'#cfc6b4');g.addColorStop(1,'#7f7666');c.fillStyle=g;c.beginPath();c.moveTo(0,-.75);c.bezierCurveTo(.5,-.6,.5,.1,.42,.5);c.quadraticCurveTo(0,.8,-.4,.45);c.bezierCurveTo(-.55,0,-.35,-.6,0,-.75);c.fill();c.strokeStyle='#4a4438';c.lineWidth=.03;c.stroke();
     c.strokeStyle='rgba(70,64,52,.7)';c.lineWidth=.02;for(let i=1;i<6;i++){const k=1-i*.15;c.beginPath();c.ellipse(0,0+i*.05,.42*k,.62*k,0,0,7);c.stroke()}c.restore()},
+  tint:(c,v)=>{const N=360,o=document.createElement('canvas');o.width=o.height=N;const x=o.getContext('2d');x.translate(N/2,N/2);x.scale(N/2.2,N/2.2);(SHAPES[v.base])(x,{});
+    x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-atop';const g=x.createLinearGradient(0,0,N,N);g.addColorStop(0,'rgba(255,90,90,.75)');g.addColorStop(.5,'rgba(220,20,40,.62)');g.addColorStop(1,'rgba(140,0,20,.7)');x.fillStyle=g;x.fillRect(0,0,N,N);
+    c.save();c.shadowColor='rgba(255,40,60,.9)';c.shadowBlur=30;c.drawImage(o,-1.1,-1.1,2.2,2.2);c.restore();c.drawImage(o,-1.1,-1.1,2.2,2.2);
+    c.fillStyle='#fff';for(const[a,b,r]of[[-.6,-.55,.06],[.62,-.4,.045],[.5,.6,.05],[-.55,.5,.035]]){c.save();c.translate(a,b);c.beginPath();for(let i=0;i<8;i++){const q=i/8*Math.PI*2,rr=i%2?r*.3:r;c.lineTo(Math.cos(q)*rr,Math.sin(q)*rr)}c.fill();c.restore()}},
   nodule:c=>{const g=c.createRadialGradient(-.25,-.25,.1,0,0,.85);g.addColorStop(0,'#a8a196');g.addColorStop(1,'#5e584f');c.fillStyle=g;
     c.beginPath();for(let i=0;i<=24;i++){const a=i/24*Math.PI*2,r=.7+hash(i*5)*.08;i?c.lineTo(Math.cos(a)*r,Math.sin(a)*r*.86):c.moveTo(Math.cos(a)*r,Math.sin(a)*r*.86)}c.closePath();c.fill();c.strokeStyle='#2e2a24';c.lineWidth=.03;c.stroke();
     c.fillStyle='rgba(255,255,255,.12)';for(let i=0;i<14;i++){c.beginPath();c.arc(hash(i*2)*1-.5,hash(i*3+1)*.9-.45,.03+hash(i)*.04,0,7);c.fill()}},
@@ -1321,7 +1340,8 @@ function showFind(def,c,fromNod,t){
   if(fromNod)judge+='<br><small>ノジュールの中から出てきた！</small>';
   if(def.cat==='biv'&&STAGE().final&&localU(C.depth)>1)judge+='<br><small>なぜこんなところにも。</small>';
   SND.reveal(RAR[def.r].k);track('find',{id:def.id,rarity:def.r,cond:c,zone:STAGE().id});
-  openCard({def,top,name:def.n,judge,money,r:def.r,share:def.r==='SR'||def.r==='LR',c,stamp});
+  if(def.r==='UR'){S.st.ur=(S.st.ur||0)+1;stamp=res==='new'?'激レア!!':stamp;judge+='<br><small>赤い化石は、1回掘り抜くあいだに1つ出るかどうか。</small>'}
+  openCard({def,top,name:def.n,judge,money,r:def.r,share:def.r==='SR'||def.r==='LR'||def.r==='UR',c,stamp});
 }
 function showPseudo(){
   S.st.pse++;const res=regZk('pse',2);
@@ -1363,7 +1383,7 @@ function openCard(o){
   card.style.animation='none';void card.offsetWidth;card.style.animation='';
   const cv=$('rvCv'),nm=$('rvName'),stp=$('rvStamp');for(const [e,k] of [[cv,'drop'],[nm,'pop']]){e.classList.remove(k);void e.offsetWidth;e.classList.add(k)}
   stp.className='';stp.textContent=o.stamp||'';if(o.stamp){void stp.offsetWidth;stp.className='on'+(o.bigStamp?' big':'')}
-  if(o.bigStamp){confetti(80,true);flash()}else if(o.r==='LR'&&!o.broken){confetti(60,true);flash()}else if(o.r==='SR'&&!o.broken)confetti(35);
+  if(o.bigStamp){confetti(80,true);flash()}else if((o.r==='LR'||o.r==='UR')&&!o.broken){confetti(o.r==='UR'?110:60,o.r!=='UR');flash()}else if(o.r==='SR'&&!o.broken)confetti(35);
   $('rvTop').innerHTML=o.top||'';$('rvName').textContent=o.name;$('rvJudge').innerHTML=o.judge||'';$('rvMoney').textContent=o.money||'';
   const c=$('rvCv').getContext('2d');c.clearRect(0,0,520,406);
   if(o.r&&o.r!=='N'){const g=c.createRadialGradient(260,203,20,260,203,240);g.addColorStop(0,RAR[o.r].c+'66');g.addColorStop(1,RAR[o.r].c+'00');c.fillStyle=g;c.fillRect(0,0,520,406)}
@@ -1450,7 +1470,7 @@ $('bShop').onclick=()=>{ac();openShop()};
 $('bZk').onclick=()=>{ac();gauge=null;S.newZk=false;updTop();save();$('zk').hidden=false;drawZk()};
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==b.dataset.tab)});
 function drawZk(){
-  const groups=[['二枚貝（どこにでもいる）',ITEMS.filter(i=>i.cat==='biv'),true],...STG.map((g,i)=>[C.maxDepth>=i*GOAL?`${g.n}（${fmtM(g.start,0)}〜）`:'？？？（もっと深く）',ITEMS.filter(x=>x.cat!=='biv'&&x.st===i),C.maxDepth>=i*GOAL]),['化石ではないもの',[PSE],true]];
+  const groups=[['二枚貝（どこにでもいる）',ITEMS.filter(i=>i.cat==='biv'),true],...STG.map((g,i)=>[C.maxDepth>=i*GOAL?`${g.n}（${fmtM(g.start,0)}〜）`:'？？？（もっと深く）',ITEMS.filter(x=>x.cat!=='biv'&&x.cat!=='UR'&&x.st===i),C.maxDepth>=i*GOAL]),['激レア：赤い化石（1回掘り抜くあいだに、それぞれ3回に1回）',ITEMS.filter(x=>x.cat==='UR'),true],['化石ではないもの',[PSE],true]];
   $('zkSum').innerHTML=`<b>${zkCount()}</b> / ${ZK_IDS.length} 種類　完品 ${ITEMS.filter(i=>S.zk[i.id]&&S.zk[i.id].best===2).length} 種類`;
   const L=$('zkList');L.innerHTML='';
   for(const[g,list]of groups){
@@ -1471,6 +1491,7 @@ function drawZk(){
 function whereHint(d){
   if(d===PSE)return'植物の化石にそっくりな何か。';if(d.cat==='biv')return'どこにでも埋まっている。';
   const G=STG[d.st];
+  if(d.r==='UR')return`「${G.n}」のどこかに、1回掘り抜くあいだに3回に1回だけ埋まっている。赤く光る。`;
   return`「${G.n}」（${fmtM(G.start,0)}〜）より深くに埋まっている。${d.r==='LR'?'とてもレア。':''}`;
 }
 function bestFind(){let b=null;for(const i of ITEMS){const z=S.zk[i.id];if(!z)continue;const sc=RAR[i.r].k*1e9+(z.best===2?5e8:0)+i.st*1e6+i.p;if(!b||sc>b.sc)b={def:i,c:z.best,sc}}return b}
