@@ -1,6 +1,6 @@
 // ゲームの中身：データ・セーブ・ダメージ計算・戦闘の流れ・画面
 import {THREE,init,initParticles,initLights,G,onUpdate,wait,fast,ftext,banner,project,camSet,camTo,camLock,cam,emit,R,pick} from './engine.js';
-import {buildArena,areaIdx,W,FOE_POS,setWeather,clearWeather,WEATHER} from './world.js';
+import {buildArena,areaIdx,LAB_AREA,AREA_NAMES,W,FOE_POS,setWeather,clearWeather,WEATHER} from './world.js';
 import {Hero,Enemy} from './actors.js';
 import {A,castSpell,camDefault,CAMS,ELC,elDust,foeAttack,foeCharge,foeGuard,foeHeal,foeDrain,playerGuard,dropGuard,playerRest,victoryFx,defeatFx,clearFx} from './spells.js';
 import {sfx,au,snd} from './audio.js';
@@ -101,7 +101,7 @@ const FOES=[
 ];
 const TRAIT={evasive:['素早い','風が入っていないと威力半減'],armor:['硬い','1ヒットごとに守りの分だけ軽減。土が入っていれば無視'],regen:['再生','毎ターン回復。火の燃焼で止まる']};
 const UNLOCK=[{e:['wind']},{},{e:['earth']},{},{},{e:['thunder']},{},{awake:true},{},{},{},{}];
-const AREAN=['月夜の草原','水晶の洞窟','嵐の森','氷の神殿','灼熱の火山','魔王城の深淵'];
+const AREAN=AREA_NAMES;
 const DUMMY={n:'練習用かかし',sp:'dummy',el:null,pal:{m:'#c8a060',d:'#6a4a20',l:'#f0d8a0',e:'#ffffff'},hp:9999};
 
 // ================= セーブ =================
@@ -303,7 +303,7 @@ function spellTile(sp,info,{on,bd,dis,fn}={}){
 // ---- 研究所 ----
 function openLab(){
   MODE='lab';PWR=SV.best;FOE=null;PL=null;busy=false;WX=null;
-  scene3d(6,DUMMY);if(!fast())camDefault(10);
+  scene3d(LAB_AREA,DUMMY);if(!fast())camDefault(10);
   if(!draft)draft=[{e:'fire'},{e:'water'}];
   show('vLab');renderLab();
 }
