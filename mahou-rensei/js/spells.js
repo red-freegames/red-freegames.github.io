@@ -1,5 +1,6 @@
 // 魔法の演出：両手に属性 → 手を合わせて錬成 → 放つ。15種の専用モーションと、敵の行動の演出
 import {SP3_FX} from './spells3.js';
+import {CUSTOM_FX} from './spellsC.js';
 import {THREE,scene,camera,R,pick,TAU,lerp,clamp,easeOut,easeIn,easeIO,easeBack,wait,addFx,fxDone,onUpdate,emit,burst,light,flash,shake,punch,aberr,lines,bars,camTo,camSet,cam,slowmo,stop,banner,chant,G,fast,glowMat,fresnelMat,toon,outline,TEX,runeTex,col} from './engine.js';
 import {W,FOE_POS,react,decal,debris,grassWave,skyPulse,skyFlash,gust,setWeather,WEATHER,rockGeo} from './world.js';
 import {sfx} from './audio.js';
@@ -84,7 +85,7 @@ export async function castSpell(parts,onHit,o={}){
     hit(p=1,pos){if(n>=N)return;n++;const q=(pos||S.tgt).clone();onHit(n,N,p,q);F.hit(p);if(c3)elDust(c3,q,10,1.4);
       if(n===N&&!fast()){react(S.tier,els,S.gnd);if(S.tier>=4&&o.wx){setWeather(o.wx);sfx('weather');setTimeout(()=>banner(`天候が変わった！`,{sub:WEATHER[o.wx].n,c:'#ffffff',c2:ELC[o.wx][1],life:1.8,cls:'wx'}),500)}}}};
   if(fast()){while(n<N)S.hit(1);return}
-  const key3=c3?els.slice().sort().join('+'):null;const P=(key3&&SP3_FX[key3])||SP_FX[key];
+  const key3=c3?els.slice().sort().join('+'):null;const P=(o.m&&o.m!=='base'&&CUSTOM_FX[o.m])||(key3&&SP3_FX[key3])||SP_FX[key];
   // --- 1. 両手に属性 ---
   bars(true);H.gust=.2;
   const mc=mcircle(v(0,.06,0),S.ca[1],S.cb[1],1.5,{seed:3,spin:1.2});
