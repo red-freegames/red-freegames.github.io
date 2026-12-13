@@ -1,8 +1,8 @@
 // ゲームの中身：データ・セーブ・ダメージ計算・戦闘の流れ・画面
-import {THREE,init,initParticles,initLights,G,onUpdate,wait,fast,ftext,banner,project,camSet,camTo,cam,emit,R,pick} from './engine.js';
+import {THREE,init,initParticles,initLights,G,onUpdate,wait,fast,ftext,banner,project,camSet,camTo,camLock,cam,emit,R,pick} from './engine.js';
 import {buildArena,areaIdx,W,FOE_POS,setWeather,clearWeather,WEATHER} from './world.js';
 import {Hero,Enemy} from './actors.js';
-import {A,castSpell,camDefault,ELC,elDust,foeAttack,foeCharge,foeGuard,foeHeal,foeDrain,playerGuard,dropGuard,playerRest,victoryFx,defeatFx,clearFx} from './spells.js';
+import {A,castSpell,camDefault,CAMS,ELC,elDust,foeAttack,foeCharge,foeGuard,foeHeal,foeDrain,playerGuard,dropGuard,playerRest,victoryFx,defeatFx,clearFx} from './spells.js';
 import {sfx,au,snd} from './audio.js';
 const $=id=>document.getElementById(id);
 const V3=THREE.Vector3;
@@ -110,6 +110,7 @@ function scene3d(ai,foeData){
   if(A.foe)A.foe.remove();A.foe=new Enemy(foeData);
   A.hero.pose('ready',10);A.hero.setAura(false);A.hero.eyeGlow=0;A.foe.dead=0;
   G.speed=1;cam.orbit=null;
+  if(MODE==='battle'||MODE==='lab'){const c=CAMS.def;camLock(c[0],c[1],c[2])}else camLock(null);
 }
 function mkFoe(d,i){return {d,n:d.n,el:d.el,hp:d.hp,max:d.hp,guard:d.guard||0,base:d.guard||0,trait:d.trait,acts:d.acts||[],step:0,st:{},charging:false,stage:i,atk:d.atk}}
 

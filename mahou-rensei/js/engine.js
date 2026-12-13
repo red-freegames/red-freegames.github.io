@@ -49,7 +49,7 @@ export function init(canvas,overlay){
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   composer=new THREE.EffectComposer(renderer);
   composer.addPass(new THREE.RenderPass(scene,camera));
-  bloom=new THREE.UnrealBloomPass(new THREE.Vector2(480,270),.85,.55,.78);
+  bloom=new THREE.UnrealBloomPass(new THREE.Vector2(480,270),.5,.45,.9);
   composer.addPass(bloom);
   composer.addPass(new THREE.OutputPass());
   post=new THREE.ShaderPass(POST);composer.addPass(post);
@@ -71,11 +71,12 @@ export function resize(){
 
 // ---------- カメラ ----------
 export const cam={pos:new V3(2,2.4,-4.4),look:new V3(0,1.4,9),tw:null,shake:0,fov:50,fovK:0,roll:0,rollT:0,drift:1,orbit:null};
-export function camSet(p,l,fov){cam.tw=null;cam.orbit=null;cam.pos.copy(p);cam.look.copy(l);if(fov)cam.fov=fov}
-export function camTo(p,l,ms,o={}){cam.orbit=null;cam.tw={p0:cam.pos.clone(),l0:cam.look.clone(),p1:p.clone(),l1:l.clone(),f0:cam.fov,f1:o.fov||cam.fov,t:0,d:Math.max(.001,ms/1000),e:o.ease||easeIO};if(fast()){cam.pos.copy(p);cam.look.copy(l);cam.tw=null}return wait(ms)}
+export function camLock(p,l,fov){if(!p){cam.lock=null;return}cam.lock=true;cam.tw=null;cam.orbit=null;cam.pos.copy(p);cam.look.copy(l);if(fov)cam.fov=fov}
+export function camSet(p,l,fov){if(cam.lock)return;cam.tw=null;cam.orbit=null;cam.pos.copy(p);cam.look.copy(l);if(fov)cam.fov=fov}
+export function camTo(p,l,ms,o={}){if(cam.lock)return wait(ms);cam.orbit=null;cam.tw={p0:cam.pos.clone(),l0:cam.look.clone(),p1:p.clone(),l1:l.clone(),f0:cam.fov,f1:o.fov||cam.fov,t:0,d:Math.max(.001,ms/1000),e:o.ease||easeIO};if(fast()){cam.pos.copy(p);cam.look.copy(l);cam.tw=null}return wait(ms)}
 export const shake=a=>{cam.shake=Math.max(cam.shake,a)};
 export const punch=a=>{cam.fovK=Math.max(cam.fovK,a)};
-export const flash=(c,a)=>{if(fast())return;POST.uniforms.uFlashC.value.set(c);post0.flash=Math.max(post0.flash,a)};
+export const flash=(c,a)=>{if(fast())return;POST.uniforms.uFlashC.value.set(c);post0.flash=Math.max(post0.flash,a*.45)};
 export const aberr=a=>{post0.ab=Math.max(post0.ab,a)};
 export const lines=(a)=>{post0.lines=a};
 export const bars=on=>{post0.barsT=on?1:0};
@@ -115,8 +116,8 @@ export function glowMat(color,o={}){return new THREE.MeshBasicMaterial({color,tr
 // ふちが光る球
 export function fresnelMat(color,power=2,intensity=2){return new THREE.ShaderMaterial({uniforms:{c:{value:new THREE.Color(color)},p:{value:power},i:{value:intensity},a:{value:1}},transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,
   vertexShader:`varying vec3 vN;varying vec3 vV;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
-  fragmentShader:`uniform vec3 c;uniform float p,i,a;varying vec3 vN;varying vec3 vV;void main(){float f=pow(1.-abs(dot(vN,vV)),p);gl_FragColor=vec4(c*(f*i+.15)*a,1.);}`})}
-export const col=(c,m=1)=>new THREE.Color(c).multiplyScalar(m);
+  fragmentShader:`uniform vec3 c;uniform float p,i,a;varying vec3 vN;varying vec3 vV;void main(){float f=pow(1.-abs(dot(vN,vV)),p);gl_FragColor=vec4(c*(f*i*.6+.12)*a,1.);}`})}
+export const col=(c,m=1)=>new THREE.Color(c).multiplyScalar(m>1?1+(m-1)*.4:m);
 
 // ---------- パーティクル ----------
 class PSys{
@@ -131,7 +132,7 @@ class PSys{
     this.mat=new THREE.ShaderMaterial({uniforms:{uTex:{value:tex},uScale:{value:500}},transparent:true,depthWrite:false,blending:blend,
       vertexShader:`attribute float size;attribute float alpha;attribute vec3 color;varying vec3 vC;varying float vA;uniform float uScale;
         void main(){vC=color;vA=alpha;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=size*uScale/max(.1,-mv.z);gl_Position=projectionMatrix*mv;}`,
-      fragmentShader:blend===THREE.AdditiveBlending?`uniform sampler2D uTex;varying vec3 vC;varying float vA;void main(){vec4 t=texture2D(uTex,gl_PointCoord);gl_FragColor=vec4(vC*t.a*vA,1.);}`
+      fragmentShader:blend===THREE.AdditiveBlending?`uniform sampler2D uTex;varying vec3 vC;varying float vA;void main(){vec4 t=texture2D(uTex,gl_PointCoord);gl_FragColor=vec4(vC*t.a*vA*.6,1.);}`
         :`uniform sampler2D uTex;varying vec3 vC;varying float vA;void main(){vec4 t=texture2D(uTex,gl_PointCoord);gl_FragColor=vec4(vC,t.a*vA);}`});
     this.pts=new THREE.Points(g,this.mat);this.pts.frustumCulled=false;this.pts.renderOrder=5;scene.add(this.pts);
   }
@@ -167,7 +168,7 @@ export function burst(p,colors,n=30,sp=4,o={}){if(fast())return;for(let i=0;i<n;
 // ---------- 一時的な光 ----------
 const LP=[];
 export function initLights(){for(let i=0;i<4;i++){const l=new THREE.PointLight(0xffffff,0,12,1.6);l.userData.t=0;scene.add(l);LP.push(l)}}
-export function light(p,c,inten=30,dist=12,ms=500){if(fast())return;const l=LP.reduce((a,b)=>a.userData.t<b.userData.t?a:b);l.position.copy(p);l.color.set(c);l.distance=dist;l.userData={t:ms/1000,d:ms/1000,i:inten};l.intensity=inten}
+export function light(p,c,inten=30,dist=12,ms=500){if(fast())return;const l=LP.reduce((a,b)=>a.userData.t<b.userData.t?a:b);l.position.copy(p);l.color.set(c);l.distance=dist;inten*=.55;l.userData={t:ms/1000,d:ms/1000,i:inten};l.intensity=inten}
 
 // ---------- 画面の文字 ----------
 const _v=new V3();

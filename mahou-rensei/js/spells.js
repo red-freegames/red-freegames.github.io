@@ -346,5 +346,5 @@ export async function victoryFx(pal){const H=A.hero,F=A.foe;if(fast())return;sfx
   camTo(v(3,2.4,6),F.center(),500,{fov:48});
   await fxDone(1200,k=>{F.dead=easeIn(k);for(let i=0;i<8;i++)emit({p:F.center().add(v(R(-1.5,1.5),R(-1.5,1.5),R(-1.5,1.5)).multiplyScalar(1-k*.5)),v:v(R(-1,1),R(1,4),R(-1,1)),c:pick([pal.l,pal.m,'#ffffff']),s:R(.08,.2),s1:0,l:R(.6,1.4),i:2.4,t:Math.random()<.3?'star':undefined})});
   flash('#ffffff',.4);H.pose('victory',400);camTo(v(1.2,1.5,2.6),v(0,1.5,0),700,{fov:44});banner('VICTORY',{c:'#ffe39a',c2:'#ff9a2a',life:2.2,cls:'big'});
-  cam.orbit={c:v(0,1.4,0),a:.45,w:.25,r:2.8,h:.2};await wait(1400)}
+  if(!cam.lock)cam.orbit={c:v(0,1.4,0),a:.45,w:.25,r:2.8,h:.2};await wait(1400)}
 export async function defeatFx(){const H=A.hero;if(fast())return;H.pose('down',500);camTo(v(1.5,1.2,2.2),v(0,.8,0),800,{fov:46});await wait(900)}
