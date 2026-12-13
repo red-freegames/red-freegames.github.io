@@ -253,6 +253,9 @@
   #title .go small { font-family:var(--fr); font-weight:800; }
   @keyframes breathe { 50%{ transform:scale(1.04); } }
   #title .go2 { font-size:16px; }
+  #title .go2[hidden] { display:none; }
+  #title .go2.arm { background:#7a2a18; color:#fff; border-color:#ff8a70; }
+  #bRedo small { display:block; font-size:11px; font-weight:700; opacity:.85; margin-top:2px; }
   .sheet .head h2 { font-size:20px; color:#fff7e6; }
   .stg .sn { font-size:9px; flex-direction:column; line-height:1; width:48px; height:48px; }
   .stg .sn i { font-style:normal; font-size:20px; }
@@ -339,6 +342,7 @@
     <div class="sub">タップで叩いて、ハケでこすって、<br>化石を掘り当てる。目標は地球の反対側。</div>
     <canvas class="tcv" id="titleCv" width="440" height="340"></canvas>
     <button class="go" id="bGo">掘りはじめる<small id="goSub"></small></button>
+    <button class="go2" id="bRedo" hidden>0mから掘り直す</button>
     <div class="row"><button id="bHow">遊び方</button><button id="bSnd">音：ON</button><a href="https://red-freegames.github.io/">ほかのゲーム</a></div>
     <div id="howto">
       <b>叩く：</b>ハンマーで画面をタップするとゲージが出る。もう一度タップで叩く。てっぺん（会心）で叩くと、満タンの1.5倍掘れる。<br>
@@ -346,7 +350,7 @@
       <b>掘り出す：</b>化石に届いたらハケに持ちかえて、指でこする。ハンマーで叩き続けると割れる。<br>
       <b>お金：</b>新しい化石を見つけると発見ボーナス。図鑑にあるものがかぶったら、自動で売ってお金になる。お金で道具を強くすると、もっと深く掘れる。<br>
       <b>深いほどレア：</b>掘れば掘るほどレアな化石が出やすくなり、高く売れる。そのぶん岩も硬くなる。<br>
-      <b>目標：</b>裏山から掘りはじめて、地球の反対側まで。
+      <b>目標：</b>裏山から掘りはじめて、地球の反対側まで。タイトル画面の「0mから掘り直す」で、道具はそのまま地表からやり直せる。
     </div>
   </div>
   <div id="toast"></div>
@@ -1585,7 +1589,7 @@ function frame(now){
 
 /* ===== タイトル ===== */
 function drawTitleArt(){const c=$('titleCv').getContext('2d');c.clearRect(0,0,440,340);c.save();c.translate(20,10);drawDef(c,BYID.s1,260,220);c.restore();c.save();c.translate(210,120);drawDef(c,BYID.b1,200,170);c.restore();c.save();c.translate(-10,170);c.globalAlpha=.9;drawDef(c,PSE,180,150);c.restore()}
-function showTitle(){running=false;drillSound(false);drilling=null;gauge=null;$('title').hidden=false;
+function showTitle(){running=false;drillSound(false);drilling=null;gauge=null;$('title').hidden=false;redoArm=0;$('bRedo').classList.remove('arm');$('bRedo').innerHTML='0mから掘り直す<small>道具・お金・図鑑はそのまま</small>';$('bRedo').hidden=!(S.started&&C.depth>0);
   $('goSub').textContent=S.started?`${fmtM(realM(C.depth),0)}・図鑑 ${zkCount()}/${ZK_IDS.length}`:'';$('bGo').firstChild.textContent=S.started?'続きを掘る':'掘りはじめる';
   $('bSnd').textContent='音：'+(S.mute?'OFF':'ON');drawTitleArt();save()}
 function startDig(){
@@ -1597,6 +1601,12 @@ function startDig(){
   updTop();updHint();save();
 }
 $('bGo').onclick=()=>{ac();startDig()};
+// 掘り直し：深さだけ0mに戻す（道具・お金・図鑑・称号はそのまま。激レアの位置も決め直す）。2回押しで実行
+let redoArm=0;
+$('bRedo').onclick=()=>{ac();const b=$('bRedo');
+  if(Date.now()-redoArm>3000){redoArm=Date.now();b.classList.add('arm');b.innerHTML='本当に0mに戻る？<small>もう一回押すと掘り直す</small>';return}
+  redoArm=0;Object.assign(C,freshDig(),{maxDepth:C.maxDepth});viewD=0;mask=null;itemCv=null;excDef=null;omenCv=null;track('redo',{});
+  startDig();toast('0mから掘り直し','道具・お金・図鑑はそのまま')};
 $('bHome').onclick=showTitle;
 $('bHow').onclick=()=>$('howto').classList.toggle('on');
 $('bSnd').onclick=()=>{S.mute=!S.mute;if(S.mute)drillSound(false);$('bSnd').textContent='音：'+(S.mute?'OFF':'ON');save()};
