@@ -254,6 +254,11 @@
   @keyframes breathe { 50%{ transform:scale(1.04); } }
   #title .go2 { font-size:16px; }
   #title .go2[hidden] { display:none; }
+  #zk { z-index:35; }
+  #bTZk { position:relative; }
+  #bTZk small { display:block; font-size:11px; font-weight:700; opacity:.85; margin-top:2px; }
+  #bTZk .dot { position:absolute; top:8px; right:12px; width:10px; height:10px; border-radius:50%; background:#ff5b4d; display:none; }
+  #bTZk.has .dot { display:block; }
   #title .go2.arm { background:#7a2a18; color:#fff; border-color:#ff8a70; }
   #bRedo small { display:block; font-size:11px; font-weight:700; opacity:.85; margin-top:2px; }
   .sheet .head h2 { font-size:20px; color:#fff7e6; }
@@ -342,6 +347,7 @@
     <div class="sub">タップで叩いて、ハケでこすって、<br>化石を掘り当てる。目標は地球の反対側。</div>
     <canvas class="tcv" id="titleCv" width="440" height="340"></canvas>
     <button class="go" id="bGo">掘りはじめる<small id="goSub"></small></button>
+    <button class="go2" id="bTZk">図鑑<small id="tZkSub"></small><i class="dot"></i></button>
     <button class="go2" id="bRedo" hidden>0mから掘り直す</button>
     <div class="row"><button id="bHow">遊び方</button><button id="bSnd">音：ON</button><a href="https://red-freegames.github.io/">ほかのゲーム</a></div>
     <div id="howto">
@@ -1472,6 +1478,9 @@ $('bShop').onclick=()=>{ac();openShop()};
 
 /* ===== 図鑑 ===== */
 $('bZk').onclick=()=>{ac();gauge=null;S.newZk=false;updTop();save();$('zk').hidden=false;drawZk()};
+// タイトル画面の図鑑ボタン
+function updTZk(){$('tZkSub').textContent=`${zkCount()} / ${ZK_IDS.length} 種類　称号 ${Object.keys(S.titles).length} / ${TITLES.length}`;$('bTZk').classList.toggle('has',!!S.newZk)}
+$('bTZk').onclick=()=>{ac();S.newZk=false;updTZk();updTop();save();$('zk').hidden=false;drawZk()};
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==b.dataset.tab)});
 function drawZk(){
   const groups=[['二枚貝（どこにでもいる）',ITEMS.filter(i=>i.cat==='biv'),true],...STG.map((g,i)=>[C.maxDepth>=i*GOAL?`${g.n}（${fmtM(g.start,0)}〜）`:'？？？（もっと深く）',ITEMS.filter(x=>x.cat!=='biv'&&x.cat!=='UR'&&x.st===i),C.maxDepth>=i*GOAL]),['激レア：赤い化石（1回掘り抜くあいだに、それぞれ3回に1回）',ITEMS.filter(x=>x.cat==='UR'),true],['化石ではないもの',[PSE],true]];
@@ -1543,7 +1552,7 @@ const shareDef=(def,c)=>shareImage(drawCard(def,c),shareText(def,c),`化石掘�
 const shareClear=()=>shareImage(drawCard({sh:'ocean',r:'LR',st:4,cat:'LR'},'clear'),`化石掘りで地球を掘り抜いた。反対側は海だった。\n#化石掘り\n${SITE}`,'化石掘り_地球を掘り抜いた.png',{id:'clear'});
 // テスト用（URL の末尾が #debug のときだけ）
 if(location.hash==='#debug')window.__kh={S:()=>S,C:()=>C,setNext:(k,id,inn)=>{C.next={d:+(C.depth+.6).toFixed(4),t:tierAt(C.depth),k,id,in:inn};omenCv=null},
-  drawCard,drawDef,BYID,PSE,setDepth:u=>{C.depth=u;C.maxDepth=Math.max(C.maxDepth,u);C.ms=msIdx(u);viewD=u;spawnNext();updTop()},spawn:spawnNext,money:v=>{S.money=v;updTop()},enter:i=>{C.next=null;C.phase='dig';C.depth=C.maxDepth=i*GOAL;C.ms=msIdx(C.depth);startDig()}};
+  gv:()=>gauge?gaugeVal(gauge):-1,drawCard,drawDef,BYID,PSE,setDepth:u=>{C.depth=u;C.maxDepth=Math.max(C.maxDepth,u);C.ms=msIdx(u);viewD=u;spawnNext();updTop()},spawn:spawnNext,money:v=>{S.money=v;updTop()},enter:i=>{C.next=null;C.phase='dig';C.depth=C.maxDepth=i*GOAL;C.ms=msIdx(C.depth);startDig()}};
 
 /* ===== 演出 ===== */
 function debris(x,y,n){const c=rockRGB(C.depth+.2)||[120,90,60];for(let i=0;i<n;i++)parts.push({x:x+rnd(-10,10),y,vx:rnd(-160,160),vy:rnd(-260,-60),life:rnd(.4,.8),max:.8,s:rnd(2,5),c:rgb(c,rnd(.6,1.3)),g:700})}
@@ -1589,7 +1598,7 @@ function frame(now){
 
 /* ===== タイトル ===== */
 function drawTitleArt(){const c=$('titleCv').getContext('2d');c.clearRect(0,0,440,340);c.save();c.translate(20,10);drawDef(c,BYID.s1,260,220);c.restore();c.save();c.translate(210,120);drawDef(c,BYID.b1,200,170);c.restore();c.save();c.translate(-10,170);c.globalAlpha=.9;drawDef(c,PSE,180,150);c.restore()}
-function showTitle(){running=false;drillSound(false);drilling=null;gauge=null;$('title').hidden=false;redoArm=0;$('bRedo').classList.remove('arm');$('bRedo').innerHTML='0mから掘り直す<small>道具・お金・図鑑はそのまま</small>';$('bRedo').hidden=!(S.started&&C.depth>0);
+function showTitle(){running=false;drillSound(false);drilling=null;gauge=null;$('title').hidden=false;redoArm=0;$('bRedo').classList.remove('arm');$('bRedo').innerHTML='0mから掘り直す<small>道具・お金・図鑑はそのまま</small>';$('bRedo').hidden=!(S.started&&C.depth>0);updTZk();
   $('goSub').textContent=S.started?`${fmtM(realM(C.depth),0)}・図鑑 ${zkCount()}/${ZK_IDS.length}`:'';$('bGo').firstChild.textContent=S.started?'続きを掘る':'掘りはじめる';
   $('bSnd').textContent='音：'+(S.mute?'OFF':'ON');drawTitleArt();save()}
 function startDig(){
