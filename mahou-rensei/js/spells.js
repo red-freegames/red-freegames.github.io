@@ -1,4 +1,5 @@
 // 魔法の演出：両手に属性 → 手を合わせて錬成 → 放つ。15種の専用モーションと、敵の行動の演出
+import {SP3_FX} from './spells3.js';
 import {THREE,scene,camera,R,pick,TAU,lerp,clamp,easeOut,easeIn,easeIO,easeBack,wait,addFx,fxDone,onUpdate,emit,burst,light,flash,shake,punch,aberr,lines,bars,camTo,camSet,cam,slowmo,stop,banner,chant,G,fast,glowMat,fresnelMat,toon,outline,TEX,runeTex,col} from './engine.js';
 import {W,FOE_POS,react,decal,debris,grassWave,skyPulse,skyFlash,gust,setWeather,WEATHER,rockGeo} from './world.js';
 import {sfx} from './audio.js';
@@ -43,7 +44,7 @@ export function bolt(a,b,c='#fff27a',ms=260,th=.05,dev=1){if(fast())return;const
 const beamShader=(c1,c2)=>new THREE.ShaderMaterial({uniforms:{t:{value:0},a:{value:1},c1:{value:col(c1,1)},c2:{value:col(c2,1)},sp:{value:6}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
   vertexShader:`varying vec2 vU;varying vec3 vN;varying vec3 vV;void main(){vU=uv;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
   fragmentShader:`uniform float t,a,sp;uniform vec3 c1,c2;varying vec2 vU;varying vec3 vN;varying vec3 vV;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-  void main(){float e=abs(dot(vN,vV));float core=pow(e,2.5);float fl=n(vec2(vU.x*8.,vU.y*20.-t*sp))*.6+n(vec2(vU.x*17.,vU.y*45.-t*sp*1.7))*.4;vec3 c=mix(c2,c1,core)*(1.2+fl*1.4)+vec3(1.)*pow(core,6.)*1.5;gl_FragColor=vec4(c*a*(.35+core),1.);}`});
+  void main(){float e=abs(dot(vN,vV));float core=pow(e,2.5);float fl=n(vec2(vU.x*8.,vU.y*20.-t*sp))*.6+n(vec2(vU.x*17.,vU.y*45.-t*sp*1.7))*.4;vec3 c=mix(c2,c1,core)*(1.2+fl*1.4)+vec3(1.)*pow(core,6.)*1.5;gl_FragColor=vec4(c*a*(.35+core)*.62,1.);}`});
 function beam(from,to,r,c1,c2,o={}){const len=from.distanceTo(to);const g=new THREE.CylinderGeometry(r*(o.taper??1),r,len,20,1,true);g.rotateX(Math.PI/2);g.translate(0,0,len/2);const m=add(new THREE.Mesh(g,beamShader(c1,c2)));m.position.copy(from);m.lookAt(to);const off=onUpdate(()=>{m.material.uniforms.t.value=G.t});m.userData.off=off;return m}
 function killBeam(m,ms=250){addFx(ms,k=>{m.material.uniforms.a.value=1-k;m.scale.x=m.scale.y=1-k*.7},{end:()=>{m.userData.off();rm(m)}})}
 // 三日月の刃
@@ -71,6 +72,8 @@ function impact(p,cs,pw=1,o={}){if(fast())return;light(p,cs[1],40*pw,14,400);bur
 const mixC=(a,b,k=.5)=>'#'+new THREE.Color(a).lerp(new THREE.Color(b),k).getHexString();
 function fly(o,from,to,ms,{arc=0,ease=easeIn,each}={}){return fxDone(ms,(k,dt)=>{const e=ease(k);o.position.lerpVectors(from,to,e);o.position.y+=Math.sin(e*Math.PI)*arc;each&&each(o.position,k,dt)})}
 
+export const FXK={add,rm,spr,mkOrb,setOrbR,ringAt,mcircle,beam,killBeam,crescent,swirlShader,fistMesh,impact,fly};
+
 // ================= 唱える =================
 export async function castSpell(parts,onHit,o={}){
   const H=A.hero,F=A.foe;const els=parts.map(p=>p.e);const a=els[0],b=els[1]||els[0],c3=els[2]||null;
@@ -81,7 +84,7 @@ export async function castSpell(parts,onHit,o={}){
     hit(p=1,pos){if(n>=N)return;n++;const q=(pos||S.tgt).clone();onHit(n,N,p,q);F.hit(p);if(c3)elDust(c3,q,10,1.4);
       if(n===N&&!fast()){react(S.tier,els,S.gnd);if(S.tier>=4&&o.wx){setWeather(o.wx);sfx('weather');setTimeout(()=>banner(`天候が変わった！`,{sub:WEATHER[o.wx].n,c:'#ffffff',c2:ELC[o.wx][1],life:1.8,cls:'wx'}),500)}}}};
   if(fast()){while(n<N)S.hit(1);return}
-  const P=SP_FX[key];
+  const key3=c3?els.slice().sort().join('+'):null;const P=(key3&&SP3_FX[key3])||SP_FX[key];
   // --- 1. 両手に属性 ---
   bars(true);H.gust=.2;
   const mc=mcircle(v(0,.06,0),S.ca[1],S.cb[1],1.5,{seed:3,spin:1.2});
@@ -120,8 +123,13 @@ export async function castSpell(parts,onHit,o={}){
   camTo(v(-1.3,.95,-2.55),v(.2,2.1,10),360,{fov:56,ease:easeOut});
   H.pose(P.pose||'thrust',170);sfx('whoosh',a);
   mc.userData.kill(500);
+  let big=null,bigR=null;
+  if(c3){skyPulse(.75,3800);gust(1,3000);big=mcircle(v(0,.07,0),S.cc[1],S.mix,4.2,{seed:13,spin:-.5,i:1.3});bigR=mcircle(v(0,.08,0),S.ca[1],S.cb[1],2.6,{seed:2,spin:1.1,i:1.2});
+    H.setAura(true,[S.ca[1],S.cb[1],S.cc[1]],1.6);const aoff=onUpdate(()=>{if(Math.random()<.5)emit({p:v(R(-3,3),0,R(-3,3)),v:v(0,R(2,5),0),c:pick([S.ca[1],S.cb[1],S.cc[1]]),s:R(.05,.12),s1:0,l:R(.6,1.2),i:2,t:'star'})});big.userData.aoff=aoff}
   try{await P.run(S,H,F)}catch(e){console.error(e)}
   if(S.fused&&S.fused.parent)rm(S.fused);
+  if(big){big.userData.aoff();big.userData.kill(600);bigR.userData.kill(500)}
+  F.inner.position.y=0;F.inner.rotation.y=0;
   while(n<N)S.hit(.5);
   await wait(320);
   H.setAura(false);H.gust=0;bars(false);H.pose('ready',450);

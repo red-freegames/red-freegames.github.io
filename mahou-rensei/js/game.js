@@ -32,12 +32,54 @@ const SP={
   'thunder+thunder':{n:'ジャッジメントレイ',pow:44,mp:6,hits:5,wx:'thunder',d:'天から裁きの光線'}
 };
 const SPK=Object.keys(SP);
-// 鍵：'a+b'（2属性）または 'a+b|c'（3つ目で覚醒）
-const partsOf=k=>{const [ab,c]=k.split('|');const ps=ab.split('+').map(e=>({e}));if(c)ps.push({e:c});return ps};
-const keyOf=ps=>ekey(ps[0].e,(ps[1]||ps[0]).e)+(ps[2]?'|'+ps[2].e:'');
+// 覚醒：属性3つの組み合わせ（全35種、順不同）。それぞれ専用の名前と演出
+const SP3R={
+  'earth+earth+earth':['ガイアクラッシュ',3,'earth','大地の両手が敵を挟み潰す'],
+  'fire+fire+fire':['サンフォール',1,'fire','頭上に生んだ太陽を落とす'],
+  'thunder+thunder+thunder':['ラグナロク',9,'thunder','雷の雨と天を貫く雷柱'],
+  'water+water+water':['リヴァイアサン',4,'water','地から現れた海竜が呑み込む'],
+  'wind+wind+wind':['テンペスト',9,'wind','3本の竜巻が合体して巻き上げる'],
+  'earth+earth+fire':['マグマタイタン',2,'fire','溶岩の巨大な拳を振り下ろす'],
+  'earth+earth+thunder':['マグネゲート',5,'thunder','雷の門で挟み、柱ごと倒す'],
+  'earth+earth+water':['グランドフィッシャー',6,'earth','大地を裂き水柱を噴き上げる'],
+  'earth+earth+wind':['グラビティストーム',8,'earth','浮かせた岩を次々とぶつける'],
+  'earth+fire+fire':['ボルケーノ',5,'fire','敵の足元に火山を噴火させる'],
+  'fire+fire+thunder':['プラズマブレード',2,'thunder','巨大な光の剣で横一閃'],
+  'fire+fire+water':['ブレイズガイザー',8,'water','熱水の間欠泉で囲んで突き上げる'],
+  'fire+fire+wind':['フェニックス',3,'fire','炎の不死鳥が急降下する'],
+  'earth+water+water':['クリスタルプリズン',3,'water','氷の結晶に閉じ込めて砕く'],
+  'fire+water+water':['ボイリングタイド',2,'water','煮えたぎる大波が押し寄せる'],
+  'thunder+water+water':['アクアボルテクス',6,'water','雷で結んだ水の球が収束する'],
+  'water+water+wind':['メイルシュトローム',7,'water','大渦と水の竜巻で呑み込む'],
+  'fire+wind+wind':['ブレイズウィング',10,'fire','炎の翼から羽の嵐を撃つ'],
+  'water+wind+wind':['ブリザード',8,'water','吹雪と氷の刃で斬りつける'],
+  'earth+wind+wind':['サンドドリル',6,'earth','砂の竜巻を撃ち込む'],
+  'thunder+wind+wind':['ミリオンスピア',12,'thunder','雷の槍を一斉に放つ'],
+  'fire+thunder+thunder':['インドラの矢',1,'thunder','光の大弓で炎雷の矢を射る'],
+  'thunder+thunder+water':['サンダーオーシャン',7,'water','水没させて水面に雷を流す'],
+  'thunder+thunder+wind':['雷竜',5,'thunder','稲妻の竜が空を駆ける'],
+  'earth+thunder+thunder':['トールハンマー',1,'thunder','雷をまとった巨大な槌'],
+  'earth+fire+thunder':['カタストロフ',6,'fire','大地を裂き溶岩と雷を呼ぶ'],
+  'earth+fire+water':['ジェネシス',1,'earth','3つの元素で星を作って落とす'],
+  'earth+fire+wind':['メテオストーム',8,'fire','無数の隕石を降らせる'],
+  'earth+thunder+water':['クリスタルレゾナンス',5,'earth','結晶の共鳴で光線を集める'],
+  'earth+thunder+wind':['スカイラプチャー',6,'wind','空へ打ち上げて叩き落とす'],
+  'earth+water+wind':['ワールドツリー',5,'earth','光る大樹の根と枝が襲う'],
+  'fire+thunder+water':['トリニティレイ',6,'thunder','3色の光線をらせんで束ねる'],
+  'fire+thunder+wind':['グングニル',2,'thunder','炎雷の大槍を投げ放つ'],
+  'fire+water+wind':['プリズムテンペスト',9,'wind','虹色の刃の渦で切り刻む'],
+  'thunder+water+wind':['スーパーセル',8,'thunder','巨大な嵐雲から落雷']
+};
+const tkey=(a,b,c)=>[a,b,c].sort().join('+');
+const SP3={};for(const [k,[n,hits,wx,d]] of Object.entries(SP3R)){const [a,b,c]=k.split('+');const ps=[SP[ekey(a,b)],SP[ekey(a,c)],SP[ekey(b,c)]];
+  SP3[k]={n,hits,wx,d,pow:Math.round(ps.reduce((t,x)=>t+x.pow,0)/3*1.45),mp:Math.round(ps.reduce((t,x)=>t+x.mp,0)/3)+3}}
+const SP3K=Object.keys(SP3);
+// 鍵：'a+b'（2属性）または 'a+b+c'（3つ目で覚醒、並びはソート）
+const partsOf=k=>k.split('+').map(e=>({e}));
+const keyOf=ps=>ps[2]?tkey(ps[0].e,ps[1].e,ps[2].e):ekey(ps[0].e,(ps[1]||ps[0]).e);
 function analyze(parts){
-  const a=parts[0].e,b=(parts[1]||parts[0]).e,c=parts[2]?parts[2].e:null,k=ekey(a,b),sp=SP[k];
-  return {k,key:keyOf(parts),name:(c?'真・':'')+sp.n,cost:sp.mp+(c?3:0),pow:sp.pow*(c?1.35:1),hits:sp.hits,els:c?[a,b,c]:[a,b],awake:c,d:sp.d,wx:sp.wx};
+  const a=parts[0].e,b=(parts[1]||parts[0]).e,c=parts[2]?parts[2].e:null,k=c?tkey(a,b,c):ekey(a,b),sp=c?SP3[k]:SP[k];
+  return {k,key:k,name:sp.n,cost:sp.mp,pow:sp.pow,hits:sp.hits,els:c?[a,b,c]:[a,b],awake:c,d:sp.d,wx:sp.wx};
 }
 const spOf=k=>({id:k,name:analyze(partsOf(k)).name,parts:partsOf(k)});
 const WEAK={fire:'water',wind:'fire',earth:'wind',thunder:'earth',water:'thunder'};
@@ -68,7 +110,10 @@ const NEWSAVE=()=>({best:0,cur:0,book:['fire+fire','water+water'],deck:['fire+fi
 let SV;
 try{SV=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!SV||!Array.isArray(SV.book)){let old=null;try{old=JSON.parse(localStorage.getItem('mahou-rensei-v1'))}catch(e){}SV=NEWSAVE();if(old){SV.best=old.best??old.stage??0;SV.cur=old.cur??SV.best;SV.clear=!!old.clear}}
-const validKey=k=>{const [ab,c]=k.split('|');return !!SP[ab]&&(!c||ELS.includes(c))};
+// 旧形式 'a+b|c' を新形式へ
+const migKey=k=>{if(!k.includes('|'))return k;const [ab,c]=k.split('|');const [a,b]=ab.split('+');return tkey(a,b,c)};
+SV.book=[...new Set((SV.book||[]).map(migKey))];SV.deck=[...new Set((SV.deck||[]).map(migKey))];
+const validKey=k=>!!SP[k]||!!SP3[k];
 SV.book=SV.book.filter(validKey);SV.deck=(SV.deck||[]).filter(k=>SV.book.includes(k));
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}};
 function unlocked(st=SV.best){const u={e:['fire','water'],awake:false};for(let i=0;i<st&&i<UNLOCK.length;i++){const x=UNLOCK[i];if(x.e)u.e.push(...x.e);if(x.awake)u.awake=true}u.e=ELS.filter(e=>u.e.includes(e));return u}
@@ -76,7 +121,7 @@ const deckSize=st=>3+(st>=3)+(st>=6)+(st>=9);
 let PWR=0;const mag=()=>1+.08*Math.min(PWR,11);
 const deckSpells=()=>SV.deck.filter(k=>SV.book.includes(k)).map(spOf);
 const baseList=()=>SPK.filter(k=>SV.book.includes(k)).map(spOf);
-const awakeList=()=>SV.book.filter(k=>k.includes('|')).map(spOf);
+const awakeList=()=>SP3K.filter(k=>SV.book.includes(k)).map(spOf);
 
 // ================= 計算 =================
 let WX=null; // 戦闘中の天候 {el,turns}
@@ -288,13 +333,14 @@ function renderLab(){
   for(const k of SPK){const sp=spOf(k);
     if(SV.book.includes(k))box.append(tile(sp));
     else{const d=document.createElement('div');d.className='tile slot';const ok=sp.parts.every(p=>u.e.includes(p.e));d.innerHTML=ok?`<span class="ic">${icos(sp.parts)}</span><span>？？？</span>`:'<span>未解放</span>';box.append(d)}}
-  const aw=awakeList();$('awakeH').hidden=!aw.length;const ab=$('awakeBook');ab.innerHTML='';for(const sp of aw)ab.append(tile(sp));
+  const aw=awakeList();$('awakeH').hidden=!u.awake;$('awakeH').textContent=`覚醒魔法 ${aw.length}/${SP3K.length}`;const ab=$('awakeBook');ab.innerHTML='';
+  if(u.awake)for(const k of SP3K){const sp=spOf(k);if(SV.book.includes(k))ab.append(tile(sp));else{const d=document.createElement('div');d.className='tile slot';const ok=sp.parts.every(p=>u.e.includes(p.e));d.innerHTML=ok?`<span class="ic">${icos(sp.parts)}</span><span>？？？</span>`:'<span>未解放</span>';ab.append(d)}}
   $('guide').className='guide';
   $('guide').innerHTML=`<div class="cyc">相性：${CYCLE.map(eico).join('→')}→${eico(CYCLE[0])}<span>矢印の先に1.5倍・同じ属性は半分。属性の平均で決まる</span></div>
     <div class="gr">${ELS.map(e=>`${eico(e)}<span class="tg" style="--c:${ELCSS[e]}">${ETAG[e][0]}</span><span class="d">${ETAG[e][1]}</span>`).join('')}</div>
     <div class="gr">${Object.values(TRAIT).map(([n,d])=>`<span></span><span class="tg" style="--c:#c8cff0">${n}</span><span class="d">${d}</span>`).join('')}</div>
     <p class="d">威力が高い魔法ほど演出が大きくなり、★4では<b>天候が変わる</b>。天候の間（3ターン）はその属性の魔法が1.25倍。豪雨の間は敵がずっと濡れている。</p>
-    ${u.awake?'<p class="d"><b>覚醒</b>：3つ目の属性を頭上に重ねると、威力1.35倍・MP+3で、その属性の効果も付く。</p>':''}`;
+    ${u.awake?'<p class="d"><b>覚醒</b>：3つ目の属性を頭上に重ねると、まったく別の大魔法になる（全35種）。威力が大きく、3つの属性の効果が付く。</p>':''}`;
 }
 async function testFire(parts){
   if(busy||MODE!=='lab')return;busy=true;au();renderLab();
