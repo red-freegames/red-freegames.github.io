@@ -46,6 +46,10 @@ a{color:inherit}
 #hud .sc b{font-size:21px;color:var(--ink);font-variant-numeric:tabular-nums}
 #hud .mid{text-align:center;font-size:11px;color:var(--sub);line-height:1.35}
 #hud .mid b{display:block;color:var(--ink);font-size:13.5px}
+#hud .mid .goal{margin-left:5px;color:var(--ink);font-weight:800;white-space:nowrap}
+#hud .mid b .x2{margin-left:6px}
+/* 幅の狭いスマホ：上の表示が2行に収まるように、点数のラベルを数字の上に小さく置く */
+@media (max-width:350px){#hud{padding:4px 8px;gap:4px}#hud .sc{flex-direction:column;align-items:center;gap:0;font-size:9.5px;line-height:1.1}#hud .sc b{font-size:18px}#hud .mid{font-size:10px}#hud .mid b{font-size:12px;white-space:nowrap}#hud .mid .goal{margin-left:3px}}
 #hud .x2{color:var(--red);font-weight:900}
 /* 吹き出し：相手のあごの下（横長の画面では顔の右）に毎フレーム合わせる */
 #bubble{display:none;position:fixed;z-index:11;left:50%;top:50%;transform:translateX(-50%);width:min(92vw,460px);background:rgba(246,239,226,.96);color:#24182e;border-radius:14px;padding:5px 12px;font-size:14px;line-height:1.55;box-shadow:0 4px 18px rgba(0,0,0,.45);pointer-events:none}
@@ -1423,10 +1427,12 @@ function say(text, e, nerv) {
   if (e) setFace(e, nerv);
   oppParts.talk = 1;
 }
+// いまの目標（局のあいだずっと上に出しておく）
+const GOAL = { god: "ピエロをかわして神を出せ", clown: "神の手にピエロをぶつけろ" };
 function hud() {
   const ex = S.round > ROUNDS;
   $("hud").innerHTML = `<div class="sc">あなた <b>${S.p}</b></div>
-    <div class="mid"><b>${ex ? `延長 ${S.round - ROUNDS}局目` : `第${S.round}局 / ${ROUNDS}`}・${S.turn || 1}手目</b>${S.dbl ? `<span class="x2">座長の神×2</span> ・ ` : ""}あなたは<span class="side ${S.side}">${sideName(S.side)}</span></div>
+    <div class="mid"><b>${ex ? `延長 ${S.round - ROUNDS}局目` : `第${S.round}局 / ${ROUNDS}`}・${S.turn || 1}手目${S.dbl ? `<span class="x2">座長の神×2</span>` : ""}</b><span class="side ${S.side}">${sideName(S.side)}</span><span class="goal">${GOAL[S.side]}</span></div>
     <div class="sc"><b>${S.c}</b> 相手</div>`;
   $("hud").className = "on";
 }
@@ -1642,9 +1648,9 @@ G.title = () => {
     </div>
     <div class="card"><h2>🎪 遊び方</h2>
       <ul class="rules">
-        <li>札は<b>神・人間・ピエロ</b>。神側は神1枚＋人間4枚、ピエロ側は<em>ピエロ1枚</em>＋人間4枚。毎手1枚ずつ同時に出す。</li>
-        <li>人間どうしは何も起きない。ピエロ側が勝てるのは<em>神が降りる手にピエロを合わせたときだけ</em>。ピエロで勝てば<em>4点</em>、神で勝つと<b>1点</b>。</li>
-        <li>1試合4局。1局ごとに神側とピエロ側が入れ替わる。</li>
+        <li><em>ピエロ側</em>：神が出る手を読んで、<em>同じ手でピエロをぶつけろ</em>。当たれば<em>4点</em>。</li>
+        <li><b>神側</b>：ピエロに当てられないように、<b>神を出せ</b>。逃げ切れば<b>1点</b>。</li>
+        <li>手札は5枚：切り札（神かピエロ）1枚と、何も起きない人間4枚。毎手1枚ずつ同時に出す。1試合4局で、局ごとに神側とピエロ側が入れ替わる。</li>
         <li>札を出す前に<b>揺さぶり</b>で「この手で出す」「まだ出さない」と言える。本当でも嘘でもいい。相手も「次は神だ」などと揺さぶってくる。<b>言葉と、汗やしぐさ</b>を読め。</li>
         <li>1局に1回だけ<b>問い詰める</b>ことができる。「この手で出すつもりだろう？」と聞いて、相手の反応を見る。</li>
       </ul>
@@ -1728,7 +1734,7 @@ function newTurn() {
   // 5手目はおたがい切り札しか残らないので、揺さぶりは使えない
   shakeBar(S.turn < 5);
   // 説明は最初の2局の1手目だけ
-  guide(S.turn === 1 && S.round <= 2 && S.stage === 0 ? (S.side === "god" ? "神を降ろす手を、ピエロに読まれるな<br>手札をタップして出す（先に揺さぶってもいい）" : "神が降りる手を読んで、ピエロを合わせろ<br>手札をタップして出す（先に揺さぶってもいい）") : "");
+  guide(S.turn === 1 && S.round <= 2 && S.stage === 0 ? (S.side === "god" ? "ピエロと同じ手で神を出したら負け<br>手札をタップして出す（先に揺さぶってもいい）" : "神と同じ手でピエロを出せたら勝ち<br>手札をタップして出す（先に揺さぶってもいい）") : "");
   S.busy = false;
 }
 
