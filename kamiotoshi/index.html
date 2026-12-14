@@ -1200,11 +1200,21 @@ function resize() {
 }
 // 吹き出しを相手の顔の位置に合わせる
 const bubV = new THREE.Vector3();
+// 吹き出しの置き場所：縦画面はあごの下、PC（横長で高さが十分）は揺さぶりボタンの上、高さの足りない横画面は顔の横
+// 局の結果が出ているあいだは、卓の札を隠さないように顔の横へ
+const bubbleMode = () => camera.aspect >= 1 ? (innerHeight >= 520 && !(S && (S.done || S.roundOver)) && !$("sheet").firstElementChild ? " low" : " side") : "";
 function placeBubble() {
   const b = $("bubble");
   if (!b.classList.contains("on") || !oppParts.head) return;
+  const m = bubbleMode();
+  b.classList.toggle("low", m === " low"); b.classList.toggle("side", m === " side");
   oppParts.head.getWorldPosition(bubV);
-  if (camera.aspect >= 1) {
+  if (b.classList.contains("low")) {
+    // 揺さぶりボタン1段ぶんの高さを常に空けておく（ボタンが消えても吹き出しが跳ねないように）
+    const w = $("guideWrap").getBoundingClientRect(), base = Math.min(w.bottom - 44, w.height ? w.top : 1e9);
+    b.style.left = "50%";
+    b.style.top = (base - 12 - b.offsetHeight) + "px";
+  } else if (camera.aspect >= 1) {
     const cy = screenY(bubV);
     bubV.x += .16; bubV.project(camera);
     b.style.left = ((bubV.x + 1) / 2 * innerWidth + 14) + "px";
@@ -1256,7 +1266,8 @@ function placeCenter() {
   const c = $("center"), hb = $("hud").getBoundingClientRect();
   let top = hb.height ? hb.bottom + 6 : 60, bot = innerHeight * .84;
   const b = $("bubble");
-  if (b.classList.contains("on") && !b.classList.contains("side")) top = Math.max(top, b.getBoundingClientRect().bottom + 6);
+  if (b.classList.contains("on") && b.classList.contains("low")) bot = Math.min(bot, b.getBoundingClientRect().top - 6);
+  else if (b.classList.contains("on") && !b.classList.contains("side")) top = Math.max(top, b.getBoundingClientRect().bottom + 6);
   // 相手のあごより下に
   if (oppParts.head) { oppParts.head.getWorldPosition(bubV); bubV.y -= oppParts.chin || .14; top = Math.max(top, screenY(bubV) + 4); }
   for (const el of [$("mine"), $("shake"), $("guide"), $("sheet").firstElementChild]) if (el && el.offsetHeight) bot = Math.min(bot, el.getBoundingClientRect().top - 6);
@@ -1421,7 +1432,7 @@ function hidePanel() { $("panel").className = ""; }
 function say(text, e, nerv) {
   const o = OPP[S.stage];
   $("bubble").innerHTML = `<b class="who">${o.name}${S.side ? `・<span class="side ${other(S.side)}">${sideName(other(S.side))}</span>` : ""}</b>${text}`;
-  const side = camera.aspect >= 1 ? " side" : "";
+  const side = bubbleMode();
   $("bubble").className = "on" + side; void $("bubble").offsetWidth; $("bubble").className = "on pop" + side;
   placeBubble();
   if (e) setFace(e, nerv);
