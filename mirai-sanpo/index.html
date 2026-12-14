@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>みらいさんぽ｜AIが予想した5年後〜20年後の街を歩く3Dゲーム</title>
-<meta name="description" content="駅前から川までの小さな商店街を、2026年から2046年まで5年ごとに切り替えながら歩く1人称3Dの散歩ゲーム。運転席のないバス、歩道を行く配送ロボット、閉まったシャッター、空飛ぶタクシー、小川になった車道。AI（Claude）が「たぶんこうなる」と予想した街の変化49個を探して、ありそうかどうか答えよう。">
+<meta name="description" content="駅前から川までの小さな商店街を、2026年から2046年まで5年ごとに切り替えながら歩く1人称3Dの散歩ゲーム。運転席のないバス、歩道を行く配送ロボット、閉まったシャッター、空飛ぶタクシー、小川になった車道。駅のホームや住宅街の路地も歩ける。AI（Claude）が「たぶんこうなる」と予想した街の変化70個を探して、ありそうかどうか答えよう。">
 <meta property="og:title" content="みらいさんぽ｜AIが予想した5年後〜20年後の街を歩く">
-<meta property="og:description" content="ボタンひとつで、同じ商店街の5年後・10年後・15年後・20年後へ。AIが予想した街の変化49個を探して歩く1人称3Dの散歩ゲーム。">
+<meta property="og:description" content="ボタンひとつで、同じ商店街の5年後・10年後・15年後・20年後へ。AIが予想した街の変化70個を探して歩く1人称3Dの散歩ゲーム。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://red-freegames.github.io/mirai-sanpo/">
 <meta property="og:site_name" content="RED FREE GAMES">
@@ -40,6 +40,7 @@ button{font-family:inherit}
 .vp canvas.gl:active{cursor:grabbing}
 .labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3}
 .mk{position:absolute;left:0;top:0;width:28px;height:28px;margin:-34px 0 0 -14px;border-radius:50%;display:grid;place-items:center;font:400 15px/1 "Dela Gothic One",sans-serif;color:var(--ink);background:var(--acc);border:2px solid #000;box-shadow:0 2px 0 #000;animation:bob 1.6s ease-in-out infinite;will-change:transform}
+.mk.talk{background:#fff;font-size:14px;font-family:system-ui,sans-serif}
 .mk.done{background:#eef2f5;color:#16a34a;width:20px;height:20px;margin:-26px 0 0 -10px;font:700 12px/1 "BIZ UDPGothic";opacity:.8;animation:none}
 @keyframes bob{50%{transform:translateY(-5px)}}
 .hud{position:absolute;left:10px;top:10px;z-index:6;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
@@ -91,6 +92,10 @@ button.pill:hover{border-color:var(--acc)}
 .tag{display:inline-block;font-weight:700;font-size:12px;color:#fff;border-radius:99px;padding:2px 10px;background:var(--tc)}
 .dcard h2{font:400 26px/1.25 "Dela Gothic One",sans-serif;margin:8px 0 8px}
 .dcard p{margin:0 0 10px}
+.tag.bold{background:#111;color:#fde047}
+.talkl p{background:#fff;border:2px solid #000;border-radius:14px;padding:8px 12px;margin:0 0 8px}
+.talkl b{display:block;font-size:12px;color:var(--tc)}
+.list .bd{display:inline-block;background:#111;color:#fde047;border-radius:6px;font-size:11px;padding:0 5px;margin-right:4px}
 .then{font-size:14px;background:#eef2f5;border-left:4px solid #94a3b8;border-radius:6px;padding:6px 10px}
 .conf{display:flex;align-items:center;gap:10px;margin:4px 0 12px;font-size:13px;font-weight:700}
 .conf .bar{flex:1;height:12px;border-radius:99px;background:#e5e7eb;border:1.5px solid #000;overflow:hidden;max-width:220px}
@@ -145,8 +150,9 @@ button.pill:hover{border-color:var(--acc)}
   <div class="labels" id="labels"></div>
   <div class="cross" id="cross" hidden></div>
   <div class="hud" id="hud" hidden>
-    <button class="pill" id="listBtn" type="button">発見 <b id="cntAll">0</b>/<span id="cntMax">49</span></button>
+    <button class="pill" id="listBtn" type="button">発見 <b id="cntAll">0</b>/<span id="cntMax">70</span></button>
     <div class="pill era" id="eraPill">この時代 <b id="cntEra">0</b>/<span id="cntEraMax">0</span></div>
+    <div class="pill" id="talkPill">会った人 <b id="cntTalk">0</b>/<span id="cntTalkMax">10</span></div>
   </div>
   <canvas class="mini" id="mini" width="184" height="472" hidden></canvas>
   <div class="toast" id="toast" hidden></div>
@@ -167,11 +173,12 @@ button.pill:hover{border-color:var(--acc)}
     <div class="card">
       <span class="kicker">AIが予想した、5年後から20年後の街</span>
       <h1>みらい<span class="a">さ</span><span class="b">ん</span><span class="c">ぽ</span></h1>
-      <p class="lead">駅前から川までの、たった100mの商店街「ことのは台商店街」。ボタンひとつで<b>2026年から5年ごとに2046年まで</b>、5つの時代を行き来しながら歩いてみよう。AI（Claude）が、いまの流れから「たぶんこうなる」と予想した街の変化が<b>49個</b>かくれています。先の時代ほど、予想は大胆に、確信度は低くなります。</p>
+      <p class="lead">駅前から川までの、たった100mの商店街「ことのは台商店街」。ボタンひとつで<b>2026年から5年ごとに2046年まで</b>、5つの時代を行き来しながら歩いてみよう。AI（Claude）が、いまの流れから「たぶんこうなる」と予想した街の変化が<b>70個</b>かくれています。先の時代ほど、予想は大胆に、確信度は低くなります。駅の中やホーム、住宅街の路地も歩けます。</p>
       <ul class="rules">
         <li><b>？マーク</b>に近づいて「調べる」と、予想の中身と<b>AIの確信度</b>が見られる。</li>
         <li>未来の予想には「ありそう／なさそう」で答えよう。全部見つけると、あなたとAIの未来の見え方をくらべた結果が出る。</li>
         <li>時代はいつでも切り替えOK。<b>同じ場所に立ったまま</b>切り替えると、変化がよく分かる。</li>
+        <li><b>💬マーク</b>は話しかけられる人。2026年に生まれた<b>ハル</b>と、喫茶店の<b>マスター</b>の20年を追いかけてみよう。</li>
       </ul>
       <div class="row"><button class="btn" id="startBtn" type="button">さんぽに出る</button><span id="saveLine" style="font-size:13px;font-weight:700"></span></div>
       <p class="note">PC：WASD・矢印キーで歩く／マウスをドラッグで見回す。スマホ：左下のスティックで歩く／画面をなぞって見回す。<br>※ 予想はあくまで予想です。街・お店・人物はすべて架空のものです。</p>
@@ -217,6 +224,8 @@ const DISC=[
  {id:'e0_job',era:0,name:'「スタッフ募集」の貼り紙',hint:'ラーメン屋さんの店先',text:'時給1,300円〜でも、なかなか人が来ない。人手不足はこの先もっと進むはず。10年後、この厨房は誰が回しているだろう。'},
  {id:'e0_phone',era:0,name:'歩きながらスマホ',hint:'歩道を歩いている人',text:'ほとんどの人が、手元の画面を見ながら歩いている。情報を見る場所は、手のひらから少しずつ「目の前」へ移っていく…と予想している。'},
  {id:'e0_deli',era:0,name:'料理を運ぶ自転車',hint:'車道を走っている',text:'大きな箱を背負って走る配達員さん。2026年の「すぐ届く」は、まだ人の脚が支えている。'},
+ {id:'e0_window',era:0,name:'駅員さんのいる窓口',hint:'駅の中',text:'「きっぷのことなら窓口へ」。駅員さんが座っていて、乗りかえも忘れ物も、聞けば教えてくれる。5年後、10年後の駅の中も歩いてみて。'},
+ {id:'e0_akiya',era:0,name:'路地の空き家',hint:'商店街から入る住宅街の路地',text:'雨戸が閉まったまま、庭の草がのびた家。日本の家の7軒に1軒は空き家。この路地の家たちが20年でどうなっていくか、時代を切り替えて見てみて。'},
  {id:'e0_bus',era:0,name:'運転手さんのいるバス',hint:'駅前のバス乗り場',text:'運転手さんが運転する、いつもの路線バス。でも運転手が足りなくて、減便や廃止になる路線が全国で増えている。'},
 
  {id:'e1_shuttle',era:1,conf:55,name:'運転席のない小さなバス',hint:'車道を走っている',text:'ハンドルも運転席もない小型バスが、駅と川べりをぐるぐる回っている。運転手不足に背中を押されて、まずは決まった短いルートから広がると予想。前に立つと、ちゃんと止まる。',then:'2026年は、運転手さんのいる大きなバスだった。'},
@@ -232,6 +241,11 @@ const DISC=[
  {id:'e1_bank',era:1,conf:70,name:'ATMだけ残った信用金庫',hint:'駅前の信用金庫',text:'窓口がなくなって、ATMコーナーだけが残った。お金の手続きのほとんどは、スマホの中へ。',then:'2026年は、窓口が開いていた。'},
  {id:'e1_ramen',era:1,conf:60,name:'料理を運ぶロボット',hint:'ラーメン屋さんの入口',text:'2026年に貼ってあった求人の紙が消えて、入口で配膳ロボットが待っている。足りない人手を、まずは「運ぶ仕事」から機械が引き受ける。',then:'2026年は「スタッフ募集」の貼り紙があった。'},
 
+ {id:'e1_facegate',era:1,conf:50,name:'顔で通る改札',hint:'駅の改札',text:'カードもスマホも出さずに、顔を見せるだけで改札が開く。いきなり全部が顔になるのではなく、まずは「ICカードと顔、どちらでも」から始まると予想。',then:'2026年は、ICカードをタッチしていた。'},
+ {id:'e1_doors',era:1,conf:75,name:'ホームの柵（ホームドア）',hint:'ホームの端',text:'ホームの端に、電車のドアに合わせて開く柵。転落事故を防ぐため、大きな駅から順に、街の小さな駅にも広がっていく。',then:'2026年のホームは、黄色い点字ブロックだけだった。'},
+ {id:'e1_4day',era:1,conf:20,name:'「週休3日」の求人広告',hint:'駅の中の広告',text:'「週休3日・月給そのまま」。人が足りない会社ほど、休みの多さで人を集めようとする。…と言いたいけど、5年でここまで広がるかはかなりあやしい。大胆予想。',then:'2026年の求人広告は「週休2日」がうたい文句だった。'},
+ {id:'e1_okihai',era:1,conf:70,name:'門の前の宅配ボックス',hint:'住宅街の路地の家',text:'塀の前に、鍵のかかる宅配ボックス。留守でも荷物を置いていける。運ぶ人が足りない時代、「1回で届ける」ための工夫は、どんどん当たり前になる。',then:'2026年は、留守だと不在票が入って、また来てもらっていた。'},
+
  {id:'e2_road',era:2,conf:35,name:'1本になった車道',hint:'通りのまんなか',text:'2車線だった車道が細い1本になり、空いた場所は木とベンチの並ぶ歩道に。車を持つ人が減って、街が「歩く人のための場所」に作り直されていく…という、少し願いもこめた予想。',then:'2026年は、車がすれ違う2車線の道路だった。'},
  {id:'e2_humanoid',era:2,conf:40,name:'荷物を運ぶ人型ロボット',hint:'歩道を歩いている',text:'人と同じ形のロボットが、段ボールを抱えて歩いている。人の形をしているのは、人のために作られた階段やドアや道具を、そのまま使えるから。',then:'2026年は、人が荷物を抱えて運んでいた。'},
  {id:'e2_evtol',era:2,sky:1,r:26,conf:20,name:'駅ビルの空飛ぶタクシー',hint:'駅ビルの屋上',text:'駅ビルの屋上から、プロペラがたくさんついた「空飛ぶタクシー」が飛び立つ。正直に言うと、このゲームの予想でいちばん自信がない。飛んでいても、乗るのはまだ特別な日だけかも。',then:'2026年の駅ビルの屋上には、何もなかった。'},
@@ -246,6 +260,11 @@ const DISC=[
  {id:'e2_dog',era:2,conf:30,name:'散歩するロボット犬',hint:'おじいさんの足元',text:'おじいさんと一緒に歩くロボット犬。転んだら家族に知らせて、道に迷ったら案内する。ペットというより「見守り役」。',then:'2026年に歩いていたのは、本物の犬だけ。'},
  {id:'e2_cool',era:2,conf:70,name:'まちの涼み処',hint:'古い木造の家があった場所',text:'空き家だった古い家が、誰でも休める「クールシェルター」に。冷房と冷たい水。暑さから逃げ込める場所は、10年後の街に欠かせないと思う。',then:'2031年は「売物件」の空き家だった。'},
 
+ {id:'e2_driverless',era:2,conf:40,name:'運転士のいない電車',hint:'ホームの案内板',text:'電車の先頭に、運転士さんがいない。決まったレールの上だけを走る電車は、じつは車よりも自動運転に向いている。運転士不足も、背中を押す。',then:'2026年は、運転席に運転士さんがいた。'},
+ {id:'e2_space',era:2,conf:10,name:'宇宙旅行の広告',hint:'駅の中の広告',text:'「宇宙ステーションに4泊5日」。値段はまだ家が買えるくらい。それでも駅に広告が出るくらいには「旅行のひとつ」に近づいている…という、ほぼ夢の予想。',then:'2026年に宇宙へ行けたのは、ほんのひと握りの人だけだった。'},
+ {id:'e2_meat',era:2,conf:15,name:'培養肉バーガーのお店',hint:'駅の中のお店',text:'牛を育てずに、細胞から育てたお肉のハンバーガー。味は本物そっくり…らしい。値段の高さと「なんとなく不安」の壁が高いので、確信度は低め。',then:'2026年のハンバーガーのお肉は、ぜんぶ牛から。'},
+ {id:'e2_homeport',era:2,sky:1,r:9,conf:30,name:'家の横のドローンポート',hint:'住宅街の路地、屋根の高さ',text:'一軒家の横に、小さなドローンの発着台。薬や日用品が空から直接届く。マンションの屋上から始まったものが、ふつうの家にも降りてくると予想。',then:'2031年のドローンポートは、マンションの屋上だけだった。'},
+
  {id:'e3_mobi',era:3,conf:45,name:'一人乗りの自動いす',hint:'歩道をゆっくり走っている',text:'足が弱くなった人を乗せて、歩道をゆっくり走る一人乗りの乗り物。行き先を言えば連れて行ってくれる。車の免許を返したあとの「足」になる。',then:'2026年は、杖をついて歩くか、家族の車に乗せてもらっていた。'},
  {id:'e3_cargo',era:3,conf:20,name:'地面から出てくる荷物',hint:'駅に近い歩道の、四角いふた',text:'歩道の小さなハッチから、荷物がせり上がってくる。地下の細いトンネルを、荷物だけが走っているという予想。人手が足りない物流は、空と地下に逃げていく。',then:'2026年は、トラックと配達員さんが運んでいた。'},
  {id:'e3_heat',era:3,conf:55,name:'「昼は出歩かないで」の柱',hint:'駅前広場',text:'暑さ指数を表示する柱が「11時〜16時は外出をひかえて」と呼びかける。夏の昼間は、街が昼寝する時間になるかもしれない。お店も朝と夕方だけ開く。',then:'2026年は、暑くても昼に出歩いていた。'},
@@ -254,20 +273,46 @@ const DISC=[
  {id:'e3_garden',era:3,conf:50,name:'空き地のみんなの畑',hint:'不動産屋さんがあった場所',text:'閉まったままだった不動産屋さんが取り壊されて、近所の人が野菜を育てる畑に。建物を建て直すより、空き地をそのまま使うほうが早い時代。',then:'2036年は、ツタに覆われたシャッターだった。'},
  {id:'e3_chef',era:3,conf:35,name:'ラーメンを作るロボットアーム',hint:'ラーメン屋さんの窓',text:'窓ぎわでロボットアームが麺の湯切りをしている。味を決めるのは今も三代目、作るのはロボット。お店の味は、人が守る。',then:'2026年は「スタッフ募集」の貼り紙があった。'},
 
+ {id:'e3_short',era:3,conf:50,name:'2両になった電車',hint:'ホームのはしのロープ',text:'乗る人が減って、6両だった電車が2両に。そのかわり本数を増やして、待ち時間を短くした。使わなくなったホームのはしは、ロープで閉じられている。',then:'2026年は、6両の電車が来ていた。'},
+ {id:'e3_bci',era:3,conf:10,name:'「考えるだけで入力」の広告',hint:'駅の中の広告',text:'頭に小さな機械をつけて、考えるだけで文字を打つ。まずは病気や障がいのある人の道具として広がるはず。駅に広告が出るほど「みんなの物」になるかは…かなり大胆な予想。',then:'2026年は、指で画面をタッチしていた。'},
+ {id:'e3_moon',era:3,conf:5,name:'月面ホテルの広告',hint:'駅の中の広告',text:'「月の夜明けを、窓から」。月に人が泊まれる建物ができる…というのは、このゲームでもかなり上位のあやしさ。でも、人がもう一度月を目指しているのは、2026年の本当の話。',then:'2026年、人はまだ月に泊まれなかった。'},
+ {id:'e3_120',era:3,conf:20,name:'「人生120年」の広告',hint:'駅の中の広告',text:'「120歳まで、元気に」をうたうクリニックの広告。老いをゆっくりにする研究は進んでいる。でも15年で寿命がそこまで延びるかは、正直わからない。広告がちょっと言いすぎ、というのも含めて予想。',then:'2026年の日本の平均寿命は、男性が約81歳、女性が約87歳だった。'},
+ {id:'e3_solarfarm',era:3,conf:40,name:'空き家のあとの「発電する畑」',hint:'住宅街の路地の空き地',text:'空き家を取り壊したあとに、畑と、その上に高く並んだ太陽光パネル。野菜を育てながら、電気もつくる。人が減った住宅街の空き地の、新しい使い方。',then:'2031年は、ここに空き家があった。'},
+ {id:'e3_newfamily',era:3,conf:45,name:'空き家に越してきた家族',hint:'住宅街の路地の奥',text:'空き家だった家が直されて、新しい家族が住みはじめた。表札は「グエン・佐藤」。安く借りられる空き家が、外から来た人や若い家族の住まいになる。',then:'2036年は、空き家だった。'},
+
  {id:'e4_stream',era:4,conf:15,name:'車道が小川に',hint:'通りのまんなか',text:'車道がなくなって、地下に埋められていた川がもう一度地上に出てきた。浅いから入ってもOK。荷物は地下と空、人は歩きと小さな乗り物で。20年後の予想の中でも、かなり夢寄り。',then:'2026年は、車がすれ違う2車線の道路だった。'},
  {id:'e4_robots',era:4,conf:25,name:'人よりロボットが多い通り',hint:'歩道を歩いている',text:'数えてみると、歩いている人よりロボットのほうが多い。荷物運び、掃除、見守り。人が減った街を、ロボットが回している。',then:'2026年に歩いていたのは、ほとんど人だった。'},
  {id:'e4_quiet',era:4,conf:45,name:'閉まった美容院',hint:'美容院',text:'40年以上続いた美容院も、店主が引退して閉店。継ぐ人がいないお店は、20年でかなり減っていると思う。通りは少し静かになった。',then:'2041年までは営業していた。'},
  {id:'e4_battery',era:4,conf:40,name:'まちの大きな電池',hint:'駅前広場のはし',text:'駅前に、街のみんなで使う大きな蓄電池。昼に屋根や壁で発電した電気をためて、夜や停電のときに使う。電気は「遠くから届くもの」から「街でつくってためるもの」へ。',then:'2026年の電気は、ほとんど遠くの発電所から届いていた。'},
  {id:'e4_sky',era:4,sky:1,r:26,conf:15,name:'毎日飛ぶ空のタクシー',hint:'駅ビルの屋上',text:'2036年は特別な日だけだった空飛ぶタクシーが、20年後には通勤にも使われている…かもしれない。発着の回数も増えた。確信度はかなり低め。',then:'2036年は、たまに飛ぶだけだった。'},
- {id:'e4_station',era:4,conf:45,name:'駅員さんのいない駅',hint:'駅の入口',text:'改札にも窓口にも人がいない。困ったら、AIの案内板に話しかける。地方の駅ではもう始まっていることが、街の駅にも広がる。',then:'2026年は、窓口に駅員さんがいた。'},
+ {id:'e4_station',era:4,conf:45,name:'駅員さんのいない駅',hint:'駅の中',text:'改札にも窓口にも人がいない。困ったら、AIの案内板に話しかける。地方の駅ではもう始まっていることが、街の駅にも広がる。',then:'2026年は、窓口に駅員さんがいた。'},
  {id:'e4_akiya',era:4,conf:35,name:'森にかえした区画',hint:'畑だった空き地',text:'畑だった空き地に木を植えて、小さな森に。人が減った街では、建物を建てずに「緑にかえす」場所が増えていくと予想。',then:'2041年は、みんなの畑だった。'},
+ {id:'e4_market',era:4,conf:25,name:'ホームの朝市',hint:'ホームのはし（使わなくなった所）',text:'1両の電車しか止まらなくなって、空いたホームで朝市。農家さんが電車に野菜をのせて運んできて、そのまま売る。駅は「乗る場所」から「集まる場所」へ。',then:'2041年は、ロープで閉じられていた。'},
+ {id:'e4_mayor',era:4,conf:5,name:'AIの副市長',hint:'駅の中の広告（市のお知らせ）',text:'「AI副市長が、24時間あなたの声を聞きます」。決めるのは人、でも意見を集めて整理するのはAI。…いちばん自信がない予想のひとつ。自分のことなので、なおさら。',then:'2026年、市への意見は窓口やアンケートで集めていた。'},
+ {id:'e4_elevator',era:4,conf:1,name:'宇宙エレベーター',hint:'川べりの望遠鏡',text:'望遠鏡をのぞくと、川の向こうのずっと遠くに、空へまっすぐ伸びる細い線。宇宙まで続くケーブルを、箱がのぼっていく。確信度1%。20年では、まずできない。でも「ありえない」とまでは、言いきらないでおく。',then:'2026年の空には、何もなかった。'},
+ {id:'e4_tanuki',era:4,conf:30,name:'路地を歩くタヌキ',hint:'住宅街の路地のどこか',text:'森になった空き地から、タヌキが出てきた。人が減った街には、動物が戻ってくる。かわいいけど、畑を荒らされることも。',then:'2026年の路地を歩いていたのは、人と猫くらい。'},
+ {id:'e4_pet',era:4,conf:10,name:'犬のことばを訳す首輪',hint:'住宅街の路地の家の庭',text:'首輪のスピーカーから「さんぽ、まだ？」。鳴き声や体の動きから、犬の気持ちをことばにする首輪。…と書いたけど、半分冗談みたいな予想。確信度10%。',then:'2026年は、犬の気持ちは顔を見て想像していた。'},
  {id:'e4_lens',era:4,conf:15,name:'メガネなしで看板が見える人',hint:'歩道を歩いている人',text:'あの浮かぶ看板、この人はメガネをかけていないのに見えている。コンタクトレンズか、目のすぐそばの何かで。20年後の予想は、正直ほとんどSF。',then:'2036年は、メガネをかけた人にしか見えなかった。'},
 
  {id:'u_kissa',era:-1,conf:70,name:'純喫茶 白樺',hint:'どの時代にもある、レトロなお店',text:'20年たっても、同じ場所で同じ看板。値段は少し上がったけど、ナポリタンの味はたぶん変わらない。変わる街の中で、変わらない場所もちゃんと残ると予想。'},
  {id:'u_torii',era:-1,conf:95,name:'神社の鳥居',hint:'川べりの公園のはし',text:'何百年も前からここにある小さな神社。20年なんて、この鳥居にとってはほんの一瞬。'},
  {id:'u_vend',era:-1,conf:85,name:'自動販売機',hint:'駐車場の前',text:'ロボットが歩いても、車道が川になっても、自動販売機はたぶんここにある。日本の街の、いちばんしぶとい風景。'},
- {id:'u_sento',era:-1,conf:40,name:'銭湯 松の湯',hint:'えんとつのあるお店',text:'銭湯は全国で減り続けている。だから正直、確信度は低め。それでも「残っていてほしい」という気持ちをこめて、20年後もここに置いた。'}
+ {id:'u_sento',era:-1,conf:40,name:'銭湯 松の湯',hint:'えんとつのあるお店',text:'銭湯は全国で減り続けている。だから正直、確信度は低め。それでも「残っていてほしい」という気持ちをこめて、20年後もここに置いた。'},
+
+ // 会える人（時代をこえて出てくる）。talk:1 は予想の数に入れない
+ {id:'p_haru0',era:0,talk:1,name:'ハル（0さい）とお母さん',hint:'川べりの公園',lines:[['お母さん','こんにちは。この子はハル。先月生まれたばかりなの。'],['お母さん','この子が大人になるころ、この街はどうなってるんだろうね。ぜんぜん想像つかないな。']],next:'5年後のハルは、住宅街の路地にいるみたい。'},
+ {id:'p_m0',era:0,talk:1,name:'喫茶店のマスター',hint:'純喫茶 白樺の前',lines:[['マスター','いらっしゃい。ブレンド450円。この値段、いつまでもつかねえ。'],['マスター','この店は親父の代から50年。あと20年は…どうだろうね、はは。']],next:'5年後も、マスターは店の前にいる。'},
+ {id:'p_haru1',era:1,talk:1,name:'ハル（5さい）とおじいちゃん',hint:'住宅街の路地',lines:[['ハル','あのね、きょうの おやつ、ロボットが もってきたの！'],['おじいちゃん','この路地も、空き家が増えたなあ。ハルが大きくなるころには、どうなってるやら。']],next:'10年後のハルは、みんなのセンターの前にいる。'},
+ {id:'p_m1',era:1,talk:1,name:'喫茶店のマスター',hint:'純喫茶 白樺の前',lines:[['マスター','520円にしたよ。豆も電気代も上がってね。'],['マスター','となりの本屋さんが閉めちゃってさ。さびしくなった。…うちは、まだやるよ。']],next:'10年後のマスターも、店の前にいる。'},
+ {id:'p_haru2',era:2,talk:1,name:'ハル（10さい）',hint:'みんなのセンターの前',lines:[['ハル','学校がなくなって、ここが「みんなのセンター」になったの。図書館もあるし、おばあちゃんたちもいるよ。'],['ハル','クラスは12人。となり町の子とは、メガネごしにいっしょに授業するんだ。'],['ハル','放課後はマスターのお店に行くの。コーヒーは苦くて飲めないけど、においが好き。']],next:'15年後のハルは、駅のホームで電車を待っている。'},
+ {id:'p_m2',era:2,talk:1,name:'喫茶店のマスター',hint:'純喫茶 白樺の前',lines:[['マスター','ブレンド600円。…注文はメガネからでもできるけど、わたしは口で聞くほうが好きでね。'],['マスター','近所のハルちゃんが、よく店をのぞきに来るんだ。コーヒーのにおいが好きなんだって。']],next:'15年後のマスターは、昼のあいだ、川べりの公園にいる。'},
+ {id:'p_haru3',era:3,talk:1,name:'ハル（15さい）',hint:'駅のホーム',lines:[['ハル','電車、2両になっちゃった。でも、あんまり待たずに来るから、べつにいい。'],['ハル','放課後は、マスターに豆の挽き方を習ってる。ロボットに負けないコーヒーを、いれられるようになりたいんだ。']],next:'20年後のハルは…喫茶店の前にいる。'},
+ {id:'p_m3',era:3,talk:1,name:'喫茶店のマスター',hint:'川べりの公園のベンチ',lines:[['マスター','昼は暑すぎて、店は閉めてるんだ。夕方からまた開ける。ここは川の風が通って、いちばん涼しくてね。'],['マスター','腰がもうね。ハルちゃんに、豆の挽き方を教えてるところ。筋がいいんだ、あの子。']],next:'20年後のマスターは、喫茶店の前でコーヒーを飲んでいる。'},
+ {id:'p_haru4',era:4,talk:1,name:'ハル（20さい）',hint:'純喫茶 白樺の前',lines:[['ハル','いらっしゃいませ。マスターから、このお店を継ぎました。'],['ハル','ブレンドは750円。豆を挽くのは、わたしの手。注文を聞くのも、わたしの耳。ロボットにはまかせない、っていうのがこの店のルール。'],['ハル','生まれてからずっと、この通りで大きくなったけど。…うん、いい街だと思う。']]},
+ {id:'p_m4',era:4,talk:1,name:'もとマスター',hint:'純喫茶 白樺の前',lines:[['マスター','いまは毎朝ここに座って、ハルのいれたコーヒーを飲むのが仕事。'],['マスター','街はずいぶん変わった。でもね、コーヒーのにおいは、あのころと同じだよ。']]}
 ];
+const PRED=DISC.filter(d=>!d.talk),TALK=DISC.filter(d=>d.talk);
+const BOLD=d=>d.conf!==undefined&&d.conf<=20&&d.era>0;
 const DMAP={};DISC.forEach(d=>DMAP[d.id]=d);
 const eraColor=e=>e<0?EU:ERAS[e].c;
 const eraLabel=e=>e<0?'どの時代にも':ERAS[e].y+'年（'+ERAS[e].name+'）';
@@ -277,6 +322,7 @@ let SAVE={found:[],votes:{},done:0};
 try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s&&Array.isArray(s.found))SAVE={found:s.found.filter(id=>DMAP[id]),votes:s.votes||{},done:s.done||0};}catch(e){}
 const persist=()=>{try{localStorage.setItem(SKEY,JSON.stringify(SAVE))}catch(e){}};
 const isFound=id=>SAVE.found.includes(id);
+const nFound=()=>PRED.filter(d=>isFound(d.id)).length,nMet=()=>TALK.filter(d=>isFound(d.id)).length;
 
 /* =========================================================
    3D の土台
@@ -367,7 +413,7 @@ const DYN=[[],[],[],[],[]];                                  // 動く物の当�
 const ANCH={};                                         // 予想の目印の位置
 function anchor(g,id,x,y,z,e){const o=new THREE.Object3D();o.position.set(x,y,z);g.add(o);(ANCH[id]=ANCH[id]||{})[e]=o;return o;}
 function anchorOf(d,e){const a=ANCH[d.id];if(!a)return null;return a[e]||a.all||null;}
-const player={x:0,z:-46.5,yaw:Math.PI,pitch:0.02,bob:0};
+const player={x:0,z:-46.5,y:0,yaw:Math.PI,pitch:0.02,bob:0};
 
 /* ---------- 地面（共通） ---------- */
 plane(SG,600,600,M('#7d8178',{r:1}),0,-0.03,0);
@@ -381,18 +427,53 @@ OBSS.push({fence:1});
 // 対岸の街
 for(let i=0;i<22;i++){const w=rr(8,18),h=rr(6,34),x=-110+i*10+rr(-2,2);B(SG,w,h,rr(8,14),texMat(TX.winbg,w/4,h/4,{c:pick(['#e5e7eb','#d6d3d1','#cbd5e1','#e7e5e4'])}),x,0,rr(168,180));}
 
-/* ---------- 駅ビル（共通） ---------- */
+/* ---------- 駅ビル（共通）：中に入れる。奥の階段をのぼるとホーム ---------- */
 {
-  const g=new THREE.Group();SG.add(g);
-  B(g,52,15,22,'#d8d4cc',0,0,-80);
-  B(g,40,6.5,0.3,'#7aa0b8',0,4.5,-68.9,{r:.15,m:.3});
-  B(g,12,4.2,0.3,'#1f2a33',0,0,-68.85);
-  B(g,52,0.8,23,'#9ca3af',0,15,-80);
-  B(g,40,0.4,4,'#c7c2b8',0,4.1,-67);
-  for(const x of[-18,-6,6,18])CY(g,.25,.25,4.1,'#9ca3af',x,0,-65.4);
-  const s=sign(g,['ことのは台駅'],14,2.4,0,12.2,-68.7,{bg:'#1f3b57',fg:'#ffffff',dela:1,glow:.35});
+  const g=new THREE.Group();SG.add(g);const WC='#d8d4cc',OF='#e7e5e4';
+  for(const z of[-69.3,-90.7]){B(g,20,15,.6,WC,-16,0,z);B(g,20,15,.6,WC,16,0,z);B(g,12,10.5,.6,WC,0,4.5,z);}
+  for(const s of[-1,1])B(g,.6,15,22,WC,s*26,0,-80);
+  B(g,52.6,.8,22.2,'#9ca3af',0,15,-80);
+  B(g,51.4,.3,20.8,'#f8fafc',0,6,-80,{e:'#f1f5f9',ei:.45});
+  for(let x=-20;x<=20;x+=8)for(const z of[-73.5,-79.5,-85.5])B(g,4,.06,.8,'#ffffff',x,5.93,z,{e:'#ffffff',ei:.9});
+  plane(g,51.4,20.8,texMat(TX.tile,26,10,{c:'#f1ede6'}),0,0.012,-80);
+  B(g,40,6.5,.3,'#7aa0b8',0,4.5,-68.9,{r:.15,m:.3});
+  B(g,40,.4,4,'#c7c2b8',0,4.1,-67,{e:'#e7e5e4',ei:.3});
+  for(const x of[-18,-6,6,18]){CY(g,.25,.25,4.1,'#9ca3af',x,0,-65.4);OBSS.push({x,z:-65.4,r:.3});}
+  sign(g,['ことのは台駅'],14,2.4,0,12.2,-68.7,{bg:'#1f3b57',fg:'#ffffff',dela:1,glow:.35});
   const ck=CY(g,1.1,1.1,0.25,'#f8fafc',19,10.5,-68.7,{},28);ck.rotation.x=Math.PI/2;
-  OBSS.push({x:0,z:-66.2,w:46,d:1,box:1});
+  // 窓口（左の壁ぎわ）
+  B(g,4.5,3.2,6,OF,-23.45,0,-73);B(g,1.4,.6,6,OF,-20.5,2.6,-73);for(const z of[-70.1,-75.9])B(g,1.4,3.2,.2,OF,-20.5,0,z);
+  B(g,.5,1.0,6,'#d6d3d1',-19.6,0,-73);
+  sign(g,['きっぷ・ご案内'],3,.45,-19.77,2.9,-73,{bg:'#1e3a8a',fg:'#fff'}).rotation.y=Math.PI/2;
+  // 階段（ホームへ）
+  for(let k=0;k<4;k++)B(g,12,(k+1)*.275,.86,'#cbd5e1',0,0,-87.41-k*.86);
+  for(const s of[-1,1])B(g,.3,1.5,3.6,'#9ca3af',s*6.15,0,-88.7);
+  sign(g,['のりば ↑','ひがしの ・ あおば 方面'],5,.75,0,5.15,-90.37,{bg:'#1e3a8a',fg:'#fff',sub:.55,glow:.3});
+  // ホーム
+  B(g,124,1.1,13.1,'#b4aea4',0,0,-96.95);
+  B(g,124,.02,.45,'#facc15',0,1.1,-102.75);
+  B(g,124,.03,.3,'#e7e5e4',0,1.1,-103.35);
+  B(g,80,.25,10.4,'#9ca3af',0,5.7,-96.6,{e:'#cbd5e1',ei:.3});
+  for(let x=-36;x<=36;x+=12){CY(g,.18,.18,4.6,'#9ca3af',x,1.1,-97);OBSS.push({x,z:-97,r:.25});}
+  for(let x=-36;x<=36;x+=8)B(g,2.4,.05,.25,'#ffffff',x,5.66,-99.5,{e:'#ffffff',ei:.8});
+  for(const s of[-1,1]){B(g,.08,1.0,12,'#9ca3af',s*38.7,1.1,-97);B(g,.1,.08,12,'#64748b',s*38.7,2.1,-97);}
+  {const p=new THREE.Group();p.position.set(-15,1.1,-101.6);g.add(p);for(const x of[-1.6,1.6])CY(p,.05,.05,2.4,'#6b7280',x,0,0);B(p,3.6,1.2,.08,'#f8fafc',0,1.3,0);
+    sign(p,['ことのは台','← あおば　　　　ひがしの →'],3.4,1.05,0,1.9,.05,{bg:'#ffffff',fg:'#1f2937',sub:.45});OBSS.push({x:-16.6,z:-101.6,r:.12},{x:-13.4,z:-101.6,r:.12});}
+  // 線路・砂利・柵・向こうの家
+  plane(g,280,8,M('#8b857c',{r:1}),0,0.01,-105.4);
+  for(const z of[-104.45,-105.95])B(g,280,.16,.12,'#6b7280',0,.06,z,{m:.6,r:.4});
+  {const im=new THREE.InstancedMesh(new THREE.BoxGeometry(.35,.08,2.4),M('#57534e'),200);const m4=new THREE.Matrix4();let i=0;for(let x=-138;x<=138&&i<200;x+=1.4){m4.makeTranslation(x,.04,-105.2);im.setMatrixAt(i++,m4);}im.count=i;g.add(im);}
+  B(g,280,1.8,.05,M('#94a3b8',{t:.4}),0,0,-110);for(let x=-138;x<=138;x+=6)B(g,.08,1.9,.08,'#64748b',x,0,-110);
+  for(let x=-130;x<=130;x+=rr(10,15)){const h=rr(6,22),w=rr(8,12);B(g,w,h,rr(8,12),texMat(TX.winbg,w/4,h/4,{c:pick(['#e5e7eb','#d6d3d1','#cbd5e1','#e7e5e4'])}),x,0,rr(-124,-117));}
+}
+/* ---------- 住宅街の路地（共通の地面。家は時代ごと） ---------- */
+{
+  plane(SG,42,4.8,M('#85878a',{r:.95}),27.1,0.015,6);
+  for(const z of[2.55,9.45])plane(SG,30.5,2.1,texMat(TX.grass,12,1,{c:'#a3c08a'}),33.2,0.01,z);
+  B(SG,.4,1.8,5.4,'#a8a29e',48.8,0,6);B(SG,12,14,22,texMat(TX.winbg,3,4,{c:'#e7e5e4'}),56,0,6);
+  CY(SG,.05,.05,2.7,'#555',6.4,0,3.5);
+  sign(SG,['ことのは台 二丁目','この先 住宅街'],1.5,.55,6.36,2.35,3.5,{bg:'#1e3a8a',fg:'#fff',sub:.55}).rotation.y=-Math.PI/2;
+  OBSS.push({x:6.4,z:3.5,r:.1});
 }
 /* ---------- 商店街の門（共通） ---------- */
 for(const z of[-47.6,47.6]){
@@ -409,6 +490,8 @@ for(const [x,z] of [[-17,-52],[17,-52],[-17,-64],[17,-64]]){tree(SG,x,z,1.1);OBS
 for(const [x,z] of [[-19,66],[-10,70],[11,69],[19,64],[16,71],[-19,57],[19,55]]){tree(SG,x,z,1.25,'#457a35');OBSS.push({x,z,r:.5});}
 function bench(g,x,z,ry=0){const b=new THREE.Group();b.position.set(x,0,z);b.rotation.y=ry;g.add(b);B(b,1.7,.08,.5,'#a16207',0,.45,0);B(b,1.7,.4,.06,'#a16207',0,.55,-.24);for(const s of[-.7,.7])B(b,.08,.45,.45,'#374151',s,0,0);return b;}
 for(const [x,z,ry] of [[-6,71,Math.PI],[0,71,Math.PI],[6,71,Math.PI],[13,62,-Math.PI/2]]){bench(SG,x,z,ry);OBSS.push({x,z,r:.9});}
+{const t=new THREE.Group();t.position.set(3,0,73.3);SG.add(t);CY(t,.08,.1,1.1,'#475569',0,0,0);const hd=B(t,.42,.36,.7,'#0f766e',0,1.1,0,{r:.4,m:.3});hd.rotation.x=-.25;for(const x of[-.1,.1])CY(t,.07,.07,.12,'#111',x,1.3,-.33).rotation.x=Math.PI/2;
+  sign(t,['ながめ','川の向こうまで見えます'],.7,.3,0,.75,.11,{bg:'#f8fafc',fg:'#0f766e',sub:.5});OBSS.push({x:3,z:73.3,r:.3});}
 /* ---------- 神社（共通） ---------- */
 {
   const g=new THREE.Group();g.position.set(-16,0,63);g.rotation.y=Math.PI/2;SG.add(g);
@@ -423,8 +506,8 @@ for(const [x,z,ry] of [[-6,71,Math.PI],[0,71,Math.PI],[6,71,Math.PI],[13,62,-Mat
 }
 /* ---------- 後ろの街並み（共通） ---------- */
 for(const side of[-1,1]){
-  for(let z=-46;z<46;z+=rr(8,12)){const w=rr(7,11),h=rr(8,26);B(SG,rr(10,16),h,w,texMat(TX.winbg,3,h/4,{c:pick(['#e5e7eb','#d6d3d1','#cbd5e1','#e7e5e4','#d4d4d8'])}),side*rr(24,30),0,z);}
-  for(let z=-92;z<-48;z+=12){const h=rr(10,28);B(SG,14,h,10,texMat(TX.winbg,3,h/4,{c:pick(['#e5e7eb','#d6d3d1','#cbd5e1'])}),side*32,0,z);}
+  for(let z=-46;z<46;z+=rr(8,12)){const w=rr(7,11),h=rr(8,26);if(side>0&&z>-23&&z<33)continue;B(SG,rr(10,16),h,w,texMat(TX.winbg,3,h/4,{c:pick(['#e5e7eb','#d6d3d1','#cbd5e1','#e7e5e4','#d4d4d8'])}),side*rr(24,30),0,z);}
+  for(let z=-80;z<-48;z+=12){const h=rr(10,28);B(SG,14,h,10,texMat(TX.winbg,3,h/4,{c:pick(['#e5e7eb','#d6d3d1','#cbd5e1'])}),side*34,0,z);}
   for(let z=52;z<74;z+=11){const h=rr(6,14);B(SG,12,h,9,texMat(TX.winbg,3,h/4,{c:pick(['#e7e5e4','#d6d3d1'])}),side*30,0,z);}
 }
 
@@ -466,6 +549,7 @@ const LOTS={
     const p1=B(ab,.7,1.1,.05,'#3f2a1c',0,0,0.18);p1.rotation.x=-0.17;
     sign(ab,['本日のブレンド',['450円','520円','600円','680円','750円'][e],'ナポリタンあります'],0.6,0.85,0,0.62,0.26,{bg:'#1f2a24',fg:'#fef9c3',sub:0.8}).rotation.x=-0.17;
     CY(g,.3,.25,.6,'#9a3412',3.9,0,0.6);SP(g,.45,'#3f7d3a',3.9,1,0.6);
+    if(e===3)poster(g,['暑さのため','11〜16時 お休み'],1.2,1.0,{w:.9,h:.7,fg:'#9a3412'});
     anchor(g,'u_kissa',0,3.6,0.4,e);if(e===1)anchor(g,'e1_price',-4.3,1.3,1.6,1);
     OBS[e].push({lot:g,lx:-4.3,lz:1.6,r:.5},{lot:g,lx:3.9,lz:.6,r:.4});},
   // 2 本屋 → シャッター → シェアハウス
@@ -560,9 +644,14 @@ const LOTS={
     if(e>=1){B(g,5,.25,5,'#334155',0,18.3,-5);sign(g,['D'],3,3,0,18.57,-5,{bg:'#334155',fg:'#facc15',dela:1}).rotation.x=-Math.PI/2;
       for(const [x,z] of[[-2.4,-2.6],[2.4,-2.6],[-2.4,-7.4],[2.4,-7.4]])B(g,.12,.12,.12,'#facc15',x,18.55,z,{e:'#facc15',ei:1});
       if(e===1)anchor(g,'e1_drone',0,18.8,-5,1);}},
-  // 4 花屋（ずっと）
-  (g,e)=>{shell(g,6,'#f6efe6');wins(g,6);front(g,{lit:1,frame:'#f9a8d4'});awn(g,'#f472b6');signb(g,['花屋 ブーケ'],{bg:'#fff',fg:'#be185d',dela:1,w:7,y:3.4});
-    for(let k=0;k<6;k++){CY(g,.22,.18,.45,'#94a3b8',-4.6+k*.9,0,1,{m:.5,r:.3});for(let f=0;f<4;f++)SP(g,.12,pick(['#f43f5e','#facc15','#f97316','#e879f9','#fafafa']),-4.7+k*.9+(f%2)*.18,.6+(f>>1)*.12,.95+(f%2)*.1,{},8);}},
+  // 4 路地の入口（左に小さな花屋、右にクリーニング屋）
+  (g,e)=>{for(const sd of[-1,1]){const cx=sd*4.25;B(g,3.3,sd<0?6:7,10,sd<0?'#f6efe6':'#e7e5e4',cx,0,-5);B(g,3.4,.3,10.2,'#8d8f91',cx,sd<0?6:7,-5);
+      for(const y of[3.7])B(g,1.8,1.4,.08,'#465a6c',cx,y,.03,{r:.25,m:.4});B(g,3.3,2.9,.12,'#5b6670',cx,0,.02);}
+    B(g,2.2,2.3,.06,'#9fbccb',-4.6,.35,.1,{r:.12,m:.25,e:'#fff3d6',ei:.28});awn(g,'#f472b6',{w:3.2,x:-4.25});
+    sign(g,['花屋 ブーケ'],2.9,.55,-4.25,3.15,.16,{bg:'#fff',fg:'#be185d',dela:1});
+    for(let k=0;k<3;k++){CY(g,.2,.16,.42,'#94a3b8',-5.4+k*.75,0,.9,{m:.5,r:.3});for(let f=0;f<4;f++)SP(g,.11,pick(['#f43f5e','#facc15','#f97316','#e879f9','#fafafa']),-5.5+k*.75+(f%2)*.17,.56+(f>>1)*.11,.85+(f%2)*.1,{},8);}
+    if(e<2){B(g,2.2,2.3,.06,'#c8d6de',4.25,.35,.1,{r:.12,m:.25,e:'#fff3d6',ei:.2});sign(g,['クリーニング ことの'],2.9,.55,4.25,3.15,.16,{bg:'#0369a1',fg:'#fff',dela:1});}
+    else{for(let i=0;i<2;i++)for(let j=0;j<3;j++)B(g,.9,.7,.4,'#0ea5a4',3.75+i*1,.2+j*.75,.3);sign(g,['無人クリーニング','24時間 ロッカーで受けわたし'],2.9,.6,4.25,3.15,.16,{bg:'#0f172a',fg:'#5eead4',sub:.55});}},
   // 5 古い家 → 空き家 → 涼み処
   (g,e)=>{const wc=e>=2?'#f2f2ee':'#8a6a4a';B(g,11,5.4,8.5,wc,0,0,-5.6);const r1=B(g,11.8,.3,5.4,'#4b5563',0,5.6,-3.6);r1.rotation.x=-0.42;const r2=B(g,11.8,.3,5.4,'#4b5563',0,5.6,-7.6);r2.rotation.x=0.42;
     B(g,11.8,1,.15,e===1?'#78716c':'#a8a29e',0,0,.2);
@@ -618,7 +707,7 @@ function bikeRider(){const g=new THREE.Group();
   P.torso.rotation.x=0.45;P.lL.rotation.x=-1.2;P.lR.rotation.x=-0.8;P.aL.rotation.x=P.aR.rotation.x=-1.25;
   B(P.torso,.46,.46,.4,'#f97316',0,.15,-.36);g.userData.P=P;return g;}
 function person(o={}){
-  const g=new THREE.Group();const P={};const k=o.kid?0.62:(o.h||0.94);
+  const g=new THREE.Group();const P={};const k=o.k||(o.kid?0.62:(o.h||0.94));
   const skin=o.skin||pick(['#f1c9a5','#e8b98f','#d9a47a','#f3d2b4']),shirt=o.shirt||pick(['#4b6584','#a5b1c2','#e17055','#6c5ce7','#00b894','#fdcb6e','#2d3436','#d63031','#f5f6fa']),pants=o.pants||pick(['#2f3640','#4b5563','#1e3a8a','#78716c']);
   const body=new THREE.Group();g.add(body);body.scale.setScalar(k);
   for(const s of[-1,1]){const hip=new THREE.Group();hip.position.set(s*.11,.88,0);body.add(hip);B(hip,.17,.86,.2,pants,0,-.86,0);B(hip,.19,.1,.29,o.shoe||'#222',0,-.88,.04);P[s<0?'lL':'lR']=hip;
@@ -634,6 +723,7 @@ function person(o={}){
   if(o.elder){torso.rotation.x=.22;if(o.cane){P.aR.rotation.x=-.25;CY(P.aR,.02,.02,.95,'#78350f',0,-1.5,.05);P.cane=1;}}
   if(o.suit){B(torso,.34,.5,.07,'#334155',0,.05,-.17);B(torso,.5,.08,.3,'#f97316',0,.02,0);}
   if(o.bag)B(torso,.32,.38,.16,o.bag,0,.12,-.21);
+  if(o.apron)B(torso,.42,.8,.03,o.apron,0,-.5,.145);
   g.userData.P=P;return g;}
 function animWalk(P,ph,amp=.5){const s=Math.sin(ph);P.lL.rotation.x=s*amp;P.lR.rotation.x=-s*amp;P.aL.rotation.x=-s*amp*.8;if(!P.phone&&!P.carry&&!P.cane)P.aR.rotation.x=s*amp*.8;}
 function humanoid(carry=true){const g=new THREE.Group();const P={};const W='#eef1f4',J='#3f4752';
@@ -729,6 +819,7 @@ function buildEra(e){
   const g=G[e];
   roadSurf(e);
   for(let i=0;i<8;i++){LOTS.L[i](lotGroup(e,-1,i),e);LOTS.R[i](lotGroup(e,1,i),e);}
+  buildStation(e);buildAlley(e);buildTalk(e);
   if(e===0){poles(0,[-1,1]);anchor(g,'e0_pole',-4.05,8.6,-18,0);}
   if(e===1){poles(1,[-1]);for(const z of[-36,-12,12,36]){B(g,.9,1.1,.55,'#4d7c5a',4.45,0,z,{r:.6});OBS[1].push({x:4.45,z,r:.55});}anchor(g,'e1_pole',4.45,1.5,-12,1);
     for(const z of[-42,-30,-18,-6,6,18,30,42]){B(g,.25,.25,.25,'#e5e7eb',4.2,6.1,z,{e:'#fefce8',ei:.5});CY(g,.07,.07,6.2,'#cbd5e1',4.2,0,z);OBS[1].push({x:4.2,z,r:.18});}}
@@ -843,13 +934,208 @@ function buildEra(e){
       OBS[4].push({x:15.5,z:-49.2,r:1.9});anchor(g,'e4_battery',15.5,2.6,-49.2,4);}
     // 無人駅
     {sign(g,['無人駅','わからないことは AI案内板に話しかけてください'],6,.8,0,5.4,-68.6,{bg:'#0f172a',fg:'#fef08a',sub:.5,glow:.4});
-      B(g,1,1.7,.6,'#e2e8f0',5,0,-64.5,{r:.3});const ki=sign(g,['AI案内板','話しかけてね'],.8,1,5,1.0,-64.18,{bg:'#0f172a',fg:'#67e8f9',sub:.6,glow:.6});
-      OBS[4].push({x:5,z:-64.5,r:.6});anchor(g,'e4_station',5,2.2,-64.5,4);}
+      B(g,1,1.7,.6,'#e2e8f0',6,0,-75.5,{r:.3});const ki=sign(g,['AI案内板','話しかけてね'],.8,1,6,1.0,-75.18,{bg:'#0f172a',fg:'#67e8f9',sub:.6,glow:.6});
+      OBS[4].push({x:6,z:-75.5,r:.6});anchor(g,'e4_station',6,2.2,-75.5,4);}
+    // 宇宙エレベーター（ずっと遠く）
+    {const em=new THREE.MeshBasicMaterial({color:0xdbe4ee,fog:false,transparent:true,opacity:.8});const c=new THREE.Mesh(new THREE.CylinderGeometry(2.2,5,3000,8),em);c.position.set(-250,1500,540);g.add(c);
+      const cl=new THREE.Mesh(new THREE.BoxGeometry(12,18,12),new THREE.MeshBasicMaterial({color:0x8b9bb0,fog:false}));g.add(cl);let t=0;UPD[4].push(dt=>{t=(t+dt*18)%420;cl.position.set(-250,30+t,540);});
+      const bs=new THREE.Mesh(new THREE.CylinderGeometry(30,40,26,10),new THREE.MeshBasicMaterial({color:0xc4ccd6,fog:false}));bs.position.set(-250,13,540);g.add(bs);
+      anchor(g,'e4_elevator',3,1.8,73.3,4);}
     // 堤防（2041年から）
     B(g,48,1.45,.5,'#b8b2a7',0,0,74.35);B(g,48,.12,.7,'#a8a29e',0,1.45,74.35);
     // ロボット犬をもう1ぴき
     {const d=robotDog();walker(4,d,{x:5.6,z:-10,dir:-1,speed:.9,anim:(P,ph,v)=>{const s=Math.sin(ph*1.5);P.legs.forEach((l,i)=>l.rotation.x=(i%3===0?s:-s)*.5*(v>.05?1:0));}});}
   }
+}
+
+/* =========================================================
+   駅の中とホーム（時代ごと）
+   ========================================================= */
+function trainSet(n,e){const g=new THREE.Group();const body=['#e5e7eb','#e5e7eb','#f8fafc','#f8fafc','#fff7ed'][e],st=['#16a34a','#0ea5a4','#8b5cf6','#db2777','#ea580c'][e];
+  for(let i=0;i<n;i++){const c=new THREE.Group();c.position.x=(i-(n-1)/2)*20;g.add(c);
+    B(c,19.6,3.0,2.9,body,0,.75,0,{r:.35,m:.35});B(c,19.62,.9,2.92,'#26323c',0,2.05,0,{r:.1,m:.5});
+    B(c,19.64,.16,2.94,st,0,1.62,0);B(c,19.3,.22,2.6,'#9ca3af',0,3.75,0,{m:.5,r:.4});
+    for(const dx of[-6,0,6])for(const sd of[-1,1])B(c,1.3,2.3,.05,'#cbd5e1',dx,1.05,sd*1.46,{m:.4,r:.3});
+    for(const wx of[-7,7])B(c,2.8,.6,2.4,'#1f2328',wx,.15,0);}
+  const fx=-n*10;B(g,.12,1.0,2.4,'#111827',fx+.1,2.0,0,{r:.1,m:.6});
+  for(const sd of[-.8,.8])B(g,.06,.2,.35,'#fff7d6',fx+.05,1.2,sd,{e:'#fff7d6',ei:1});
+  sign(g,[e<2?'各駅停車 ひがしの':'自動運転 ひがしの'],1.6,.3,fx-.02,3.3,0,{bg:'#111',fg:'#fbbf24'}).rotation.y=-Math.PI/2;
+  return g;}
+function buildStation(e){const g=G[e];const n=[6,6,4,2,1][e];
+  // 窓口
+  if(e<2){B(g,.04,1.6,5.6,'#bfdbfe',-19.88,1.0,-73,{t:.35});const st=person({shirt:'#1e3a8a',pants:'#1e3a8a'});st.position.set(-20.6,0,-73);st.rotation.y=Math.PI/2;g.add(st);
+    if(e===0)anchor(g,'e0_window',-19.3,2.0,-73,0);}
+  else{B(g,.05,1.6,5.6,'#94a3b8',-19.88,1.0,-73,{m:.3});sign(g,['窓口は終了しました',e<4?'ご用の方はインターホンへ':'AI案内板へどうぞ'],2.4,.6,-19.82,1.9,-73,{bg:'#f8fafc',fg:'#334155',sub:.6}).rotation.y=Math.PI/2;}
+  // 改札
+  const gs=e===0?['改札口','ICカードをタッチしてください']:e===1?['顔認証改札','顔を見せるだけで通れます（ICカードも使えます）']:['改札なし','通りぬけると自動で精算されます'];
+  sign(g,gs,6,1,0,4.6,-81.9,{bg:'#1e3a8a',fg:'#fff',sub:.5,glow:.3});for(const x of[-2.6,2.6])CY(g,.03,.03,.9,'#64748b',x,5.1,-81.9);
+  if(e<2){const gc=e===0?'#2563eb':'#0ea5a4';
+    for(const x of[-7.5,-4.5,-1.5,1.5,4.5,7.5]){B(g,.32,1.05,1.8,'#d1d5db',x,0,-82,{r:.4,m:.3});B(g,.34,.05,1.82,gc,x,1.05,-82,{e:gc,ei:.5});
+      if(e===0)B(g,.24,.03,.3,'#93c5fd',x,1.1,-81.45,{e:'#60a5fa',ei:.8});
+      else{B(g,.26,.34,.06,'#0f172a',x,1.1,-81.08);B(g,.12,.12,.012,'#5eead4',x,1.21,-81.045,{e:'#5eead4',ei:1.2});}
+      OBS[e].push({x,z:-81.5,r:.2},{x,z:-82.5,r:.2});}
+    for(const sd of[-1,1]){B(g,17,1.0,.06,'#94a3b8',sd*16.9,0,-82,{t:.6});B(g,17,.08,.1,'#64748b',sd*16.9,1.0,-82);for(let x=8.2;x<=25.4;x+=.5)OBS[e].push({x:sd*x,z:-82,r:.12});}
+    if(e===1)anchor(g,'e1_facegate',1.5,1.9,-81.3,1);}
+  else B(g,24,.015,.25,'#22d3ee',0,.012,-82,{e:'#22d3ee',ei:.8});
+  // 券売機
+  for(let i=0;i<[3,3,2,1,1][e];i++){const z=-71.5-i*1.3;B(g,.7,1.8,1.1,'#e2e8f0',25.35,0,z,{r:.4});B(g,.04,.55,.8,e<2?'#1e3a8a':'#0f172a',24.98,.95,z,{e:e<2?'#3b82f6':'#22d3ee',ei:.45});OBS[e].push({x:25.2,z,r:.55});}
+  sign(g,[e<2?'きっぷうりば':'チャージ'],2.6,.45,25.66,2.6,-72.8,{bg:'#1e3a8a',fg:'#fff'}).rotation.y=-Math.PI/2;
+  // 広告（壁に4枚）
+  const AD=[
+   [[['ことのは台 夏まつり','8月2日（土）・3日（日）'],'#fef3c7','#9a3412'],[['転職するなら','週休2日・残業少なめ'],'#eff6ff','#1e40af'],[['新築マンション','3LDK 4,980万円〜'],'#f8fafc','#334155'],[['まちの歯医者さん','駅から歩いて3分'],'#ecfeff','#0e7490']],
+   [[['週休3日・月給そのまま','いっしょに働きませんか'],'#fff7ed','#c2410c','e1_4day'],[['メガネで翻訳','45の言葉に対応'],'#0f172a','#5eead4'],[['ことのは台 夏まつり','ボランティア募集'],'#fef3c7','#9a3412'],[['オンライン診療','スマホで、すぐ'],'#ecfdf5','#047857']],
+   [[['宇宙ステーション 4泊5日','いまなら 1億2,000万円'],'#0b1026','#c4b5fd','e2_space'],[['家事ロボ、借りませんか','月9,800円から'],'#111827','#a5f3fc'],[['ことのは台 夏まつり','8月の第1土曜'],'#fef3c7','#9a3412'],[['自動運転バス','24時間 ・ 呼べば来る'],'#f5f3ff','#6d28d9']],
+   [[['考えるだけで、文字が打てる','あたまにつける入力デバイス'],'#0f172a','#f9a8d4','e3_bci'],[['月の夜明けを、窓から','月面ホテル 予約受付中'],'#0b1026','#fde68a','e3_moon'],[['120歳まで、元気に','老化ケア・クリニック'],'#fdf2f8','#be185d','e3_120'],[['昼は休もう','11時〜16時 外出ひかえめに'],'#7f1d1d','#fde68a']],
+   [[['市からのお知らせ','AI副市長が 24時間 あなたの声を聞きます'],'#f8fafc','#1e3a8a','e4_mayor'],[['月面ホテル','ファミリープラン はじめました'],'#0b1026','#fde68a'],[['宇宙エレベーター 試験運行中','川べりの望遠鏡から見えるかも'],'#0f172a','#fdba74'],[['ことのは台 朝市','毎朝7時から ホームにて'],'#fef3c7','#9a3412']]
+  ][e];
+  [[-25.64,-79.5,1],[-25.64,-85.5,1],[25.64,-79,-1],[25.64,-86,-1]].forEach(([x,z,sd],i)=>{const a=AD[i];B(g,.12,2.7,3.9,'#475569',x,.95,z);
+    sign(g,a[0],3.6,2.4,x+sd*.075,2.3,z,{bg:a[1],fg:a[2],sub:.45,glow:.35,dela:1}).rotation.y=sd*Math.PI/2;if(a[3])anchor(g,a[3],x+sd*.5,2.3,z,e);});
+  // 培養肉バーガー（2036年から）
+  if(e>=2){const st=new THREE.Group();st.position.set(15,0,-77.5);g.add(st);B(st,3.4,1.05,1.2,'#f8fafc',0,0,.3,{r:.4});B(st,3.6,.12,1.9,'#16a34a',0,2.5,0);B(st,3.4,2.5,.1,'#dcfce7',0,0,-.7);
+    for(const x of[-1.65,1.65])CY(st,.05,.05,2.5,'#9ca3af',x,0,.85);
+    sign(st,['培養肉バーガー','牛を育てずにつくったお肉 ・ 980円'],3.4,.8,0,3.05,.9,{bg:'#14532d',fg:'#bbf7d0',sub:.5,glow:.4});
+    if(e<4){const c=person({shirt:'#16a34a',apron:'#f8fafc'});c.position.set(0,0,-.25);st.add(c);}else{const r=humanoid(false);r.position.set(0,0,-.25);st.add(r);}
+    for(let k=0;k<3;k++){CY(st,.12,.12,.06,'#d97706',-1+k,1.05,.4,{},12);}
+    OBS[e].push({x:13.8,z:-77.4,r:.8},{x:15,z:-77.4,r:.8},{x:16.2,z:-77.4,r:.8});if(e===2)anchor(g,'e2_meat',15,2.4,-76.7,2);}
+  // 駅の中の人
+  const cp=[[-4,-75,.3],[10,-73.5,-2.4],[-11,-79,1.2],[4,-85,Math.PI]];
+  for(let k=0;k<[4,3,3,2,1][e];k++){const [x,z,ry]=cp[k];const p=person({phone:e===0&&k<2,glasses:e>=1&&e<4&&k===0,bag:k===1?'#7c2d12':null});p.position.set(x,0,z);p.rotation.y=ry;g.add(p);OBS[e].push({x,z,r:.35});}
+  // 電車
+  const tr=trainSet(n,e);tr.position.set(0,0,-105.2);g.add(tr);
+  const doorX=[];for(let i=0;i<n;i++){const cx=(i-(n-1)/2)*20;for(const dx of[-6,0,6])doorX.push(cx+dx);}
+  const leaves=[];
+  if(e>=1){const Z=-103.12;let x0=-62;
+    for(const dx of doorX){const a=dx-1.15;if(a>x0+.05)B(g,a-x0,1.3,.1,'#f1f5f9',(a+x0)/2,1.1,Z,{r:.4});
+      B(g,.14,1.45,.18,['#0ea5a4','#0ea5a4','#8b5cf6','#db2777','#ea580c'][e],dx-1.15,1.1,Z);B(g,.14,1.45,.18,['#0ea5a4','#0ea5a4','#8b5cf6','#db2777','#ea580c'][e],dx+1.15,1.1,Z);
+      for(const sd of[-1,1]){const l=B(g,1.1,1.25,.07,'#cbd5e1',dx+sd*.55,1.1,Z+.1,{r:.3,m:.2});leaves.push([l,dx+sd*.55,sd]);}
+      x0=dx+1.15;}
+    if(x0<62)B(g,62-x0,1.3,.1,'#f1f5f9',(62+x0)/2,1.1,Z,{r:.4});
+    if(e===1)anchor(g,'e1_doors',3,2.6,-103.0,1);}
+  const T=[40,45,55,70,90][e];let t=9,op=0;
+  UPD[e].push(dt=>{t=(t+dt)%T;let x;if(t<8){const k=1-t/8;x=170*k*k;}else if(t<20)x=0;else if(t<30){const k=(t-20)/10;x=-170*k*k;}else x=900;
+    tr.position.x=x;const want=(t>9.5&&t<18.5)?1:0;op+=clamp(want-op,-dt*1.1,dt*1.1);for(const [l,bx,sd] of leaves)l.position.x=bx+sd*1.05*op;});
+  // ホームの案内板
+  const ds=e<2?['つぎの電車　10:14　各駅停車','6両 ・ ひがしの ゆき']:e===2?['つぎの電車　自動運転（運転士なし）','4両 ・ ひがしの ゆき']:e===3?['つぎの電車　まもなく','2両 ・ 前のほうに止まります']:['つぎの電車　まもなく（1両）','朝市は 7時〜11時'];
+  sign(g,ds,4.4,.9,8,4.3,-100.6,{bg:'#111827',fg:'#fbbf24',sub:.55,glow:.5});for(const x of[6.2,9.8])CY(g,.03,.03,.95,'#64748b',x,4.75,-100.6);
+  if(e===2)anchor(g,'e2_driverless',8,4.3,-100.4,2);
+  // 2041：ホームのはしをロープで閉じる
+  if(e===3)for(const sd of[-1,1]){for(const z of[-91.8,-97.4,-102.6])CY(g,.06,.08,1.0,'#a16207',sd*21,1.1,z);B(g,.04,.04,10.8,'#dc2626',sd*21,2.0,-97.2);
+    sign(g,['この先は使っていません','電車は2両です'],1.7,.5,sd*20.95,1.55,-95,{bg:'#fef2f2',fg:'#b91c1c',sub:.6}).rotation.y=-sd*Math.PI/2;
+    for(let z=-91.5;z>=-103;z-=.5)OBS[3].push({x:sd*21,z,r:.12});}
+  if(e===3)anchor(g,'e3_short',-20.6,2.3,-95,3);
+  // 2046：空いたホームで朝市
+  if(e===4){for(const sd of[-1,1])for(const x of[15,21,27]){const mx=sd*x;const st=new THREE.Group();st.position.set(mx,1.1,-94.3);g.add(st);
+      B(st,2.4,.8,1.1,'#a16207',0,0,0);for(let k=0;k<6;k++)B(st,.3,.22,.3,pick(['#ef4444','#f97316','#84cc16','#facc15','#16a34a','#a16207']),-0.9+k*.36,.8,.1);
+      B(st,2.8,.06,2.0,pick(['#fef3c7','#dcfce7','#fee2e2','#e0f2fe']),0,2.2,.2);for(const px of[-1.3,1.3])for(const pz of[-.7,1.1])CY(st,.03,.03,2.2,'#78716c',px,0,pz);
+      OBS[4].push({x:mx,z:-94.3,r:1.25});}
+    for(const [x,ry] of[[15,0],[-21,0],[27,0]]){const p=person({apron:'#166534',elder:x===-21});p.position.set(x,1.1,-93.35);p.rotation.y=Math.PI+ry;g.add(p);}
+    sign(g,['ホームの朝市','とれたて野菜 ・ 7時〜11時'],2.6,.7,15,3.0,-93.15,{bg:'#fef3c7',fg:'#166534',sub:.55});
+    anchor(g,'e4_market',15,3.2,-94,4);}
+  // ホームで待つ人
+  const np=[12,9,6,4,3][e],xr=e===3?19.5:e===4?11:36;
+  for(let k=0;k<np;k++){let x,z,tries=0;do{x=rr(-xr,xr);z=rr(-101.8,-93);tries++;}while(tries<30&&((Math.abs(x)<7.5&&z>-96.5)||(Math.abs(x-Math.round(x/12)*12)<1.3&&Math.abs(z+97)<1.3)||(Math.abs(x+15)<2.5&&z<-100)||(Math.abs(x-8)<1.5&&z<-99)));
+    const p=person({phone:e===0&&k%2===0,glasses:e>0&&e<4&&k%3===0,bag:k%4===1?'#334155':null,elder:k%5===3});p.position.set(x,1.1,z);p.rotation.y=Math.PI+rr(-.5,.5);g.add(p);OBS[e].push({x,z,r:.35});}
+}
+
+/* =========================================================
+   住宅街の路地（時代ごと）
+   ========================================================= */
+const HST=[['live','live','live','live','live','live','akiya','live'],['solar','okihai','live','akiya','live','live','akiya','live'],['solar','okihai','live','akiya','live','port','empty','akiya'],['solar','okihai','akiya','farm','live','port','farm','reno'],['solar','pet','forest','forest','care','port','forest','reno']];
+const gableGeo=()=>geo('gable',()=>{const sh=new THREE.Shape();sh.moveTo(-3.6,0);sh.lineTo(3.6,0);sh.lineTo(0,1.85);sh.closePath();return new THREE.ShapeGeometry(sh);});
+function houseBody(h,wc,rc,ruin){B(h,6,5.4,7,wc,0,0,0);for(const sd of[-1,1]){const r=B(h,6.9,.22,4.9,rc,0,6.3,sd*2.05);r.rotation.x=sd*.5;}
+  for(const sd of[-1,1]){const m=new THREE.Mesh(gableGeo(),mat(wc,{ds:1}));m.position.set(sd*3,5.4,0);m.rotation.y=Math.PI/2;h.add(m);}
+  const gl=ruin?'#6b6258':'#4a5d6e';
+  B(h,1.1,2.1,.06,ruin?'#4b3b2c':'#6b4f36',1.7,0,3.53);B(h,1.8,1.2,.06,gl,-1.3,1.0,3.53,ruin?{}:{e:'#fff3d6',ei:.12});for(const wx of[-1.4,1.4])B(h,1.4,1.0,.06,gl,wx,3.3,3.53);
+  for(const sd of[-1,1])B(h,1.6,1.1,.06,gl,sd*1.5,3.3,-3.53);}
+function dogMesh(col){const g=new THREE.Group();const P={legs:[]};B(g,.3,.28,.66,col,0,.36,0,{r:.8});const hd=B(g,.24,.24,.26,col,0,.56,.4,{r:.8});B(g,.12,.1,.12,'#1f2937',0,.6,.56);
+  for(const sd of[-1,1])B(g,.06,.12,.04,'#3f2a1c',sd*.09,.8,.38);const tl=B(g,.05,.05,.3,col,0,.62,-.42);tl.rotation.x=-.8;
+  for(const [x,z] of[[-.1,.24],[.1,.24],[-.1,-.24],[.1,-.24]]){const l=new THREE.Group();l.position.set(x,.38,z);g.add(l);B(l,.07,.38,.07,col,0,-.38,0);P.legs.push(l);}
+  g.userData.P=P;return g;}
+function tanuki(){const g=new THREE.Group();const P={legs:[]};const bd=SP(g,.3,'#8a6a4a',0,.38,0,{r:.9},12);bd.scale.set(1,.85,1.35);
+  const hd=SP(g,.19,'#8a6a4a',0,.48,.42,{r:.9},12);B(g,.26,.07,.05,'#2b2118',0,.5,.58);SP(g,.04,'#111',0,.45,.6,{},8);for(const sd of[-1,1])SP(g,.06,'#2b2118',sd*.11,.64,.4,{},8);
+  const tl=SP(g,.12,'#5c4330',0,.4,-.45,{},10);tl.scale.set(1,1,2.2);
+  for(const [x,z] of[[-.12,.22],[.12,.22],[-.12,-.22],[.12,-.22]]){const l=new THREE.Group();l.position.set(x,.24,z);g.add(l);B(l,.08,.24,.08,'#2b2118',0,-.24,0);P.legs.push(l);}
+  g.userData.P=P;return g;}
+function xwalker(e,obj,o){obj.position.set(o.x,o.y||0,o.z);G[e].add(obj);let d=o.dir||1,v=o.speed,ph=0;const P=obj.userData.P;obj.rotation.y=d>0?Math.PI/2:-Math.PI/2;
+  UPD[e].push(dt=>{let target=o.speed;const dz=player.z-obj.position.z,dx=(player.x-obj.position.x)*d;if(Math.abs(dz)<.9&&dx>0&&dx<1.8)target=0;
+    v+=clamp(target-v,-5*dt,2*dt);obj.position.x+=d*v*dt;if(obj.position.x>o.x1)d=-1;if(obj.position.x<o.x0)d=1;
+    const ty=d>0?Math.PI/2:-Math.PI/2;let a=ty-obj.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));obj.rotation.y+=a*Math.min(1,dt*4);
+    ph+=dt*v*(o.cad||5);if(o.anim)o.anim(P,ph,v);});
+  if(o.r)DYN[e].push({obj,r:o.r,offs:[0]});return obj;}
+function buildAlley(e){const g=G[e];let farmA=false;
+  HST[e].forEach((st,i)=>{const south=i<4,x=21.5+(i%4)*7.5,z=south?-2:14;const h=new THREE.Group();h.position.set(x,0,z);h.rotation.y=south?0:Math.PI;g.add(h);
+    const gone=st==='empty'||st==='farm'||st==='forest',ruin=st==='akiya';
+    const yc=ruin?'#8f8a80':'#b8b2a7';
+    if(st!=='forest'){B(h,3.9,.9,.15,yc,-1.05,0,5.3);B(h,.7,.9,.15,yc,2.65,0,5.3);for(const sd of[-1,1])B(h,.15,.9,1.8,yc,sd*3.05,0,4.4);}
+    if(!gone){const wc=ruin?'#a39a8c':st==='reno'?'#f7f1e6':['#e8e0d2','#dbe4ea','#efe6d6','#e5e0ef','#e2e8d8','#f1e7dc','#e6ddd0','#dde5e1'][i];
+      const rc=ruin?'#5b544c':st==='reno'?'#1f2937':['#475569','#7c2d12','#334155','#365314'][i%4];houseBody(h,wc,rc,ruin);}
+    if(ruin){B(h,1.9,1.3,.05,'#78716c',-1.3,.95,3.57);for(const wx of[-1.4,1.4])B(h,1.5,1.1,.05,'#78716c',wx,3.25,3.57);
+      for(let k=0;k<16;k++)B(h,rr(.1,.25),rr(.3,1),.1,pick(['#4d7c0f','#65a30d','#3f6212']),rr(-2.8,2.8),0,rr(3.7,5.1));
+      for(let k=0;k<6;k++)B(h,rr(.3,.6),rr(.4,1.1),.1,'#4d7c0f',rr(-2.9,2.9),.9,5.35);
+      sign(h,['管理物件','ことのは不動産'],.9,.5,-1.8,.62,5.39,{bg:'#fff',fg:'#b91c1c',sub:.5});
+      if(e===0&&i===6)anchor(h,'e0_akiya',0,2.4,5.4,0);}
+    if(['live','solar','okihai','pet','care','port'].includes(st)){B(h,.8,.55,.3,'#e5e7eb',-2.3,.1,3.7);CY(h,.22,.18,.4,'#9a3412',2.6,0,4.6);SP(h,.32,'#3f7d3a',2.6,.66,4.6,{},10);
+      if(i%3===0){const b=new THREE.Group();b.position.set(-2.2,0,4.5);b.rotation.y=Math.PI/2;h.add(b);for(const z of[-.5,.5]){const w=new THREE.Mesh(geo('tor2',()=>new THREE.TorusGeometry(.3,.035,8,18)),M('#111'));w.rotation.y=Math.PI/2;w.position.set(0,.3,z);b.add(w);}B(b,.05,.05,.95,'#be185d',0,.55,0);}}
+    if(st==='solar'){const sp=B(h,5.6,.05,3.3,texMat(TX.solar,3,2,{r:.3,m:.4}),0,6.52,2.12);sp.rotation.x=.5;B(h,.6,1,.35,'#e2e8f0',-2.6,0,3.75);B(h,.3,.08,.02,'#4ade80',-2.6,.8,3.93,{e:'#22c55e',ei:1});}
+    if(st==='okihai'||st==='pet'){B(h,.8,1.15,.5,'#0f766e',-.4,0,5.7,{r:.4});B(h,.6,.16,.02,'#ccfbf1',-.4,.8,5.96);B(h,.08,.08,.02,'#f8fafc',-.1,.45,5.96);
+      sign(h,['宅配ボックス'],.7,.16,-.4,1.02,5.965,{bg:'#0f766e',fg:'#fff'});(south?OBS[e].push({x:x-.4,z:z+5.7,r:.4}):OBS[e].push({x:x+.4,z:z-5.7,r:.4}));
+      if(e===1&&i===1)anchor(h,'e1_okihai',-.4,1.6,5.7,1);}
+    if(st==='port'){CY(h,.12,.12,6.8,'#94a3b8',3.7,0,2.2);B(h,1.8,.12,1.8,'#334155',3.7,6.8,2.2);for(const [a,b] of[[-.8,-.8],[.8,-.8],[-.8,.8],[.8,.8]])B(h,.12,.1,.12,'#facc15',3.7+a,6.9,2.2+b,{e:'#facc15',ei:1});
+      const d=drone(i%2?'#c4b5fd':'#e5e7eb');d.position.set(3.7,7.15,2.2);h.add(d);let tt=i;UPD[e].push(dt=>{tt+=dt;const k=(tt%14);d.position.y=7.15+(k>8&&k<12?Math.sin((k-8)/4*Math.PI)*3:0);d.userData.rot.forEach(r=>r.rotation.y+=dt*(k>8&&k<12?40:2));});
+      if(e===2&&i===5)anchor(h,'e2_homeport',3.7,7.4,2.2,2);}
+    if(st==='care'){const r=B(h,1.2,.06,2.2,'#cbd5e1',1.7,.15,4.3);r.rotation.x=-.12;const hm=humanoid(false);hm.position.set(.4,0,4.4);h.add(hm);
+      sign(h,['見守りロボット','在宅中'],.9,.4,-2,.62,5.39,{bg:'#0f172a',fg:'#67e8f9',sub:.6});}
+    if(st==='reno'){for(let x=-2.8;x<=2.8;x+=.36)B(h,.24,2.1,.04,'#a47148',x,3.15,3.57);B(h,1.1,2.1,.07,'#0ea5a4',1.7,0,3.55);
+      sign(h,['グエン・佐藤'],1.1,.3,-2.1,.55,5.39,{bg:'#fef3c7',fg:'#1f2937'});SP(h,.18,'#ef4444',-1.2,.18,4.6,{},10);
+      const kb=new THREE.Group();kb.position.set(-2.4,0,4.3);h.add(kb);for(const z of[-.3,.3])CY(kb,.18,.18,.06,'#111',0,.18,z,{},12).rotation.z=Math.PI/2;B(kb,.05,.05,.6,'#22c55e',0,.35,0);
+      for(let k=0;k<9;k++)SP(h,.05,pick(['#fde047','#f472b6','#5eead4']),-2.8+k*.7,2.45+Math.sin(k)*.08,3.75,{e:'#fde047',ei:1},6);
+      if(e===3)anchor(h,'e3_newfamily',0,2.6,5.4,3);}
+    if(st==='pet'){const dg=dogMesh('#c08a52');dg.position.set(-1.6,0,4.5);dg.rotation.y=.5;h.add(dg);B(dg,.32,.05,.06,'#22d3ee',0,.5,.28,{e:'#22d3ee',ei:1.2});
+      const sb=sign(h,['「さんぽ、まだ？」','（首輪の翻訳）'],1.5,.55,-1.6,1.5,4.9,{basic:1,bg:'rgba(255,255,255,.92)',fg:'#0f172a',sub:.5,border:'#22d3ee'});let tt=0;UPD[e].push(dt=>{tt+=dt;sb.position.y=1.5+Math.sin(tt*2)*.05;dg.userData.P.legs.forEach((l,k)=>l.rotation.x=Math.sin(tt*6+k)*.15);});
+      if(e===4)anchor(h,'e4_pet',-1.6,1.9,4.6,4);}
+    if(st==='empty'){plane(h,6.4,7.6,M('#9a948a',{r:1}),0,.02,0);for(const [a,b] of[[-3,-3.6],[3,-3.6],[-3,3.6],[3,3.6]])CY(h,.04,.04,.6,'#a16207',a,0,b);
+      for(const [a,b,w,d] of[[0,-3.6,6,.03],[0,3.6,6,.03],[-3,0,.03,7.2],[3,0,.03,7.2]])B(h,w,.03,d,'#facc15',a,.5,b);
+      sign(h,['売地','ことのは不動産'],1,.55,-1.8,.6,5.39,{bg:'#fff',fg:'#b91c1c',sub:.5});}
+    if(st==='farm'){plane(h,6.4,7.4,M('#6b4f36',{r:1}),0,.02,-.1);for(let r=0;r<5;r++)for(let k=0;k<7;k++)SP(h,.2,r%2?'#4ade80':'#16a34a',-2.6+k*.86,.16,-3+r*1.45,{},8);
+      for(const a of[-2.7,2.7])for(const b of[-2.9,2.9])CY(h,.07,.07,3.2,'#94a3b8',a,0,b);
+      for(const b of[-2.2,0,2.2]){const pnl=B(h,6,.05,1.1,texMat(TX.solar,3,1,{r:.3,m:.4}),0,3.2,b);pnl.rotation.x=.35;}
+      sign(h,['発電する畑','野菜と電気をいっしょに'],1.3,.55,-1.9,.6,5.39,{bg:'#fefce8',fg:'#3f6212',sub:.5});
+      if(e===3&&!farmA){farmA=true;anchor(h,'e3_solarfarm',0,2.4,4.6,3);}}
+    if(st==='forest'){plane(h,6.6,9,texMat(TX.grass,3,4,{c:'#7aa35a'}),0,.02,.8);for(const [a,b,sc] of[[-1.6,-1.5,1.6],[1.8,.6,1.4],[-.4,2.6,1.2],[2,-2.6,1.7]])tree(h,a,b,sc,'#3f7d32');
+      for(let k=0;k<5;k++)B(h,rr(.4,.9),rr(.2,.4),rr(.3,.6),'#a8a29e',rr(-2.6,2.6),0,rr(-3,3));
+      OBS[e].push({x:x+(south?-.4:.4),z:z+(south?2.6:-2.6),r:.5});}
+  });
+  // 電柱（2031年まで）
+  if(e<2){const ps=[12,24,36,47];for(const x of ps){CY(g,.13,.16,8.4,'#9ca3af',x,0,3.55,{r:.7});B(g,.1,.1,1.4,'#6b7280',x,7.9,3.55);OBS[e].push({x,z:3.55,r:.24});}
+    for(const [dy,dz] of[[7.95,-.55],[7.95,.55],[7.3,0]]){const pts=[];for(let i=0;i<ps.length-1;i++)for(let t=0;t<=8;t++){const tt=t/8;pts.push(new THREE.Vector3(lerp(ps[i],ps[i+1],tt),dy-Math.sin(tt*Math.PI)*.35,3.55+dz));}
+      g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x1f2937})));}}
+  if(e===0){const c=new THREE.Group();SP(c,.16,'#f5f5f4',0,.2,0,{},10).scale.set(1,.8,1.5);SP(c,.11,'#f5f5f4',0,.34,.2,{},10);for(const sd of[-1,1])B(c,.04,.08,.03,'#f5f5f4',sd*.06,.46,.2);c.position.set(37.5,.9,3.3);c.rotation.y=-.6;g.add(c);}
+  if(e===1){const r=deliveryBot();xwalker(1,r,{x:12,z:5.0,x0:9,x1:45,speed:1.0,r:.5});}
+  if(e===4){const tk=tanuki();xwalker(4,tk,{x:30,z:6.7,x0:14,x1:46,speed:.9,cad:7,anim:(P,ph,v)=>P.legs.forEach((l,i)=>l.rotation.x=(i%3===0?1:-1)*Math.sin(ph)*.6*(v>.05?1:0))});anchor(tk,'e4_tanuki',0,1.0,0,4);}
+}
+
+/* =========================================================
+   会える人（ハルとマスター）
+   ========================================================= */
+function npc(e,id,o,x,y,z,ry,seat){const p=person(o);p.position.set(x,y-(seat?.38:0),z);p.rotation.y=ry;G[e].add(p);const P=p.userData.P;
+  if(seat){P.lL.rotation.x=P.lR.rotation.x=-1.5;P.torso.rotation.x=0;}
+  anchor(G[e],id,x,y+(seat?1.75:(o.k||.94)*2.2+.1),z,e);OBS[e].push({x,z,r:.35});
+  if(!seat)UPD[e].push(dt=>{const dx=player.x-x,dz=player.z-z,dd=Math.hypot(dx,dz);const ty=dd<5?Math.atan2(dx,dz):ry;let a=ty-p.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));p.rotation.y+=a*Math.min(1,dt*3);});
+  return p;}
+function stroller(){const g=new THREE.Group();B(g,.5,.4,.8,'#1e3a8a',0,.4,0,{r:.6});const hd=B(g,.52,.42,.42,'#1e40af',0,.78,-.2,{r:.6});
+  for(const x of[-.25,.25])for(const z of[-.3,.3])CY(g,.1,.1,.05,'#111',x,.1,z,{},10).rotation.z=Math.PI/2;B(g,.05,.05,.55,'#111',0,1.05,-.62);B(g,.5,.05,.05,'#111',0,1.05,-.9);return g;}
+function buildTalk(e){const g=G[e];const HARU={shirt:'#f59e0b',hair:'#3f2a1c',pants:'#1e3a8a'};
+  const MA=e=>({shirt:'#f5f5f4',pants:'#292524',apron:'#3f2a1c',hair:'#57534e',elder:e>=2});
+  if(e===0){npc(0,'p_haru0',{shirt:'#ec4899',hair:'#1c1917'},-6,0,67.4,Math.PI);const sr=stroller();sr.position.set(-6,0,66.4);sr.rotation.y=Math.PI;g.add(sr);OBS[0].push({x:-6,z:66.4,r:.5});
+    npc(0,'p_m0',MA(0),-6.5,0,-28.5,Math.PI/2);}
+  if(e===1){npc(1,'p_haru1',{...HARU,k:.52},24,0,7.6,-Math.PI/2);const gp=person({elder:true,cane:true,shirt:'#78716c'});gp.position.set(25,0,7.6);gp.rotation.y=-Math.PI/2;g.add(gp);OBS[1].push({x:25,z:7.6,r:.35});
+    npc(1,'p_m1',MA(1),-6.5,0,-28.5,Math.PI/2);}
+  if(e===2){npc(2,'p_haru2',{...HARU,k:.74},-6.4,0,40,Math.PI/2);npc(2,'p_m2',MA(2),-6.5,0,-28.5,Math.PI/2);}
+  if(e===3){npc(3,'p_haru3',{...HARU,k:.9,bag:'#334155'},-9,1.1,-98.5,0);npc(3,'p_m3',MA(3),6,.45,70.85,Math.PI,true);}
+  if(e===4){npc(4,'p_haru4',{...HARU,k:.92,apron:'#3f2a1c'},-6.5,0,-28.5,Math.PI/2);
+    const ch=new THREE.Group();ch.position.set(-6.3,0,-31.6);g.add(ch);B(ch,.5,.06,.5,'#78350f',0,.45,0);B(ch,.5,.55,.06,'#78350f',0,.48,-.22);for(const a of[-.2,.2])for(const b of[-.2,.2])B(ch,.05,.45,.05,'#3f2a1c',a,0,b);
+    ch.rotation.y=Math.PI/2;CY(g,.25,.25,.05,'#3f2a1c',-5.6,.7,-32.4,{},12);CY(g,.04,.04,.7,'#3f2a1c',-5.6,0,-32.4);CY(g,.05,.04,.08,'#f5f5f4',-5.6,.75,-32.4,{},10);
+    npc(4,'p_m4',MA(4),-6.25,.45,-31.6,Math.PI/2,true);}
 }
 /* =========================================================
    影と仕上げ
@@ -861,10 +1147,9 @@ function finishShadows(root){root.traverse(o=>{if(o.isMesh){o.receiveShadow=true
    ========================================================= */
 let era=0,playing=false,started=false,curDisc=null,eraSeen=[false,false,false,false,false];
 const labelsEl=$('labels');const LBL={};
-DISC.forEach(d=>{const el=document.createElement('div');el.className='mk';el.textContent='？';el.style.display='none';labelsEl.appendChild(el);LBL[d.id]=el;});
-const eraDiscs=e=>DISC.filter(d=>d.era===e);
-function updCounts(){$('cntAll').textContent=SAVE.found.length;$('cntMax').textContent=DISC.length;
-  const list=DISC.filter(d=>d.era===era||d.era===-1);$('cntEra').textContent=list.filter(d=>isFound(d.id)).length;$('cntEraMax').textContent=list.length;}
+DISC.forEach(d=>{const el=document.createElement('div');el.className='mk'+(d.talk?' talk':'');el.textContent=d.talk?'💬':'？';el.style.display='none';labelsEl.appendChild(el);LBL[d.id]=el;});
+function updCounts(){$('cntAll').textContent=nFound();$('cntMax').textContent=PRED.length;$('cntTalk').textContent=nMet();$('cntTalkMax').textContent=TALK.length;
+  const list=PRED.filter(d=>d.era===era||d.era===-1);$('cntEra').textContent=list.filter(d=>isFound(d.id)).length;$('cntEraMax').textContent=list.length;}
 let toastT=0;function toast(msg,sec=4.5){const t=$('toast');t.textContent=msg;t.hidden=false;t.style.opacity=1;toastT=sec;}
 function setEra(e,instant){
   if(e===era&&!instant)return;
@@ -884,10 +1169,20 @@ function confHTML(d){const c=eraColor(d.era);
   if(d.era===0)return`<div class="conf" style="--tc:${c}">これは「いま」の街。5年後・10年後とくらべるための基準。</div>`;
   const lab=d.era<0?'変わらない確信度':'AIの確信度';
   return`<div class="conf" style="--tc:${c}">${lab}<span class="bar"><i style="width:${d.conf}%"></i></span><b>${d.conf}%</b></div>`;}
+function openTalk(d,first){const c=eraColor(d.era);
+  let h=`<span class="tag" style="--tc:${c}">${eraLabel(d.era)}　会った人${first?'　NEW!':''}</span><h2>${d.name}</h2><div class="talkl">`;
+  d.lines.forEach(([who,t])=>{h+=`<p><b>${who}</b>「${t}」</p>`;});h+='</div>';
+  if(d.next)h+=`<p class="then">${d.next}</p>`;
+  h+=`<div class="row">`;if(d.era<4)h+=`<button class="btn sub e${d.era+1}" data-go="${d.era+1}" type="button">▶ ${ERAS[d.era+1].name}へ</button>`;
+  h+=`<button class="btn" data-close="1" type="button" style="margin-left:auto">さんぽにもどる</button></div>`;
+  const cb=$('cardBody');cb.innerHTML=h;cb.style.setProperty('--tc',c);$('mCard').hidden=false;stopInput();
+  cb.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{closeCard();setEra(+b.dataset.go);});
+  cb.querySelector('[data-close]').onclick=closeCard;updCounts();}
 function openCard(d){
-  const first=!isFound(d.id);if(first){SAVE.found.push(d.id);persist();track('discover',{id:d.id,n:SAVE.found.length});}
+  const first=!isFound(d.id);if(first){SAVE.found.push(d.id);persist();track(d.talk?'talk':'discover',{id:d.id,n:d.talk?nMet():nFound()});}
+  if(d.talk)return openTalk(d,first);
   const c=eraColor(d.era);const v=SAVE.votes[d.id];
-  let h=`<span class="tag" style="--tc:${c}">${eraLabel(d.era)}${first?'　NEW!':''}</span><h2>${d.name}</h2>${confHTML(d)}<p>${d.text}</p>`;
+  let h=`<span class="tag" style="--tc:${c}">${eraLabel(d.era)}${first?'　NEW!':''}</span>${BOLD(d)?' <span class="tag bold">大胆予想</span>':''}<h2>${d.name}</h2>${confHTML(d)}<p>${d.text}</p>`;
   if(d.then)h+=`<p class="then">${d.then}</p>`;
   if(d.era>0)h+=`<div class="vote"><span class="q">あなたはどう思う？</span><button class="btn sub ${v===1?'on':''}" data-v="1" type="button">ありそう</button><button class="btn sub ${v===0?'on':''}" data-v="0" type="button">なさそう</button></div>`;
   h+=`<div class="row">`;
@@ -901,15 +1196,17 @@ function openCard(d){
   updCounts();}
 function closeCard(){$('mCard').hidden=true;afterFind();}
 function afterFind(){updCounts();
-  const n=SAVE.found.length;
-  if(n===DISC.length&&!SAVE.done){SAVE.done=1;persist();track('complete',{});setTimeout(openEnd,350);return;}
-  const list=DISC.filter(d=>d.era===era);if(list.length&&list.every(d=>isFound(d.id))&&!eraDone[era]){eraDone[era]=1;toast(`${ERAS[era].y}年の予想をぜんぶ見つけた！ ほかの時代も歩いてみよう`,5);}}
-const eraDone=[0,0,0,0,0];[0,1,2,3,4].forEach(e=>{if(DISC.filter(d=>d.era===e).every(d=>isFound(d.id)))eraDone[e]=1;});
+  const n=nFound();
+  if(n===PRED.length&&!SAVE.done){SAVE.done=1;persist();track('complete',{});setTimeout(openEnd,350);return;}
+  const list=PRED.filter(d=>d.era===era);if(list.length&&list.every(d=>isFound(d.id))&&!eraDone[era]){eraDone[era]=1;toast(`${ERAS[era].y}年の予想をぜんぶ見つけた！ ほかの時代も歩いてみよう`,5);}}
+const eraDone=[0,0,0,0,0];[0,1,2,3,4].forEach(e=>{if(PRED.filter(d=>d.era===e).every(d=>isFound(d.id)))eraDone[e]=1;});
 function openList(){
-  let h=`<h2>見つけた予想</h2><p style="margin:0;font-size:13px">見つけたものはタップでもう一度読める。<b>${SAVE.found.length}/${DISC.length}</b></p>`;
-  for(const e of[0,1,2,3,4,-1]){const ds=DISC.filter(d=>d.era===e);const c=eraColor(e);
+  let h=`<h2>見つけた予想</h2><p style="margin:0;font-size:13px">見つけたものはタップでもう一度読める。<b>${nFound()}/${PRED.length}</b>　「大胆」は確信度20%以下の予想。</p>`;
+  for(const e of[0,1,2,3,4,-1]){const ds=PRED.filter(d=>d.era===e);const c=eraColor(e);
     h+=`<h3 style="--tc:${c}"><span>${e<0?'変わらないもの（どの時代でも）':ERAS[e].y+'年　'+ERAS[e].name}</span><span>${ds.filter(d=>isFound(d.id)).length}/${ds.length}</span></h3><ul>`;
-    ds.forEach(d=>{const f=isFound(d.id);const v=SAVE.votes[d.id];h+=f?`<li class="f" data-id="${d.id}"><span class="s">✓</span><span>${d.name}${d.conf&&d.era>0?`<span class="h">　確信度${d.conf}%${v===1?'・ありそう':v===0?'・なさそう':''}</span>`:''}</span></li>`:`<li><span class="s">？</span><span class="h">？？？　ヒント：${d.hint}</span></li>`;});h+='</ul>';}
+    ds.forEach(d=>{const f=isFound(d.id);const v=SAVE.votes[d.id];h+=f?`<li class="f" data-id="${d.id}"><span class="s">✓</span><span>${d.name}${d.conf&&d.era>0?`<span class="h">　${BOLD(d)?'<span class="bd">大胆</span>':''}確信度${d.conf}%${v===1?'・ありそう':v===0?'・なさそう':''}</span>`:''}</span></li>`:`<li><span class="s">？</span><span class="h">？？？　ヒント：${d.hint}</span></li>`;});h+='</ul>';}
+  h+=`<h3 style="--tc:#0369a1"><span>会った人（ハルとマスター）</span><span>${nMet()}/${TALK.length}</span></h3><ul>`;
+  TALK.forEach(d=>{const f=isFound(d.id);h+=f?`<li class="f" data-id="${d.id}"><span class="s">💬</span><span>${ERAS[d.era].y}年　${d.name}</span></li>`:`<li><span class="s">？</span><span class="h">${ERAS[d.era].y}年　？？？　ヒント：${d.hint}</span></li>`;});h+='</ul>';
   h+=`<div class="row">${SAVE.done?'<button class="btn sub" id="lEnd" type="button">結果を見る</button>':''}<button class="btn sub" id="lReset" type="button">はじめから</button><button class="btn" id="lClose" type="button" style="margin-left:auto">とじる</button></div>`;
   const lb=$('listBody');lb.innerHTML=h;$('mList').hidden=false;stopInput();
   lb.querySelectorAll('li.f').forEach(li=>li.onclick=()=>{$('mList').hidden=true;openCard(DMAP[li.dataset.id]);});
@@ -918,7 +1215,7 @@ function openList(){
   $('lReset').onclick=()=>{if(!confirm('見つけた予想と答えを消して、はじめからにしますか？'))return;SAVE={found:[],votes:{},done:0};persist();eraDone.fill(0);$('mList').hidden=true;updCounts();toast('はじめからにしました');};
   track('list_open',{n:SAVE.found.length});}
 $('listBtn').onclick=openList;
-function endStats(){const fut=DISC.filter(d=>d.era>0);const voted=fut.filter(d=>SAVE.votes[d.id]!==undefined);
+function endStats(){const fut=PRED.filter(d=>d.era>0);const voted=fut.filter(d=>SAVE.votes[d.id]!==undefined);
   const yes=voted.filter(d=>SAVE.votes[d.id]===1).length,no=voted.length-yes;
   let diff=0,big=null,bigv=-1;voted.forEach(d=>{const v=SAVE.votes[d.id]*100;diff+=v-d.conf;const g=Math.abs(v-d.conf);if(g>bigv){bigv=g;big=d;}});
   const avg=voted.length?diff/voted.length:0;
@@ -930,19 +1227,20 @@ function endStats(){const fut=DISC.filter(d=>d.era>0);const voted=fut.filter(d=>
   return{yes,no,voted:voted.length,type,desc,big};}
 function shareText(st){return `#みらいさんぽ でAIが予想した5年後〜20年後の商店街を歩いた。\n私は「${st.type}」でした。\nありそう ${st.yes}／なさそう ${st.no}\n`;}
 function openEnd(){const st=endStats();
-  let h=`<span class="tag" style="--tc:var(--e2)">さんぽ完了　${SAVE.found.length}/${DISC.length}</span><h2>おつかれさま！</h2><p style="margin:0">${DISC.length}個の予想をぜんぶ見て回った。あなたの未来の見え方は…</p>
+  let h=`<span class="tag" style="--tc:var(--e2)">さんぽ完了　${nFound()}/${PRED.length}</span><h2>おつかれさま！</h2><p style="margin:0">${PRED.length}個の予想をぜんぶ見て回った。あなたの未来の見え方は…</p>
   <div class="type">${st.type}</div><p>${st.desc}</p>
   <div class="stat"><div>ありそう<b>${st.yes}</b></div><div>なさそう<b>${st.no}</b></div><div>答えた数<b>${st.voted}</b></div></div>`;
   if(st.big&&st.voted>=5)h+=`<p class="then">AIといちばん意見が分かれたのは「${st.big.name}」。AIの確信度 ${st.big.conf}% に、あなたは「${SAVE.votes[st.big.id]?'ありそう':'なさそう'}」。</p>`;
-  h+=`<p style="font-size:13px">答え合わせは、本物の2031年と2036年で。それまでこの街のことを、ちょっと覚えておいてください。</p>
+  {const bold=PRED.filter(d=>BOLD(d)&&SAVE.votes[d.id]===1).length;h+=`<p style="font-size:13px">確信度20%以下の「大胆予想」に「ありそう」と答えたのは <b>${bold}個</b>。会った人は <b>${nMet()}/${TALK.length}人</b>${nMet()<TALK.length?'（まだ会っていない人もいる。一覧のヒントを見てみて）':'。ハルの20年、ぜんぶ見届けた。'}</p>`;}
+  h+=`<p style="font-size:13px">答え合わせは、本物の2031年から2046年で。それまでこの街のことを、ちょっと覚えておいてください。</p>
   <div class="row"><button class="btn" id="eShare" type="button">Xでシェア</button><button class="btn sub" id="eClose" type="button">もう少し歩く</button></div>`;
   $('endBody').innerHTML=h;$('mEnd').hidden=false;stopInput();
   $('eShare').onclick=()=>{track('share_x',{type:st.type});const u='https://twitter.com/intent/tweet?text='+encodeURIComponent(shareText(st))+'&url='+encodeURIComponent('https://red-freegames.github.io/mirai-sanpo/');window.open(u,'_blank','noopener');};
   $('eClose').onclick=()=>{$('mEnd').hidden=true;};}
 
 function showGameUI(on){['hud','eras','mini'].forEach(id=>$(id).hidden=!on);$('cross').hidden=!on;$('help').hidden=!on||TOUCH;$('joy').hidden=!on||!TOUCH;if(!on)$('prompt').hidden=true;}
-function updSaveLine(){const n=SAVE.found.length;$('saveLine').textContent=n?`見つけた予想 ${n}/${DISC.length}（つづきから）`:'';$('startBtn').textContent=n?'さんぽのつづき':'さんぽに出る';}
-$('startBtn').onclick=()=>{$('mTitle').hidden=true;showGameUI(true);playing=true;if(!started){started=true;eraSeen[0]=true;toast(ERAS[0].intro+'　？マークに近づくと調べられる。',7);setTimeout(()=>{if(era===0&&playing)toast('下のボタンで、いつでも5年後・10年後に飛べる。同じ場所で切り替えてみて。',6);},26000);}track('walk_start',{n:SAVE.found.length});};
+function updSaveLine(){const n=nFound();$('saveLine').textContent=n||nMet()?`見つけた予想 ${n}/${PRED.length}・会った人 ${nMet()}/${TALK.length}（つづきから）`:'';$('startBtn').textContent=n?'さんぽのつづき':'さんぽに出る';}
+$('startBtn').onclick=()=>{$('mTitle').hidden=true;showGameUI(true);playing=true;if(!started){started=true;eraSeen[0]=true;toast(ERAS[0].intro+'　？マークに近づくと調べられる。💬は話しかけられる人。',7);setTimeout(()=>{if(era===0&&playing)toast('下のボタンで、いつでも5年後・10年後に飛べる。同じ場所で切り替えてみて。',6);},26000);}track('walk_start',{n:nFound()});};
 function goHome(e){if(e)e.preventDefault();['mCard','mList','mEnd'].forEach(id=>$(id).hidden=true);$('mTitle').hidden=false;showGameUI(false);playing=false;stopInput();updSaveLine();}
 $('homeBtn').onclick=goHome;$('brand').onclick=goHome;
 
@@ -971,7 +1269,12 @@ const joyEnd=e=>{if(e.pointerId===joyId){joyId=null;joyV={x:0,y:0};$('knob').sty
 $('prompt').onclick=()=>{if(curDisc)openCard(curDisc);};
 
 /* ---------- 歩く・ぶつかる ---------- */
-function inArea(x,z){if(z>=-48.4&&z<=48.4)return Math.abs(x)<6.55;if(z<-48.4)return z>-66.4&&Math.abs(x)<19.5;return z<74.1&&Math.abs(x)<21.5;}
+// 歩ける四角（x0,x1,z0,z1）：通り・駅前広場・駅の入口・駅の中・階段・ホーム・川べり公園・路地
+const AREA=[[-6.55,6.55,-48.5,48.5],[-19.5,19.5,-68.6,-48.3],[-5.6,5.6,-70.2,-67],[-25.3,25.3,-86.6,-69.9],[-5.6,5.6,-91.6,-86],[-38.2,38.2,-102.9,-91.4],[-21.5,21.5,48.3,74.1],[6.0,48.2,3.9,8.1]];
+const HOLES=[[-26,-19.1,-76.4,-69]];
+function inArea(x,z){for(const h of HOLES)if(x>h[0]&&x<h[1]&&z>h[2]&&z<h[3])return false;for(const a of AREA)if(x>a[0]&&x<a[1]&&z>a[2]&&z<a[3])return true;return false;}
+function floorY(x,z){if(z<-90.4)return 1.1;if(z<-86.98&&Math.abs(x)<6.3)return clamp((-86.98-z)/3.4,0,1)*1.1;return 0;}
+const indoor=()=>player.z<-69.6&&player.z>-90.4&&Math.abs(player.x)<26;
 const tmpV=new THREE.Vector3();
 function resolveObs(list){for(const o of list){if(o.fence)continue;let ox=o.x,oz=o.z;
   if(o.lot){if(o.wx===undefined){tmpV.set(o.lx,0,o.lz);o.lot.updateMatrixWorld(true);o.lot.localToWorld(tmpV);o.wx=tmpV.x;o.wz=tmpV.z;}ox=o.wx;oz=o.wz;}
@@ -993,42 +1296,49 @@ function updatePlayer(dt){
   resolveObs(OBSS);resolveObs(OBS[era]);resolveDyn();
   if(!inArea(player.x,player.z)){player.x=ox;player.z=oz;}
   const moving=Math.hypot(mx,mz)/Math.max(dt,1e-4);player.bob+=dt*moving*2.2;
-  camera.position.set(player.x,1.6+Math.sin(player.bob)*0.035*Math.min(1,moving/3),player.z);
+  player.y+=(floorY(player.x,player.z)-player.y)*Math.min(1,dt*12);
+  camera.position.set(player.x,1.6+player.y+Math.sin(player.bob)*0.035*Math.min(1,moving/3),player.z);
   camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;}
 
 /* ---------- 目印と「調べる」 ---------- */
 const v3=new THREE.Vector3(),fwd=new THREE.Vector3();
 function updLabels(){
   const W=vp.clientWidth,H=vp.clientHeight;camera.getWorldDirection(fwd);
-  let best=null,bestD=1e9;
+  let best=null,bestD=1e9;const inside=indoor();
   for(const d of DISC){const el=LBL[d.id];const ok=d.era===era||d.era===-1;const a=ok&&anchorOf(d,era);
     if(!a){if(el.style.display!=='none')el.style.display='none';continue;}
     a.getWorldPosition(v3);const dx=v3.x-player.x,dz=v3.z-player.z,dh=Math.hypot(dx,dz);
-    if(playing){const r=d.r||4.8;if(dh<r){let okFace=true;if(!d.sky&&dh>1.6){const fl=Math.hypot(fwd.x,fwd.z)||1;okFace=(fwd.x*dx+fwd.z*dz)/(fl*dh)>0.45;}
+    if(playing&&!(d.sky&&inside)){const r=d.r||(d.talk?3.6:4.8);if(dh<r){let okFace=true;if(!d.sky&&dh>1.6){const fl=Math.hypot(fwd.x,fwd.z)||1;okFace=(fwd.x*dx+fwd.z*dz)/(fl*dh)>0.45;}
       const score=d.sky?dh*2+4:dh;if(okFace&&score<bestD){bestD=score;best=d;}}}
-    const dist=Math.hypot(dh,v3.y-1.6);
+    const dist=Math.hypot(dh,v3.y-camera.position.y);
     if(dist>34||!playing){if(el.style.display!=='none')el.style.display='none';continue;}
     v3.project(camera);if(v3.z>1||v3.x<-1.1||v3.x>1.1||v3.y<-1.1||v3.y>1.1){if(el.style.display!=='none')el.style.display='none';continue;}
     if(el.style.display!=='grid')el.style.display='grid';
-    const f=isFound(d.id);if(el._f!==f){el._f=f;el.className='mk'+(f?' done':'');el.textContent=f?'✓':'？';}
+    const f=isFound(d.id);if(el._f!==f){el._f=f;el.className='mk'+(d.talk?' talk':'')+(f?' done':'');el.textContent=f?'✓':(d.talk?'💬':'？');}
     el.style.left=((v3.x+1)/2*W)+'px';el.style.top=((1-v3.y)/2*H)+'px';el.style.zIndex=String(1000-Math.round(dist));}
-  if(best!==curDisc){curDisc=best;const p=$('prompt');if(!best)p.hidden=true;else{const f=isFound(best.id);p.hidden=false;p.className='prompt'+(f?' seen':'');p.innerHTML=(f?`📖 ${best.name}`:'🔍 調べる')+'<kbd>E</kbd>';}}
+  if(best!==curDisc){curDisc=best;const p=$('prompt');if(!best)p.hidden=true;else{const f=isFound(best.id);p.hidden=false;p.className='prompt'+(f?' seen':'');p.innerHTML=(best.talk?(f?`💬 ${best.name}`:'💬 話しかける'):(f?`📖 ${best.name}`:'🔍 調べる'))+'<kbd>E</kbd>';}}
   if(!playing&&!$('prompt').hidden)$('prompt').hidden=true;}
 
 /* ---------- ミニマップ ---------- */
 const mm=$('mini'),mx=mm.getContext('2d');
-function drawMini(){const W=mm.width,H=mm.height;const X=x=>(x+26)/52*W,Z=z=>(z+72)/150*H;
+function drawMini(){const W=mm.width,H=mm.height;const X=x=>(x+30)/80*W,Z=z=>(z+108)/184*H;
+  const R=(x0,z0,x1,z1)=>mx.fillRect(X(x0),Z(z0),X(x1)-X(x0),Z(z1)-Z(z0));
   mx.clearRect(0,0,W,H);
-  mx.fillStyle='#5b6b52';mx.fillRect(X(-24),Z(48),X(24)-X(-24),Z(74)-Z(48));
+  mx.fillStyle='#5b6b52';R(-24,48,24,74);
   mx.fillStyle='#3b6e93';mx.fillRect(0,Z(75),W,H-Z(75));
-  mx.fillStyle='#6b7280';mx.fillRect(X(-24),Z(-68),X(24)-X(-24),Z(-48)-Z(-68));
-  mx.fillStyle='#374151';mx.fillRect(X(-26),Z(-72),W,Z(-68)-Z(-72));
-  mx.fillStyle='#9ca3af';mx.fillRect(X(-7),Z(-48),X(7)-X(-7),Z(48)-Z(-48));
-  mx.fillStyle='#2b2f36';const rw=era<2?3.5:1.9;if(era===4)mx.fillStyle='#3b82a8';mx.fillRect(X(-rw),Z(-48),X(rw)-X(-rw),Z(48)-Z(-48));
-  for(const cz of[-57,55]){mx.beginPath();mx.arc(X(0),Z(cz),(era<2?8.8:7.3)/52*W,0,Math.PI*2);mx.fill();}
-  mx.fillStyle='#4b5563';for(const s of[-1,1])for(let i=0;i<8;i++)mx.fillRect(X(s<0?-17:7),Z(-48+i*12)+1,X(10)-X(0),Z(12)-Z(0)-2);
+  mx.fillStyle='#6b7280';R(-24,-69,24,-48);
+  mx.fillStyle='#57534e';R(-30,-106.5,50,-103.8);
+  mx.fillStyle='#8b857c';R(-30,-103.5,50,-90.4);
+  mx.fillStyle='#4b5563';R(-26,-90.7,26,-69.3);
+  mx.fillStyle='#94a3b8';R(-25.6,-90.3,25.6,-69.7);R(-6,-91,6,-90);
+  mx.fillStyle='#6b7280';R(-25.6,-76,-19.5,-70);
+  mx.fillStyle='#9ca3af';R(-7,-48,7,48);R(6.2,3.6,48.6,8.4);
+  mx.fillStyle='#2b2f36';const rw=era<2?3.5:1.9;if(era===4)mx.fillStyle='#3b82a8';R(-rw,-48,rw,48);
+  for(const cz of[-57,55]){mx.beginPath();mx.arc(X(0),Z(cz),(era<2?8.8:7.3)/80*W,0,Math.PI*2);mx.fill();}
+  mx.fillStyle='#4b5563';for(const sd of[-1,1])for(let i=0;i<8;i++){if(sd>0&&i===4){R(7,0.1,17,3.4);R(7,8.6,17,11.9);continue;}R(sd<0?-17:7,-48+i*12+.6,sd<0?-7:17,-36+i*12-.6);}
+  for(let i=0;i<8;i++){const x=21.5+(i%4)*7.5,z=i<4?-2:14;mx.fillStyle=['empty','farm','forest'].includes(HST[era][i])?'#5b6b52':'#4b5563';R(x-3,z-3.5,x+3,z+3.5);}
   for(const d of DISC){if(!(d.era===era||d.era===-1))continue;const a=anchorOf(d,era);if(!a)continue;a.getWorldPosition(v3);const f=isFound(d.id);
-    mx.fillStyle=f?'rgba(226,232,240,.75)':'#ffd166';mx.beginPath();mx.arc(X(clamp(v3.x,-25,25)),Z(clamp(v3.z,-71,76)),f?2.6:4,0,Math.PI*2);mx.fill();if(!f){mx.strokeStyle='#000';mx.lineWidth=1.2;mx.stroke();}}
+    mx.fillStyle=f?'rgba(226,232,240,.75)':(d.talk?'#93c5fd':'#ffd166');mx.beginPath();mx.arc(X(clamp(v3.x,-29,49)),Z(clamp(v3.z,-107,76)),f?2.4:3.8,0,Math.PI*2);mx.fill();if(!f){mx.strokeStyle='#000';mx.lineWidth=1.2;mx.stroke();}}
   const px=X(player.x),pz=Z(player.z),fx=-Math.sin(player.yaw),fz=-Math.cos(player.yaw);
   mx.save();mx.translate(px,pz);mx.rotate(Math.atan2(fx,-fz));mx.fillStyle='#fff';mx.strokeStyle='#000';mx.lineWidth=1.5;mx.beginPath();mx.moveTo(0,-9);mx.lineTo(6,6);mx.lineTo(0,3);mx.lineTo(-6,6);mx.closePath();mx.fill();mx.stroke();mx.restore();}
 
@@ -1040,11 +1350,11 @@ try{await Promise.race([Promise.all([document.fonts.load('700 48px "BIZ UDPGothi
 finishShadows(scene);
 setEra(0,true);
 updCounts();updSaveLine();
-camera.position.set(player.x,1.6,player.z);camera.rotation.set(player.pitch,player.yaw,0);
+camera.position.set(player.x,1.6+player.y,player.z);camera.rotation.set(player.pitch,player.yaw,0);
 let last=performance.now(),acc=0,frameN=0;
-window.__MS={get cur(){return curDisc},anchorOf,inArea,player,setEra,DISC,camera,get era(){return era},openCard:id=>openCard(DMAP[id]),render:()=>renderer.render(scene,camera),renderer};
+window.__MS={get cur(){return curDisc},anchorOf,inArea,floorY,player,setEra,DISC,camera,get era(){return era},openCard:id=>openCard(DMAP[id]),render:()=>renderer.render(scene,camera),renderer};
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;frameN++;
-  if(playing&&$('mCard').hidden&&$('mList').hidden&&$('mEnd').hidden)updatePlayer(dt);else{camera.position.set(player.x,1.6,player.z);camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;}
+  if(playing&&$('mCard').hidden&&$('mList').hidden&&$('mEnd').hidden)updatePlayer(dt);else{player.y=floorY(player.x,player.z);camera.position.set(player.x,1.6+player.y,player.z);camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;}
   if(!playing&&!started){player.yaw+=dt*0.05;}
   for(const f of UPD[era])f(dt);for(const f of UPDS)f(dt);
   sky.position.copy(camera.position);
