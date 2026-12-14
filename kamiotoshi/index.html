@@ -1387,9 +1387,23 @@ function frame() {
 /* ════════════════ ゲーム ════════════════ */
 let S = null;
 const G = {};
+// あなたの癖の記録（何手目に切り札を出したか・揺さぶりが何回本当だったか）は保存して、ずっと引き継ぐ
+const HIST_MAX = 30;
+function loadHist() {
+  const h = loadSave().hist || {};
+  return { ph: { god: (h.ph && h.ph.god) || [], clown: (h.ph && h.ph.clown) || [] }, hon: h.hon || { n: 0, t: 0 } };
+}
+function saveHist() {
+  if (!S) return;
+  ["god", "clown"].forEach(k => { if (S.ph[k].length > HIST_MAX) S.ph[k] = S.ph[k].slice(-HIST_MAX); });
+  // 揺さぶりの正直さも、古いものは薄める（直近 40 回ぶんの重み）
+  if (S.hon.n > 40) S.hon = { n: 40, t: Math.round(S.hon.t * 40 / S.hon.n) };
+  const sv = loadSave(); sv.hist = { ph: S.ph, hon: S.hon }; storeSave(sv);
+}
 function newRun(stage, keep) {
-  S = { stage, round: 1, p: 0, c: 0, ph: keep ? keep.ph : { god: [], clown: [] }, streak: keep ? keep.streak : 0,
-    hon: keep ? keep.hon : { n: 0, t: 0 },
+  const h = keep ? keep : loadHist();
+  S = { stage, round: 1, p: 0, c: 0, ph: h.ph, streak: keep ? keep.streak : 0,
+    hon: h.hon,
     extra: 0, newTitles: [], busy: false, maxBehind: 0, m: { rounds: [] } };
 }
 const canPlay = () => S && S.phase === "play" && !S.busy && !S.done && !breaking;
@@ -1728,7 +1742,7 @@ G.play = async i => {
   // 答え合わせ用：相手がこの手で言ったこと・見せたしぐさ
   if (S.cur) { const now = S.turn === S.cpuT; S.otl.push({ t: S.turn, decl: S.cur.decl, truth: S.cur.decl ? (S.cur.decl === "now") === now : null, nerv: S.nervNow, ...S.cur.ph, probe: S.cur.probe }); }
   // 宣言が本当だったか（この手で切り札を出したかどうか）
-  if (S.said === "now" || S.said === "not") { const truth = (S.said === "now") === (h.kind !== "human"); S.hon.n++; if (truth) S.hon.t++; S.lied = !truth; } else S.lied = false;
+  if (S.said === "now" || S.said === "not") { const truth = (S.said === "now") === (h.kind !== "human"); S.hon.n++; if (truth) S.hon.t++; S.lied = !truth; saveHist(); } else S.lied = false;
   const pk = h.kind, ck = cpuCard(pk);
   layoutHand();
   handMats(h.mesh, false);
@@ -1806,6 +1820,7 @@ function endRound(pk, ck) {
   if (iWin) S.p += pts; else S.c += pts;
   S.maxBehind = Math.max(S.maxBehind, S.c - S.p);
   if (pk !== "human") S.ph[S.side].push(S.turn);
+  saveHist();
   S.m.rounds.push({ r: S.round, side: S.side, win: iWin, t: S.turn, pts, pk, ck });
   if (S.side === "clown" && iWin) {
     if (S.lied) unlock("liar");
