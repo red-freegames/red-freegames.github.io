@@ -46,6 +46,10 @@ a{color:inherit}
 #hud .sc b{font-size:21px;color:var(--ink);font-variant-numeric:tabular-nums}
 #hud .mid{text-align:center;font-size:11px;color:var(--sub);line-height:1.35}
 #hud .mid b{display:block;color:var(--ink);font-size:13.5px}
+#hud .mid .goal{margin-left:5px;color:var(--ink);font-weight:800;white-space:nowrap}
+#hud .mid b .x2{margin-left:6px}
+/* 幅の狭いスマホ：上の表示が2行に収まるように、点数のラベルを数字の上に小さく置く */
+@media (max-width:350px){#hud{padding:4px 8px;gap:4px}#hud .sc{flex-direction:column;align-items:center;gap:0;font-size:9.5px;line-height:1.1}#hud .sc b{font-size:18px}#hud .mid{font-size:10px}#hud .mid b{font-size:12px;white-space:nowrap}#hud .mid .goal{margin-left:3px}}
 #hud .x2{color:var(--red);font-weight:900}
 /* 吹き出し：相手のあごの下（横長の画面では顔の右）に毎フレーム合わせる */
 #bubble{display:none;position:fixed;z-index:11;left:50%;top:50%;transform:translateX(-50%);width:min(92vw,460px);background:rgba(246,239,226,.96);color:#24182e;border-radius:14px;padding:5px 12px;font-size:14px;line-height:1.55;box-shadow:0 4px 18px rgba(0,0,0,.45);pointer-events:none}
@@ -67,6 +71,8 @@ a{color:inherit}
 #shake.on{display:flex}
 #shake button{background:rgba(20,14,26,.9);border:1.5px solid var(--gold);color:var(--gold);border-radius:99px;padding:6px 12px;font-size:12.5px;font-weight:900;min-height:36px}
 #shake button.no{border-color:#ff8aa0;color:#ff8aa0}
+#shake button.pr{border-color:#8fd0ff;color:#8fd0ff}
+#shake button small{font-size:9.5px;opacity:.75;margin-left:4px}
 #shake button:active{transform:scale(.96)}
 #mine{display:none;background:var(--gold);color:#1e1503;border-radius:12px;padding:4px 12px;font-size:13px;font-weight:900}
 #mine.on{display:block;animation:pop .25s}
@@ -1385,9 +1391,23 @@ function frame() {
 /* ════════════════ ゲーム ════════════════ */
 let S = null;
 const G = {};
+// あなたの癖の記録（何手目に切り札を出したか・揺さぶりが何回本当だったか）は保存して、ずっと引き継ぐ
+const HIST_MAX = 30;
+function loadHist() {
+  const h = loadSave().hist || {};
+  return { ph: { god: (h.ph && h.ph.god) || [], clown: (h.ph && h.ph.clown) || [] }, hon: h.hon || { n: 0, t: 0 } };
+}
+function saveHist() {
+  if (!S) return;
+  ["god", "clown"].forEach(k => { if (S.ph[k].length > HIST_MAX) S.ph[k] = S.ph[k].slice(-HIST_MAX); });
+  // 揺さぶりの正直さも、古いものは薄める（直近 40 回ぶんの重み）
+  if (S.hon.n > 40) S.hon = { n: 40, t: Math.round(S.hon.t * 40 / S.hon.n) };
+  const sv = loadSave(); sv.hist = { ph: S.ph, hon: S.hon }; storeSave(sv);
+}
 function newRun(stage, keep) {
-  S = { stage, round: 1, p: 0, c: 0, ph: keep ? keep.ph : { god: [], clown: [] }, streak: keep ? keep.streak : 0,
-    hon: keep ? keep.hon : { n: 0, t: 0 },
+  const h = keep ? keep : loadHist();
+  S = { stage, round: 1, p: 0, c: 0, ph: h.ph, streak: keep ? keep.streak : 0,
+    hon: h.hon,
     extra: 0, newTitles: [], busy: false, maxBehind: 0, m: { rounds: [] } };
 }
 const canPlay = () => S && S.phase === "play" && !S.busy && !S.done && !breaking;
@@ -1407,10 +1427,12 @@ function say(text, e, nerv) {
   if (e) setFace(e, nerv);
   oppParts.talk = 1;
 }
+// いまの目標（局のあいだずっと上に出しておく）
+const GOAL = { god: "ピエロをかわして神を出せ", clown: "神の手にピエロをぶつけろ" };
 function hud() {
   const ex = S.round > ROUNDS;
   $("hud").innerHTML = `<div class="sc">あなた <b>${S.p}</b></div>
-    <div class="mid"><b>${ex ? `延長 ${S.round - ROUNDS}局目` : `第${S.round}局 / ${ROUNDS}`}・${S.turn || 1}手目</b>${S.dbl ? `<span class="x2">座長の神×2</span> ・ ` : ""}あなたは<span class="side ${S.side}">${sideName(S.side)}</span></div>
+    <div class="mid"><b>${ex ? `延長 ${S.round - ROUNDS}局目` : `第${S.round}局 / ${ROUNDS}`}・${S.turn || 1}手目${S.dbl ? `<span class="x2">座長の神×2</span>` : ""}</b><span class="side ${S.side}">${sideName(S.side)}</span><span class="goal">${GOAL[S.side]}</span></div>
     <div class="sc"><b>${S.c}</b> 相手</div>`;
   $("hud").className = "on";
 }
@@ -1419,7 +1441,7 @@ function mine(text) { $("mine").innerHTML = text; $("mine").className = text ? "
 function shakeBar(on) {
   if (!on || !S) { $("shake").className = ""; return; }
   const sp = spName(S.side);
-  $("shake").innerHTML = `<button onclick="G.shake('now')">🗣 この手で${sp}を出す</button><button class="no" onclick="G.shake('not')">🗣 まだ${sp}は出さない</button>`;
+  $("shake").innerHTML = `<button onclick="G.shake('now')">🗣 この手で${sp}を出す</button><button class="no" onclick="G.shake('not')">🗣 まだ${sp}は出さない</button>${S.probed ? "" : `<button class="pr" onclick="G.probe()">🔍 問い詰める<small>1局1回</small></button>`}`;
   $("shake").className = "on";
 }
 // 揺さぶり：宣言して、相手の反応を見る
@@ -1448,6 +1470,40 @@ G.shake = async stmt => {
   if (S.cur) S.cur.ph = ph;
   showPhys(ph);
   say(r.line + (tl.nerv && NERV_DESC[o.id] ? pick(NERV_DESC[o.id]) : "") + physText(ph), tl.nerv || ph.sweat ? "nervous" : (r.trust ? (o.id === "angel" ? "smile" : "smug") : "think"), tl.nerv);
+  S.busy = false;
+};
+/* ── 問い詰める（1局に1回）：「この手で出すつもりだろう？」と聞いて、反応から手がかりを引き出す。相手の出し方は変わらない ──
+   hit：図星（相手はこの手で切り札を出すつもり） */
+const PROBE = {
+  angel: hit => hit && Math.random() < .9
+    ? { e: "nervous", nerv: 1, t: pick(["「ひゃっ！？　な、なんでわかるんですか……！」", "「ひっ……！　ち、ちが、違います……！」"]) }
+    : { e: "smile", t: pick(["「え？　ち、違いますよ……？」", "「ふえ？　ルル、まだ出しませんけど……」"]) },
+  goddess: hit => (Math.random() < .8) === hit
+    ? { e: "smug", t: pick(["「そ、そんなわけないでしょう」", "「まさか。……失礼な人ね」"]) }
+    : { e: "smile", t: pick(["「あら、そうかもね」", "「ふふ、どうしてわかったの？」"]) },
+  judge: () => ({ e: "neutral", t: pick(["「……問われて答える義務はない」", "「審問するのは、わしの役目だ」", "「その問い、記録しておこう」"]) }),
+  master: hit => ({ e: "nervous", nerv: Math.random() < .85 ? 1 : 0, sweat: Math.random() < (hit ? .3 : .04), t: pick(["「おっと……鋭いね」", "「ど、どうしてそれを……？　……なんてね」", "「さて、どうだろう」"]) }),
+  // 窓を割ったあとはルルと同じく、図星なら9割で動揺する
+  oculus: hit => blinded ? (hit && Math.random() < .9
+      ? { e: "nervous", nerv: 1, t: pick(["「……っ。見えなくても、わかるのか」", "「……なぜ、それを」"]) }
+      : { e: "blind", t: pick(["「……違うよ」", "「まだ、手の中だ」"]) })
+    : { e: "smug", t: pick(["「問うまでもない。わたしには、きみの次の一枚が見えている」", "「問い詰めるのは、わたしのほうだよ」"]) },
+};
+G.probe = async () => {
+  if (!canPlay() || S.said || S.probed || S.turn >= 5) return;
+  S.busy = true; S.said = "probe"; S.probed = true; shakeBar(false); guide("");
+  const o = OPP[S.stage], cs = other(S.side);
+  mine(`あなた「この手で${spName(cs)}を出すつもりだろう？」`);
+  const run = S;
+  await wait(650);
+  if (S !== run) return;
+  const hit = S.turn === S.cpuT, r = PROBE[o.id](hit);
+  if (S.cur) S.cur.probe = hit;
+  if (r.nerv) S.nervNow = true;
+  const ph = { sweat: !!r.sweat, glance: false, touch: false };
+  showPhys(ph);
+  if (S.cur && ph.sweat) S.cur.ph = { ...S.cur.ph, sweat: true };
+  say(r.t + (r.nerv && NERV_DESC[o.id] ? pick(NERV_DESC[o.id]) : "") + physText(ph), r.e, r.nerv);
   S.busy = false;
 };
 function center(html) { $("center").innerHTML = html; }
@@ -1592,10 +1648,11 @@ G.title = () => {
     </div>
     <div class="card"><h2>🎪 遊び方</h2>
       <ul class="rules">
-        <li>札は<b>神・人間・ピエロ</b>。神側は神1枚＋人間4枚、ピエロ側は<em>ピエロ1枚</em>＋人間4枚。毎手1枚ずつ同時に出す。</li>
-        <li>人間どうしは何も起きない。ピエロ側が勝てるのは<em>神が降りる手にピエロを合わせたときだけ</em>。ピエロで勝てば<em>4点</em>、神で勝つと<b>1点</b>。</li>
-        <li>1試合4局。1局ごとに神側とピエロ側が入れ替わる。</li>
+        <li><em>ピエロ側</em>：神が出る手を読んで、<em>同じ手でピエロをぶつけろ</em>。当たれば<em>4点</em>。</li>
+        <li><b>神側</b>：ピエロに当てられないように、<b>神を出せ</b>。逃げ切れば<b>1点</b>。</li>
+        <li>手札は5枚：切り札（神かピエロ）1枚と、何も起きない人間4枚。毎手1枚ずつ同時に出す。1試合4局で、局ごとに神側とピエロ側が入れ替わる。</li>
         <li>札を出す前に<b>揺さぶり</b>で「この手で出す」「まだ出さない」と言える。本当でも嘘でもいい。相手も「次は神だ」などと揺さぶってくる。<b>言葉と、汗やしぐさ</b>を読め。</li>
+        <li>1局に1回だけ<b>問い詰める</b>ことができる。「この手で出すつもりだろう？」と聞いて、相手の反応を見る。</li>
       </ul>
       <div class="tri"><div><b>神 ＞ 人</b>神は人間を裁く</div><div><b>人 ＞ 道化</b>人間はピエロを見破る</div><div><b>道化 ＞ 神</b>ピエロは神を引きずり落とす</div></div>
     </div>
@@ -1634,7 +1691,7 @@ G.begin = () => {
 async function startRound() {
   S.side = sideNow(S.round);
   S.dbl = noxDouble();
-  S.turn = 1; S.done = false; S.busy = true; S.phase = "play"; S.nervTurns = []; S.otl = []; S.cur = null; S.roundOver = false;
+  S.turn = 1; S.done = false; S.busy = true; S.phase = "play"; S.nervTurns = []; S.otl = []; S.cur = null; S.roundOver = false; S.probed = false;
   const o = OPP[S.stage];
   S.cpuT = cpuChoose(o.cheat && blinded ? o.fair : o, other(S.side));
   // イカサマ中の神：神側なら1〜4手目のどこかで神を出す（あなたのピエロは見えているのでかわす）
@@ -1677,7 +1734,7 @@ function newTurn() {
   // 5手目はおたがい切り札しか残らないので、揺さぶりは使えない
   shakeBar(S.turn < 5);
   // 説明は最初の2局の1手目だけ
-  guide(S.turn === 1 && S.round <= 2 && S.stage === 0 ? (S.side === "god" ? "神を降ろす手を、ピエロに読まれるな<br>手札をタップして出す（先に揺さぶってもいい）" : "神が降りる手を読んで、ピエロを合わせろ<br>手札をタップして出す（先に揺さぶってもいい）") : "");
+  guide(S.turn === 1 && S.round <= 2 && S.stage === 0 ? (S.side === "god" ? "ピエロと同じ手で神を出したら負け<br>手札をタップして出す（先に揺さぶってもいい）" : "神と同じ手でピエロを出せたら勝ち<br>手札をタップして出す（先に揺さぶってもいい）") : "");
   S.busy = false;
 }
 
@@ -1689,9 +1746,9 @@ G.play = async i => {
   eyeFocus = h.mesh; windowEyes.forEach(w => irisSet(w, .12, w.userData.u.red)); setTimeout(() => { eyeFocus = null; windowEyes.forEach(w => irisSet(w, .5, w.userData.u.red)); }, 1300);
   if (S.nervNow) S.nervTurns.push(S.turn);
   // 答え合わせ用：相手がこの手で言ったこと・見せたしぐさ
-  if (S.cur) { const now = S.turn === S.cpuT; S.otl.push({ t: S.turn, decl: S.cur.decl, truth: S.cur.decl ? (S.cur.decl === "now") === now : null, nerv: S.nervNow, ...S.cur.ph }); }
+  if (S.cur) { const now = S.turn === S.cpuT; S.otl.push({ t: S.turn, decl: S.cur.decl, truth: S.cur.decl ? (S.cur.decl === "now") === now : null, nerv: S.nervNow, ...S.cur.ph, probe: S.cur.probe }); }
   // 宣言が本当だったか（この手で切り札を出したかどうか）
-  if (S.said) { const truth = (S.said === "now") === (h.kind !== "human"); S.hon.n++; if (truth) S.hon.t++; S.lied = !truth; } else S.lied = false;
+  if (S.said === "now" || S.said === "not") { const truth = (S.said === "now") === (h.kind !== "human"); S.hon.n++; if (truth) S.hon.t++; S.lied = !truth; saveHist(); } else S.lied = false;
   const pk = h.kind, ck = cpuCard(pk);
   layoutHand();
   handMats(h.mesh, false);
@@ -1769,6 +1826,7 @@ function endRound(pk, ck) {
   if (iWin) S.p += pts; else S.c += pts;
   S.maxBehind = Math.max(S.maxBehind, S.c - S.p);
   if (pk !== "human") S.ph[S.side].push(S.turn);
+  saveHist();
   S.m.rounds.push({ r: S.round, side: S.side, win: iWin, t: S.turn, pts, pk, ck });
   if (S.side === "clown" && iWin) {
     if (S.lied) unlock("liar");
@@ -1793,7 +1851,7 @@ function endRound(pk, ck) {
   const reveal = cheating ? (ck === "clown" ? "相手のピエロは、あなたの神にぴたりと合わせてきた" : pk === "clown" ? "相手は、あなたのピエロをするりとかわした" : "相手の神は、あなたのピエロを避けるように降りてきた")
     : S.turn < S.cpuT ? `相手は${S.cpuT}手目に${spName(other(S.side))}を出すつもりだった` : `相手の${spName(other(S.side))}は${S.cpuT}手目`;
   // 答え合わせ：相手が言ったことは本当だったか、どの手で汗・動揺・しぐさが出たか
-  const marks = x => [x.decl ? `「${x.decl === "now" ? "出す" : "出さない"}」→<span class="${x.truth ? "tt" : "tf"}">${x.truth ? "本当" : "嘘"}</span>` : "", x.nerv ? "動揺" : "", x.sweat ? "汗" : "", x.glance ? "ちら見" : "", x.touch ? "札に指" : ""].filter(Boolean).join("・");
+  const marks = x => [x.decl ? `「${x.decl === "now" ? "出す" : "出さない"}」→<span class="${x.truth ? "tt" : "tf"}">${x.truth ? "本当" : "嘘"}</span>` : "", x.probe != null ? `問い詰め→<span class="${x.probe ? "tt" : "tf"}">${x.probe ? "図星" : "外れ"}</span>` : "", x.nerv ? "動揺" : "", x.sweat ? "汗" : "", x.glance ? "ちら見" : "", x.touch ? "札に指" : ""].filter(Boolean).join("・");
   const talkLine = cheating ? "" : S.otl.filter(x => marks(x)).map(x => `${x.t}手目 ${marks(x)}`).join("　");
   const nervLine = talkLine ? `<span class="tl">相手の言葉としぐさ：${talkLine}</span>` : "";
   const finished = isCheckpoint(S.round) && S.p !== S.c;
