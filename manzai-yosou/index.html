@@ -67,6 +67,7 @@ h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--go
 .combi .no{font:800 10px/1 system-ui,sans-serif;letter-spacing:.2em;color:var(--gold-lo);margin-bottom:6px}
 .combi b{font-size:16px;line-height:1.35;font-weight:900;word-break:break-word}
 .combi small{font-size:11.5px;line-height:1.5;color:var(--sub);margin-top:4px}
+.combi small.semi{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);color:var(--ink)}
 .combi .badge{display:none;position:absolute;right:0;top:8px;font-size:11px;font-weight:900;color:#fff;background:linear-gradient(180deg,#d8203f,var(--red2));padding:3px 10px 3px 14px;clip-path:polygon(8px 0,100% 0,100% 100%,8px 100%,0 50%)}
 .combi[aria-pressed=true]{border-color:var(--gold);background:linear-gradient(180deg,#3b0a14,#160606);box-shadow:0 0 0 1px var(--gold) inset,0 0 18px rgba(245,197,66,.35)}
 .combi[aria-pressed=true]::before{opacity:1}
@@ -198,8 +199,10 @@ footer .copy{margin-top:14px}
 
 <footer>
   <p>非公式ファン企画であり、大会主催者・出演者とは関係ありません。</p>
+  <p>大会公式の順位予想キャンペーンとは別の企画です。こちらは応募や抽選・プレゼントはありません。</p>
   <p>出演者の写真・公式ロゴは使用していません。コンビ名はテキストのみで表示しています。</p>
   <p>決勝進出9組と各組の決勝回数は2026年12月3日の発表報道に基づきます。</p>
+  <p id="semiNote" hidden></p>
   <p>お金や景品のやりとりは一切ありません。</p>
   <p class="copy">© RED FREE GAMES ・ <a href="https://red-freegames.github.io/privacy.html">プライバシーポリシー</a></p>
 </footer>
@@ -209,19 +212,22 @@ footer .copy{margin-top:14px}
 {
 // 敗者復活の勝者が決まったら、ここに実名を入れる（例: 'コンビ名'）。空なら「敗者復活の勝者」と表示
 const REVIVAL_WINNER = '';
+// 準決勝（12/3）のネタのテーマ。一言だけ・自分の言葉で（セリフやオチは書かない）。報道で確認できた組だけ入れる。空なら出さない
+// 入れたら SEMI_SOURCE に出典（媒体名と日付）を書く。フッターに注記が出る
+const SEMI_SOURCE = '';
 const SITE_URL = 'https://red-freegames.github.io/manzai-yosou/';
 const STORE_KEY = 'manzai-yosou-v1';
 
 const COMBIS = [
-  {id:'shinku',   name:'真空ジェシカ',     note:'6年連続・6回目の決勝。常連の安定感'},
-  {id:'yarens',   name:'ヤーレンズ',       note:'4年連続・4回目。今年がラストイヤー'},
-  {id:'gokai',    name:'豪快キャプテン',   note:'2年連続・2回目の決勝'},
-  {id:'shinmi',   name:'しんみ',           note:'初の決勝進出'},
-  {id:'danbira',  name:'ダンビラムーチョ', note:'3年ぶり・2回目。今年がラストイヤー'},
-  {id:'miki',     name:'ミキ',             note:'8年ぶり・3回目の決勝'},
-  {id:'jockrock', name:'ジョックロック',   note:'2年ぶり・2回目の決勝'},
-  {id:'kuzen',    name:'空前メテオ',       note:'初の決勝進出'},
-  {id:'einstein', name:'アインシュタイン', note:'初の決勝進出。今年がラストイヤー'},
+  {id:'shinku',   name:'真空ジェシカ',     note:'6年連続・6回目の決勝。常連の安定感', semi:''},
+  {id:'yarens',   name:'ヤーレンズ',       note:'4年連続・4回目。今年がラストイヤー', semi:''},
+  {id:'gokai',    name:'豪快キャプテン',   note:'2年連続・2回目の決勝', semi:''},
+  {id:'shinmi',   name:'しんみ',           note:'初の決勝進出', semi:''},
+  {id:'danbira',  name:'ダンビラムーチョ', note:'3年ぶり・2回目。今年がラストイヤー', semi:''},
+  {id:'miki',     name:'ミキ',             note:'8年ぶり・3回目の決勝', semi:''},
+  {id:'jockrock', name:'ジョックロック',   note:'2年ぶり・2回目の決勝', semi:''},
+  {id:'kuzen',    name:'空前メテオ',       note:'初の決勝進出', semi:''},
+  {id:'einstein', name:'アインシュタイン', note:'初の決勝進出。今年がラストイヤー', semi:''},
   REVIVAL_WINNER
     ? {id:'revival', name:REVIVAL_WINNER, note:'敗者復活から勝ち上がった最後の1枠'}
     : {id:'revival', name:'敗者復活の勝者', note:'12/20当日に決まる最後の1枠'}
@@ -252,10 +258,12 @@ COMBIS.forEach((c, k) => {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'combi'; b.dataset.id = c.id;
   b.setAttribute('aria-pressed', 'false');
-  b.innerHTML = '<span class="badge"></span><span class="no" aria-hidden="true"></span><b></b><small></small>';
+  b.innerHTML = '<span class="badge"></span><span class="no" aria-hidden="true"></span><b></b><small></small><small class="semi"></small>';
   b.querySelector('.no').textContent = c.id === 'revival' ? 'REVIVAL' : 'No.' + String(k + 1).padStart(2, '0');
   b.querySelector('b').textContent = c.name;
   b.querySelector('small').textContent = c.note;
+  const sm = b.querySelector('.semi');
+  if (c.semi) sm.textContent = '準決勝：' + c.semi; else sm.remove();
   b.addEventListener('click', () => togglePick(c.id));
   grid.appendChild(b);
 });
@@ -439,7 +447,7 @@ function judge(pred, actual) {
 function verdict(res) {
   const exact = res.filter(r => r.hit === 2).length;
   const inTop = res.filter(r => r.hit >= 1).length;
-  if (exact === 3) return '完全的中！ 3連単ぴったり';
+  if (exact === 3) return '完全的中！ 1・2・3位ぴったり';
   if (res[0].hit === 2) return '優勝的中！';
   if (exact > 0) return `順位どおり${exact}組的中`;
   if (inTop > 0) return `3位以内に${inTop}組入った`;
@@ -546,6 +554,11 @@ $('checkBtn').addEventListener('click', () => {
   show(cv, `答え合わせカード：${v}`, text, 'manzai-kotaeawase.png');
   track('check_answer', {result: v});
 });
+
+if (SEMI_SOURCE && COMBIS.some(c => c.semi)) {
+  $('semiNote').textContent = `準決勝のネタのテーマは${SEMI_SOURCE}に基づきます（テーマのみ。ネタの中身は載せていません）。`;
+  $('semiNote').hidden = false;
+}
 
 // 保存済みの予想を復元（in-app ブラウザで localStorage が使えなくても止まらない）
 const saved = store.get();
