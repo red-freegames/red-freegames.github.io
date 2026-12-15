@@ -101,6 +101,7 @@ h2 .n{flex:none;display:grid;place-items:center;width:32px;height:32px;border-ra
 .combi[aria-pressed=true]{background:var(--yellow);color:#000;border-color:#fff}
 .combi[aria-pressed=true] .no,.combi[aria-pressed=true] small{color:#5a3a00}
 .combi[aria-pressed=true] .badge{display:block}
+.combi.first{border:4px solid #fff;box-shadow:0 0 0 3px var(--gold);padding:10px}
 .combi.full:not([aria-pressed=true]){opacity:.45}
 .combi:active{transform:scale(.98)}
 
@@ -462,6 +463,7 @@ function renderPre() {
     b.setAttribute('aria-pressed', r >= 0 ? 'true' : 'false');
     b.querySelector('.badge').textContent = r >= 0 ? RANKS[r].badge : '';
     b.classList.toggle('full', picks.length >= 3);
+    b.classList.toggle('first', r === 0);
   });
   $('hint').textContent = HINTS[picks.length];
   $('make').disabled = !(picks.length === 3 && reason);
@@ -741,9 +743,12 @@ function drawPrediction(p) {
   const [cv, ctx] = newCanvas();
   frame(ctx, '非公式ファン企画 ・ 12/20 決勝', '漫才採点表　優勝予想');
   const names = p.picks.map(id => byId(id).name);
+  // 優勝予想は金の枠で囲む
+  ctx.fillStyle = '#000'; rrect(ctx, 110, 344, W - 220, 270, 12); ctx.fill();
+  ctx.strokeStyle = metal(ctx, 344, 614); ctx.lineWidth = 6; ctx.stroke();
   ctx.textAlign = 'center'; ctx.fillStyle = C.ink; setFont(ctx, 40, 900);
   ctx.fillText('👑 優勝予想', W / 2, 410);
-  goldText(ctx, names[0], W / 2, 560, W - 190, 140, 900);
+  goldText(ctx, names[0], W / 2, 562, W - 300, 140, 900);
   [[1, 640], [2, 800]].forEach(([i, y]) => {
     plate(ctx, 110, y, W - 220, 130, false);
     ctx.textAlign = 'left'; ctx.fillStyle = C.gold; setFont(ctx, 36, 900);
