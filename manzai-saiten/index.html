@@ -80,6 +80,11 @@ h1{margin:8px 0 0;font-size:clamp(52px,16vw,80px);line-height:1.1;font-weight:90
 .toast.on{transform:translate(-50%,0)}
 
 section.step{margin-top:32px}
+/* 最終決戦の一票は金の枠で囲って目立たせる */
+.votebox{border:3px solid var(--yellow);border-radius:10px;padding:16px;background:rgba(0,0,0,.45)}
+.votebox h2{color:var(--yellow)}
+.votebox .chip{border:1px solid rgba(255,255,255,.2)}
+.votebox .chip[aria-checked=true]{border-color:#fff}
 h2{display:flex;align-items:center;gap:8px;font-size:20px;margin:0 0 4px;font-weight:900;color:#fff}
 h2 .n{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--yellow);color:#000;font-size:15px;font-weight:900}
 .hint{margin:8px 0 12px;font-size:14px;color:var(--yellow);font-weight:900;min-height:1.7em}
@@ -245,7 +250,7 @@ footer .copy{margin-top:16px}
 <!-- ===== 放送中：採点 ===== -->
 <div class="panel" id="p-live" role="tabpanel" aria-labelledby="t-live" hidden>
   <p class="intro">ネタが終わったら、その組に点数をつけよう（50〜100点）。採点はこの端末に自動で保存されます。</p>
-  <section class="step" aria-labelledby="hs2">
+  <section class="step votebox" aria-labelledby="hs2">
     <h2 id="hs2"><span class="n">①</span>最終決戦の一票</h2>
     <p class="hint sub">最終決戦に残った3組から、あなたが優勝にしたい1組を選んでください（最終決戦が始まってからでOK）</p>
     <div class="chips" id="votes" role="radiogroup" aria-labelledby="hs2"></div>
@@ -782,12 +787,17 @@ function drawSheet(a, hi) {
   frame(ctx, a ? '非公式ファン企画 ・ 審査員と答え合わせ' : '非公式ファン企画 ・ 12/20 決勝', 'わたしの採点表');
   const rows = order().map(id => ({id, v: scores[id].v})).sort((x, y) => y.v - x.v || scores[x.id].t - scores[y.id].t);
   let top = 350;
-  if (vote) {   // 最終決戦の一票はいちばん上
-    ctx.textBaseline = 'middle'; ctx.textAlign = 'right'; ctx.fillStyle = C.gold; setFont(ctx, 28, 800);
-    ctx.fillText('最終決戦の一票', W / 2 - 16, 382);
-    ctx.textAlign = 'left'; goldText(ctx, byId(vote).name, W / 2 + 8, 384, W / 2 - 120, 48, 900);
+  if (vote) {   // 最終決戦の一票はいちばん上。金の枠で囲む
+    const bx = 110, by = 340, bw = W - 220, bh = 76;
+    ctx.fillStyle = '#000'; rrect(ctx, bx, by, bw, bh, 10); ctx.fill();
+    ctx.strokeStyle = metal(ctx, by, by + bh); ctx.lineWidth = 6; ctx.stroke();
+    const mid = by + bh / 2;
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = C.gold; setFont(ctx, 30, 900);
+    ctx.fillText('最終決戦の一票', bx + 32, mid + 2);
+    const lw = ctx.measureText('最終決戦の一票').width;
+    ctx.textAlign = 'right'; goldText(ctx, byId(vote).name, bx + bw - 32, mid + 4, bw - lw - 112, 52, 900);
     ctx.textBaseline = 'alphabetic';
-    top = 424;
+    top = 436;
   }
   const bottom = a ? 900 : 1150;
   const rh = Math.min(76, (bottom - top) / Math.max(rows.length, 1));
