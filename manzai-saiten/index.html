@@ -950,7 +950,7 @@ function drawSheet(a, hi, noVote) {
 function drawScore(id) {
   const [cv, ctx] = newCanvas();
   frame(ctx, '非公式ファン企画 ・ 12/20 決勝 ファーストラウンド', 'わたしの採点');
-  const s = scores[id];
+  const ord = order(), s = scores[id];
   // コンビ名
   whiteText(ctx, byId(id).name, W / 2, 500, W - 200, 128, 900);
   // 点数（黒い得点ボードに金の数字）
@@ -970,9 +970,14 @@ function drawScore(id) {
   ctx.fillStyle = '#5a3a00'; ctx.fillText(num, x0, base + 10);
   ctx.fillStyle = metal(ctx, base - ns * .75, base); ctx.fillText(num, x0, base);
   setFont(ctx, us, 900); ctx.fillStyle = C.gold; ctx.fillText('点', x0 + nw + 16, base - 6);
-  // 1組だけのカードなので順位は出さない
-  ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
-  fitText(ctx, '自分で採点しながら決勝を見てます', W / 2, 1110, W - 220, 40, 900);
+  // いまの順位（表は出さず、この組が何位かだけ）
+  if (ord.length >= 2) {
+    const rank = 1 + ord.filter(o => scores[o].v > s.v).length;
+    ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+    fitText(ctx, rank === 1 ? `👑 いまの1位（${ord.length}組中）` : `いまの${rank}位（${ord.length}組中）`, W / 2, 1086, W - 220, 44, 900);
+  }
+  ctx.textAlign = 'center'; ctx.fillStyle = C.sub;
+  fitText(ctx, '自分で採点しながら決勝を見てます', W / 2, 1168, W - 220, 30, 700);
   footerLine(ctx);
   return cv;
 }
