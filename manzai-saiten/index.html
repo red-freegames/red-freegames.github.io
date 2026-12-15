@@ -841,44 +841,62 @@ function drawSheet(a, hi) {
     ctx.textBaseline = 'alphabetic';
     top = 436;
   }
-  const bottom = a ? 900 : 1150;
-  const rh = Math.min(76, (bottom - top) / Math.max(rows.length, 1));
-  rows.forEach((r, i) => {
-    const y = top + i * rh, hot = i === 0, isHi = r.id === hi;
-    plate(ctx, 110, y, W - 220, rh - 10, hot);
+  const bottom = a ? 985 : 1150;
+  // いま採点の札
+  const hiTag = (x, mid, h) => {
+    setFont(ctx, Math.round(h * .62), 900);
+    const lab = 'いま採点', lw = ctx.measureText(lab).width + 20;
+    ctx.fillStyle = C.red; rrect(ctx, x, mid - h / 2, lw, h, 4); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(lab, x + 10, mid + 1);
+  };
+  // わたしの1位は大きく、金の枠で囲む
+  const H1 = a ? 112 : 172;
+  if (rows[0]) {
+    const r = rows[0], y = top, h = H1;
+    ctx.fillStyle = '#000'; rrect(ctx, 110, y, W - 220, h, 12); ctx.fill();
+    ctx.strokeStyle = metal(ctx, y, y + h); ctx.lineWidth = 6; ctx.stroke();
+    if (r.id === hi) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; rrect(ctx, 100, y - 10, W - 200, h + 20, 16); ctx.stroke(); }
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = C.gold; setFont(ctx, Math.round(h * .17), 900);
+    const lab = '👑 わたしの1位';
+    ctx.fillText(lab, 146, y + h * .24);
+    if (r.id === hi) hiTag(146 + ctx.measureText(lab).width + 16, y + h * .24, Math.round(h * .2));
+    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    goldText(ctx, byId(r.id).name, 146, y + h * .84, 560, Math.round(h * .42), 900);
+    ctx.textAlign = 'right'; setFont(ctx, Math.round(h * .56), 900, MONO);
+    ctx.fillStyle = '#000'; ctx.fillText(String(r.v), W - 196, y + h * .86 + 5);
+    ctx.fillStyle = metal(ctx, y + h * .4, y + h * .86); ctx.fillText(String(r.v), W - 196, y + h * .86);
+    setFont(ctx, Math.round(h * .2), 900); ctx.fillStyle = C.gold; ctx.fillText('点', W - 146, y + h * .84);
+  }
+  const start = top + H1 + 14;
+  const rh = Math.min(70, (bottom - start) / Math.max(rows.length - 1, 1));
+  rows.slice(1).forEach((r, k) => {
+    const i = k + 1, y = start + k * rh, isHi = r.id === hi;
+    plate(ctx, 110, y, W - 220, rh - 8, false);
     if (isHi) {
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; rrect(ctx, 106, y - 4, W - 212, rh - 2, 10); ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; rrect(ctx, 106, y - 4, W - 212, rh, 10); ctx.stroke();
     }
-    const mid = y + (rh - 10) / 2;
+    const mid = y + (rh - 8) / 2;
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'center'; ctx.fillStyle = i < 3 ? C.gold : C.sub; setFont(ctx, Math.round(rh * .42), 900, MONO);
     ctx.fillText(String(i + 1), 160, mid + 2);
-    ctx.textAlign = 'left'; ctx.fillStyle = C.ink; fitText(ctx, byId(r.id).name, 205, mid + 2, isHi ? 440 : 560, Math.round(rh * .5), 900);
-    if (isHi) {
-      const nw = ctx.measureText(byId(r.id).name).width;
-      setFont(ctx, Math.round(rh * .34), 900);
-      const lab = 'いま採点', lw = ctx.measureText(lab).width + 20, lx = 205 + nw + 16, lh = Math.round(rh * .52);
-      ctx.fillStyle = C.red; rrect(ctx, lx, mid - lh / 2, lw, lh, 4); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.fillText(lab, lx + 10, mid + 1);
-    }
-    ctx.textAlign = 'right';
-    if (hot) { setFont(ctx, Math.round(rh * .62), 900, MONO); ctx.fillStyle = metal(ctx, mid - rh * .3, mid + rh * .3); }
-    else { setFont(ctx, Math.round(rh * .52), 900, MONO); ctx.fillStyle = i < 3 ? C.gold : C.ink; }
+    ctx.textAlign = 'left'; ctx.fillStyle = C.ink; fitText(ctx, byId(r.id).name, 205, mid + 2, isHi ? 440 : 560, Math.round(rh * .56), 900);
+    if (isHi) hiTag(205 + ctx.measureText(byId(r.id).name).width + 16, mid, Math.round(rh * .52));
+    ctx.textAlign = 'right'; setFont(ctx, Math.round(rh * .6), 900, MONO); ctx.fillStyle = i < 3 ? C.gold : C.ink;
     ctx.fillText(String(r.v), W - 186, mid + 2);
     setFont(ctx, Math.round(rh * .28), 800); ctx.fillStyle = C.sub; ctx.fillText('点', W - 146, mid + 6);
     ctx.textBaseline = 'alphabetic';
   });
   if (a) {
-    const y = bottom + 30;
-    board(ctx, '審査員とのシンクロ率', a.sync ?? '—', '%', 110, y + 30, 420, 200);
+    const y = bottom + 10;
+    board(ctx, '審査員とのシンクロ率', a.sync ?? '—', '%', 110, y + 30, 420, 168);
     ctx.textAlign = 'left'; ctx.fillStyle = C.ink;
-    fitText(ctx, syncSay(a.sync), 570, y + 80, W - 680, 34, 900);
+    fitText(ctx, syncSay(a.sync), 570, y + 70, W - 680, 34, 900);
     ctx.fillStyle = C.sub; setFont(ctx, 26, 700);
     const lines = [];
     if (a.best) lines.push(`近い審査員：${a.best.name}`);
     if (a.gapId) lines.push(`ズレた組：${byId(a.gapId).name}`);
     lines.push(`平均のズレ：±${a.diff.toFixed(1)}点`);
-    lines.slice(0, 3).forEach((t, i) => fitText(ctx, t, 570, y + 140 + i * 42, W - 680, 26, 700));
+    lines.slice(0, 3).forEach((t, i) => fitText(ctx, t, 570, y + 120 + i * 38, W - 680, 26, 700));
   }
   footerLine(ctx);
   return {cv, rows};
