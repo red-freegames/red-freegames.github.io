@@ -135,6 +135,11 @@ h2 .n{flex:none;display:grid;place-items:center;width:32px;height:32px;border-ra
 .srow .score output{font-size:30px;min-width:2.6ch}
 .srow:not(.done) .score{border-color:#3a0a0a}
 .srow:not(.done) .score output{color:#5a2020}
+.srow.best{border:3px solid var(--yellow);border-left-width:8px;background:linear-gradient(180deg,#2a1c00,#000 70%)}
+.srow.best .nm b{font-size:22px;color:var(--yellow)}
+.srow.best .score{border-width:3px;border-color:var(--yellow)}
+.srow .top1{display:none;margin-left:8px;background:var(--yellow);color:#000;font-size:11px;font-weight:900;padding:1px 8px;border-radius:999px;vertical-align:1px}
+.srow.best .top1{display:inline-block}
 .ctrl{display:flex;align-items:center;gap:8px;margin-top:8px}
 .ctrl input{flex:1;accent-color:var(--yellow);height:32px}
 .step-btn{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:22px;font-weight:900;cursor:pointer;line-height:1}
@@ -517,7 +522,7 @@ COMBIS.forEach(c => {
   rx.setAttribute('aria-label', c.name + 'の点数を画像つきでXにポスト');
   rx.addEventListener('click', () => {
     const s = scores[c.id]; if (!s) return;
-    shareImage({cv: drawSheet(null, c.id).cv, fname: `漫才採点表_${c.name}_${s.v}点.png`, ev: '_score',
+    shareImage({cv: drawScore(c.id), fname: `漫才採点表_${c.name}_${s.v}点.png`, ev: '_score',
       text: `${c.name}に${s.v}点！（${order().indexOf(c.id) + 1}組目）\n自分で採点しながら決勝を見てます\n${TAGS}\n${SITE_URL}`});
   });
   row.querySelector('.head').appendChild(rx);
@@ -550,6 +555,11 @@ function renderLive() {
     row.querySelector('output').textContent = s ? s.v : '—';
     row.querySelector('input').value = s ? s.v : START;
     row.querySelector('.ord').textContent = s ? `${ord.indexOf(row.dataset.id) + 1}組目` : '未採点';
+    // 2組以上つけたら、いちばん点が高い組（同点はみんな）を目立たせる
+    const isBest = !!s && ord.length >= 2 && s.v === Math.max(...ord.map(id => scores[id].v));
+    row.classList.toggle('best', isBest);
+    let t1 = row.querySelector('.top1');
+    if (!t1) { t1 = document.createElement('span'); t1.className = 'top1'; t1.textContent = '👑 いまの1位'; row.querySelector('.ord').after(t1); }
     row.querySelector('.clear').hidden = !s;
     row.querySelector('.rowx').hidden = !s;
   });
@@ -933,6 +943,48 @@ function drawSheet(a, hi, noVote) {
   }
   footerLine(ctx);
   return {cv, rows};
+}
+
+// ---- 1組ぶんのカード（各組の「ポスト」用）：コンビ名と点数を大きく ----
+function drawScore(id) {
+  const [cv, ctx] = newCanvas();
+  frame(ctx, '非公式ファン企画 ・ 12/20 決勝 ファーストラウンド', 'わたしの採点');
+  const ord = order(), s = scores[id], n = ord.indexOf(id) + 1;
+  // 何組目
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; setFont(ctx, 34, 900);
+  const ot = `${n}組目`, ow = ctx.measureText(ot).width + 56;
+  ctx.fillStyle = '#000'; rrect(ctx, W / 2 - ow / 2, 362, ow, 56, 28); ctx.fill();
+  ctx.fillStyle = C.gold; ctx.fillText(ot, W / 2, 391);
+  ctx.textBaseline = 'alphabetic';
+  // コンビ名
+  whiteText(ctx, byId(id).name, W / 2, 560, W - 200, 128, 900);
+  // 点数（黒い得点ボードに金の数字）
+  const bx = 190, by = 612, bw = W - 380, bh = 400;
+  ctx.fillStyle = '#000'; rrect(ctx, bx, by, bw, bh, 20); ctx.fill();
+  ctx.strokeStyle = metal(ctx, by, by + bh); ctx.lineWidth = 8; ctx.stroke();
+  const num = String(s.v);
+  // 100点のように幅が出るときは、箱に収まるまで小さくする
+  let ns = 330, us = 96, nw, uw;
+  for (;; ns -= 10, us = Math.round(ns * .29)) {
+    setFont(ctx, ns, 900, MONO); nw = ctx.measureText(num).width;
+    setFont(ctx, us, 900); uw = ctx.measureText('点').width;
+    if (nw + 16 + uw <= bw - 90 || ns <= 200) break;
+  }
+  const x0 = W / 2 - (nw + 16 + uw) / 2, base = by + bh / 2 + ns * .36;
+  setFont(ctx, ns, 900, MONO); ctx.textAlign = 'left';
+  ctx.fillStyle = '#5a3a00'; ctx.fillText(num, x0, base + 10);
+  ctx.fillStyle = metal(ctx, base - ns * .75, base); ctx.fillText(num, x0, base);
+  setFont(ctx, us, 900); ctx.fillStyle = C.gold; ctx.fillText('点', x0 + nw + 16, base - 6);
+  // いまの順位
+  if (ord.length >= 2) {
+    const rank = 1 + ord.filter(o => scores[o].v > s.v).length;
+    ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+    fitText(ctx, rank === 1 ? `👑 いまの1位（${ord.length}組中）` : `いまの${rank}位（${ord.length}組中）`, W / 2, 1100, W - 220, 44, 900);
+  }
+  ctx.textAlign = 'center'; ctx.fillStyle = C.sub;
+  fitText(ctx, '自分で採点しながら決勝を見てます', W / 2, 1168, W - 220, 30, 700);
+  footerLine(ctx);
+  return cv;
 }
 
 // ---- 告知用カード（白紙の採点表） ----
