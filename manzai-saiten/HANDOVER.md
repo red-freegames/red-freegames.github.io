@@ -70,4 +70,5 @@ manzai-saiten/
 - カード（Canvas 1080×1350）: `drawPrediction()` 予想 / `drawCheck()` 答え合わせ / `drawSheet(a, hi)` 採点表（`a` があればシンクロ率つき、`hi` はいまポストする組） / `drawBlank()` 告知用の白紙の採点表（「このページをシェア」の画像）
 - X シェア: すべて画像つき。`shareImage()` はダイイングカリグラフィー／yasumu-riyuu と同じ仕様。スマホ（`pointer:coarse` で `canShare({files})` が通る）は共有シートに画像と文を渡す。PC は `x.com/intent/post` を新しいタブで開き、PNG を保存してクリップボードにもコピーし、トーストで「貼り付けか添付を」と案内する。PNG は `blobOf()`（toDataURL → Blob）で同期的に作り、タップの直後に共有できるようにしている
 - シェアの入口: ヘッダーとフッターの黒い「Xでシェア」ボタン（`.xbtn`、`data-share` = page / live / wait / sync。中身は `SHARE` の画像と文）、採点の各行の「ポスト」、カードの「Xでシェアする」
+- 優勝の根拠: 選択肢（`REASONS`）か自由記述（最大24文字、`#freeReason`）。自由記述は改行を詰めて保存し、カードでは長ければ2行に折り返す。GA には中身を送らず `free` とだけ送る
 - GA4 イベント: `make_card` `make_sheet` `make_sync` `check_answer` `save_png` `share_x{ev}` / `share_native{ev}`（ev = なし・`_score`・`_page`・`_live`・`_wait`・`_sync`。PC は copied=1/0 つき） `tab`

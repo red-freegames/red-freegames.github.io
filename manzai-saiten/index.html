@@ -107,6 +107,13 @@ h2 .n{flex:none;display:grid;place-items:center;width:32px;height:32px;border-ra
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{background:#000;border:0;border-radius:999px;padding:8px 16px;cursor:pointer;font-size:14px;font-weight:700;min-height:44px;color:#fff}
 .chip[aria-checked=true]{background:var(--yellow);color:#000;font-weight:900}
+.free{display:block;margin-top:16px}
+.free span{display:block;font-size:13px;font-weight:700;margin-bottom:8px}
+.free input{width:100%;min-height:48px;background:#000;color:#fff;border:2px solid rgba(255,255,255,.2);border-radius:8px;padding:8px 12px;font:700 16px/1.4 "Noto Sans JP",sans-serif}
+.free input::placeholder{color:rgba(255,255,255,.4)}
+.free input:focus{outline:none;border-color:var(--yellow)}
+.free.on input{border-color:var(--yellow)}
+.free small{display:block;text-align:right;font-size:11px;color:var(--sub);margin-top:4px}
 
 .conf{display:flex;align-items:center;gap:16px;background:#000;border-radius:6px;padding:16px}
 .conf input{flex:1;accent-color:var(--yellow);height:32px}
@@ -233,8 +240,11 @@ footer .copy{margin-top:16px}
   </section>
   <section class="step" aria-labelledby="h2nd">
     <h2 id="h2nd"><span class="n">②</span>優勝の根拠は？</h2>
-    <p class="hint sub">ひとつ選んでください</p>
+    <p class="hint sub">ひとつ選ぶか、自分の言葉で書いてください</p>
     <div class="chips" id="chips" role="radiogroup" aria-labelledby="h2nd"></div>
+    <label class="free" for="freeReason"><span>自分の言葉で書く</span>
+      <input type="text" id="freeReason" maxlength="24" placeholder="例：去年の悔しさが違う" autocomplete="off" enterkeyhint="done">
+      <small id="freeCount">0 / 24</small></label>
   </section>
   <section class="step" aria-labelledby="h3rd">
     <h2 id="h3rd"><span class="n">③</span>自信度は？</h2>
@@ -456,15 +466,29 @@ function renderPre() {
   $('hint').textContent = HINTS[picks.length];
   $('make').disabled = !(picks.length === 3 && reason);
   $('make').textContent = picks.length < 3 ? `予想カードを作る（あと${3 - picks.length}組）`
-    : !reason ? '予想カードを作る（根拠を選んでください）' : '予想カードを作る';
+    : !reason ? '予想カードを作る（根拠を選ぶか書いてください）' : '予想カードを作る';
 }
 const chips = $('chips');
 REASONS.forEach(r => {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'chip'; b.textContent = r;
   b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false');
-  b.addEventListener('click', () => { reason = r; syncRadios(chips, x => x.textContent === r); renderPre(); });
+  b.addEventListener('click', () => { reason = r; $('freeReason').value = ''; syncFree(); syncRadios(chips, x => x.textContent === r); renderPre(); });
   chips.appendChild(b);
+});
+// 自由記述：書いたらそれが根拠になり、選択肢の選択は外れる。消したら未選択に戻る
+const FREE_MAX = 24;
+const cleanFree = v => v.replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, FREE_MAX);
+function syncFree() {
+  const v = $('freeReason').value;
+  $('freeCount').textContent = `${[...v].length} / ${FREE_MAX}`;
+  $('freeReason').closest('.free').classList.toggle('on', !!cleanFree(v));
+}
+$('freeReason').addEventListener('input', () => {
+  const v = cleanFree($('freeReason').value);
+  if (v) { reason = v; syncRadios(chips, () => false); }
+  else if (!REASONS.includes(reason)) reason = '';
+  syncFree(); renderPre();
 });
 function syncRadios(box, on) { box.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-checked', on(x) ? 'true' : 'false')); }
 const conf = $('conf');
@@ -730,7 +754,20 @@ function drawPrediction(p) {
   const by = 1006;
   ctx.textAlign = 'left'; ctx.fillStyle = C.gold; setFont(ctx, 28, 800);
   ctx.fillText('優勝の根拠', 110, by);
-  ctx.fillStyle = C.ink; fitText(ctx, `「${p.reason}」`, 96, by + 66, 560, 50, 900);
+  ctx.fillStyle = C.ink;
+  const rText = `「${p.reason}」`;
+  setFont(ctx, 46, 900);
+  if (ctx.measureText(rText).width <= 560) fitText(ctx, rText, 96, by + 66, 560, 50, 900);
+  else {   // 長い自由記述は2行に折り返す
+    const chars = [...rText];
+    let size = 42, lines;
+    for (;; size -= 2) {
+      setFont(ctx, size, 900); lines = ['']; 
+      chars.forEach(ch => { const t = lines[lines.length - 1] + ch; if (ctx.measureText(t).width > 560 && lines[lines.length - 1]) lines.push(ch); else lines[lines.length - 1] = t; });
+      if (lines.length <= 2 || size <= 24) break;
+    }
+    lines.slice(0, 2).forEach((t, i) => ctx.fillText(t, 96, by + 56 + i * Math.round(size * 1.3)));
+  }
   board(ctx, '自 信 度', p.conf, '%', W - 410, by - 36, 300, 150);
   const bx = 110, bw = W - 220, bh = 14, byy = 1182;
   ctx.fillStyle = '#2a1c10'; rrect(ctx, bx, byy, bw, bh, 7); ctx.fill();
@@ -776,7 +813,7 @@ function drawCheck(pred, actual) {
   ctx.fillStyle = C.ink;
   fitText(ctx, actual.map((id, i) => `${i + 1}位 ${byId(id).name}`).join('　'), 110, 1136, W - 220, 36, 800);
   ctx.fillStyle = C.sub; setFont(ctx, 25, 400);
-  ctx.fillText(`予想時の根拠「${pred.reason}」・自信度${pred.conf}%`, 110, 1188);
+  fitText(ctx, `予想時の根拠「${pred.reason}」・自信度${pred.conf}%`, 110, 1188, W - 220, 25, 400);
   footerLine(ctx);
   return {cv, res};
 }
@@ -923,13 +960,13 @@ function show(cv, alt, text, fname, ev) {
 }
 $('make').addEventListener('click', () => {
   if (picks.length !== 3 || !reason) return;
-  const p = {picks: picks.slice(), reason, conf: +conf.value, at: Date.now()};
+  const p = {picks: picks.slice(), reason: cleanFree(reason), conf: +conf.value, at: Date.now()};
   store.patch('pred', p);
   const n = p.picks.map(id => byId(id).name);
   const text = `漫才採点表・優勝予想👑\n優勝：${n[0]}\n2位：${n[1]}\n3位：${n[2]}\n根拠は「${p.reason}」、自信度${p.conf}%。12/20の決勝、答え合わせが楽しみ。\n${TAGS}\n${SITE_URL}`;
   show(drawPrediction(p), `予想カード：優勝 ${n[0]}、2位 ${n[1]}、3位 ${n[2]}。根拠「${p.reason}」、自信度${p.conf}%`, text, '漫才採点表_優勝予想.png', '_pred');
   refreshCheck(); renderRoad();
-  track('make_card', {winner: n[0], reason: p.reason, confidence: p.conf});
+  track('make_card', {winner: n[0], reason: REASONS.includes(p.reason) ? p.reason : 'free', confidence: p.conf});   // 自由記述の中身は送らない
 });
 function sheetText(rows, a) {
   let t = 'わたしの採点表（決勝）';
@@ -1045,6 +1082,7 @@ const p0 = savedPred();
 if (p0) {
   picks = p0.picks.slice();
   if (REASONS.includes(p0.reason)) { reason = p0.reason; syncRadios(chips, x => x.textContent === reason); }
+  else if (typeof p0.reason === 'string' && cleanFree(p0.reason)) { reason = cleanFree(p0.reason); $('freeReason').value = reason; syncFree(); }
   if (p0.conf >= 10 && p0.conf <= 100) { conf.value = p0.conf; $('confOut').textContent = p0.conf + '%'; }
 }
 if (st.scores && typeof st.scores === 'object') {
