@@ -45,10 +45,15 @@
 - 広告（AdSense）は入れていない。GA4 はサイト共通のものだけ
 
 ## 4. デザイン（トンマナ）
-- 年末の漫才決勝の大舞台に寄せる：黒い客席＋深紅のステージライト＋金の照り返し。ロゴ・大会名・公式の図形・配色の完全コピーはしない
-- 色: 背景 `#0b0706`、深紅 `#c4122f`/`#7a0a1c`、金 `#f5c542`（メタリックは `--metal` / Canvas は `metal()`）
-- 部品: 赤いリボン、「THE FINAL 2026」、名前板、得点ボード風の数字、扉が左右に開いてカードが出る演出（reduced-motion では動かない）
-- フォントはシステムフォント
+- コンセプトは「紙の採点表」。審査員席の手元の用紙と赤ペンのイメージ。大会のロゴ・図形・配色はまねしない
+- 「AIっぽさ」を避けるルール（2026-12-15 の見直し）
+  - 色は2つだけ。地 `#161211`（黒）と、強調の赤 `#c8202f`（1色だけ）。紙 `#f2ece1`／墨 `#1d1714`。グラデーション・光彩・ガラス風は使わない
+  - 余白は 8 / 16 / 24 / 32 / 48 px だけ
+  - カードを並べず、罫線で区切った一覧にする。絵文字アイコン・英字バッジは使わない（絵文字は仕様の 👑🥈🥉 のみ可）
+  - 大きさで強弱をつけ、太字に頼らない。見出しと組名は明朝（Google Fonts「Shippori Mincho B1」500/700。Canvas でも同じフォント）、本文はシステムのゴシック
+  - 文言は具体的に書く（「放送中」「1組ずつ採点して、ポストする」など）
+- 採点表は「最終決戦の一票」を一番上に置く。最高点の行は赤（`.srow.best`）。カードでは最高点を赤ペンの丸（`redCircle()`）で囲み、ポストした組に蛍光ペンを引く
+- `og.png` も同じ紙のデザイン（スクラッチの HTML をヘッドレス Chromium で撮影）
 
 ## 5. ファイル構成
 ```
@@ -64,5 +69,6 @@ manzai-saiten/
 - 採点: `scores[id] = {v, t}`（50〜100点）。最初に採点した時刻 `t` の順を「◯組目」とみなす
 - シンクロ率: あなたの点と審査員合計点の順位相関（スピアマン）を 0〜100% にしたもの（`analyze()`）。審査員ごとにも同じ計算をして一番高い人が「いちばん近い審査員」。順位差が最大の組が「いちばん評価がズレた組」
 - カード（Canvas 1080×1350）: `drawPrediction()` 予想 / `drawCheck()` 答え合わせ / `drawSheet(a)` 採点表（`a` があればシンクロ率つき）
-- X シェア: `postX()` で `twitter.com/intent/tweet`。各所の `data-share`（page / live / wait / sync）と、採点の各行の「ポスト」、カードの「Xでシェアする」
-- GA4 イベント: `make_card` `make_sheet` `make_sync` `check_answer` `save_png` `share_x` `share_score` `share_page` `share_live` `share_wait` `share_sync` `tab`
+- X シェア: すべて画像つき。`shareImage()` はダイイングカリグラフィー／yasumu-riyuu と同じ仕様。スマホ（`pointer:coarse` で `canShare({files})` が通る）は共有シートに画像と文を渡す。PC は `x.com/intent/post` を新しいタブで開き、PNG を保存してクリップボードにもコピーし、トーストで「貼り付けか添付を」と案内する。PNG は `blobOf()`（toDataURL → Blob）で同期的に作り、タップの直後に共有できるようにしている
+- シェアの入口: ヘッダーとフッターの黒い「Xでシェア」ボタン（`.xbtn`、`data-share` = page / live / wait / sync。中身は `SHARE` の画像と文）、採点の各行の「ポスト」、カードの「Xでシェアする」
+- GA4 イベント: `make_card` `make_sheet` `make_sync` `check_answer` `save_png` `share_x{ev}` / `share_native{ev}`（ev = なし・`_score`・`_page`・`_live`・`_wait`・`_sync`。PC は copied=1/0 つき） `tab`
