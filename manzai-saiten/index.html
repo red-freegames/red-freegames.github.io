@@ -833,9 +833,29 @@ function drawSheet(a, hi, noVote) {
   const [cv, ctx] = newCanvas();
   frame(ctx, a ? '非公式ファン企画 ・ 審査員と答え合わせ' : noVote ? '非公式ファン企画 ・ 12/20 決勝 1stラウンド' : '非公式ファン企画 ・ 12/20 決勝', 'わたしの採点表');
   const rows = order().map(id => ({id, v: scores[id].v})).sort((x, y) => y.v - x.v || scores[x.id].t - scores[y.id].t);
-  const top = 350;
-  const VB = 76;   // 最終決戦の一票の箱の高さ
-  const bottom = (a ? 985 : 1150) - (vt ? VB + 18 : 0);
+  const VB = 76;   // 最終決戦の一票の箱の高さ（採点の下に置くとき）
+  // シンクロ率つき（放送後）は、最終決戦の一票をいちばん上に大きく置き、優勝と合っていたかも出す
+  const voteUp = !!(a && vt), VBU = 108;
+  if (voteUp) {
+    const bx = 110, by = 344, bw = W - 220, bh = VBU;
+    ctx.fillStyle = '#000'; rrect(ctx, bx, by, bw, bh, 12); ctx.fill();
+    ctx.strokeStyle = metal(ctx, by, by + bh); ctx.lineWidth = 7; ctx.stroke();
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = C.gold; setFont(ctx, 30, 900);
+    ctx.fillText('最終決戦の一票', bx + 32, by + 36);
+    const lw = ctx.measureText('最終決戦の一票').width;
+    const champ = R && R.rank && byId(R.rank[0]) ? R.rank[0] : '';
+    if (champ) {
+      const hit = champ === vt, tag = hit ? '優勝的中！' : `優勝は${byId(champ).name}`;
+      fitSize(ctx, tag, lw, 26, 900);
+      const tw = Math.min(lw, ctx.measureText(tag).width) + 24, th = 38, ty = by + 76;
+      ctx.fillStyle = hit ? C.red : '#3a2a28'; rrect(ctx, bx + 32, ty - th / 2, tw, th, 6); ctx.fill();
+      ctx.fillStyle = '#fff'; fitText(ctx, tag, bx + 44, ty + 1, lw, 26, 900);
+    }
+    ctx.textAlign = 'right'; goldText(ctx, byId(vt).name, bx + bw - 32, by + bh / 2 + 6, bw - lw - 120, 66, 900);
+    ctx.textBaseline = 'alphabetic';
+  }
+  const top = voteUp ? 344 + VBU + 18 : 350;
+  const bottom = (a ? 985 : 1150) - (vt && !voteUp ? VB + 18 : 0);
   // いま採点の札
   const hiTag = (x, mid, h) => {
     setFont(ctx, Math.round(h * .62), 900);
@@ -880,7 +900,7 @@ function drawSheet(a, hi, noVote) {
     setFont(ctx, Math.round(rh * .28), 800); ctx.fillStyle = C.sub; ctx.fillText('点', W - 146, mid + 6);
     ctx.textBaseline = 'alphabetic';
   });
-  if (vt) {   // 1stラウンドの採点のあとに、最終決戦の一票（金の枠）
+  if (vt && !voteUp) {   // 1stラウンドの採点のあとに、最終決戦の一票（金の枠）
     const bx = 110, by = bottom + 14, bw = W - 220, bh = VB;
     ctx.fillStyle = '#000'; rrect(ctx, bx, by, bw, bh, 10); ctx.fill();
     ctx.strokeStyle = metal(ctx, by, by + bh); ctx.lineWidth = 6; ctx.stroke();
