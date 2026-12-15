@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>漫才採点表</title>
+<meta name="claude:search" content="漫才の決勝を見ながら自分で各組を採点する非公式ファン企画のページ。放送前は優勝・2位・3位の予想カード、放送中は1組ずつ点数をつけてXにポスト、放送後は審査員の点数とのシンクロ率を出す。黒と深紅と金の、年末の大舞台のような見た目。">
 <meta name="description" content="12/20（日）18:30の漫才日本一決定戦・決勝を、自分で採点しながら見る非公式ファン企画。1組ごとに点数をつけると「わたしの採点表」カードができてXでシェアできます。放送後は審査員とのシンクロ率も。放送前は優勝予想カードも作れます。お金は賭けません、景品もありません。">
 <meta property="og:title" content="漫才採点表">
 <meta property="og:description" content="決勝を見ながら、1組ごとに自分で採点。わたしの採点表カードを作ってシェア。放送後は審査員とのシンクロ率も出ます。非公式ファン企画。">
@@ -371,7 +372,7 @@ const RANKS = [
 const HINTS = ['まず優勝予想をタップ','次に2位予想をタップ','最後に3位予想をタップ','3組そろいました'];
 
 // ?demo をつけて開くと、架空の審査員データでシンクロ率の画面を確認できる（RESULT が null のときだけ）
-const DEMO = !RESULT && /[?&]demo\b/.test(location.search);
+const DEMO = !RESULT && (/[?&]demo\b/.test(location.search) || location.hash === '#demo');
 const DEMO_RESULT = {
   judges: ['審査員A','審査員B','審査員C','審査員D','審査員E','審査員F','審査員G'],
   scores: {
@@ -868,7 +869,11 @@ $('makeSync').addEventListener('click', () => {
   track('make_sync', {sync: a.sync, demo: DEMO});
 });
 function postX(text, ev) {
-  window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  // window.open はアプリ内ブラウザや埋め込みで止められることがあるので、普通のリンクとして開く
+  const a = document.createElement('a');
+  a.href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text);
+  a.target = '_blank'; a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove();
   track(ev || 'share_x');
 }
 $('shareX').addEventListener('click', () => postX(lastText, 'share_x'));
