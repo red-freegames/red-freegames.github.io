@@ -83,6 +83,8 @@ section.step{margin-top:32px}
 /* 最終決戦の一票は金の枠で囲って目立たせる */
 .votebox{border:3px solid var(--yellow);border-radius:10px;padding:16px;background:rgba(0,0,0,.45)}
 .votebox h2{color:var(--yellow)}
+.first-share{margin-top:16px}
+.first-share:disabled{opacity:.4;cursor:not-allowed}
 .votebox .chip{border:1px solid rgba(255,255,255,.2)}
 .votebox .chip[aria-checked=true]{border-color:#fff}
 h2{display:flex;align-items:center;gap:8px;font-size:20px;margin:0 0 4px;font-weight:900;color:#fff}
@@ -266,6 +268,7 @@ footer .copy{margin-top:16px}
     <p class="progress" id="progress" aria-live="polite"></p>
     <div class="sheet" id="sheet"></div>
   </section>
+  <button class="xbtn wide first-share" type="button" data-share="first"></button>
   <section class="step votebox" aria-labelledby="hs2">
     <h2 id="hs2"><span class="n">②</span>最終決戦の一票</h2>
     <p class="hint sub">最終決戦に残った3組から、あなたが優勝にしたい1組を選んでください</p>
@@ -553,6 +556,7 @@ function renderLive() {
   $('progress').innerHTML = n ? `<b>${n}</b> / 10組 採点ずみ` : 'まだ採点していません';
   syncRadios($('votes'), x => x.dataset.id === vote);
   $('makeSheet').disabled = n < 3;
+  const fs = document.querySelector('[data-share=first]'); if (fs) fs.disabled = n < 1;
   $('makeSheet').textContent = n < 3 ? `わたしの採点表を作る（あと${3 - n}組）` : 'わたしの採点表を作る';
 }
 COMBIS.forEach(c => {
@@ -824,13 +828,14 @@ function drawCheck(pred, actual) {
 }
 
 // ---- わたしの採点表カード（a があればシンクロ率つき、hi はいまポストする組を赤くする） ----
-function drawSheet(a, hi) {
+function drawSheet(a, hi, noVote) {
+  const vt = noVote ? '' : vote;   // 1stラウンドだけのカードは一票を出さない
   const [cv, ctx] = newCanvas();
-  frame(ctx, a ? '非公式ファン企画 ・ 審査員と答え合わせ' : '非公式ファン企画 ・ 12/20 決勝', 'わたしの採点表');
+  frame(ctx, a ? '非公式ファン企画 ・ 審査員と答え合わせ' : noVote ? '非公式ファン企画 ・ 12/20 決勝 1stラウンド' : '非公式ファン企画 ・ 12/20 決勝', 'わたしの採点表');
   const rows = order().map(id => ({id, v: scores[id].v})).sort((x, y) => y.v - x.v || scores[x.id].t - scores[y.id].t);
   const top = 350;
   const VB = 76;   // 最終決戦の一票の箱の高さ
-  const bottom = (a ? 985 : 1150) - (vote ? VB + 18 : 0);
+  const bottom = (a ? 985 : 1150) - (vt ? VB + 18 : 0);
   // いま採点の札
   const hiTag = (x, mid, h) => {
     setFont(ctx, Math.round(h * .62), 900);
@@ -875,7 +880,7 @@ function drawSheet(a, hi) {
     setFont(ctx, Math.round(rh * .28), 800); ctx.fillStyle = C.sub; ctx.fillText('点', W - 146, mid + 6);
     ctx.textBaseline = 'alphabetic';
   });
-  if (vote) {   // 1stラウンドの採点のあとに、最終決戦の一票（金の枠）
+  if (vt) {   // 1stラウンドの採点のあとに、最終決戦の一票（金の枠）
     const bx = 110, by = bottom + 14, bw = W - 220, bh = VB;
     ctx.fillStyle = '#000'; rrect(ctx, bx, by, bw, bh, 10); ctx.fill();
     ctx.strokeStyle = metal(ctx, by, by + bh); ctx.lineWidth = 6; ctx.stroke();
@@ -883,7 +888,7 @@ function drawSheet(a, hi) {
     ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = C.gold; setFont(ctx, 30, 900);
     ctx.fillText('最終決戦の一票', bx + 32, mid + 2);
     const lw = ctx.measureText('最終決戦の一票').width;
-    ctx.textAlign = 'right'; goldText(ctx, byId(vote).name, bx + bw - 32, mid + 4, bw - lw - 112, 52, 900);
+    ctx.textAlign = 'right'; goldText(ctx, byId(vt).name, bx + bw - 32, mid + 4, bw - lw - 112, 52, 900);
     ctx.textBaseline = 'alphabetic';
   }
   if (a) {
@@ -1014,6 +1019,13 @@ $('shareX').addEventListener('click', () => { if (last) shareImage(last); });
 xLabel($('shareX'), 'Xでシェアする');
 // 各所のシェア：すべて画像つき
 const SHARE = {
+  first: () => {
+    const rows = order().map(id => ({id, v: scores[id].v})).sort((x, y) => y.v - x.v || scores[x.id].t - scores[y.id].t);
+    if (!rows.length) return SHARE.page();
+    const top = rows.slice(0, 3).map((r, i) => `${i + 1}位 ${byId(r.id).name} ${r.v}点`).join('\n');
+    return {cv: drawSheet(null, null, true).cv, fname: '漫才採点表_1stラウンド.png',
+      text: `1stラウンド、わたしの採点（${rows.length}組）\n${top}\n${TAGS}\n${SITE_URL}`};
+  },
   page: () => ({cv: drawBlank(), fname: '漫才採点表.png',
     text: `漫才日本一の決勝、自分で採点しながら見る「漫才採点表」\n放送前は優勝予想、放送中は採点、放送後は審査員とのシンクロ率が出る\n${TAGS}\n${SITE_URL}`}),
   live: () => {
@@ -1033,7 +1045,7 @@ const SHARE = {
       text: `わたしの採点と審査員のシンクロ率は${a.sync}%！\n${syncSay(a.sync)}${a.best ? '\nいちばん近い審査員：' + a.best.name : ''}\n${TAGS}\n${SITE_URL}`};
   }
 };
-const SHARE_LABEL = {page: 'このページをXでシェア', live: 'いまの採点表をXでポスト', wait: '採点表をXでポスト', sync: 'シンクロ率をXでポスト'};
+const SHARE_LABEL = {first: '1stラウンドの採点をXでシェア', page: 'このページをXでシェア', live: 'いまの採点表をXでポスト', wait: '採点表をXでポスト', sync: 'シンクロ率をXでポスト'};
 document.querySelectorAll('[data-share]').forEach(b => {
   xLabel(b, SHARE_LABEL[b.dataset.share]);
   b.addEventListener('click', () => shareImage({...SHARE[b.dataset.share](), ev: '_' + b.dataset.share}));
