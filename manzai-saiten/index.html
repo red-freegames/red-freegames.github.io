@@ -261,15 +261,15 @@ footer .copy{margin-top:16px}
 <!-- ===== 放送中：採点 ===== -->
 <div class="panel" id="p-live" role="tabpanel" aria-labelledby="t-live" hidden>
   <p class="intro">ネタが終わったら、その組に点数をつけよう（50〜100点）。採点はこの端末に自動で保存されます。</p>
-  <section class="step votebox" aria-labelledby="hs2">
-    <h2 id="hs2"><span class="n">①</span>最終決戦の一票</h2>
-    <p class="hint sub">最終決戦に残った3組から、あなたが優勝にしたい1組を選んでください（最終決戦が始まってからでOK）</p>
-    <div class="chips" id="votes" role="radiogroup" aria-labelledby="hs2"></div>
-  </section>
   <section class="step" aria-labelledby="hs1">
-    <h2 id="hs1"><span class="n">②</span>1組ずつ採点</h2>
+    <h2 id="hs1"><span class="n">①</span>1組ずつ採点</h2>
     <p class="progress" id="progress" aria-live="polite"></p>
     <div class="sheet" id="sheet"></div>
+  </section>
+  <section class="step votebox" aria-labelledby="hs2">
+    <h2 id="hs2"><span class="n">②</span>最終決戦の一票</h2>
+    <p class="hint sub">最終決戦に残った3組から、あなたが優勝にしたい1組を選んでください</p>
+    <div class="chips" id="votes" role="radiogroup" aria-labelledby="hs2"></div>
   </section>
   <button class="make" id="makeSheet" type="button" disabled>わたしの採点表を作る</button>
   <button class="xbtn wide" type="button" data-share="live"></button>
@@ -828,20 +828,9 @@ function drawSheet(a, hi) {
   const [cv, ctx] = newCanvas();
   frame(ctx, a ? '非公式ファン企画 ・ 審査員と答え合わせ' : '非公式ファン企画 ・ 12/20 決勝', 'わたしの採点表');
   const rows = order().map(id => ({id, v: scores[id].v})).sort((x, y) => y.v - x.v || scores[x.id].t - scores[y.id].t);
-  let top = 350;
-  if (vote) {   // 最終決戦の一票はいちばん上。金の枠で囲む
-    const bx = 110, by = 340, bw = W - 220, bh = 76;
-    ctx.fillStyle = '#000'; rrect(ctx, bx, by, bw, bh, 10); ctx.fill();
-    ctx.strokeStyle = metal(ctx, by, by + bh); ctx.lineWidth = 6; ctx.stroke();
-    const mid = by + bh / 2;
-    ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = C.gold; setFont(ctx, 30, 900);
-    ctx.fillText('最終決戦の一票', bx + 32, mid + 2);
-    const lw = ctx.measureText('最終決戦の一票').width;
-    ctx.textAlign = 'right'; goldText(ctx, byId(vote).name, bx + bw - 32, mid + 4, bw - lw - 112, 52, 900);
-    ctx.textBaseline = 'alphabetic';
-    top = 436;
-  }
-  const bottom = a ? 985 : 1150;
+  const top = 350;
+  const VB = 76;   // 最終決戦の一票の箱の高さ
+  const bottom = (a ? 985 : 1150) - (vote ? VB + 18 : 0);
   // いま採点の札
   const hiTag = (x, mid, h) => {
     setFont(ctx, Math.round(h * .62), 900);
@@ -886,8 +875,19 @@ function drawSheet(a, hi) {
     setFont(ctx, Math.round(rh * .28), 800); ctx.fillStyle = C.sub; ctx.fillText('点', W - 146, mid + 6);
     ctx.textBaseline = 'alphabetic';
   });
+  if (vote) {   // 1stラウンドの採点のあとに、最終決戦の一票（金の枠）
+    const bx = 110, by = bottom + 14, bw = W - 220, bh = VB;
+    ctx.fillStyle = '#000'; rrect(ctx, bx, by, bw, bh, 10); ctx.fill();
+    ctx.strokeStyle = metal(ctx, by, by + bh); ctx.lineWidth = 6; ctx.stroke();
+    const mid = by + bh / 2;
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = C.gold; setFont(ctx, 30, 900);
+    ctx.fillText('最終決戦の一票', bx + 32, mid + 2);
+    const lw = ctx.measureText('最終決戦の一票').width;
+    ctx.textAlign = 'right'; goldText(ctx, byId(vote).name, bx + bw - 32, mid + 4, bw - lw - 112, 52, 900);
+    ctx.textBaseline = 'alphabetic';
+  }
   if (a) {
-    const y = bottom + 10;
+    const y = (a ? 985 : 1150) + 10;
     board(ctx, '審査員とのシンクロ率', a.sync ?? '—', '%', 110, y + 30, 420, 168);
     ctx.textAlign = 'left'; ctx.fillStyle = C.ink;
     fitText(ctx, syncSay(a.sync), 570, y + 70, W - 680, 34, 900);
@@ -993,8 +993,8 @@ $('make').addEventListener('click', () => {
 });
 function sheetText(rows, a) {
   let t = 'わたしの採点表（決勝）';
-  if (vote) t += `\n最終決戦の一票：${byId(vote).name}`;
   t += '\n' + rows.slice(0, 3).map((r, i) => `${i + 1}位 ${byId(r.id).name} ${r.v}点`).join('\n');
+  if (vote) t += `\n最終決戦の一票：${byId(vote).name}`;
   if (a && a.sync != null) t += `\n審査員とのシンクロ率 ${a.sync}%` + (a.best ? `（近い審査員：${a.best.name}）` : '');
   return `${t}\n${TAGS}\n${SITE_URL}`;
 }
