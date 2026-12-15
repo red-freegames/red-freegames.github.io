@@ -209,6 +209,7 @@ footer .copy{margin-top:14px}
   <div class="xrow"><button class="xbtn ghost" type="button" data-share="page">このページをXでシェア</button></div>
 </header>
 
+<p class="demo" id="onAirNote" hidden style="text-align:center;margin-top:18px">放送が始まりました。<button type="button" class="xbtn" id="goLive" style="min-height:36px;margin-left:8px">採点するへ</button></p>
 <div class="tabs" role="tablist" aria-label="モード">
   <button class="tab" role="tab" id="t-pre"  aria-controls="p-pre"  aria-selected="false" type="button"><small>放送前</small><b>優勝予想</b></button>
   <button class="tab" role="tab" id="t-live" aria-controls="p-live" aria-selected="false" type="button"><small>放送中</small><b>採点する</b></button>
@@ -405,6 +406,7 @@ function openTab(name, focus) {
   });
   $('result').hidden = true;
   if (name === 'post') renderPost();
+  if (typeof renderRoad === 'function' && $('onAirNote')) try { renderRoad(); } catch (e) {}
   if (focus) $('t-' + name).focus();
 }
 TABS.forEach((t, i) => {
@@ -902,7 +904,11 @@ function renderRoad() {
   };
   if (now >= ON_AIR && st.pre[1] && savedPred()) st.pre = ['ok', '予想ずみ'];
   document.querySelectorAll('[data-st]').forEach(e => { const [c, t] = st[e.dataset.st]; e.className = 'st' + (c ? ' ' + c : ''); e.textContent = t; });
+  // 開いたまま放送が始まったら案内を出す（タブは勝手に切り替えない）
+  $('onAirNote').hidden = !(now >= ON_AIR && now < OFF_AIR && $('t-live').getAttribute('aria-selected') !== 'true');
 }
+$('goLive').addEventListener('click', () => { openTab('live'); renderRoad(); $('t-live').scrollIntoView({behavior:'smooth', block:'start'}); });
+setInterval(renderRoad, 60000);
 $('savePng').addEventListener('click', () => {
   const go = blob => {
     const url = URL.createObjectURL(blob);
