@@ -264,7 +264,8 @@ footer .copy{margin-top:16px}
 <div class="panel" id="p-live" role="tabpanel" aria-labelledby="t-live" hidden>
   <p class="intro">ネタが終わったら、その組に点数をつけよう（50〜100点）。採点はこの端末に自動で保存されます。</p>
   <section class="step" aria-labelledby="hs1">
-    <h2 id="hs1"><span class="n">①</span>1組ずつ採点</h2>
+    <h2 id="hs1"><span class="n">①</span>ファーストラウンド</h2>
+    <p class="hint sub">ネタが終わるたびに、1組ずつ採点</p>
     <p class="progress" id="progress" aria-live="polite"></p>
     <div class="sheet" id="sheet"></div>
   </section>
@@ -831,7 +832,7 @@ function drawCheck(pred, actual) {
 function drawSheet(a, hi, noVote) {
   const vt = noVote ? '' : vote;   // 1stラウンドだけのカードは一票を出さない
   const [cv, ctx] = newCanvas();
-  frame(ctx, a ? '非公式ファン企画 ・ 審査員と答え合わせ' : noVote ? '非公式ファン企画 ・ 12/20 決勝 1stラウンド' : '非公式ファン企画 ・ 12/20 決勝', 'わたしの採点表');
+  frame(ctx, a ? '非公式ファン企画 ・ 審査員と答え合わせ' : noVote ? '非公式ファン企画 ・ 12/20 決勝 ファーストラウンド' : '非公式ファン企画 ・ 12/20 決勝', 'わたしの採点表');
   const rows = order().map(id => ({id, v: scores[id].v})).sort((x, y) => y.v - x.v || scores[x.id].t - scores[y.id].t);
   const VB = 76;   // 最終決戦の一票の箱の高さ（採点の下に置くとき）
   // シンクロ率つき（放送後）は、最終決戦の一票をいちばん上に大きく置き、優勝と合っていたかも出す
@@ -854,8 +855,15 @@ function drawSheet(a, hi, noVote) {
     ctx.textAlign = 'right'; goldText(ctx, byId(vt).name, bx + bw - 32, by + bh / 2 + 6, bw - lw - 120, 66, 900);
     ctx.textBaseline = 'alphabetic';
   }
-  const top = voteUp ? 344 + VBU + 18 : 350;
-  const bottom = (a ? 985 : 1150) - (vt && !voteUp ? VB + 18 : 0);
+  // 10組の表の上に「ファーストラウンド」の見出し
+  const LBL = 44, ly = (voteUp ? 344 + VBU + 18 : 350) + 18;
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = C.gold; setFont(ctx, 30, 900);
+  ctx.fillText('ファーストラウンド', 112, ly);
+  const lx = 112 + ctx.measureText('ファーストラウンド').width + 20;
+  ctx.fillRect(lx, ly - 1, W - 110 - lx, 3);
+  ctx.textBaseline = 'alphabetic';
+  const top = (voteUp ? 344 + VBU + 18 : 350) + LBL;
+  const bottom = (a ? 1000 : 1150) - (vt && !voteUp ? VB + 18 : 0);
   // いま採点の札
   const hiTag = (x, mid, h) => {
     setFont(ctx, Math.round(h * .62), 900);
@@ -864,7 +872,7 @@ function drawSheet(a, hi, noVote) {
     ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(lab, x + 10, mid + 1);
   };
   // わたしの1位は大きく、金の枠で囲む
-  const H1 = a ? 112 : 172;
+  const H1 = a ? 100 : 160;
   if (rows[0]) {
     const r = rows[0], y = top, h = H1;
     ctx.fillStyle = '#000'; rrect(ctx, 110, y, W - 220, h, 12); ctx.fill();
@@ -912,7 +920,7 @@ function drawSheet(a, hi, noVote) {
     ctx.textBaseline = 'alphabetic';
   }
   if (a) {
-    const y = (a ? 985 : 1150) + 10;
+    const y = (a ? 1000 : 1150) + 10;
     board(ctx, '審査員とのシンクロ率', a.sync ?? '—', '%', 110, y + 30, 420, 168);
     ctx.textAlign = 'left'; ctx.fillStyle = C.ink;
     fitText(ctx, syncSay(a.sync), 570, y + 70, W - 680, 34, 900);
@@ -1043,8 +1051,8 @@ const SHARE = {
     const rows = order().map(id => ({id, v: scores[id].v})).sort((x, y) => y.v - x.v || scores[x.id].t - scores[y.id].t);
     if (!rows.length) return SHARE.page();
     const top = rows.slice(0, 3).map((r, i) => `${i + 1}位 ${byId(r.id).name} ${r.v}点`).join('\n');
-    return {cv: drawSheet(null, null, true).cv, fname: '漫才採点表_1stラウンド.png',
-      text: `1stラウンド、わたしの採点（${rows.length}組）\n${top}\n${TAGS}\n${SITE_URL}`};
+    return {cv: drawSheet(null, null, true).cv, fname: '漫才採点表_ファーストラウンド.png',
+      text: `ファーストラウンド、わたしの採点（${rows.length}組）\n${top}\n${TAGS}\n${SITE_URL}`};
   },
   page: () => ({cv: drawBlank(), fname: '漫才採点表.png',
     text: `漫才日本一の決勝、自分で採点しながら見る「漫才採点表」\n放送前は優勝予想、放送中は採点、放送後は審査員とのシンクロ率が出る\n${TAGS}\n${SITE_URL}`}),
@@ -1065,7 +1073,7 @@ const SHARE = {
       text: `わたしの採点と審査員のシンクロ率は${a.sync}%！\n${syncSay(a.sync)}${a.best ? '\nいちばん近い審査員：' + a.best.name : ''}\n${TAGS}\n${SITE_URL}`};
   }
 };
-const SHARE_LABEL = {first: '1stラウンドの採点をXでシェア', page: 'このページをXでシェア', live: 'いまの採点表をXでポスト', wait: '採点表をXでポスト', sync: 'シンクロ率をXでポスト'};
+const SHARE_LABEL = {first: 'ファーストラウンドの採点をXでシェア', page: 'このページをXでシェア', live: 'いまの採点表をXでポスト', wait: '採点表をXでポスト', sync: 'シンクロ率をXでポスト'};
 document.querySelectorAll('[data-share]').forEach(b => {
   xLabel(b, SHARE_LABEL[b.dataset.share]);
   b.addEventListener('click', () => shareImage({...SHARE[b.dataset.share](), ev: '_' + b.dataset.share}));
