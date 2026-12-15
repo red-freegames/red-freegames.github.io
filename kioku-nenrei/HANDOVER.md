@@ -1,6 +1,6 @@
 # 『記憶力年齢テスト』引き継ぎ資料（Claude Code 向け）
 
-最終更新: 2026-12-15
+最終更新: 2026-12-15（UI 改善）
 
 ## 1. 状態
 - 公開状態: トップページ `/index.html` のゲーム一覧の先頭にカード（`#g-kioku-nenrei`）、ジャンル「鑑定・診断・推理」にリンク、`/sitemap.xml` に URL を追加。トップの公開本数を 31→32 本に更新
@@ -42,7 +42,10 @@ p = (スコア − 下限) / (上限 − 下限)   … 0〜1に丸める
 
 ## 5. コードの要点
 - 画面は `#box` の innerHTML を書き換えて切り替える
-- `STAGES`（名前・色・説明・開始レベル・lo/hi）、`home()` / `intro(i)` / `run(i)` / `roundNum` / `roundCol` / `roundWord`（Promise で正誤を返す）/ `feedback()` / `result()` / `toAge()` / `tone()`（WebAudio のサイン波、色タイルは `TONES` のドレミ）
+- `STAGES`（名前・色・説明 `desc`・補足 `hint`・単位 `unit`・開始レベル・lo/hi）、`home()` / `intro(i)` / `run(i)` / `roundNum` / `roundCol` / `roundWord` / `feedback()` / `result()` / `toAge()` / `tone()`（WebAudio のサイン波、色タイルは `TONES` のドレミ）
+- 各ラウンドは Promise で `{ok, ans}` を返す。`ans` は不正解時に出す答え合わせ HTML（`.cmp` 枠：正解とあなたの答え、違うところを赤）
+- `feedback()`：正解は ○ を1秒出して自動で次へ。不正解は × と答え合わせを出し、「もう一度／次のステージへ／結果を見る」ボタンで進む
+- 画面の部品：`steps()` 名前つきのステージ表示（済みは ✓）、`head()` レベル・ハート（残りチャンス）・`.phase` 帯（黄 `mem`＝覚える時間、濃色 `ans`＝答える時間）、`.prog` 何個目かの点
 - `WORDS`: 約95語。毎回シャッフルして先頭N語が正解、次のN語がダミー
 - **中断の仕組み**: `gen`（画面の世代）。`home()` で `gen++` すると、進行中ステージの `wait()` が二度と解決しなくなり古いループが止まる。ステージ中に画面を書き換える遅延処理は `setTimeout` ではなく必ず `wait()` を使うこと
 - 保存: localStorage `memAgeBest`（年齢が低いほど良い）
