@@ -14,7 +14,7 @@ sono-kokoro/
   og.png       ← OGP 1200×630（ヘッドレス Chrome で HTML を撮影）
   HANDOVER.md
 ```
-- 外部: Google Fonts「Yuji Syuku」（筆文字の見出し）。読めなくても明朝体で動く
+- 外部: Google Fonts。本文 Zen Kaku Gothic New、お題・答え・選択肢（`.fude`）は Shippori Mincho B1、タイトル・判定・段位など決まった見出し（`.brush`）だけ Yuji Syuku。Yuji Syuku は漢字が少ないので `text=` で使う文字だけ読み込んでいる。`.brush` に新しい文字を使うときは `<link>` の `text=` に足すこと。読めなくてもシステムのフォントで動く
 
 ## 3. 遊び方
 - 全150問（やさしい84・ふつう51・むずかしい15）。一席＝10問（やさしい4・ふつう4・むずかしい2。まだ解いていない問題を優先）
