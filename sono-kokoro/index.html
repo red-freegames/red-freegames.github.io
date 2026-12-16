@@ -60,6 +60,10 @@ a{color:inherit}
 .b-red{background:var(--red);color:#fff}
 .b-paper{background:var(--paper);color:var(--ink)}
 .b-gold{background:var(--gold);color:#2a1d05}
+.b-x{background:#000;color:#fff}
+.b-x:disabled{opacity:.6}
+#toast{position:fixed;left:50%;width:max-content;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);max-width:min(92vw,460px);background:rgba(20,26,40,.92);color:#fff;font-size:13px;font-weight:700;line-height:1.5;border-radius:12px;padding:10px 14px;opacity:0;pointer-events:none;transition:.25s;z-index:60}
+#toast.on{opacity:1;transform:translate(-50%,0)}
 .b-ghost{background:transparent;color:#d8d0bd;border:2px solid #5b6280;box-shadow:none}
 .stats{display:flex;justify-content:center;gap:16px;margin-top:12px;color:#c9c1ad;font-size:12px;font-weight:800}
 .stats b{color:var(--paper);font-size:17px}
@@ -779,9 +783,9 @@ function renderResult() {
     ${st.fastQ ? `<p>最速は「${esc(st.fastQ.a)}」と「${esc(st.fastQ.b)}」の問題 ／ 座布団 <b>${R.total}</b> 枚</p>` : `<p>座布団 <b>${R.total}</b> 枚</p>`}
     <p>平均・最速は、自分で入力して当てた問題だけで計算しています。</p>
   </div>
-  <div class="cert"><img id="cimg" alt="なぞかけ力の認定証"><small>画像は長押し・右クリックで保存できます</small></div>
+  <div class="cert"><img id="cimg" alt="なぞかけ力の認定証"><small>シェアボタンで画像つきで投稿できます（PCは画像を保存して添付）</small></div>
   <div class="share">
-    <button class="btn b-paper" id="sx">𝕏 で認定証をシェア</button>
+    <button class="btn b-x" id="sx">𝕏 で認定証をシェア</button>
     <button class="btn b-red" onclick="G.start()">もう一度測る</button>
     <button class="btn b-ghost" onclick="G.book()">📖 ネタ帳を見る</button>
   </div>
@@ -792,18 +796,13 @@ function renderResult() {
   const tick = now => { const k = Math.min(1, (now - t0) / D), v = Math.round(pw * (1 - Math.pow(1 - k, 3))); if (!el.isConnected) return; el.textContent = v; $('#gg').style.width = v + '%'; if (k < 1) requestAnimationFrame(tick); else if (pw >= 75) { kami(); SND.fan(); } else SND.kan(); };
   requestAnimationFrame(tick);
   const teaser = R.log.filter(l => l.score >= 2)[0] || R.log[0];
-  const text = `わたしのなぞかけ力は ${pw}点、「${rk[1]}」でした。\n\n${teaser.q.a}とかけて${teaser.q.b}ととく。その心は？\n\n#なぞかけ力 #その心は\n${URL0}`;
+  const text = `【なぞかけ力測定】${pw}点\n「${rk[1]}」に認定されました。\n\n${teaser.q.a}とかけて${teaser.q.b}ととく。その心は？\nあなたのなぞかけ力は？\n#その心は #なぞかけ力\n${URL0}`;
   let blob = null;
-  drawCert(pw, rk, st, teaser.q).then(b => { blob = b; if (b && $('#cimg')) $('#cimg').src = URL.createObjectURL(b); });
-  $('#sx').onclick = async () => {
-    const touch = matchMedia('(pointer: coarse)').matches;
-    if (blob && touch && navigator.canShare) {
-      const file = new File([blob], 'nazokake-ryoku.png', { type: 'image/png' });
-      if (navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], text }); ga('share_native', { power: pw }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
-      }
-    }
-    openX(text); ga('share_x', { power: pw });
+  const prep = drawCert(pw, rk, st, teaser.q).then(b => { blob = b; if (b && $('#cimg')) $('#cimg').src = URL.createObjectURL(b); return b; }).catch(() => null);
+  $('#sx').onclick = async e => {
+    const btn = e.currentTarget;
+    if (!blob) { btn.disabled = true; btn.textContent = '画像を準備中…'; await prep; btn.disabled = false; btn.textContent = '𝕏 で認定証をシェア'; }
+    await shareImage({ blob, text, intent: 'https://x.com/intent/post?text=' + encodeURIComponent(text), fname: `sono-kokoro_nazokake-ryoku_${pw}.png`, params: { power: pw, rank: rk[1] } });
   };
   window.scrollTo(0, 0);
 }
@@ -832,7 +831,8 @@ async function drawCert(pw, rk, st, tq) {
   // はんこ
   x.save(); x.translate(985, 420); x.rotate(-.18); x.strokeStyle = '#c8372d'; x.lineWidth = 5; x.beginPath(); x.arc(0, 0, 62, 0, Math.PI * 2); x.stroke();
   x.fillStyle = '#c8372d'; x.font = `44px ${F}`; x.fillText('認定', 0, 15); x.restore();
-  x.fillStyle = '#c9c1ad'; x.font = `bold 20px ${S}`; x.fillText('red-freegames.github.io/sono-kokoro', 600, 655);
+  const dt = new Date();
+  x.fillStyle = '#c9c1ad'; x.font = `bold 19px ${S}`; x.fillText(`${dt.getFullYear()}年${dt.getMonth() + 1}月${dt.getDate()}日　その心は？ なぞかけ力認定委員会　・　red-freegames.github.io/sono-kokoro`, 600, 655);
   return new Promise(r => c.toBlob(r, 'image/png'));
 }
 function itemHTML(l) {
@@ -842,9 +842,36 @@ function itemHTML(l) {
     <div class="k fude">${kokoroHTML(q, true)}</div>
     <div class="mm">${esc(q.ea)} ／ ${esc(q.eb)}</div></div>`;
 }
-function openX(text) {
-  const u = 'https://x.com/intent/post?text=' + encodeURIComponent(text);
-  const w = window.open(u, '_blank', 'noopener'); if (!w) location.href = u;
+/* ---- シェア（RED FREE GAMES 共通の仕様：ダイイング・カリグラフィー／ご査収くださいと同じ）----
+   タッチ端末: 共有シートに画像をつけて開く（できなければ X の投稿画面を別タブで）
+   PC: X の投稿画面を別タブで開き、画像を保存（できればクリップボードにもコピー） */
+const openInNewTab = url => { let w = null; try { w = window.open(url, '_blank'); } catch (e) {} if (w) try { w.opener = null; } catch (e) {} return !!w; };
+function openX(text) { openInNewTab('https://x.com/intent/post?text=' + encodeURIComponent(text)); }
+function note(msg) {
+  let t = document.getElementById('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('on'); clearTimeout(note.t); note.t = setTimeout(() => t.classList.remove('on'), 5000);
+}
+function downloadBlob(blob, fname) { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+async function shareImage({ blob, text, intent, fname, params }) {
+  const isTouch = matchMedia('(pointer:coarse)').matches;
+  if (isTouch && blob && navigator.canShare) {
+    const file = new File([blob], fname, { type: 'image/png' });
+    let can = false; try { can = navigator.canShare({ files: [file] }); } catch (err) {}
+    if (can) {
+      try { await navigator.share({ files: [file], text }); ga('share_native', params); }
+      catch (err) { if (err?.name !== 'AbortError') openInNewTab(intent); }
+      return;
+    }
+  }
+  openInNewTab(intent);
+  let copied = false;
+  if (blob) {
+    try { if (navigator.clipboard && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); copied = true; } } catch (err) {}
+    try { downloadBlob(blob, fname); } catch (err) {}
+  }
+  ga('share_x', { ...params, copied: copied ? 1 : 0 });
+  note(!blob ? 'Xの投稿画面を開きました' : copied ? '認定証の画像を保存＆コピーしました。投稿画面で貼り付け（Ctrl+V）か、保存した画像を添付してください' : '認定証の画像を保存しました。投稿画面で画像を添付してください');
 }
 
 /* ===== ネタ帳 ===== */
@@ -947,7 +974,7 @@ function renderMake() {
     if (o.r) pack.r = o.r; if (o.ea) pack.ea = o.ea; if (o.eb) pack.eb = o.eb; if (o.d.every(Boolean)) pack.d = o.d;
     const url = URL0 + '#n=' + b64e(pack);
     $('#out').innerHTML = `<div class="urlbox"><input id="u" readonly value="${esc(url)}"><button id="cp">コピー</button></div>
-      <div class="share"><button class="btn b-paper" id="mx">𝕏 で出題する</button><button class="btn b-ghost" id="tr" style="color:var(--ink);border-color:var(--line)">自分で解いてみる</button></div>`;
+      <div class="share"><button class="btn b-x" id="mx">𝕏 で出題する</button><button class="btn b-ghost" id="tr" style="color:var(--ink);border-color:var(--line)">自分で解いてみる</button></div>`;
     $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(url); $('#cp').textContent = 'コピー済'; } catch (e) { $('#u').select(); document.execCommand('copy'); $('#cp').textContent = 'コピー済'; } };
     $('#mx').onclick = () => { openX(`${o.a}とかけて${o.b}ととく。\nその心は？\n\n↓わかったらここで答えて\n${url}\n#その心は`); ga('make_share'); };
     $('#tr').onclick = () => { location.hash = 'n=' + b64e(pack); };
@@ -972,7 +999,7 @@ function renderFriendEnd() {
   <div class="rs"><h2>友だちの謎かけ</h2><div class="rank brush" style="font-size:40px;margin-top:10px">${l.how === 'input' ? (l.score === 3 ? 'ノーヒントで解いた！' : '解けた！') : ok ? '解けた！' : '降参……'}</div></div>
   <div class="list">${itemHTML(l)}</div>
   <div class="share">
-    <button class="btn b-paper" id="fx">𝕏 で「解けた」とポスト</button>
+    <button class="btn b-x" id="fx">𝕏 で「解けた」とポスト</button>
     <button class="btn b-gold" onclick="G.make()">✍️ 自分も謎かけを作る</button>
     <button class="btn b-red" onclick="G.title()">ほかの謎かけ150問で遊ぶ</button>
   </div>`;
