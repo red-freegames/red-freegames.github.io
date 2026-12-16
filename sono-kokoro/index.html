@@ -175,6 +175,13 @@ svg.links.go path{stroke-dashoffset:0}
 .brow i b{display:block;height:100%;border-radius:5px}
 .brow em{font-style:normal;text-align:right}
 .bd p{margin-top:8px;color:var(--sub);font-size:12.5px}
+.tms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px;text-align:center}
+.tms div{background:var(--paper2);border-radius:10px;padding:6px 2px}
+.tms small{display:block;font-size:11px;color:var(--sub)}
+.tms b{font-size:18px;font-variant-numeric:tabular-nums}
+.tm{color:#c9c1ad}.tm b{font-variant-numeric:tabular-nums;display:inline-block;min-width:2.6em;text-align:right}
+.sec2{color:#e9e1cc;font-size:14px;font-weight:900;margin-top:2px}
+.it .sc .t{font-size:11px;font-weight:800;color:var(--sub);margin-right:4px;align-self:center}
 .bd p b{color:var(--ink)}
 .cert{margin-top:14px;text-align:center}
 .cert img{display:block;width:100%;border-radius:8px;box-shadow:0 4px 0 #0006}
@@ -451,11 +458,13 @@ function renderTitle() {
 /* ===== 出題 ===== */
 function startQ() {
   const q = R.qs[R.n];
-  P = { q, hint: 0, choices: null, miss: 0, guesses: [], done: false, score: 0, self: false, t0: performance.now() };
+  P = { q, hint: 0, choices: null, miss: 0, guesses: [], done: false, score: 0, self: false, acc: 0, since: performance.now(), run: !document.hidden };
+  tickClock();
+  const TM = '<span class="tm">⏱ <b id="tm">0.0</b> 秒</span>';
   const dots = R.mode === 'round' ? `<div class="dots">${R.qs.map((_, i) => `<i class="${i < R.n ? 's' + R.log[i].score : i === R.n ? 'now' : ''}"></i>`).join('')}</div>` : '';
   const head = R.mode === 'round'
-    ? `<div class="hud"><span>第 <b>${R.n + 1}</b> 問 / ${ROUND}</span><span class="zb"><i class="zbi"></i>座布団 <b id="tot">${R.total}</b> 枚</span></div>`
-    : R.mode === 'friend' ? `<div class="banner">✉️ 友だちからの謎かけ</div>` : `<div class="hud"><span>ネタ帳から</span><span>${'★'.repeat(q.lv)}</span></div>`;
+    ? `<div class="hud"><span>第 <b>${R.n + 1}</b> 問 / ${ROUND}</span>${TM}<span class="zb"><i class="zbi"></i>座布団 <b id="tot">${R.total}</b> 枚</span></div>`
+    : R.mode === 'friend' ? `<div class="banner">✉️ 友だちからの謎かけ</div><div class="hud"><span></span>${TM}<span></span></div>` : `<div class="hud"><span>ネタ帳から</span>${TM}<span>${'★'.repeat(q.lv)}</span></div>`;
   main.innerHTML = `${head}${dots}
   <div class="kouza" id="kz">
     <div class="mks">
@@ -484,6 +493,19 @@ function startQ() {
   window.scrollTo(0, 0);
 }
 
+/* ---- ひらめくまでの時間。タブを離れている間は止める ---- */
+function elapsed() { return P ? (P.acc + (P.run ? performance.now() - P.since : 0)) / 1000 : 0; }
+const fmtSec = v => v < 60 ? v.toFixed(1) + '秒' : Math.floor(v / 60) + '分' + String(Math.floor(v % 60)).padStart(2, '0') + '秒';
+function tickClock() {
+  cancelAnimationFrame(tickClock.id);
+  const loop = () => { const e = $('#tm'); if (!e || !P) return; e.textContent = elapsed().toFixed(1); if (!P.done) tickClock.id = requestAnimationFrame(loop); };
+  tickClock.id = requestAnimationFrame(loop);
+}
+document.addEventListener('visibilitychange', () => {
+  if (!P || P.done) return;
+  if (document.hidden) { if (P.run) { P.acc += performance.now() - P.since; P.run = false; } }
+  else if (!P.run) { P.since = performance.now(); P.run = true; tickClock(); }
+});
 function say(html) { $('#msg').innerHTML = html; }
 function shake() { const f = $('#f'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }
 function markSide(side) {
@@ -547,7 +569,7 @@ const short = s => [...s].length > 6 ? [...s].slice(0, 5).join('') + '…' : s;
 function giveUp() { if (P.done) return; solve(0, 'giveup'); }
 
 function solve(score, how) {
-  P.done = true; P.score = score; P.how = how; P.sec = (performance.now() - P.t0) / 1000;
+  P.done = true; P.score = score; P.how = how; P.sec = elapsed(); P.run = false; P.acc = P.sec * 1000;
   const q = P.q;
   $('#ctl').hidden = true;
   $('#kA').className = $('#kB').className = 'mark';
@@ -589,6 +611,7 @@ function renderAfter() {
   const canSelf = P.guesses.length > 0 && s < 1;
   $('#after').innerHTML = `
     <div class="verdict fude ${s ? '' : 'v0'}">${V}</div>
+    <div class="sec2">⏱ ${fmtSec(P.sec)}${P.how === 'giveup' ? 'で降参' : 'でひらめいた'}</div>
     <div class="gain" id="gain">${s ? Array.from({ length: s }, (_, i) => `<i class="zbi" style="animation-delay:${.15 + i * .12}s"></i>`).join('') + ` 座布団 +${s}` : '座布団はなし'}</div>
     <div class="paper full"><span class="fude">${esc(q.a)}</span> とかけて <span class="fude">${esc(q.b)}</span> ととく。<br>その心は、<span class="fude">${kokoroHTML(q, true)}</span></div>
     ${canSelf ? `<div class="self">あなたの答え：${P.guesses.slice(-3).map(esc).join('、')}<br>これも両方にちゃんと合ってた？<br><button id="selfb">🙋 合ってた（自己申告で座布団1枚）</button></div>` : ''}
@@ -637,7 +660,9 @@ function statsOf(log) {
     power: log.reduce((t, l) => t + powerOf(l), 0),
     free: c(l => l.how === 'input' && l.score === 3), len: c(l => l.how === 'input' && l.score === 2),
     ch: c(l => l.how === 'choice'), gu: c(l => l.how === 'giveup' && !l.self), self: c(l => l.self),
-    avg: ins.length ? Math.round(ins.reduce((t, l) => t + l.sec, 0) / ins.length) : null
+    avg: ins.length ? ins.reduce((t, l) => t + l.sec, 0) / ins.length : null,
+    fast: ins.length ? Math.min(...ins.map(l => l.sec)) : null, fastQ: ins.length ? ins.reduce((m, l) => l.sec < m.sec ? l : m).q : null,
+    total: log.reduce((t, l) => t + l.sec, 0)
   };
 }
 function renderResult() {
@@ -656,7 +681,13 @@ function renderResult() {
   </div>
   <div class="paper bd">
     ${bar(st.free, 'ノーヒント', 'var(--gold)')}${bar(st.len, '文字数ヒント', '#c9a35c')}${bar(st.ch, '4択', '#9b8a66')}${bar(st.gu + st.self, '降参', '#8d8a99')}
-    <p>座布団 <b>${R.total}</b> 枚${st.avg != null ? ` ／ 自分で当てた問題のひらめき時間 平均 <b>${st.avg}</b> 秒` : ''}</p>
+    <div class="tms">
+      <div><small>平均ひらめき</small><b>${st.avg != null ? fmtSec(st.avg) : '—'}</b></div>
+      <div><small>最速ひらめき</small><b>${st.fast != null ? fmtSec(st.fast) : '—'}</b></div>
+      <div><small>10問の合計</small><b>${fmtSec(st.total)}</b></div>
+    </div>
+    ${st.fastQ ? `<p>最速は「${esc(st.fastQ.a)}」と「${esc(st.fastQ.b)}」の問題 ／ 座布団 <b>${R.total}</b> 枚</p>` : `<p>座布団 <b>${R.total}</b> 枚</p>`}
+    <p>平均・最速は、自分で入力して当てた問題だけで計算しています。</p>
   </div>
   <div class="cert"><img id="cimg" alt="なぞかけ力の認定証"><small>画像は長押し・右クリックで保存できます</small></div>
   <div class="share">
@@ -665,7 +696,7 @@ function renderResult() {
     <button class="btn b-ghost" onclick="G.book()">📖 ネタ帳を見る</button>
   </div>
   <div class="list">${R.log.map(itemHTML).join('')}</div>
-  <p class="note">なぞかけ力は1問10点。ノーヒントで当てると9点、30秒以内ならさらに+1点。<br>文字数ヒントで6点、4択一発で3点。<br><a href="${FORM}" target="_blank" rel="noopener">💬 「この答えも合ってるのに！」はこちらへ</a></p>`;
+  <p class="note">ひらめくまでの時間は、タブを離れている間は止まります。<br>なぞかけ力は1問10点。ノーヒントで当てると9点、30秒以内ならさらに+1点。<br>文字数ヒントで6点、4択一発で3点。<br><a href="${FORM}" target="_blank" rel="noopener">💬 「この答えも合ってるのに！」はこちらへ</a></p>`;
   // 数字が0から上がっていく
   const el = $('#pwn'), t0 = performance.now(), D = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 1200;
   const tick = now => { const k = Math.min(1, (now - t0) / D), v = Math.round(pw * (1 - Math.pow(1 - k, 3))); if (!el.isConnected) return; el.textContent = v; $('#gg').style.width = v + '%'; if (k < 1) requestAnimationFrame(tick); else if (pw >= 75) { kami(); SND.fan(); } else SND.kan(); };
@@ -703,10 +734,11 @@ async function drawCert(pw, rk, st, tq) {
   x.textAlign = 'left'; x.fillStyle = '#8a7c66'; x.font = `bold 34px ${S}`; x.fillText('/ 100', 655, 380);
   x.textAlign = 'center'; x.fillStyle = '#25201a'; x.font = `64px ${F}`; x.fillText(`「${rk[1]}」`, 594, 466);
   x.fillStyle = '#8a7c66'; x.font = `bold 21px ${S}`;
-  x.fillText(`ノーヒント ${st.free}問 ・ 文字数ヒント ${st.len}問 ・ 4択 ${st.ch}問 ・ 降参 ${st.gu + st.self}問`, 594, 512);
-  x.fillStyle = '#25201a'; x.font = `28px ${F}`;
+  x.fillText(`ノーヒント ${st.free}問 ・ 文字数ヒント ${st.len}問 ・ 4択 ${st.ch}問 ・ 降参 ${st.gu + st.self}問`, 594, 506);
+  if (st.avg != null) x.fillText(`平均ひらめき ${fmtSec(st.avg)} ・ 最速 ${fmtSec(st.fast)}`, 594, 538);
+  x.fillStyle = '#25201a'; x.font = `26px ${F}`;
   const tz = `${tq.a}とかけて ${tq.b}ととく その心は？`;
-  x.fillText(tz.length > 34 ? tz.slice(0, 33) + '…' : tz, 594, 562);
+  x.fillText(tz.length > 34 ? tz.slice(0, 33) + '…' : tz, 594, 576);
   // はんこ
   x.save(); x.translate(985, 420); x.rotate(-.18); x.strokeStyle = '#c8372d'; x.lineWidth = 5; x.beginPath(); x.arc(0, 0, 62, 0, Math.PI * 2); x.stroke();
   x.fillStyle = '#c8372d'; x.font = `44px ${F}`; x.fillText('認定', 0, 15); x.restore();
@@ -715,7 +747,7 @@ async function drawCert(pw, rk, st, tq) {
 }
 function itemHTML(l) {
   const q = l.q;
-  return `<div class="it"><span class="sc">${Array.from({ length: l.score }, () => '<i class="zbi"></i>').join('')}</span>
+  return `<div class="it"><span class="sc">${l.sec != null ? `<span class="t">⏱${fmtSec(l.sec)}</span>` : ''}${Array.from({ length: l.score }, () => '<i class="zbi"></i>').join('')}</span>
     <div class="q">${esc(q.a)} とかけて ${esc(q.b)} ととく</div>
     <div class="k fude">${kokoroHTML(q, true)}</div>
     <div class="mm">${esc(q.ea)} ／ ${esc(q.eb)}</div></div>`;
