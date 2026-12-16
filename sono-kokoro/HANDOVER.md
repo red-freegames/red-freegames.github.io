@@ -46,3 +46,15 @@ sono-kokoro/
 - 表示は答えを漢字にしない（片方の意味がバレる）。ひらがなかカタカナで
 - `y` に送りがなの揺れ・活用（すべる／すべって）・両方の漢字を入れる
 - 心の文に答えの言葉そのものを入れない。お題の札に入る長さ（10文字前後まで）にする
+- **お題に答えを入れない**: お題の文字に、答えの表記（ひらがな・カタカナ・漢字）も、答えの漢字1字（例：落語家の「落」→おち、満月の「月」→つき）も入れない。お題そのものが答えの言い換えになるもの（6月→梅雨、宇宙→スペース、スロースターター→エンジンがかかるのが遅い）も避ける
+- 足したら次のチェックを回す（指摘 0 件になること）
+```
+node -e "
+const s=require('fs').readFileSync('sono-kokoro/index.html','utf8');const N=eval(s.match(/window.NAZO = (\[[\s\S]*?\n\]);/)[1]);
+const h=t=>t.normalize('NFKC').replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+N.forEach(q=>{const f=[q.w,...q.y].map(h),ab=h(q.a+q.b);
+ f.forEach(x=>ab.includes(x)&&console.log('表記',q.a,q.b,x));
+ q.y.forEach(y=>[...y].filter(c=>/[\u4e00-\u9fff]/.test(c)).forEach(c=>ab.includes(c)&&console.log('漢字',q.a,q.b,c)));
+ q.d.forEach(d=>f.includes(h(d[0]))&&console.log('ハズレ=正解',q.a))});"
+```
+
