@@ -96,6 +96,7 @@ svg.links.go path{stroke-dashoffset:0}
 .frame{margin-top:14px;text-align:center;color:var(--paper);font-size:21px;line-height:1.5;min-height:0}
 .frame:empty{display:none}
 .frame em{font-style:normal;color:var(--gold);letter-spacing:.15em}
+.frame em.qm{display:inline-block;letter-spacing:0;padding:0 .5em;border-bottom:2px dashed var(--gold);line-height:1.1}
 .frame b{font-weight:400;color:var(--gold)}
 .ctl{margin-top:14px}
 .ctl[hidden]{display:none}
@@ -361,7 +362,8 @@ function judge(q, input) {
   return 'ng';
 }
 const fitSize = s => { const l = [...s].length; return l <= 3 ? 30 : l <= 5 ? 26 : l <= 7 ? 21 : l <= 10 ? 18 : 15; };
-const kokoroHTML = (q, show) => esc(q.k).replace('{}', show ? '<b class="fude">' + esc(q.w) + '</b>' : '<em>' + '＿'.repeat([...q.w].length) + '</em>');
+// show: 答えを出す / len: 文字数ぶんの＿を出す。どちらもなければ文字数のわからない「？」
+const kokoroHTML = (q, show, len) => esc(q.k).replace('{}', show ? '<b class="fude">' + esc(q.w) + '</b>' : len ? '<em>' + '＿'.repeat([...q.w].length) + '</em>' : '<em class="qm">？</em>');
 
 /* ---- 紙吹雪 ---- */
 function kami() {
@@ -413,7 +415,7 @@ function renderTitle() {
   <div class="paper how">
     <ul>
       <li>心の言葉を<b>自由に入力</b>。ひらがな・カタカナ・漢字どれでもOK</li>
-      <li>ノーヒントで当てたら<b>座布団3枚</b>、心の形を見たら2枚、4択で一発なら1枚</li>
+      <li>ノーヒントで当てたら<b>座布団3枚</b>、文字数を見たら2枚、4択で一発なら1枚</li>
       <li>4択のハズレは<b>片方にしか合わない言葉</b>。選ぶと「どっちに合わないか」がわかる</li>
     </ul>
   </div>
@@ -447,13 +449,13 @@ function startQ() {
     <svg class="links" id="lk"><path id="pA"/><path id="pB"/></svg>
     <div class="kokoro" id="ko"><small>その心は</small><div class="ans fude" id="ans">？</div></div>
   </div>
-  <div class="frame fude" id="fr"></div>
+  <div class="frame fude" id="fr">${kokoroHTML(q, false)}</div>
   <div class="ctl" id="ctl">
     <form class="inrow" id="f" autocomplete="off"><input id="in" enterkeyhint="done" placeholder="ひらめいた言葉を入力" maxlength="24"><button>これだ！</button></form>
     <div class="msg" id="msg">2つに共通する言葉は？</div>
     <div class="gs" id="gs"></div>
     <div class="hints">
-      <button id="h1">💡心の形<small>座布団 −1</small></button>
+      <button id="h1">💡文字数<small>座布団 −1</small></button>
       <button id="h2">4択にする<small>${q.d && q.d.length ? '一発で1枚' : 'この問題はなし'}</small></button>
       <button id="h3">降参<small>答えを見る</small></button>
     </div>
@@ -499,9 +501,9 @@ function guess() {
 function hint1() {
   if (P.done || P.hint) return;
   P.hint = 1; SND.pon();
-  $('#fr').innerHTML = kokoroHTML(P.q, false);
+  $('#fr').innerHTML = kokoroHTML(P.q, false, true);
   $('#h1').disabled = true;
-  say(`心の形が出ました。<b>${[...P.q.w].length}文字</b>の言葉です`);
+  say(`<b>${[...P.q.w].length}文字</b>の言葉です`);
   ga('hint_frame');
 }
 function hint2() {
@@ -657,7 +659,7 @@ function renderBook(tab, focus) {
   <div class="tabs">${[['all', 'ぜんぶ'], ['un', 'まだ'], ['ok', '解いた']].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-t="${k}">${n}</button>`).join('')}</div>
   <div class="list">${list.map(q => {
     const s = save.solved[q.id];
-    if (!s) return `<div class="it un" id="n${q.i}"><span class="sc">${'★'.repeat(q.lv)}</span><div class="q">${esc(q.a)} とかけて ${esc(q.b)} ととく</div><div class="k fude">その心は……？</div><button data-i="${q.i}">この謎かけを解く</button></div>`;
+    if (!s) return `<div class="it un" id="n${q.i}"><span class="sc">${'★'.repeat(q.lv)}</span><div class="q">${esc(q.a)} とかけて ${esc(q.b)} ととく</div><div class="k fude">${kokoroHTML(q, false)}</div><button data-i="${q.i}">この謎かけを解く</button></div>`;
     return `<div class="it" id="n${q.i}"><span class="sc">${Array.from({ length: s.s }, () => '<i class="zbi"></i>').join('')}</span><div class="q">${esc(q.a)} とかけて ${esc(q.b)} ととく</div><div class="k fude">${kokoroHTML(q, true)}</div><div class="mm">${esc(q.ea)} ／ ${esc(q.eb)}</div>${s.s < 3 ? `<button data-i="${q.i}">もう一度（座布団3枚をねらう）</button>` : ''}</div>`;
   }).join('') || '<div class="it un">ここにはまだありません</div>'}</div>
   <div class="share"><button class="btn b-red" onclick="G.start()">一席はじめる（10問）</button></div></div>`;
