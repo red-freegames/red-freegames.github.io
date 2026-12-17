@@ -42,6 +42,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .meter .num small{font-size:11px;color:var(--sub);font-weight:700}
 .bar{position:relative;height:14px;border:2px solid var(--line);border-radius:9px;background:#efe6da;margin-top:3px;overflow:hidden}
 .bar i{position:absolute;left:0;top:0;bottom:0;background:#7cc58b;transition:width .25s}
+.capbar{height:4px;border-radius:3px;background:rgba(43,33,28,.12);margin-top:3px;overflow:hidden}
+.capbar i{display:block;height:100%;background:#2b211c;opacity:.45;transition:width .6s}
 .score{flex:none;width:84px;background:rgba(255,250,243,.94);border:3px solid var(--line);border-radius:14px;text-align:center;padding:5px 4px}
 .score .k{font-size:10.5px;color:var(--sub);font-weight:800}
 .score .v{font-size:19px;font-weight:900;line-height:1.3}
@@ -150,8 +152,9 @@ footer a{color:var(--ink)}
     <div class="agebox"><div class="k">いま</div><div class="v"><span id="age">6</span><small>歳</small></div></div>
     <div class="meter">
       <div class="row"><span>背中の重さ</span><span class="st" id="loadState">まだ歩ける</span></div>
-      <div class="num"><span id="load">0</span> <small>/ 100（こえると倒れる）</small></div>
+      <div class="num"><span id="load">0</span> <small>/ <span id="cap">40</span>（背負える量）</small></div>
       <div class="bar"><i id="loadBar"></i></div>
+      <div class="capbar"><i id="capMark"></i></div>
     </div>
     <div class="score"><div class="k">人生の重み</div><div class="v" id="score">0</div></div>
   </div>
@@ -170,11 +173,13 @@ footer a{color:var(--ink)}
       <b>遊び方</b>
       <ul>
         <li>6歳から80歳まで、空からいろんなものが降ってくる。家族旅行、趣味、飲み会、ボーナス、恋人、いい車……。どれもほしいけど、<strong>背負えば重い</strong>。</li>
-        <li>左右に動いて受け止めると、<strong>背中に積み上がる</strong>。受け止めなかったものは、手放したことになる。</li>
-        <li>赤い「！」の<strong>プレッシャー</strong>（受験、締め切り、住宅ローン……）は追いかけてくる。うまくかわそう。</li>
-        <li>背負ったものは、<strong>時間がたつと自然に下りていく</strong>（受験は高校卒業まで、など）。</li>
-        <li>重くなるほど<strong>動けなくなる</strong>。一気にたくさん背負うと、しばらく足が止まる。重さが<strong>100</strong>をこえると倒れてしまう。</li>
-        <li>背負った重さ×年数が<strong>人生の重み</strong>。たくさん背負うほど増えるけど、倒れたら終わり。</li>
+        <li>左右に動いて受け止めると、背中に積み上がる。受け止めなかったものは、手放したことになる。</li>
+        <li>ときどき<strong>分かれ道</strong>が来る。3つ同時に降ってきて、<strong>ひとつしか選べない</strong>。</li>
+        <li>背負ったものは、持ち続けるほど<strong>なじんで軽くなり、★がたまって大切なものになる</strong>。時間がたつと自然に下りて、道ばたの思い出になる。</li>
+        <li><strong>背負える量</strong>は、子どものころは小さく、大人になって広がり、年を取るとまた小さくなる。こえると倒れる。</li>
+        <li>年を取るほど、1年が速く過ぎていく。</li>
+        <li>赤い「！」の<strong>プレッシャー</strong>（受験、締め切り、住宅ローン……）は速く落ちてきて、しつこく追いかけてくる。</li>
+        <li>背負ってきた重さ×年数が<strong>人生の重み</strong>。たくさん背負うほど増えるけど、倒れたら終わり。</li>
       </ul>
       <p style="margin-top:8px">操作：画面をドラッグ（PCは <span class="k">←</span><span class="k">→</span>）で左右に移動</p>
       <p style="margin-top:6px">最後に、あなたが受け止めたもの・受け取らなかったものから、<strong>あなたの大事なもの</strong>がわかります。</p>
@@ -333,9 +338,25 @@ const STEPS = [
   {age:75, t:'75歳。ゆっくり歩く日々',  r:2}
 ];
 
-const YEAR=2.5;          // 1年の秒数
-const LIFE=10,LIFE_SUP=14; // 背負ってから自然に下りるまでの年数（x があればその年齢で下りる）
-const END_AGE=80,LIMIT=100,FAINT_SEC=1.2;
+/* 分かれ道：同時に3つ降ってきて、ひとつしか取れない */
+const FORKS=[
+  {age:12,ids:['nakama','rakugaki','hatsukoi']},
+  {age:17,ids:['daigaku','band','koibito']},
+  {age:24,ids:['naitei','ryugaku','jimoto']},
+  {age:30,ids:['kekkon','pj','sekai']},
+  {age:36,ids:['kodomo','mise','tawaman']},
+  {age:45,ids:['shoushin','futari','shumi']},
+  {age:60,ids:['mago','geneki','hitoritabi']},
+  {age:73,ids:['aibou','shousetsu','chanomi']}
+];
+const FORK_IDS=new Set(FORKS.flatMap(f=>f.ids));
+const LIFE=12,LIFE_GOOD=18; // 背負ってから自然に下りるまでの年数（プレッシャー／ほしいもの。x・life があればそちら）
+const END_AGE=80,FAINT_SEC=1.2;
+/* 年齢で変わるもの（折れ線） */
+function curve(P,a){if(a<=P[0][0])return P[0][1];for(let k=1;k<P.length;k++)if(a<=P[k][0]){const [a0,v0]=P[k-1],[a1,v1]=P[k];return v0+(v1-v0)*(a-a0)/(a1-a0)}return P[P.length-1][1]}
+const capAt=a=>Math.round(curve([[6,40],[14,60],[20,85],[28,100],[52,100],[66,86],[80,62]],a)); // 背負える量
+const secPerYear=a=>curve([[6,4],[12,3.6],[20,2.8],[30,2.3],[50,1.8],[80,1.3]],a);      // 1年の秒数（年を取るほど速い）
+const legsAt=a=>curve([[6,1.12],[20,1],[55,1],[80,0.62]],a);                               // 足の速さ
 let FIELD=4.3;           // 左右に動ける幅（±）。縦長の画面ではせまくする
 const RES={
   fam:   {b:'どれだけ重くなっても、家族のことだけは手放さなかった。あなたの背中は、だれかにとっての帰る場所でした。',low:'家族の期待から、自由になれた人'},
@@ -357,7 +378,7 @@ const SKY=[[6,'#9fd6f7','#e6f6ff'],[20,'#7ec3f2','#d9f1ff'],[35,'#9fd3f5','#fff1
 function skyAt(age){let a=SKY[0],b=SKY[SKY.length-1];for(let k=0;k<SKY.length-1;k++)if(age>=SKY[k][0]&&age<=SKY[k+1][0]){a=SKY[k];b=SKY[k+1];break}
   const t=b[0]===a[0]?0:(age-a[0])/(b[0]-a[0]);const mix=(x,y)=>{const p=i=>parseInt(x.substr(i,2),16),q=i=>parseInt(y.substr(i,2),16);return '#'+[1,3,5].map(i=>Math.round(p(i)+(q(i)-p(i))*t).toString(16).padStart(2,'0')).join('')};
   return [mix(a[1],b[1]),mix(a[2],b[2])]}
-function stateWord(L){return L<40?'まだ歩ける':L<70?'肩が重い':L<90?'足が前に出ない':L<LIMIT?'もう限界':'倒れそう…'}
+function stateWord(r){return r<0.4?'まだ歩ける':r<0.7?'肩が重い':r<0.9?'足が前に出ない':r<1?'もう限界':'倒れそう…'}
 
 if(!window.THREE){$('loading').textContent='3Dの読み込みに失敗しました。ページを再読み込みしてください。'}
 else boot();
@@ -397,6 +418,8 @@ const head=new THREE.Mesh(new THREE.SphereGeometry(0.27,14,12),skin);head.positi
 const hair=new THREE.Mesh(new THREE.SphereGeometry(0.285,14,12,0,Math.PI*2,0,Math.PI*0.55),lam(0x3a2a22));hair.position.y=1.19;torso.add(hair);
 const armL=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,0.75,6),cloth),armR=armL.clone();
 armL.position.set(-0.4,0.55,0.12);armR.position.set(0.4,0.55,0.12);armL.rotation.x=armR.rotation.x=-0.5;torso.add(armL);torso.add(armR);
+const HAIR_Y=new THREE.Color(0x3a2a22),HAIR_O=new THREE.Color(0xdedad6);
+const cane=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,1.0,6),lam(0x6b4a2e));cane.position.set(0.52,0.5,-0.25);cane.rotation.x=0.25;cane.visible=false;hero.add(cane);
 const stackG=new THREE.Group();stackG.position.set(0,0.35,0.42);torso.add(stackG); // 背中の荷物
 const heroShadow=new THREE.Mesh(new THREE.CircleGeometry(0.6,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:0.18}));heroShadow.rotation.x=-Math.PI/2;heroShadow.position.y=0.03;scene.add(heroShadow);
 const BOX_H=0.27;
@@ -426,16 +449,25 @@ function newItem(id,def){def=def||ITEMS[id];return {id,n:def.n,c:def.c,w:def.w,w
 function schedule(){
   const list=[];
   for(const st of STEPS)for(const id of st.fix||[])list.push({age:st.age+0.3,id});
-  for(const id of Object.keys(ITEMS)){const d=ITEMS[id];if(d.only||!d.a)continue;
+  for(const id of Object.keys(ITEMS)){const d=ITEMS[id];if(d.only||!d.a||FORK_IDS.has(id))continue;
     const a0=Math.max(d.a[0],6.6),a1=Math.min(d.a[1]+2,77);list.push({age:a0+Math.random()*(a1-a0),id})}
+  // 分かれ道の前後はほかのものを降らせない
+  // 分かれ道の4秒前から落ちきる（約9秒）まで、ほしいものは降らせない（プレッシャーは降ってくる）
+  const blocks=FORKS.map(f=>[f.age-4/secPerYear(f.age),f.age+9.5/secPerYear(f.age)]);
+  const inBlock=a=>blocks.find(b=>a>b[0]&&a<b[1]);
+  const free=e=>!e.id||ITEMS[e.id].hm;
+  for(const e of list){if(free(e))continue;const b=inBlock(e.age);if(!b)continue;
+    e.age=b[1]+Math.random()*0.3;if(inBlock(e.age))e.age=b[0]-0.2-Math.random()*0.3}
+  FORKS.forEach((f,k)=>list.push({age:f.age,fork:k}));
   list.sort((a,b)=>a.age-b.age);
-  // 同時に降らないように少しずらす
-  const gap=1.5/YEAR;for(let k=1;k<list.length;k++)if(list[k].age<list[k-1].age+gap)list[k].age=list[k-1].age+gap;
-  return list;
+  // 同時に降らないように少しずらす（0.75秒以上あける）
+  for(let k=1;k<list.length;k++){const gap=0.75/secPerYear(list[k-1].age);if(list[k].age<list[k-1].age+gap)list[k].age=list[k-1].age+gap}
+  // ずれすぎて、その年ごろのものではなくなったものは降らせない（固定のものと分かれ道は残す）
+  return list.filter(e=>{if(e.fork!==undefined||!e.id)return true;const d=ITEMS[e.id];if(d.only)return true;return e.age<=d.a[1]+3&&(d.hm||!inBlock(e.age))});
 }
 function start(){
   clearWorld();
-  G={t:0,age:6,px:0,vx:0,stack:[],falling:[],sched:schedule(),rec:[],score:0,maxLoad:0,over:0,overT:0,strain:0,step:-1,lastYear:6,uid:0};
+  G={t:0,age:6,px:0,vx:0,stack:[],falling:[],sched:schedule(),rec:[],score:0,maxLoad:0,maxRatio:0,over:0,overT:0,strain:0,step:-1,lastYear:6,uid:0,cap:capAt(6),forks:[]};
   running=true;show('play');track('seoi_start');
   feed('6歳。歩きはじめた。','');
 }
@@ -443,10 +475,11 @@ function clearWorld(){
   if(G){for(const f of G.falling){scene.remove(f.mesh);scene.remove(f.shadow)}}
   while(stackG.children.length)stackG.remove(stackG.children[0]);
   for(const o of flyers)scene.remove(o.m);flyers.length=0;
+  for(const o of mems)scene.remove(o);mems.length=0;
 }
 function load(){let s=0;for(const it of G.stack)s+=it.w;return Math.max(0,Math.round(s))}
-function rec(it){it.rec={n:it.n,c:it.c,w0:it.w0,sup:it.sup,hm:it.hm,state:'fall',got:null,end:null};G.rec.push(it.rec);return it}
-function spawn(id,def,homing){
+function rec(it){it.rec={n:it.n,c:it.c,w0:it.w0,sup:it.sup,hm:it.hm,state:'fall',got:null,end:null,stars:0};G.rec.push(it.rec);return it}
+function spawn(id,def,homing,opt){opt=opt||{};
   const it=rec(newItem(id,def));if(homing)it.hm=true,it.rec.hm=true;
   const col=CAT[it.c].col,m=new THREE.Group();
   let body;
@@ -454,11 +487,19 @@ function spawn(id,def,homing){
   else{const s=0.55+Math.min(0.6,it.w0*0.035);body=new THREE.Mesh(new THREE.BoxGeometry(1.05*s+0.3,0.62*s,0.8*s),lam(col))}
   m.add(body);
   const lb=label(`${it.n} ${it.sup?'支え'+it.w0:'+'+Math.round(it.w)}`,col,it.hm?'hm':it.sup?'sup':'');lb.position.y=0.85;m.add(lb);
-  let x=(Math.random()*2-1)*FIELD;if(it.hm)x=G.px+(Math.random()*2-1)*2.2;
+  let x=opt.x!==undefined?opt.x:(Math.random()*2-1)*FIELD;if(it.hm)x=G.px+(Math.random()*2-1)*1.4;
   x=Math.max(-FIELD,Math.min(FIELD,x));
   m.position.set(x,15,0.45);scene.add(m);
   const sh=new THREE.Mesh(new THREE.CircleGeometry(0.55,18),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:0.05}));sh.rotation.x=-Math.PI/2;sh.position.set(x,0.04,0.45);scene.add(sh);
-  G.falling.push({it,mesh:m,shadow:sh,vy:-(1.45+Math.min(0.55,(G.age-6)/90)),spin:(Math.random()-.5)*1.2});
+  // 追いかけてくるプレッシャーは速く落ちて、しつこく寄ってくる（必ず通る道＝only はさらに速い）
+  const vy=it.hm?-(2.5+Math.min(0.6,(G.age-6)/80))*(opt.must?1.15:1):opt.fork?-1.6:-(1.45+Math.min(0.55,(G.age-6)/90));
+  const f={it,mesh:m,shadow:sh,vy,spin:(Math.random()-.5)*1.2,drift:it.hm?(opt.must?3.4:2.4):0,fork:opt.fork};
+  G.falling.push(f);return f;
+}
+function spawnFork(k){
+  const F=FORKS[k],xs=[-0.85,0,0.85].map(v=>v*FIELD).sort(()=>Math.random()-.5);
+  F.ids.forEach((id,j)=>spawn(id,null,false,{x:xs[j],fork:k+1}));
+  banner(`${F.age}歳の分かれ道`,'ひとつだけ、選べる');
 }
 function stackTopY(){ // ワールド座標での荷物のいちばん上
   const v=new THREE.Vector3(0,G.stack.length*BOX_H,0);stackG.localToWorld(v);return v;
@@ -469,13 +510,23 @@ function addToStack(it){
   const m=new THREE.Mesh(new THREE.BoxGeometry(0.95,BOX_H*0.94,0.55),mat);
   m.position.set((Math.random()-.5)*0.12,G.stack.length*BOX_H+BOX_H/2,0);m.rotation.y=(Math.random()-.5)*0.25;
   stackG.add(m);it.mesh=m;G.stack.push(it);
-  it.end=it.x?it.x:Math.round(G.age+(it.life||(it.sup?LIFE_SUP:LIFE)));
+  it.end=it.x?it.x:Math.round(G.age+(it.life||(it.hm?LIFE:LIFE_GOOD)));it.yrs=0;it.stars=0;
   if(it.end<=G.age)it.end=Math.floor(G.age)+1;
   it.rec.state='keep';it.rec.got=Math.floor(G.age);
   G.strain+=Math.max(0,it.w); // 一気に背負うと、しばらく動けない
 }
 function rebuildStackPos(){G.stack.forEach((it,k)=>{it.mesh.position.y=k*BOX_H+BOX_H/2})}
-const flyers=[];
+const flyers=[],mems=[];
+// 時間とともに下りたものは、道ばたの小さな看板になって後ろへ流れていく
+let memSide=1;
+function memory(it){
+  const g=new THREE.Group(),col=CAT[it.c].col;memSide=-memSide;
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.1,6),lam(0x8a6544));post.position.y=0.55;g.add(post);
+  const sign=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.42,0.06),lam(col));sign.position.y=1.15;g.add(sign);
+  for(let k=0;k<3;k++){const fl=new THREE.Mesh(new THREE.SphereGeometry(0.09,8,6),lam([0xffffff,0xffd34d,0xff9ec4][k]));fl.position.set((k-1)*0.22,0.1,0.15);g.add(fl)}
+  const lb=label(it.n+(it.stars?' '+'★'.repeat(it.stars):''),col,'');lb.scale.multiplyScalar(0.8);lb.position.y=1.75;g.add(lb);
+  g.scale.setScalar(1.3);g.position.set(memSide*(FIELD+1.1),0,-16);scene.add(g);mems.push(g);
+}
 function fling(it,col){ // 下ろしたものが飛んでいく
   const wp=new THREE.Vector3();it.mesh.getWorldPosition(wp);stackG.remove(it.mesh);
   it.mesh.position.copy(wp);scene.add(it.mesh);
@@ -483,7 +534,8 @@ function fling(it,col){ // 下ろしたものが飛んでいく
 }
 function removeFromStack(it,how){
   const k=G.stack.indexOf(it);if(k<0)return;G.stack.splice(k,1);
-  fling(it);rebuildStackPos();
+  if(it.hm)fling(it);else{stackG.remove(it.mesh);memory(it)}
+  rebuildStackPos();
   it.rec.state=how;it.rec.end=Math.floor(G.age);
 }
 function feed(t,k,sec){
@@ -494,10 +546,10 @@ function feed(t,k,sec){
 function banner(age,t){$('bAge').textContent=age+'歳';$('bTxt').textContent=t;const b=$('banner');b.classList.add('on');clearTimeout(banner.h);banner.h=setTimeout(()=>b.classList.remove('on'),2200)}
 
 /* 動ける速さ：重さの2乗で落ち、95でほぼ動けない。一気に背負った直後（strain）はさらに遅い */
-function moveFactor(L){return Math.max(0.03,1-Math.pow(Math.min(L,100)/96,2))/(1+(G?G.strain:0)/22)}
+function moveFactor(L){const cap=G?G.cap:100;return Math.max(0.03,1-Math.pow(Math.min(L/cap,1)/0.96,2))/(1+(G?G.strain:0)/(cap*0.22))}
 /* ===== 1コマ進める ===== */
 function tick(dt){
-  const L0=load(),spd=moveFactor(L0);
+  const L0=load(),spd=moveFactor(L0)*legsAt(G.age);
   // 移動
   let target=null;
   if(dragX!==null)target=dragX;
@@ -506,33 +558,43 @@ function tick(dt){
   else{const dir=keys.r-keys.l;G.px+=dir*maxV*dt}
   G.px=Math.max(-FIELD,Math.min(FIELD,G.px));
   // 時間
-  G.t+=dt;const prevAge=G.age;G.age=Math.min(END_AGE,6+G.t/YEAR);
+  G.t+=dt;G.age=Math.min(END_AGE,G.age+dt/secPerYear(G.age));
   while(G.step+1<STEPS.length&&G.age>=STEPS[G.step+1].age){G.step++;banner(STEPS[G.step].age,STEPS[G.step].t)}
   // 1年ごと：重くなる・自然に下りる・変わる・人生の重み
   while(G.lastYear+1<=G.age){
     G.lastYear++;const y=G.lastYear;
     for(const it of G.stack)if(it.g&&it.w<it.gm){it.w=Math.min(it.gm,it.w+it.g/4)}
+    // なじむ：ほしいものは持ち続けるほど軽くなり、思い入れ（★）がたまる
+    for(const it of G.stack)if(!it.hm){it.yrs++;it.w=Math.round(it.w0*Math.max(0.55,1-0.025*it.yrs)*10)/10;
+      const st=Math.min(5,Math.floor(it.yrs/3));if(st>it.stars){it.stars=st;it.rec.stars=st;if(it.mesh.material.emissive){it.mesh.material=it.mesh.material.clone();it.mesh.material.emissive.set(0xffe9a8);it.mesh.material.emissiveIntensity=0.07*st}if(st===5)feed(`「${it.n}」が、かけがえのないものになった（★5）`,'good',3.5)}}
+    // 背負える量が変わる
+    const nc=capAt(y);if(Math.floor(nc/10)!==Math.floor(G.cap/10))feed(nc>G.cap?`体が大きくなって、背負える量が増えた（${nc}）`:`体が衰えて、背負える量が減ってきた（${nc}）`,nc>G.cap?'good':'bad',3.5);G.cap=nc;
     for(const it of [...G.stack])if(it.end&&y>=it.end){removeFromStack(it,'x');feed(it.xm||(it.hm?`「${it.n}」が、いつのまにか消えていた。`:`「${it.n}」は、思い出になった。`),it.hm?'good':'')}
     for(const it of [...G.stack])if(it.tn&&y>=it.tn.age){
       const nw=rec(newItem(it.tn.id));G.stack[G.stack.indexOf(it)]=nw;nw.mesh=it.mesh;nw.mesh.material=lam(CAT[nw.c].col);nw.end=nw.x?nw.x:y+(nw.life||LIFE);
-      it.rec.state='turn';it.rec.end=y;nw.rec.state='keep';nw.rec.got=y;feed(`「${it.n}」が「${nw.n}」に変わった。`,'bad',4);
+      it.rec.state='turn';it.rec.end=y;nw.rec.state='keep';nw.rec.got=y;nw.yrs=0;nw.stars=0;G.turned=G.turned||new Set();G.turned.add(it.id);feed(`「${it.n}」が「${nw.n}」に変わった。`,'bad',4);
     }
     // 背負っていなかったものが変わる時期：降ってくる
-    for(const id of ['ie']){const d=ITEMS[id];if(d.tn.age===y&&!G.stack.some(s=>s.id===id))G.sched.unshift({age:y+0.2,id:d.tn.id,hm:1})}
-    G.score+=G.stack.reduce((s,it)=>s+(it.w>0?it.w:0),0);
+    for(const id of ['ie']){const d=ITEMS[id];if(d.tn.age===y&&!(G.turned&&G.turned.has(id))&&!G.stack.some(s=>s.id===id))G.sched.unshift({age:y+0.2,id:d.tn.id,hm:1})}
+    G.score+=G.stack.reduce((s,it)=>s+(it.hm?it.w:it.w0),0);
   }
   // 降らせる
-  while(G.sched.length&&G.sched[0].age<=G.age){const s=G.sched.shift();spawn(s.id,s.def,s.hm)}
+  while(G.sched.length&&G.sched[0].age<=G.age){const s=G.sched.shift();if(s.fork!==undefined)spawnFork(s.fork);else spawn(s.id,s.def,s.hm,{must:s.id&&ITEMS[s.id]&&ITEMS[s.id].only&&ITEMS[s.id].hm})}
   // 落ちてくるもの
   const top=stackTopY();
   for(const f of [...G.falling]){
     const m=f.mesh;m.position.y+=f.vy*dt;m.children[0].rotation.y+=f.spin*dt;
-    if(f.it.hm){const d=G.px-m.position.x;m.position.x+=Math.sign(d)*Math.min(Math.abs(d),0.8*dt)}
+    if(f.drift){const d=G.px-m.position.x;m.position.x+=Math.sign(d)*Math.min(Math.abs(d),f.drift*dt)}
     f.shadow.position.x=m.position.x;f.shadow.material.opacity=Math.min(0.35,0.05+(15-m.position.y)/40);
     const dx=Math.abs(m.position.x-top.x);
     if(dx<0.85&&m.position.y<=top.y+0.35&&m.position.y>=top.y-0.6){ // 受け止めた
       scene.remove(m);scene.remove(f.shadow);G.falling.splice(G.falling.indexOf(f),1);
       addToStack(f.it);
+      if(f.fork){ // 分かれ道：ほかの2つは見送った
+        G.forks.push({age:FORKS[f.fork-1].age,n:f.it.n,c:f.it.c});
+        for(const o of [...G.falling])if(o.fork===f.fork){scene.remove(o.shadow);G.falling.splice(G.falling.indexOf(o),1);o.it.rec.state='miss';o.it.rec.end=Math.floor(G.age);flyers.push({m:o.mesh,v:new THREE.Vector3(o.mesh.position.x>0?3:-3,2,1),life:1.2})}
+        feed(`${FORKS[f.fork-1].age}歳の分かれ道で「${f.it.n}」を選んだ。`,'good',4);
+      }
       feed(`${f.it.q}　「${f.it.n}」を背負った（${f.it.sup?'支え'+f.it.w0:'+'+Math.round(f.it.w)}）`,f.it.sup?'good':'',3.4);
       continue;
     }
@@ -542,27 +604,30 @@ function tick(dt){
       if(f.it.rg)G.sched.push({age:G.age+f.it.rg.k*3.5,id:'rg',def:{n:f.it.rg.n,c:f.it.c,w:f.it.rg.w,q:'（ふと、思い出した）',d:'後悔も、もう下ろしていい。'},hm:1}),G.sched.sort((a,b)=>a.age-b.age);
       flyers.push({m,v:new THREE.Vector3((Math.random()-.5)*2,1.5,3),life:1.2});
       feed(`「${f.it.n}」を受け取らなかった。`,'',2.2);
+      if(f.fork&&!G.falling.some(o=>o.fork===f.fork)&&!G.forks.some(x=>x.age===FORKS[f.fork-1].age))G.forks.push({age:FORKS[f.fork-1].age,n:null});
     }
   }
   // 下ろしたものが飛んでいく
   for(const o of [...flyers]){o.v.y-=9*dt;o.m.position.addScaledVector(o.v,dt);o.m.rotation.x+=dt*3;o.life-=dt;if(o.life<=0){scene.remove(o.m);flyers.splice(flyers.indexOf(o),1)}}
   // 重さと失神
-  const L=load();G.maxLoad=Math.max(G.maxLoad,L);
+  const L=load();G.maxLoad=Math.max(G.maxLoad,L);G.maxRatio=Math.max(G.maxRatio,L/G.cap);
   G.strain*=Math.exp(-dt/2.2);
-  if(L>=LIMIT){G.overT+=dt;if(G.overT>=FAINT_SEC){faint();return}}else G.overT=0;
+  if(L>=G.cap){G.overT+=dt;if(G.overT>=FAINT_SEC){faint();return}}else G.overT=0;
   if(G.age>=END_AGE&&!G.falling.length){finale();return}
   if(G.age>=END_AGE)G.sched.length=0;
   hud(L);
 }
 let hudKey='';
 function hud(L){
-  $('age').textContent=Math.floor(G.age);$('load').textContent=L;$('loadState').textContent=stateWord(L);
-  const bar=$('loadBar');bar.style.width=Math.min(100,L)+'%';bar.style.background=L<40?'#7cc58b':L<70?'#f0b23a':L<90?'#ee7d3b':'#d8452f';
+  const r=L/G.cap;
+  $('age').textContent=Math.floor(G.age);$('load').textContent=L;$('cap').textContent=G.cap;$('loadState').textContent=stateWord(r);
+  const bar=$('loadBar');bar.style.width=Math.min(100,r*100)+'%';bar.style.background=r<0.4?'#7cc58b':r<0.7?'#f0b23a':r<0.9?'#ee7d3b':'#d8452f';
+  $('capMark').style.width=G.cap+'%';
   $('score').textContent=Math.round(G.score).toLocaleString();
-  const over=L>=LIMIT;$('warn').classList.toggle('on',over||L>=90);$('warnTxt').classList.toggle('hidden',!over);
-  const k=G.stack.map(s=>s.id+Math.round(s.w)+'_'+(s.end-Math.floor(G.age))).join();
+  const over=L>=G.cap;$('warn').classList.toggle('on',over||r>=0.9);$('warnTxt').classList.toggle('hidden',!over);
+  const k=G.stack.map(s=>s.id+Math.round(s.w)+'_'+(s.end-Math.floor(G.age))+'_'+s.stars).join();
   if(k!==hudKey){hudKey=k;const arr=[...G.stack].reverse();
-    $('back').innerHTML=[...G.stack].sort((a,b)=>b.w-a.w).slice(0,5).map((s,i)=>`<span class="${i===0?'top':''}" style="border-color:${CAT[s.c].col};color:${CAT[s.c].col}">${esc(s.n)} ${s.sup?'支'+s.w0:Math.round(s.w)}<small style="color:#7b6a60">・あと${Math.max(1,s.end-Math.floor(G.age))}年</small></span>`).join('')+(arr.length>5?`<em>ほか${arr.length-5}つ</em>`:'')}
+    $('back').innerHTML=[...G.stack].sort((a,b)=>b.w-a.w).slice(0,5).map((s,i)=>`<span class="${i===0?'top':''}" style="border-color:${CAT[s.c].col};color:${CAT[s.c].col}">${esc(s.n)}${s.stars?'<b style="color:#e0a000">'+'★'.repeat(s.stars)+'</b>':''} ${Math.round(s.w)}${s.end-G.age<60?`<small style="color:#7b6a60">・あと${Math.max(1,s.end-Math.floor(G.age))}年</small>`:''}</span>`).join('')+(arr.length>5?`<em>ほか${arr.length-5}つ</em>`:'')}
 }
 /* ===== 見た目の更新 ===== */
 let walkPh=0;
@@ -572,12 +637,17 @@ function visuals(dt,age,L,playing){
   walkPh+=dt*ws*2.4;
   legL.rotation.x=Math.sin(walkPh)*0.55*(stop?0:1);legR.rotation.x=-legL.rotation.x;
   armL.rotation.x=-0.5+Math.sin(walkPh)*0.25;armR.rotation.x=-0.5-Math.sin(walkPh)*0.25;
-  const lean=Math.min(0.75,L*0.0068);torso.rotation.x=-(lean)+(stop?0:Math.abs(Math.sin(walkPh))*0.03);
+  const cap=playing&&G?G.cap:100;
+  const lean=Math.min(0.75,(L/cap)*0.68)+curve([[62,0],[76,0.38]],age);torso.rotation.x=-(lean)+(stop?0:Math.abs(Math.sin(walkPh))*0.03);
+  const belly=curve([[35,1],[46,1.2],[62,1.2],[76,1.05]],age);body.scale.set(belly,1,belly);
+  hair.material.color.copy(HAIR_Y).lerp(HAIR_O,Math.max(0,Math.min(1,(age-50)/22)));
+  cane.visible=age>=70;
   hero.position.x=playing&&G?G.px:0;hero.position.y=Math.abs(Math.sin(walkPh))*0.04;
   heroShadow.position.x=hero.position.x;
-  const sc=age<13?0.78:age<18?0.92:age>=70?0.95:1;hero.scale.setScalar(sc);
+  hero.scale.setScalar(curve([[6,0.66],[12,0.8],[16,0.94],[20,1],[70,1],[80,0.94]],age));
   for(const d of dashes){d.position.z+=ws*dt*1.4;if(d.position.z>10)d.position.z-=104}
   for(const p of props){p.position.z+=ws*dt*1.4;if(p.position.z>14)p.position.z-=99}
+  for(const o of [...mems]){o.position.z+=ws*dt*1.4;if(o.position.z>18){scene.remove(o);mems.splice(mems.indexOf(o),1)}}
   const [top,bot]=skyAt(age);scene.background=new THREE.Color(bot);scene.fog.color.set(bot);
   document.body.style.background=bot;
   const night=age>=68;hemi.intensity=night?0.55:0.85;sun.intensity=night?0.35:0.75;
@@ -628,7 +698,7 @@ $('startBtn').onclick=start;
 function faint(){
   G.over='faint';running=false;track('seoi_faint',{age:Math.floor(G.age)});
   torso.rotation.x=-1.2;
-  const c=$('curtain');c.className='';c.innerHTML=`<p>${Math.floor(G.age)}歳。<br>背負いすぎて、あなたは倒れた。</p><small>重さ ${load()} / ${LIMIT}</small>`;
+  const c=$('curtain');c.className='';c.innerHTML=`<p>${Math.floor(G.age)}歳。<br>背負いすぎて、あなたは倒れた。</p><small>重さ ${load()} / 背負える量 ${G.cap}</small>`;
   requestAnimationFrame(()=>c.classList.add('on'));
   setTimeout(()=>{lastPick();c.classList.remove('on')},2800);
 }
@@ -650,31 +720,30 @@ function lastPick(){
   if(!items.length)$('noPick').onclick=()=>result(null);
 }
 /* ===== 大事なものの判定 =====
-   追いかけてくるもの以外で、降ってきたものの重さのうち、どれだけ受け止めて持ち続けたか。
-   受け止めた=1、受け取らなかった=0。支えは重みを半分に */
+   プレッシャー以外で、その分類のものを何年背負っていたか（★＝思い入れのもと）を、降ってきた数で割って比べる */
 function summarize(fin){
   const age=G.over==='faint'?Math.floor(G.age):END_AGE;
   for(const it of G.stack)it.rec.end=age;
-  const sc={},wt={};
+  const yrs={},cnt={};
   for(const r of G.rec){if(r.hm||r.state==='fall')continue;
-    const v=r.state==='miss'?0:1,w=r.w0*(r.sup?0.5:1);
-    sc[r.c]=(sc[r.c]||0)+w*v;wt[r.c]=(wt[r.c]||0)+w}
-  const rates=Object.keys(CAT).filter(c=>c!=='press').map(c=>({c,opp:wt[c]||0,r:wt[c]?sc[c]/wt[c]:null}));
-  const valid=rates.filter(x=>x.opp>=14),pool=valid.length>=2?valid:rates.filter(x=>x.r!==null);
+    cnt[r.c]=(cnt[r.c]||0)+1;if(r.got!==null)yrs[r.c]=(yrs[r.c]||0)+(r.end-r.got)}
+  const rates=Object.keys(CAT).filter(c=>c!=='press').map(c=>({c,opp:cnt[c]||0,r:cnt[c]?(yrs[c]||0)/cnt[c]:null}));
+  const valid=rates.filter(x=>x.opp>=3),pool=valid.length>=2?valid:rates.filter(x=>x.r!==null);
   const top=[...pool].sort((a,b)=>b.r-a.r||b.opp-a.opp)[0]||{c:'self'};
   const low=[...pool].sort((a,b)=>a.r-b.r||b.opp-a.opp)[0]||{c:'seken'};
-  const held=G.rec.filter(r=>r.got!==null&&r.end!==null);
+  const held=G.rec.filter(r=>r.got!==null&&r.end!==null&&!r.hm);
+  const dear=[...held].sort((a,b)=>b.stars-a.stars||(b.end-b.got)-(a.end-a.got)).filter(r=>r.stars>=3).slice(0,5);
   const longest=[...held].sort((a,b)=>(b.end-b.got)-(a.end-a.got))[0]||null;
   const passed=G.rec.filter(r=>r.state==='x'),missed=G.rec.filter(r=>r.state==='miss'&&!r.hm);
   return {age,faint:G.over==='faint',top:top.c,low:low.c,rates,longest,passed,missed,first:missed[0]||null,
-    carried:[...G.stack].sort((a,b)=>b.w-a.w).map(b=>({n:b.n,c:b.c,w:b.w})),fin:fin&&{n:fin.n,c:fin.c},maxLoad:G.maxLoad,score:Math.round(G.score)};
+    carried:[...G.stack].sort((a,b)=>b.w-a.w).map(b=>({n:b.n,c:b.c,w:b.w})),fin:fin&&{n:fin.n,c:fin.c},maxLoad:G.maxLoad,maxRatio:G.maxRatio,score:Math.round(G.score),forks:G.forks,dear};
 }
 function result(fin){
   const R=summarize(fin);lastRes=R;
   const best=store.get();best.plays=(best.plays||0)+1;best.maxAge=Math.max(best.maxAge||0,R.age);best.best=Math.max(best.best||0,R.score);store.set(best);
   track('seoi_end',{age:R.age,faint:R.faint?1:0,top:R.top,score:R.score});
   const C=CAT[R.top],chip=(x,cls)=>`<span class="chip ${cls||''}" style="border-color:${CAT[x.c].col};color:${CAT[x.c].col}">${esc(x.n)}</span>`;
-  const rates=R.rates.filter(x=>x.r!==null&&x.opp>=6).sort((a,b)=>b.r-a.r);
+  const rates=R.rates.filter(x=>x.r!==null&&x.opp>=2).sort((a,b)=>b.r-a.r),rmax=Math.max(0.01,...rates.map(x=>x.r));
   $('resultIn').innerHTML=`
   <div class="res-top">
     <div class="fate">${R.faint?`${R.age}歳で倒れた`:'80歳まで歩ききった'}</div>
@@ -688,13 +757,15 @@ function result(fin){
     ${R.longest?`<dt>いちばん長く背負った</dt><dd>${esc(R.longest.n)}（${R.longest.got}〜${R.longest.end}歳・${R.longest.end-R.longest.got}年）</dd>`:''}
     ${R.first?`<dt>最初に受け取らなかった</dt><dd>${esc(R.first.n)}（${R.first.end}歳）</dd>`:''}
     <dt>いちばん手放せたもの</dt><dd>${CAT[R.low].n}<br><small style="color:var(--sub)">${esc(RES[R.low].low)}</small></dd>
-    <dt>いちばん重かった日</dt><dd>${R.maxLoad} / ${LIMIT}</dd>
+    <dt>いちばん重かった日</dt><dd>背負える量の${Math.round(R.maxRatio*100)}%</dd>
   </dl></div>
+  ${R.forks.length?`<div class="res-sec"><h3>分かれ道で選んだもの</h3><dl class="kv">${R.forks.map(f=>`<dt>${f.age}歳</dt><dd>${f.n?`<span style="color:${CAT[f.c].col}">${esc(f.n)}</span>`:'<span style="color:var(--sub)">どれも選ばなかった</span>'}</dd>`).join('')}</dl></div>`:''}
+  ${R.dear.length?`<div class="res-sec"><h3>かけがえのないものになったもの</h3><dl class="kv">${R.dear.map(d=>`<dt style="color:#e0a000">${'★'.repeat(d.stars)}</dt><dd><span style="color:${CAT[d.c].col}">${esc(d.n)}</span>（${d.got}〜${d.end}歳）</dd>`).join('')}</dl></div>`:''}
   <div class="res-sec"><h3>最後まで背負っていたもの（${R.carried.length}つ）</h3><div class="chips">${R.carried.map(x=>chip(x)).join('')||'<span class="note">なし</span>'}</div></div>
   <div class="res-sec"><h3>背負って、時間とともに下りたもの（${R.passed.length}つ）</h3><div class="chips">${R.passed.map(x=>chip(x,'gone')).join('')||'<span class="note">なし</span>'}</div></div>
   <div class="res-sec"><h3>受け取らなかったもの（${R.missed.length}つ）</h3><div class="chips">${R.missed.map(x=>chip(x,'miss')).join('')||'<span class="note">なし</span>'}</div></div>
-  ${rates.length?`<div class="res-sec"><h3>手放さなかった順</h3><div class="rates">${rates.map((x,k)=>`<div class="rate"><span style="color:${CAT[x.c].col}">${CAT[x.c].n}</span><span class="rb"><i style="width:${Math.max(4,Math.round(x.r*100))}%;background:${CAT[x.c].col}"></i></span><span>${k+1}位</span></div>`).join('')}</div>
-    <p class="note">降ってきたもののうち、受け止めた重さの割合です（プレッシャーは数えません）。</p></div>`:''}
+  ${rates.length?`<div class="res-sec"><h3>長く背負い続けた順</h3><div class="rates">${rates.map((x,k)=>`<div class="rate"><span style="color:${CAT[x.c].col}">${CAT[x.c].n}</span><span class="rb"><i style="width:${Math.max(4,Math.round(x.r/rmax*100))}%;background:${CAT[x.c].col}"></i></span><span>${k+1}位</span></div>`).join('')}</div>
+    <p class="note">その分類のものを、どれだけ長く背負い続けたかで並べています（プレッシャーは数えません）。</p></div>`:''}
   <div style="margin-top:16px"><button class="btn" id="shareBtn">結果をXでシェア</button><button class="btn sub" id="againBtn">もう一度、6歳から</button><button class="btn sub" id="titleBtn">タイトルへ</button></div>
   <footer>実況・配信・動画投稿・収益化OK<br><a href="https://red-freegames.github.io/">RED FREE GAMES</a> の他のゲームで遊ぶ</footer>`;
   show('result');$('result').scrollTop=0;
