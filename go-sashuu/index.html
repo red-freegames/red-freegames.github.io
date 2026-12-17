@@ -148,6 +148,10 @@ a{color:inherit}
 .qsh{display:block;width:100%;text-align:right;font-size:12px;font-weight:900;padding:6px 12px;border:1.5px solid var(--line);border-top:0;border-radius:0 0 10px 10px;background:#f7f4ec;color:var(--sub)}
 .qsh.x{background:#000;color:#fff;border-color:#000}
 .qsh:disabled{opacity:.6}
+.jump{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;margin:4px 0 10px;background:#000;color:#fff;font-weight:900;font-size:14px;border-radius:12px;padding:11px}
+.jump span{font-size:11px;opacity:.8}
+.qsh.flash{animation:qflash .7s 3}
+@keyframes qflash{50%{background:var(--gold);border-color:var(--gold)}}
 /* 認定証 */
 .cert{position:relative;text-align:center;background:#fffef7;border:6px double var(--gold);border-radius:6px;padding:22px 16px;margin-top:10px;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;overflow:hidden}
 .cert .ct{font-size:26px;font-weight:900;letter-spacing:.3em;color:var(--navy)}
@@ -1874,6 +1878,17 @@ function next() {
 }
 
 /* ===== 結果 ===== */
+// 結果画面の一番上に置く「間違えた問題をシェア」。押すと、ふりかえりのシェアボタンまでスクロールして光らせる
+function jumpBtn(res) {
+  const nx = res.filter(r => !r.ok).length;
+  return nx ? `<button class="jump" onclick="G.jumpShare()">𝕏 間違えた問題をシェア（${nx}問）<span>▼</span></button>` : '';
+}
+function jumpShare() {
+  const bs = [...document.querySelectorAll('.qsh.x')]; if (!bs.length) return;
+  bs[0].closest('.rvw').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  bs.forEach(b => { b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); });
+  ga('share_jump', { n: bs.length });
+}
 function reviewList(res) {
   lastRes = res; prepQuestions(res);
   return `<div class="review"><h3>📝 ふりかえり（タップで図鑑）</h3>${res.map((x, i) => `
@@ -2066,7 +2081,7 @@ function result() {
       rows: SITS.map(s => { const r = res.filter(x => x.it.cat === s); return [s.name.replace('・ことわざ', ''), `${r.filter(x => x.ok).length} / ${r.length}`]; }),
       text: `【大人の教養試験】総合${total}問で${nOk}問正解\n「${g[1]}」に認定されました。\nあなたは何級？\n#ご査収ください #語彙力`,
       fname: `ご査収ください_認定証_${g[1]}.png`, params: { mode: 'exam', score: sc } });
-    main.innerHTML = `
+    main.innerHTML = `${jumpBtn(res)}
     <div class="cert">${isNew && prev != null ? '<span class="new">ベスト更新</span>' : ''}
       <div class="ct">認 定 証</div>
       <p class="cs">大人の教養試験（総合）</p>
@@ -2085,7 +2100,7 @@ function result() {
   } else if (mode === 'review') {
     const i = st.i, left = (i >= 0 ? SITS[i].items : ALL).filter(weak).length;
     S3.act(nOk === total ? 'cheer' : 'nod');
-    main.innerHTML = `
+    main.innerHTML = `${jumpBtn(res)}
     <div class="res"><div class="sc">🔁 苦手の復習</div>
       <div class="pt">${nOk}<small> / ${total}問 克服</small></div>
       <p class="cm">${left ? `苦手はあと <b>${left}問</b>。まちがえた問題は、正解するまで復習に出てきます。` : 'この範囲の苦手はすべて克服しました！'}</p></div>
@@ -2103,7 +2118,7 @@ function result() {
     prepShare({ head: `大人の教養試験　${sit.name}（${sit.sub}）`, big: `「${r[1]}」`, desc: r[2], score: `${res.length}問中 ${nOk}問 正解（${sc}点）`, extra: `語彙図鑑　${ALL.filter(learned).length} / ${ALL.length}語 習得`,
       text: `【ご査収ください】${sit.ic}${sit.name}で${sc}点\n称号は「${r[1]}」でした。\nあなたの語彙力は？\n#ご査収ください #語彙力`,
       fname: `ご査収ください_認定証_${r[1]}.png`, params: { mode: 'normal', cat: sit.id, score: sc } });
-    main.innerHTML = `
+    main.innerHTML = `${jumpBtn(res)}
     <div class="res">${isNew && prev != null ? '<span class="new">ベスト更新</span>' : ''}
       <div class="sc">${sit.ic} ${sit.name}（${sit.sub}）</div>
       <div class="pt">${sc}<small>点</small></div>
@@ -2175,7 +2190,7 @@ function card(id) {
 }
 function closeCard() { if (dexBack) { main.innerHTML = dexBack.html; scrollTo(0, dexBack.y); dexBack = null; } }
 
-window.G = { title, start, review, exam, pick, next, dex, card, closeCard, ga, share, shareQ };
+window.G = { title, start, review, exam, pick, next, dex, card, closeCard, ga, share, shareQ, jumpShare };
 title();
 }
 </script>
