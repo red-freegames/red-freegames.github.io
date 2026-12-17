@@ -556,8 +556,6 @@ function spawn(id,def,homing,opt){opt=opt||{};
 }
 function spawnFork(k){
   const F=FORKS[k],xs=[-0.85,0,0.85].map(v=>v*FIELD).sort(()=>Math.random()-.5);
-  // 分かれ道に集中できるよう、まだ降っているほしいものは静かに消す（記録にも残さない）
-  for(const o of [...G.falling])if(!o.it.hm&&!o.fork){scene.remove(o.mesh);scene.remove(o.shadow);G.falling.splice(G.falling.indexOf(o),1);const i=G.rec.indexOf(o.it.rec);if(i>=0)G.rec.splice(i,1)}
   F.ids.forEach((id,j)=>{if(!allowed(id))id=ITEMS[id].alt;if(id)spawn(id,null,false,{x:xs[j],fork:k+1})});
   banner(`${F.age}歳の分かれ道`,'ひとつだけ、選べる');
 }
@@ -639,7 +637,10 @@ function tick(dt){
     G.score+=G.stack.reduce((s,it)=>s+(it.hm?it.w:it.w0),0);
   }
   // 降らせる
-  while(G.sched.length&&G.sched[0].age<=G.age){const s=G.sched.shift();if(s.fork!==undefined)spawnFork(s.fork);else if(s.def||(allowed(s.id)&&!G.stack.some(b=>b.id===s.id)&&!G.falling.some(o=>o.it.id===s.id)))spawn(s.id,s.def,s.hm,{must:s.id&&ITEMS[s.id]&&ITEMS[s.id].only&&ITEMS[s.id].hm})}
+  while(G.sched.length&&G.sched[0].age<=G.age){
+      // 分かれ道は、降っている途中のほしいものが落ちきってから
+      if(G.sched[0].fork!==undefined&&G.falling.some(o=>!o.it.hm&&!o.fork))break;
+      const s=G.sched.shift();if(s.fork!==undefined)spawnFork(s.fork);else if(s.def||(allowed(s.id)&&!G.stack.some(b=>b.id===s.id)&&!G.falling.some(o=>o.it.id===s.id)))spawn(s.id,s.def,s.hm,{must:s.id&&ITEMS[s.id]&&ITEMS[s.id].only&&ITEMS[s.id].hm})}
   // 落ちてくるもの
   const top=stackTopY();
   for(const f of [...G.falling]){
