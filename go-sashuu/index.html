@@ -152,6 +152,13 @@ a{color:inherit}
 .jump span{font-size:11px;opacity:.8}
 .qsh.flash{animation:qflash .7s 3}
 @keyframes qflash{50%{background:var(--gold);border-color:var(--gold)}}
+#sheet{position:fixed;inset:0;z-index:60;background:rgba(20,26,40,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+#sheet .sb{width:100%;max-width:460px;max-height:100%;overflow:auto;background:var(--paper);border-radius:16px;padding:16px;text-align:center}
+#sheet .st{font-weight:900;font-size:16px;margin-bottom:10px}
+#sheet img{width:100%;border-radius:8px;border:1px solid var(--line);-webkit-touch-callout:default;user-select:auto}
+#sheet ol{text-align:left;font-size:13px;line-height:1.7;margin:10px 0 12px 1.4em}
+#sheet .go{display:block;background:#000;color:#fff;text-decoration:none;font-weight:900;border-radius:12px;padding:12px}
+#sheet .cl{display:block;width:100%;margin-top:8px;padding:10px;font-weight:800;color:var(--sub)}
 /* 認定証 */
 .cert{position:relative;text-align:center;background:#fffef7;border:6px double var(--gold);border-radius:6px;padding:22px 16px;margin-top:10px;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;overflow:hidden}
 .cert .ct{font-size:26px;font-weight:900;letter-spacing:.3em;color:var(--navy)}
@@ -2038,10 +2045,12 @@ async function shareImage({ blob, text, intent, fname, params }) {
     let can = false; try { can = navigator.canShare({ files: [file] }); } catch (err) {}
     if (can) {
       try { await navigator.share({ files: [file], text }); ga('share_native', params); }
-      catch (err) { if (err?.name !== 'AbortError') openInNewTab(intent); }
+      catch (err) { if (err?.name !== 'AbortError') shareSheet(blob, intent, params); }
       return;
     }
   }
+  // Xのアプリ内ブラウザなど、共有シートで画像を渡せず保存もできないスマホでは、画像を見せて長押しで保存してもらう
+  if (isTouch && blob) { shareSheet(blob, intent, params); return; }
   openInNewTab(intent);
   let copied = false;
   if (blob) {
@@ -2050,6 +2059,21 @@ async function shareImage({ blob, text, intent, fname, params }) {
   }
   ga('share_x', { ...params, copied: copied ? 1 : 0 });
   note(!blob ? 'Xの投稿画面を開きました' : copied ? '画像を保存＆コピーしました。投稿画面で貼り付け（Ctrl+V）か、保存した画像を添付してください' : '画像を保存しました。投稿画面で画像を添付してください');
+}
+function shareSheet(blob, intent, params) {
+  ga('share_sheet', params);
+  const fr = new FileReader();
+  fr.onload = () => {
+    let d = document.getElementById('sheet');
+    if (!d) { d = document.createElement('div'); d.id = 'sheet'; document.body.appendChild(d); }
+    d.innerHTML = `<div class="sb"><p class="st">画像をつけてXに投稿する</p>
+      <img src="${fr.result}" alt="シェア画像">
+      <ol><li>上の画像を<b>長押し</b>して「写真に保存」</li><li>下のボタンで投稿画面を開き、保存した画像を添付</li></ol>
+      <a class="go" href="${intent}" target="_blank" rel="noopener" onclick="G.ga('share_x',{mode:'sheet'})">𝕏 投稿画面を開く</a>
+      <button class="cl" onclick="this.closest('#sheet').remove()">閉じる</button></div>`;
+    d.onclick = e => { if (e.target === d) d.remove(); };
+  };
+  fr.readAsDataURL(blob);
 }
 async function share(btn) {
   const j = shareJob; if (!j) return;
