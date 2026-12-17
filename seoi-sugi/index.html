@@ -59,6 +59,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 #feed p{font-size:13px;font-weight:800;background:rgba(255,250,243,.93);border:2px solid var(--line);border-radius:10px;padding:3px 10px;transition:opacity .6s;text-align:center}
 #feed p.good{border-color:var(--ok);color:#1d6e48}
 #feed p.bad{border-color:var(--red);color:#a52a18}
+.praise{margin:10px auto 0;font-size:14px;font-weight:800;line-height:1.7;max-width:30em}
+.bye{text-align:center;background:#fff6e6!important}
+.bye p{font-size:17px;font-weight:900;line-height:1.7;margin:4px 0}
+.bye small{color:var(--sub);font-weight:700}
 #feed p.big{font-size:16px;border-color:#7a5a2e;color:#5a3d16;padding:6px 14px}
 #feed p.dim{opacity:.0}
 #controls{position:fixed;left:0;right:0;bottom:0;padding:10px 12px 14px;display:flex;gap:10px;max-width:620px;margin:0 auto}
@@ -161,7 +165,7 @@ footer a{color:var(--ink)}
   </div>
   <div id="back"></div>
   <div id="banner"><small id="bAge"></small><b id="bTxt"></b></div>
-  <div id="warnTxt" class="hidden">限界！ もう背負えない！</div>
+  <div id="warnTxt" class="hidden">背負いすぎ！ ムリしないで</div>
   <div id="feed"></div>
 </div>
 
@@ -180,7 +184,7 @@ footer a{color:var(--ink)}
         <li><strong>背負える量</strong>は、子どものころは小さく、大人になって広がり、年を取るとまた小さくなる。こえると倒れる。</li>
         <li>年を取るほど、1年が速く過ぎていく。足もだんだん重くなる。</li>
         <li>赤い「！」の<strong>プレッシャー</strong>（受験、締め切り、住宅ローン……）は速く落ちてきて、しつこく追いかけてくる。</li>
-        <li>背負ってきた重さ×年数が<strong>人生の重み</strong>。たくさん背負うほど増えるけど、倒れたら終わり。</li>
+        <li>背負ってきた重さ×年数が<strong>人生の重み</strong>。でも、背負いすぎないで。<strong>大事だと感じないものは、受け取らなくていい</strong>。</li>
       </ul>
       <p style="margin-top:8px">操作：画面をドラッグ（PCは <span class="k">←</span><span class="k">→</span>）で左右に移動</p>
       <p style="margin-top:6px">最後に、あなたが受け止めたもの・受け取らなかったものから、<strong>あなたの大事なもの</strong>がわかります。</p>
@@ -407,11 +411,11 @@ const RES={
   fam:   {b:'どれだけ重くなっても、家族のことだけは手放さなかった。あなたの背中は、だれかにとっての帰る場所でした。',low:'家族の期待から、自由になれた人'},
   work:  {b:'仕事を最後まで背負い続けた。責任感で、誇りで、たぶんそれが、あなたの生き方そのものでした。',low:'仕事に人生を明け渡さなかった人'},
   dream: {b:'現実にどれだけ押されても、夢だけは手放さなかった。あなたはずっと、何かを目指して歩いていました。',low:'夢より、目の前の毎日を選べた人'},
-  friend:{b:'人とのつながりを手放さなかった。重たい日も、あなたのまわりにはいつもだれかがいました。',low:'ひとりでも平気でいられた人'},
+  friend:{b:'人とのつながりを手放さなかった。重たい日も、あなたのまわりにはいつもだれかがいました。',low:'ひとりの時間も大事にできた人'},
   money: {b:'お金の心配を、ずっと背負っていた。それはきっと、大切な人の暮らしを守るための重さでした。',low:'お金に振り回されなかった人'},
   seken: {b:'人から認められることを、ずっと大事にしてきた。がんばってきた自分を、だれかに見ていてほしかった。',low:'人の評価から、いちばん自由になれた人'},
   love:  {b:'愛する人のことを、ずっと背負っていた。その重さも含めて、それがあなたの愛し方でした。',low:'恋や愛に、縛られなかった人'},
-  self:  {b:'自分の体と心を、最後まで手放さなかった。自分を大事にできる人は、人のことも大事にできる。',low:'自分のことを、いつも後回しにした人'}
+  self:  {b:'自分の体と心を、最後まで手放さなかった。自分を大事にできる人は、人のことも大事にできる。',low:'自分より、だれかを先にできた人'}
 };
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -627,7 +631,7 @@ function tick(dt){
       const st=Math.min(5,Math.floor(it.yrs/3));if(st>it.stars){it.stars=st;it.rec.stars=st;if(it.mesh.material.emissive){it.mesh.material=it.mesh.material.clone();it.mesh.material.emissive.set(0xffe9a8);it.mesh.material.emissiveIntensity=0.07*st}if(st===5)feed(`「${it.n}」が、かけがえのないものになった（★5）`,'good',3.5)}}
     // 背負える量が変わる
     const nc=capAt(y);if(Math.floor(nc/10)!==Math.floor(G.cap/10))feed(nc>G.cap?`体が大きくなって、背負える量が増えた（${nc}）`:`体が衰えて、背負える量が減ってきた（${nc}）`,nc>G.cap?'good':'bad',3.5);G.cap=nc;
-    for(const it of [...G.stack])if(it.end&&y>=it.end){removeFromStack(it,'x');feed(it.xm||(it.hm?`「${it.n}」が、いつのまにか消えていた。`:`「${it.n}」は、思い出になった。`),it.hm?'good':'')}
+    for(const it of [...G.stack])if(it.end&&y>=it.end){removeFromStack(it,'x');feed(it.hm?(it.xm?it.xm+'よく、がんばったね。':`「${it.n}」を下ろせた。よく、がんばったね。`):(it.xm||`「${it.n}」は、思い出になった。`),it.hm?'good':'')}
     for(const it of [...G.stack])if(it.tn&&y>=it.tn.age){
       const nw=rec(newItem(it.tn.id));G.stack[G.stack.indexOf(it)]=nw;nw.mesh=it.mesh;nw.mesh.material=lam(CAT[nw.c].col);nw.end=nw.x?nw.x:y+(nw.life||LIFE);
       it.rec.state='turn';it.rec.end=y;nw.rec.state='keep';nw.rec.got=y;nw.yrs=0;nw.stars=0;G.turned=G.turned||new Set();G.turned.add(it.id);feed(`「${it.n}」が「${nw.n}」に変わった。`,'bad',4);
@@ -663,7 +667,7 @@ function tick(dt){
     if(m.position.y<0.35){ // 受け取らなかった
       scene.remove(f.shadow);G.falling.splice(G.falling.indexOf(f),1);
       f.it.rec.state='miss';f.it.rec.end=Math.floor(G.age);
-      if(!f.it.hm){G.missN=(G.missN||0)+1;const M={4:'全部は、持てない。',15:'手を離したものも、だれかの大切なもの。',35:'持たなかったものが、いまの自分をつくっている。',70:'それでも、ぜんぶ欲しかった。'};if(M[G.missN])feed(M[G.missN],'big',4)}
+      if(!f.it.hm){G.missN=(G.missN||0)+1;const M={4:'全部は、持たなくていい。',15:'大事だと感じないものは、受け取らなくていいんだよ。',35:'手放したぶん、手の中のものが大事になる。',70:'それでも、ぜんぶ欲しかったよね。'};if(M[G.missN])feed(M[G.missN],'big',4)}
       if(f.it.rg)G.sched.push({age:G.age+f.it.rg.k*3.5,id:'rg',def:{n:f.it.rg.n,c:f.it.c,w:f.it.rg.w,q:'（ふと、思い出した）',d:'後悔も、もう下ろしていい。'},hm:1}),G.sched.sort((a,b)=>a.age-b.age);
       flyers.push({m,v:new THREE.Vector3((Math.random()-.5)*2,1.5,3),life:1.2});
       feed(`「${f.it.n}」を受け取らなかった。`,'',2.2);
@@ -674,6 +678,7 @@ function tick(dt){
   for(const o of [...flyers]){o.v.y-=9*dt;o.m.position.addScaledVector(o.v,dt);o.m.rotation.x+=dt*3;o.life-=dt;if(o.life<=0){scene.remove(o.m);flyers.splice(flyers.indexOf(o),1)}}
   // 重さと失神
   const L=load();G.maxLoad=Math.max(G.maxLoad,L);G.maxRatio=Math.max(G.maxRatio,L/G.cap);
+  if(L/G.cap>=0.85&&!G.warned){G.warned=1;feed('背負いすぎないで。いまは、受け取らなくてもいいんだよ。','big',4.5)}else if(L/G.cap<0.6)G.warned=0;
   G.strain*=Math.exp(-dt/2.2);
   if(L>=G.cap){G.overT+=dt;if(G.overT>=FAINT_SEC){faint();return}}else G.overT=0;
   if(G.age>=END_AGE&&!G.falling.length){finale();return}
@@ -761,27 +766,17 @@ $('startBtn').onclick=start;
 function faint(){
   G.over='faint';running=false;track('seoi_faint',{age:Math.floor(G.age)});
   torso.rotation.x=-1.2;
-  const c=$('curtain');c.className='';c.innerHTML=`<p>${Math.floor(G.age)}歳。<br>背負いすぎて、あなたは倒れた。</p><small>重さ ${load()} / 背負える量 ${G.cap}</small>`;
+  const c=$('curtain');c.className='';c.innerHTML=`<p>${Math.floor(G.age)}歳。<br>がんばって、背負いすぎちゃったね。</p><small>それだけ、大事なものが多かったんだと思う。少し、休もう。</small>`;
   requestAnimationFrame(()=>c.classList.add('on'));
-  setTimeout(()=>{lastPick();c.classList.remove('on')},2800);
+  setTimeout(()=>{result(null);c.classList.remove('on');c.innerHTML=''},3600);
 }
 function finale(){
   G.over='end';running=false;
-  const c=$('curtain');c.className='dark';c.innerHTML=`<p>80歳。<br>ここまで、歩いてきた。</p><small>おつかれさまでした</small>`;
+  const c=$('curtain');c.className='dark';c.innerHTML=`<p>80歳。<br>ここまで、よく背負ってきたね。</p><small>ほんとうに、おつかれさまでした</small>`;
   requestAnimationFrame(()=>c.classList.add('on'));
-  setTimeout(()=>{lastPick();c.classList.remove('on')},2600);
+  setTimeout(()=>{result(null);c.classList.remove('on');c.innerHTML=''},3600);
 }
 function show(id){for(const s of ['title','last','result'])$(s).classList.toggle('hidden',s!==id);$('play').classList.toggle('hidden',id!=='play');if(id!=='play'){$('warn').classList.remove('on')}}
-function lastPick(){
-  const f=G.over==='faint',items=[...G.stack].reverse();
-  for(const fl of G.falling){scene.remove(fl.mesh);scene.remove(fl.shadow)}G.falling=[];
-  $('lastIn').innerHTML=`<h2>${f?'薄れていく意識のなかで<br>最後まで握っていたのは？':'人生の最後に<br>ひとつだけ持っていくなら？'}</h2><p class="lead">いま背負っているものから、ひとつ選んでください。</p>
-    <div class="list">${items.map((it,k)=>`<button class="item" data-k="${k}"><span class="cat" style="background:${CAT[it.c].col}">${CAT[it.c].n}</span><span class="nm">${esc(it.n)}</span><span class="w${it.sup?' sup':''}">${it.sup?'支え'+it.w0:Math.round(it.w)}</span></button>`).join('')||'<p class="lead">なにも残っていなかった。</p>'}</div>
-    ${items.length?'':'<button class="btn" id="noPick" style="margin-top:12px">結果を見る</button>'}`;
-  show('last');$('last').scrollTop=0;
-  $('lastIn').querySelectorAll('.item').forEach(b=>b.onclick=()=>result(items[+b.dataset.k]));
-  if(!items.length)$('noPick').onclick=()=>result(null);
-}
 /* ===== 大事なものの判定 =====
    プレッシャー以外で、その分類のものを何年背負っていたか（★＝思い入れのもと）を、降ってきた数で割って比べる */
 function summarize(fin){
@@ -799,7 +794,7 @@ function summarize(fin){
   const longest=[...held].sort((a,b)=>(b.end-b.got)-(a.end-a.got))[0]||null;
   const passed=G.rec.filter(r=>r.state==='x'),missed=G.rec.filter((r,i,A)=>r.state==='miss'&&!r.hm&&A.findIndex(q=>q.n===r.n&&q.state==='miss')===i&&!A.some(q=>q.n===r.n&&q.got!==null));
   return {age,faint:G.over==='faint',top:top.c,low:low.c,rates,longest,passed,missed,first:missed[0]||null,
-    carried:[...G.stack].sort((a,b)=>b.w-a.w).map(b=>({n:b.n,c:b.c,w:b.w})),fin:fin&&{n:fin.n,c:fin.c},maxLoad:G.maxLoad,maxRatio:G.maxRatio,score:Math.round(G.score),forks:G.forks,dear};
+    carried:[...G.stack].sort((a,b)=>b.w-a.w).map(b=>({n:b.n,c:b.c,w:b.w})),fin:fin&&{n:fin.n,c:fin.c},got:G.rec.filter(r=>r.got!==null).length,maxLoad:G.maxLoad,maxRatio:G.maxRatio,score:Math.round(G.score),forks:G.forks,dear};
 }
 function result(fin){
   const R=summarize(fin);lastRes=R;
@@ -809,17 +804,17 @@ function result(fin){
   const rates=R.rates.filter(x=>x.r!==null&&x.opp>=2).sort((a,b)=>b.r-a.r),rmax=Math.max(0.01,...rates.map(x=>x.r));
   $('resultIn').innerHTML=`
   <div class="res-top">
-    <div class="fate">${R.faint?`${R.age}歳で倒れた`:'80歳まで歩ききった'}</div>
+    <div class="fate">${R.faint?`${R.age}歳まで、がんばった`:'80歳まで、歩ききった'}</div>
+    <p class="praise">${R.faint?`${R.age}歳まで、${R.got}個のものを背負ってきました。<br>倒れたのは、弱いからじゃない。大事なものが、多すぎただけ。`:`${R.got}個のものを背負って、80年を歩いてきました。<br>それだけで、じゅうぶんすごいことです。`}</p>
     <div class="k" style="margin-top:10px">あなたの大事なもの</div>
     <div class="big" style="color:${C.col}">${C.n}</div>
     <p class="body">${esc(RES[R.top].b)}</p>
     <p class="sc">人生の重み <b>${R.score.toLocaleString()}</b>${best.best===R.score&&best.plays>1?'（自己ベスト！）':''}</p>
   </div>
   <div class="res-sec"><h3>あなたの人生</h3><dl class="kv">
-    ${R.fin?`<dt>最後に握っていた</dt><dd>${esc(R.fin.n)}</dd>`:''}
     ${R.longest?`<dt>いちばん長く背負った</dt><dd>${esc(R.longest.n)}（${R.longest.got}〜${R.longest.end}歳・${R.longest.end-R.longest.got}年）</dd>`:''}
     ${R.first?`<dt>最初に受け取らなかった</dt><dd>${esc(R.first.n)}（${R.first.end}歳）</dd>`:''}
-    <dt>いちばん手放せたもの</dt><dd>${CAT[R.low].n}<br><small style="color:var(--sub)">${esc(RES[R.low].low)}</small></dd>
+    <dt>下ろしても平気だったもの</dt><dd>${CAT[R.low].n}<br><small style="color:var(--sub)">${esc(RES[R.low].low)}</small></dd>
     <dt>いちばん重かった日</dt><dd>背負える量の${Math.round(R.maxRatio*100)}%</dd>
   </dl></div>
   ${R.forks.length?`<div class="res-sec"><h3>分かれ道で選んだもの</h3><dl class="kv">${R.forks.map(f=>`<dt>${f.age}歳</dt><dd>${f.n?`<span style="color:${CAT[f.c].col}">${esc(f.n)}</span>`:'<span style="color:var(--sub)">どれも選ばなかった</span>'}</dd>`).join('')}</dl></div>`:''}
@@ -829,6 +824,7 @@ function result(fin){
   <div class="res-sec"><h3>受け取らなかったもの（${R.missed.length}つ）</h3><div class="chips">${R.missed.map(x=>chip(x,'miss')).join('')||'<span class="note">なし</span>'}</div></div>
   ${rates.length?`<div class="res-sec"><h3>長く背負い続けた順</h3><div class="rates">${rates.map((x,k)=>`<div class="rate"><span style="color:${CAT[x.c].col}">${CAT[x.c].n}</span><span class="rb"><i style="width:${Math.max(4,Math.round(x.r/rmax*100))}%;background:${CAT[x.c].col}"></i></span><span>${k+1}位</span></div>`).join('')}</div>
     <p class="note">その分類のものを、どれだけ長く背負い続けたかで並べています（プレッシャーは数えません）。</p></div>`:''}
+  <div class="res-sec bye"><p>背負いすぎないで。<br>大事だと感じないものは、下ろしてもいいんだよ。</p><small>あなたが背負ってきたものは、ちゃんと、あなたの人生の重みになっています。</small></div>
   <div style="margin-top:16px"><button class="btn" id="shareBtn">結果をXでシェア</button><button class="btn sub" id="againBtn">もう一度、6歳から</button><button class="btn sub" id="titleBtn">タイトルへ</button></div>
   <footer>実況・配信・動画投稿・収益化OK<br><a href="https://red-freegames.github.io/">RED FREE GAMES</a> の他のゲームで遊ぶ</footer>`;
   show('result');$('result').scrollTop=0;
@@ -846,10 +842,10 @@ function drawCard(R){
   x.fillStyle='#fffaf3';x.strokeStyle=ink;x.lineWidth=6;rrect(x,50,50,560,560,32);x.fill();x.stroke();
   x.textAlign='center';x.fillStyle=ink;x.font=`900 30px ${F}`;x.fillText('わたしの大事なもの',330,120);
   x.fillStyle=C.col;fitText(x,C.n,480,140,900,F);x.fillText(C.n,330,275);
-  const fate=R.faint?`${R.age}歳で倒れた`:'80歳まで歩ききった';x.font=`900 26px ${F}`;
+  const fate=R.faint?`${R.age}歳まで、がんばった`:'80歳まで、歩ききった';x.font=`900 26px ${F}`;
   const fw=x.measureText(fate).width+48;x.fillStyle=ink;rrect(x,330-fw/2,315,fw,50,25);x.fill();x.fillStyle='#fff';x.fillText(fate,330,350);
   x.fillStyle=ink;x.font=`900 28px ${F}`;x.fillText(`人生の重み ${R.score.toLocaleString()}`,330,415);
-  if(R.fin){x.fillStyle='#7b6a60';x.font=`800 22px ${F}`;x.fillText('最後まで握っていたのは',330,475);x.fillStyle=ink;fitText(x,`「${R.fin.n}」`,500,36,900,F);x.fillText(`「${R.fin.n}」`,330,522)}
+  x.fillStyle='#7b6a60';x.font=`800 24px ${F}`;x.fillText(`${R.got}個のものを背負ってきた。`,330,480);x.fillStyle=ink;x.font=`900 30px ${F}`;x.fillText('よく、がんばったね。',330,526);
   x.fillStyle='#7b6a60';x.font=`800 20px ${F}`;x.fillText('背負いすぎ ─ RED FREE GAMES',330,588);
   const dark=R.age>=66,fg=dark?'#fff8ee':ink;
   x.textAlign='left';x.fillStyle=fg;x.font=`900 64px ${F}`;x.fillText('背負いすぎ',660,130);
@@ -872,7 +868,7 @@ const openInNewTab=url=>{let w=null;try{w=window.open(url,'_blank')}catch(e){}if
 function downloadBlob(blob,fname){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 async function share(){
   const R=lastRes;if(!R)return;
-  const text=`降ってくるものを背負って人生を歩いたら、わたしの大事なものは「${CAT[R.top].n}」でした。\n${R.faint?R.age+'歳で倒れた':'80歳まで歩ききった'}／人生の重み ${R.score.toLocaleString()}${R.fin?`\n最後まで握っていたのは「${R.fin.n}」`:''}\n#背負いすぎ\n${SITE}`;
+  const text=`降ってくるものを背負って人生を歩いたら、わたしの大事なものは「${CAT[R.top].n}」でした。\n${R.faint?R.age+'歳まで、がんばった':'80歳まで、歩ききった'}／${R.got}個のものを背負ってきた／人生の重み ${R.score.toLocaleString()}\n背負いすぎないで。大事だと感じないものは、下ろしてもいい。\n#背負いすぎ\n${SITE}`;
   const intent='https://x.com/intent/post?text='+encodeURIComponent(text);
   let blob=null;try{blob=await drawCard(R)}catch(e){}
   const fname=`背負いすぎ_${CAT[R.top].n}.png`,params={top:R.top,age:R.age};
