@@ -144,6 +144,10 @@ a{color:inherit}
 .newn{text-align:center;font-size:13px;font-weight:800;color:var(--gold);margin-top:10px}
 .rv{display:block;width:100%;text-align:left}
 .rv .yo{display:block}.rv .yo.g{color:var(--gold)}
+.rvw{margin-top:6px}.rvw .rv{margin-top:0;border-radius:10px 10px 0 0}
+.qsh{display:block;width:100%;text-align:right;font-size:12px;font-weight:900;padding:6px 12px;border:1.5px solid var(--line);border-top:0;border-radius:0 0 10px 10px;background:#f7f4ec;color:var(--sub)}
+.qsh.x{background:#000;color:#fff;border-color:#000}
+.qsh:disabled{opacity:.6}
 /* 認定証 */
 .cert{position:relative;text-align:center;background:#fffef7;border:6px double var(--gold);border-radius:6px;padding:22px 16px;margin-top:10px;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;overflow:hidden}
 .cert .ct{font-size:26px;font-weight:900;letter-spacing:.3em;color:var(--navy)}
@@ -1839,7 +1843,7 @@ function pick(k) {
   const isNew = ok && !(r.o > 0);
   if (ok) r.o = (r.o || 0) + 1; else r.x = (r.x || 0) + 1;
   r.l = ok ? 1 : 0; store();
-  st.res.push({ it, ok, chosen, isNew });
+  st.res.push({ it, ok, chosen, isNew, opts: st.opts.slice() });
   document.querySelectorAll('.ch').forEach((b, j) => {
     b.disabled = true;
     if (st.opts[j] === ans) b.classList.add('o');
@@ -1871,8 +1875,10 @@ function next() {
 
 /* ===== 結果 ===== */
 function reviewList(res) {
-  return `<div class="review"><h3>📝 ふりかえり（タップで図鑑）</h3>${res.map(x => `
-    <button class="rv ${x.ok ? 'o' : 'x'}" onclick="G.card('${esc(x.it.id)}')"><span class="mk">${x.ok ? '⭕' : '❌'}</span>${fill(x.it.a, `<b>${esc(bare(x.it.c[0]))}</b>`)}${x.ok ? (x.isNew ? '<span class="yo g">📖 図鑑に登録</span>' : '') : `<span class="yo">あなたの答え：${x.chosen ? esc(bare(x.chosen)) : '時間切れ'}</span>`}</button>`).join('')}
+  lastRes = res; prepQuestions(res);
+  return `<div class="review"><h3>📝 ふりかえり（タップで図鑑）</h3>${res.map((x, i) => `
+    <div class="rvw"><button class="rv ${x.ok ? 'o' : 'x'}" onclick="G.card('${esc(x.it.id)}')"><span class="mk">${x.ok ? '⭕' : '❌'}</span>${fill(x.it.a, `<b>${esc(bare(x.it.c[0]))}</b>`)}${x.ok ? (x.isNew ? '<span class="yo g">📖 図鑑に登録</span>' : '') : `<span class="yo">あなたの答え：${x.chosen ? esc(bare(x.chosen)) : '時間切れ'}</span>`}</button>
+    <button class="qsh${x.ok ? '' : ' x'}" onclick="G.shareQ(${i}, this)">${x.ok ? '𝕏 この問題を出題する' : x.chosen ? '𝕏 この問題、納得いかない？' : '𝕏 この問題をシェア'}</button></div>`).join('')}
   </div>`;
 }
 /* ===== シェア（ダイイング・カリグラフィーと同じ仕様）
@@ -1887,7 +1893,8 @@ function fitFont(x, text, maxW, size, weight) {
 }
 function wrapText(x, text, maxW) {
   const lines = []; let cur = '';
-  for (const ch of text) { if (x.measureText(cur + ch).width > maxW && cur) { lines.push(cur); cur = ch; } else cur += ch; }
+  const toks = text.split(/(［　？　］)/).flatMap(t => t === '［　？　］' ? [t] : [...t]); // 空欄は途中で折り返さない
+  for (const ch of toks) { if (x.measureText(cur + ch).width > maxW && cur) { lines.push(cur); cur = ch; } else cur += ch; }
   if (cur) lines.push(cur);
   return lines;
 }
@@ -1931,6 +1938,75 @@ function drawCert(o) {
   x.fillStyle = red; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `900 38px ${MINCHO}`; x.fillText('査収', 0, 2);
   x.restore();
   return new Promise(r => c.toBlob(b => r(b), 'image/png'));
+}
+// 問題ごとのシェア画像（1200×675）。まちがえた問題は「自分の答え」と「正解」、正解した問題は答えを伏せて出題
+const GOTHIC = '"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif';
+let lastRes = [];
+function rrect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
+function drawQuestion(r) {
+  const it = r.it, sit = it.cat, ans = it.c[0], W = 1200, H = 675, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), navy = '#24385e', red = '#d6402b', green = '#1f9d63', ink = '#23221f', sub = '#7a756b', line = '#e2dccf';
+  const g = (sz, wt = 700) => (x.font = `${wt} ${sz}px ${GOTHIC}`);
+  x.fillStyle = '#f4f1ea'; x.fillRect(0, 0, W, H);
+  x.fillStyle = navy; x.fillRect(0, 0, W, 78);
+  x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'left'; g(26, 900); x.fillText('ご査収ください｜大人の教養試験', 40, 40);
+  x.textAlign = 'right'; g(22); x.fillText(`${sit.name}（${sit.sub}）`, W - 40, 40);
+  // 見出し
+  const mine = r.chosen ? bare(r.chosen) : null;
+  const head = r.ok ? 'この問題、わかる？' : mine ? `「${mine}」じゃダメなの？` : '時間切れ……これ、わかる？';
+  x.textAlign = 'center'; x.fillStyle = r.ok ? navy : red;
+  let hs = 46; for (; hs > 26; hs -= 2) { g(hs, 900); if (x.measureText(head).width <= W - 120) break; }
+  x.fillText(head, W / 2, 128);
+  // 会話（相手→自分）
+  const bub = (who, text, me, y, size) => {
+    g(size); let lines = wrapText(x, text, 860); const lh = size * 1.45;
+    if (lines.length > 1) lines = wrapText(x, text, x.measureText(text).width / lines.length + size * 1.2); // 最後の行が1〜2文字だけにならないよう均等に折り返す
+    lines = lines.slice(0, 3);
+    const bw = Math.max(...lines.map(l => x.measureText(l).width)) + 48, bh = lines.length * lh + 26;
+    const bx = me ? W - 60 - bw : 60;
+    x.textAlign = me ? 'right' : 'left'; x.fillStyle = sub; g(18, 800); x.fillText(who, me ? W - 64 : 64, y);
+    rrect(x, bx, y + 16, bw, bh, 18); x.fillStyle = me ? '#dcecff' : '#fffdf8'; x.fill(); x.strokeStyle = line; x.lineWidth = 2; x.stroke();
+    x.fillStyle = ink; x.textAlign = 'left'; g(size);
+    lines.forEach((l, i) => x.fillText(l, bx + 24, y + 16 + 13 + lh / 2 + i * lh));
+    return y + 16 + bh;
+  };
+  const myLine = it.a.replace('＿＿', '［　？　］');
+  const long = (it.q.length + myLine.length) > 70, fs = long ? 25 : 29;
+  let y = bub(it.who || sit.who, it.q, false, 178, fs);
+  y = bub('自分', myLine, true, y + 14, fs);
+  // 選択肢（遊んだときの並び）
+  const opts = r.opts || it.c, cw = 520, ch = 62, gx = 24, top = Math.max(y + 24, H - 64 - ch * 2 - 14 - 8);
+  opts.forEach((o, k) => {
+    const cx = W / 2 - cw - gx / 2 + (k % 2) * (cw + gx), cy = top + Math.floor(k / 2) * (ch + 14);
+    const isAns = o === ans, isMine = o === r.chosen, show = !r.ok;
+    rrect(x, cx, cy, cw, ch, 14);
+    x.fillStyle = show && isAns ? '#e3f6ec' : show && isMine ? '#fde9e4' : '#fffdf8'; x.fill();
+    x.strokeStyle = show && isAns ? green : show && isMine ? red : line; x.lineWidth = show && (isAns || isMine) ? 4 : 2; x.stroke();
+    x.textAlign = 'center'; x.fillStyle = ink;
+    let sz = 30; for (; sz > 16; sz -= 2) { g(sz, 900); if (x.measureText(o).width <= cw - 150) break; }
+    x.fillText(o, cx + cw / 2, cy + ch / 2 + 1);
+    if (show && (isAns || isMine)) {
+      x.textAlign = 'left'; g(18, 900); x.fillStyle = isAns ? green : red;
+      x.fillText(isAns ? '⭕ 正解' : '❌ 自分', cx + 14, cy + ch / 2 + 1);
+    }
+  });
+  x.textAlign = 'center'; x.fillStyle = sub; g(19, 800);
+  x.fillText(r.ok ? 'あなたならどれを選ぶ？　答えはゲームで → red-freegames.github.io/go-sashuu' : 'あなたならどれを選ぶ？　red-freegames.github.io/go-sashuu', W / 2, H - 30);
+  return new Promise(res => c.toBlob(b => res(b), 'image/png'));
+}
+// スマホの共有シートは操作の直後でないと開けないので、画像は結果画面を出した時点で作っておく
+function prepQuestions(res) {
+  res.forEach((r, i) => { r.blob = null; r.prep = new Promise(ok => setTimeout(ok, 60 * i)).then(() => drawQuestion(r)).then(b => (r.blob = b)).catch(() => null); });
+}
+async function shareQ(i, btn) {
+  const r = lastRes[i]; if (!r) return;
+  if (!r.blob) { const t = btn.textContent; btn.disabled = true; btn.textContent = '画像を準備中…'; await r.prep; btn.disabled = false; btn.textContent = t; }
+  const ans = bare(r.it.c[0]), mine = r.chosen ? bare(r.chosen) : null;
+  const body = r.ok ? 'この問題、わかる？\n4択から選んでみて。'
+    : mine ? `「${mine}」を選んだら不正解だった……\n正解は「${ans}」らしい。これ、「${mine}」じゃダメなの？`
+    : `時間切れで答えられなかった……\n正解は「${ans}」らしい。みんなはわかる？`;
+  const text = `【ご査収ください】${r.it.cat.name}の問題\n${body}\n#ご査収ください #語彙力\n${SITE}`;
+  await shareImage({ blob: r.blob, text, intent: 'https://x.com/intent/post?text=' + encodeURIComponent(text), fname: `ご査収ください_問題_${r.ok ? r.it.cat.name : ans}.png`, params: { mode: 'question', id: r.it.id, ok: r.ok ? 1 : 0 } });
 }
 function prepShare(o) {
   const job = { ...o, blob: null };
@@ -2103,7 +2179,7 @@ function card(id) {
 }
 function closeCard() { if (dexBack) { main.innerHTML = dexBack.html; scrollTo(0, dexBack.y); dexBack = null; } }
 
-window.G = { title, start, review, exam, pick, next, dex, card, closeCard, ga, share };
+window.G = { title, start, review, exam, pick, next, dex, card, closeCard, ga, share, shareQ };
 title();
 }
 </script>
