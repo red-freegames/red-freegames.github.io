@@ -1878,7 +1878,7 @@ function reviewList(res) {
   lastRes = res; prepQuestions(res);
   return `<div class="review"><h3>📝 ふりかえり（タップで図鑑）</h3>${res.map((x, i) => `
     <div class="rvw"><button class="rv ${x.ok ? 'o' : 'x'}" onclick="G.card('${esc(x.it.id)}')"><span class="mk">${x.ok ? '⭕' : '❌'}</span>${fill(x.it.a, `<b>${esc(bare(x.it.c[0]))}</b>`)}${x.ok ? (x.isNew ? '<span class="yo g">📖 図鑑に登録</span>' : '') : `<span class="yo">あなたの答え：${x.chosen ? esc(bare(x.chosen)) : '時間切れ'}</span>`}</button>
-    <button class="qsh${x.ok ? '' : ' x'}" onclick="G.shareQ(${i}, this)">${x.ok ? '𝕏 この問題を出題する' : x.chosen ? '𝕏 この問題、納得いかない？' : '𝕏 この問題をシェア'}</button></div>`).join('')}
+    <button class="qsh${x.ok ? '' : ' x'}" onclick="G.shareQ(${i}, this)">この問題をXでシェア</button></div>`).join('')}
   </div>`;
 }
 /* ===== シェア（ダイイング・カリグラフィーと同じ仕様）
@@ -1952,9 +1952,8 @@ function drawQuestion(r) {
   x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'left'; g(26, 900); x.fillText('ご査収ください｜大人の教養試験', 40, 40);
   x.textAlign = 'right'; g(22); x.fillText(`${sit.name}（${sit.sub}）`, W - 40, 40);
   // 見出し
-  const mine = r.chosen ? bare(r.chosen) : null;
-  const head = r.ok ? 'この問題、わかる？' : mine ? `「${mine}」じゃダメなの？` : '時間切れ……これ、わかる？';
-  x.textAlign = 'center'; x.fillStyle = r.ok ? navy : red;
+  const head = 'みんなはわかる？';
+  x.textAlign = 'center'; x.fillStyle = navy;
   let hs = 46; for (; hs > 26; hs -= 2) { g(hs, 900); if (x.measureText(head).width <= W - 120) break; }
   x.fillText(head, W / 2, 128);
   // 会話（相手→自分）
@@ -2001,11 +2000,8 @@ function prepQuestions(res) {
 async function shareQ(i, btn) {
   const r = lastRes[i]; if (!r) return;
   if (!r.blob) { const t = btn.textContent; btn.disabled = true; btn.textContent = '画像を準備中…'; await r.prep; btn.disabled = false; btn.textContent = t; }
-  const ans = bare(r.it.c[0]), mine = r.chosen ? bare(r.chosen) : null;
-  const body = r.ok ? 'この問題、わかる？\n4択から選んでみて。'
-    : mine ? `「${mine}」を選んだら不正解だった……\n正解は「${ans}」らしい。これ、「${mine}」じゃダメなの？`
-    : `時間切れで答えられなかった……\n正解は「${ans}」らしい。みんなはわかる？`;
-  const text = `【ご査収ください】${r.it.cat.name}の問題\n${body}\n#ご査収ください #語彙力\n${SITE}`;
+  const ans = bare(r.it.c[0]);
+  const text = `【ご査収ください】${r.it.cat.name}の問題\nみんなはわかる？\n#ご査収ください #語彙力\n${SITE}`;
   await shareImage({ blob: r.blob, text, intent: 'https://x.com/intent/post?text=' + encodeURIComponent(text), fname: `ご査収ください_問題_${r.ok ? r.it.cat.name : ans}.png`, params: { mode: 'question', id: r.it.id, ok: r.ok ? 1 : 0 } });
 }
 function prepShare(o) {
@@ -2038,7 +2034,7 @@ async function shareImage({ blob, text, intent, fname, params }) {
     try { downloadBlob(blob, fname); } catch (err) {}
   }
   ga('share_x', { ...params, copied: copied ? 1 : 0 });
-  note(!blob ? 'Xの投稿画面を開きました' : copied ? '認定証の画像を保存＆コピーしました。投稿画面で貼り付け（Ctrl+V）か、保存した画像を添付してください' : '認定証の画像を保存しました。投稿画面で画像を添付してください');
+  note(!blob ? 'Xの投稿画面を開きました' : copied ? '画像を保存＆コピーしました。投稿画面で貼り付け（Ctrl+V）か、保存した画像を添付してください' : '画像を保存しました。投稿画面で画像を添付してください');
 }
 async function share(btn) {
   const j = shareJob; if (!j) return;
