@@ -213,18 +213,21 @@ const CAT = {
    n 名前 / c 分類 / w 重さ / a [降ってくる年齢の下限,上限] / q 受け止めたときのひとこと
    hm 追いかけてくるプレッシャー（大事なものの判定に数えない）/ only ランダムには降らない（STEPS の fix 専用・変化専用）
    x この年齢で自然に下りる（xm そのときの文） / life 背負ってから下りるまでの年数（なければ LIFE）
+   need 背負ったことがあるときだけ降る（配列はどれか）/ not 背負ったことがあれば降らない / alt 分かれ道で need を満たさないときの代わり
+   brings {id,k} 受け止めると k 年後に、ともなうプレッシャーが追いかけてくる
    g 4年で重くなる量, gm その上限 / tn {age,id} 背負っていればこの年齢で変わる / rg {n,w,k} 受け取らないと k×3.5年後に後悔として追いかけてくる */
 const ITEMS = {
   // 家族
   ie:      {n:'帰る家',c:'fam',w:6,only:1,life:49,tn:{age:55,id:'kaigo'},q:'「おかえり」'},
   ryokou:  {n:'家族旅行',c:'fam',w:8,a:[6,15],q:'「夏休み、どこ行く？」'},
-  bentou:  {n:'お母さんのお弁当',c:'fam',w:6,a:[9,17],q:'「今日、からあげ入れといたよ」'},
+  bentou:  {n:'手作りのお弁当',c:'fam',w:6,a:[9,17],q:'「今日、からあげ入れといたよ」'},
   tanjoubi:{n:'家族の誕生日会',c:'fam',w:6,a:[9,45],q:'「ハッピーバースデー！」'},
   kisei:   {n:'実家への帰省',c:'fam',w:6,a:[22,55],q:'「たまには顔、見せなさいよ」'},
-  kodomo:  {n:'子ども',c:'fam',w:16,a:[28,38],life:22,q:'「生まれました！」'},
-  undoukai:{n:'子どもの運動会',c:'fam',w:9,a:[33,47],q:'「見ててね！」'},
-  myhome:  {n:'マイホーム',c:'fam',w:12,a:[32,45],life:20,q:'「ここが、わたしたちの家」'},
-  mago:    {n:'孫',c:'fam',w:10,a:[58,72],q:'「じいじ、ばあば！」'},
+  kodomo:  {n:'子ども',c:'fam',w:16,a:[28,38],life:22,brings:{id:'kyouiku',k:9},q:'「生まれました！」'},
+  undoukai:{n:'子どもの運動会',c:'fam',w:9,a:[40,50],need:'kodomo',q:'「見ててね！」'},
+  myhome:  {n:'マイホーム',c:'fam',w:12,a:[32,45],life:20,brings:{id:'loan',k:1},q:'「ここが、わたしたちの家」'},
+  mago:    {n:'孫',c:'fam',w:10,a:[58,72],need:'kodomo',alt:'oimei',q:'「じいじ、ばあば！」'},
+  oimei:   {n:'甥っ子・姪っ子',c:'fam',w:6,only:1,q:'「ねえ、あそぼ！」'},
   shashin: {n:'家族写真',c:'fam',w:5,a:[60,76],q:'「はい、チーズ」'},
   // 仕事
   iinchou: {n:'学級委員',c:'work',w:6,a:[9,12],x:15,q:'「よろしくお願いします！」'},
@@ -232,9 +235,9 @@ const ITEMS = {
   naitei:  {n:'第一志望の内定',c:'work',w:12,a:[21,23],q:'「ぜひ、うちに来てください」'},
   yarigai: {n:'やりがいのある仕事',c:'work',w:12,a:[24,40],q:'「ありがとう、助かったよ」'},
   pj:      {n:'大きなプロジェクト',c:'work',w:13,a:[28,50],q:'「このプロジェクト、君に任せたい」'},
-  shoushin:{n:'昇進',c:'work',w:12,a:[33,47],q:'「次の課長は、君だと思ってる」'},
+  shoushin:{n:'昇進',c:'work',w:12,a:[33,47],brings:{id:'sekinin',k:1},q:'「次の課長は、君だと思ってる」'},
   buka:    {n:'頼れる部下',c:'work',w:8,a:[38,55],q:'「ついていきます！」'},
-  kigyou:  {n:'独立・起業',c:'work',w:15,a:[35,50],q:'「自分の会社、つくってみない？」'},
+  kigyou:  {n:'独立・起業',c:'work',w:15,a:[35,50],brings:{id:'shikin',k:2},q:'「自分の会社、つくってみない？」'},
   geneki:  {n:'生涯現役',c:'work',w:8,a:[62,75],q:'「まだまだ、やれるよ」'},
   // 夢
   yume:    {n:'将来の夢',c:'dream',w:6,only:1,life:12,q:'「大きくなったら、何になるの？」',rg:{n:'あのころの夢',w:7,k:5}},
@@ -279,15 +282,16 @@ const ITEMS = {
   // 愛する人
   hatsukoi:{n:'初恋',c:'love',w:5,a:[12,15],x:22,xm:'初恋が、思い出になった。',q:'（目が合った…！）'},
   koibito: {n:'恋人',c:'love',w:10,a:[17,28],q:'「また明日ね」'},
-  kinenbi: {n:'記念日',c:'love',w:5,a:[20,40],q:'「今日、何の日か覚えてる？」'},
+  kinenbi: {n:'記念日',c:'love',w:5,a:[20,40],need:['koibito','kekkon'],q:'「今日、何の日か覚えてる？」'},
   kekkon:  {n:'結婚',c:'love',w:14,a:[26,36],life:25,q:'「一緒になろう」'},
   oshi:    {n:'推し',c:'love',w:6,a:[15,50],q:'「生きててくれて、ありがとう」'},
   futari:  {n:'ふたりの時間',c:'love',w:8,a:[35,60],q:'「今度の休み、ふたりで出かけよう」'},
-  kaiwa:   {n:'夫婦の会話',c:'love',w:6,a:[50,70],q:'「ねえ、聞いてよ」'},
+  kaiwa:   {n:'夫婦の会話',c:'love',w:6,a:[50,70],need:'kekkon',q:'「ねえ、聞いてよ」'},
   aibou:   {n:'人生の相棒',c:'love',w:8,a:[60,75],q:'「次は、どこへ行こうか」'},
   // 自分
   suki:    {n:'好きなこと',c:'self',w:5,a:[6,12],q:'「それ、楽しい？」'},
-  game2:   {n:'ゲーム',c:'self',w:6,a:[9,20],q:'「あと1回だけ」'},
+  himitsu: {n:'秘密基地',c:'self',w:5,a:[8,12],q:'「ここ、ふたりだけの秘密な」'},
+  ongaku:  {n:'好きな音楽',c:'self',w:6,a:[13,25],q:'「この曲、ずっと聴いてる」'},
   shumi:   {n:'趣味',c:'self',w:9,a:[20,60],q:'「これがあるから、がんばれる」'},
   jikan:   {n:'自分の時間',c:'self',w:8,a:[22,55],q:'「たまには、ひとりで」'},
   hitoritabi:{n:'ひとり旅',c:'self',w:8,a:[25,55],q:'「行き先は、着いてから決める」'},
@@ -305,13 +309,17 @@ const ITEMS = {
   joushi:  {n:'上司の顔色',c:'press',w:10,hm:1,only:1,q:'「で、結論は？」'},
   shime:   {n:'締め切り',c:'press',w:7,g:2,gm:12,hm:1,a:[24,50],q:'「明日の朝イチでお願い」'},
   norma:   {n:'ノルマ',c:'press',w:8,hm:1,a:[26,40],q:'「今月、あと3件な」'},
-  mada:    {n:'結婚はまだ？',c:'press',w:8,hm:1,a:[28,35],q:'「いい人いないの？」'},
-  loan:    {n:'住宅ローン',c:'press',w:10,hm:1,a:[32,40],x:65,xm:'住宅ローンを払い終えた！',q:'「35年ローンでいかがでしょう」'},
+  mada:    {n:'結婚はまだ？',c:'press',w:8,hm:1,a:[28,35],not:'kekkon',q:'「いい人いないの？」'},
+  loan:    {n:'住宅ローン',c:'press',w:10,hm:1,only:1,life:25,xm:'住宅ローンを払い終えた！',q:'「35年ローンでいかがでしょう」'},
   iitoshi: {n:'いい歳して',c:'press',w:7,hm:1,a:[38,50],q:'「いい歳して、まだそんなことを」'},
   rougo:   {n:'老後2000万円',c:'press',w:8,hm:1,a:[45,55],q:'「老後には2000万円必要です」'},
   kenshin: {n:'健康診断の結果',c:'press',w:7,hm:1,a:[45,60],q:'「再検査のお知らせ」'},
   tairyoku:{n:'体力の衰え',c:'press',w:6,hm:1,a:[50,55],life:99,q:'「階段、こんなにきつかったっけ」'},
   kaigo:   {n:'親の介護',c:'press',w:11,hm:1,only:1,x:70,xm:'親を見送った。「ありがとう」と言えた。',q:'「ごめんね、迷惑かけて」'},
+  kyouiku: {n:'教育費',c:'press',w:8,hm:1,only:1,life:12,xm:'子どもが独り立ちした。',q:'「塾、もう1コマ増やす？」'},
+  sekinin: {n:'部下の責任',c:'press',w:8,hm:1,only:1,life:10,q:'「責任は、私がとります」'},
+  shikin:  {n:'資金繰り',c:'press',w:10,hm:1,only:1,life:8,xm:'会社の経営が、ようやく安定した。',q:'「来月の支払い、どうする…」'},
+  jibyou:  {n:'持病',c:'press',w:7,hm:1,a:[62,75],q:'「お薬、出しておきますね」'},
   oi:      {n:'老い',c:'press',w:7,hm:1,only:1,life:99,q:'「最近、よく眠れなくてね」'}
 };
 /* 年齢ごとのできごと。fix は必ず渡されるもの、r は出てくる候補からランダムに渡される数 */
@@ -342,7 +350,7 @@ const STEPS = [
 const FORKS=[
   {age:12,ids:['nakama','rakugaki','hatsukoi']},
   {age:17,ids:['daigaku','band','koibito']},
-  {age:24,ids:['naitei','ryugaku','jimoto']},
+  {age:24,ids:['yarigai','ryugaku','jimoto']},
   {age:30,ids:['kekkon','pj','sekai']},
   {age:36,ids:['kodomo','mise','tawaman']},
   {age:45,ids:['shoushin','futari','shumi']},
@@ -356,7 +364,7 @@ const END_AGE=80,FAINT_SEC=1.2;
 function curve(P,a){if(a<=P[0][0])return P[0][1];for(let k=1;k<P.length;k++)if(a<=P[k][0]){const [a0,v0]=P[k-1],[a1,v1]=P[k];return v0+(v1-v0)*(a-a0)/(a1-a0)}return P[P.length-1][1]}
 const capAt=a=>Math.round(curve([[6,40],[14,60],[20,85],[28,100],[52,100],[66,86],[80,62]],a)); // 背負える量
 const secPerYear=a=>curve([[6,4],[12,3.6],[20,2.8],[30,2.3],[50,1.8],[80,1.3]],a);      // 1年の秒数（年を取るほど速い）
-const legsAt=a=>curve([[6,1.12],[20,1],[55,1],[80,0.62]],a);                               // 足の速さ
+const legsAt=a=>curve([[6,1.12],[20,1],[55,1],[64,0.72],[70,0.45],[76,0.3],[80,0.25]],a);                               // 足の速さ
 let FIELD=4.3;           // 左右に動ける幅（±）。縦長の画面ではせまくする
 const RES={
   fam:   {b:'どれだけ重くなっても、家族のことだけは手放さなかった。あなたの背中は、だれかにとっての帰る場所でした。',low:'家族の期待から、自由になれた人'},
@@ -478,7 +486,10 @@ function clearWorld(){
   for(const o of mems)scene.remove(o);mems.length=0;
 }
 function load(){let s=0;for(const it of G.stack)s+=it.w;return Math.max(0,Math.round(s))}
-function rec(it){it.rec={n:it.n,c:it.c,w0:it.w0,sup:it.sup,hm:it.hm,state:'fall',got:null,end:null,stars:0};G.rec.push(it.rec);return it}
+function has(id){return G.rec.some(r=>r.id===id&&r.got!==null)}
+function allowed(id){const d=ITEMS[id];if(!d)return true;const need=d.need?[].concat(d.need):null;
+  if(need&&!need.some(has))return false;if(d.not&&has(d.not))return false;return true}
+function rec(it){it.rec={id:it.id,n:it.n,c:it.c,w0:it.w0,sup:it.sup,hm:it.hm,state:'fall',got:null,end:null,stars:0};G.rec.push(it.rec);return it}
 function spawn(id,def,homing,opt){opt=opt||{};
   const it=rec(newItem(id,def));if(homing)it.hm=true,it.rec.hm=true;
   const col=CAT[it.c].col,m=new THREE.Group();
@@ -498,7 +509,7 @@ function spawn(id,def,homing,opt){opt=opt||{};
 }
 function spawnFork(k){
   const F=FORKS[k],xs=[-0.85,0,0.85].map(v=>v*FIELD).sort(()=>Math.random()-.5);
-  F.ids.forEach((id,j)=>spawn(id,null,false,{x:xs[j],fork:k+1}));
+  F.ids.forEach((id,j)=>{if(!allowed(id))id=ITEMS[id].alt;if(id)spawn(id,null,false,{x:xs[j],fork:k+1})});
   banner(`${F.age}歳の分かれ道`,'ひとつだけ、選べる');
 }
 function stackTopY(){ // ワールド座標での荷物のいちばん上
@@ -579,7 +590,7 @@ function tick(dt){
     G.score+=G.stack.reduce((s,it)=>s+(it.hm?it.w:it.w0),0);
   }
   // 降らせる
-  while(G.sched.length&&G.sched[0].age<=G.age){const s=G.sched.shift();if(s.fork!==undefined)spawnFork(s.fork);else spawn(s.id,s.def,s.hm,{must:s.id&&ITEMS[s.id]&&ITEMS[s.id].only&&ITEMS[s.id].hm})}
+  while(G.sched.length&&G.sched[0].age<=G.age){const s=G.sched.shift();if(s.fork!==undefined)spawnFork(s.fork);else if(s.def||allowed(s.id))spawn(s.id,s.def,s.hm,{must:s.id&&ITEMS[s.id]&&ITEMS[s.id].only&&ITEMS[s.id].hm})}
   // 落ちてくるもの
   const top=stackTopY();
   for(const f of [...G.falling]){
@@ -590,6 +601,7 @@ function tick(dt){
     if(dx<0.85&&m.position.y<=top.y+0.35&&m.position.y>=top.y-0.6){ // 受け止めた
       scene.remove(m);scene.remove(f.shadow);G.falling.splice(G.falling.indexOf(f),1);
       addToStack(f.it);
+      const br=ITEMS[f.it.id]&&ITEMS[f.it.id].brings;if(br){G.sched.push({age:G.age+br.k,id:br.id,hm:1});G.sched.sort((a,b)=>a.age-b.age)}
       if(f.fork){ // 分かれ道：ほかの2つは見送った
         G.forks.push({age:FORKS[f.fork-1].age,n:f.it.n,c:f.it.c});
         for(const o of [...G.falling])if(o.fork===f.fork){scene.remove(o.shadow);G.falling.splice(G.falling.indexOf(o),1);o.it.rec.state='miss';o.it.rec.end=Math.floor(G.age);flyers.push({m:o.mesh,v:new THREE.Vector3(o.mesh.position.x>0?3:-3,2,1),life:1.2})}
