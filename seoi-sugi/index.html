@@ -59,6 +59,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #feed p{font-size:13px;font-weight:800;background:rgba(255,250,243,.93);border:2px solid var(--line);border-radius:10px;padding:3px 10px;transition:opacity .6s;text-align:center}
 #feed p.good{border-color:var(--ok);color:#1d6e48}
 #feed p.bad{border-color:var(--red);color:#a52a18}
+#feed p.big{font-size:16px;border-color:#7a5a2e;color:#5a3d16;padding:6px 14px}
 #feed p.dim{opacity:.0}
 #controls{position:fixed;left:0;right:0;bottom:0;padding:10px 12px 14px;display:flex;gap:10px;max-width:620px;margin:0 auto}
 #dropBtn{flex:1;border:3px solid var(--line);border-radius:16px;background:var(--ok);color:#fff;font-weight:900;font-size:16px;padding:10px 8px;box-shadow:0 4px 0 var(--line);position:relative;overflow:hidden;line-height:1.3}
@@ -177,7 +178,7 @@ footer a{color:var(--ink)}
         <li>ときどき<strong>分かれ道</strong>が来る。3つ同時に降ってきて、<strong>ひとつしか選べない</strong>。</li>
         <li>背負ったものは、持ち続けるほど<strong>なじんで軽くなり、★がたまって大切なものになる</strong>。時間がたつと自然に下りて、道ばたの思い出になる。</li>
         <li><strong>背負える量</strong>は、子どものころは小さく、大人になって広がり、年を取るとまた小さくなる。こえると倒れる。</li>
-        <li>年を取るほど、1年が速く過ぎていく。</li>
+        <li>年を取るほど、1年が速く過ぎていく。足もだんだん重くなる。</li>
         <li>赤い「！」の<strong>プレッシャー</strong>（受験、締め切り、住宅ローン……）は速く落ちてきて、しつこく追いかけてくる。</li>
         <li>背負ってきた重さ×年数が<strong>人生の重み</strong>。たくさん背負うほど増えるけど、倒れたら終わり。</li>
       </ul>
@@ -221,8 +222,8 @@ const ITEMS = {
   ie:      {n:'帰る家',c:'fam',w:6,only:1,life:49,tn:{age:55,id:'kaigo'},q:'「おかえり」'},
   ryokou:  {n:'家族旅行',c:'fam',w:8,a:[6,15],q:'「夏休み、どこ行く？」'},
   bentou:  {n:'手作りのお弁当',c:'fam',w:6,a:[9,17],q:'「今日、からあげ入れといたよ」'},
-  tanjoubi:{n:'家族の誕生日会',c:'fam',w:6,a:[9,45],q:'「ハッピーバースデー！」'},
-  kisei:   {n:'実家への帰省',c:'fam',w:6,a:[22,55],q:'「たまには顔、見せなさいよ」'},
+  tanjoubi:{n:'家族の誕生日会',c:'fam',w:6,a:[9,45],rep:3,q:'「ハッピーバースデー！」'},
+  kisei:   {n:'実家への帰省',c:'fam',w:6,a:[22,55],rep:2,q:'「たまには顔、見せなさいよ」'},
   kodomo:  {n:'子ども',c:'fam',w:16,a:[28,38],life:22,brings:{id:'kyouiku',k:9},q:'「生まれました！」'},
   undoukai:{n:'子どもの運動会',c:'fam',w:9,a:[40,50],need:'kodomo',q:'「見ててね！」'},
   myhome:  {n:'マイホーム',c:'fam',w:12,a:[32,45],life:20,brings:{id:'loan',k:1},q:'「ここが、わたしたちの家」'},
@@ -253,17 +254,17 @@ const ITEMS = {
   tomo100: {n:'友だち100人',c:'friend',w:6,a:[6,9],q:'「友だち100人できるかな」'},
   shinyu:  {n:'親友',c:'friend',w:8,a:[9,18],q:'「ずっと友だちでいような」',rg:{n:'疎遠になった親友',w:6,k:4}},
   nakama:  {n:'部活の仲間',c:'friend',w:8,a:[13,18],q:'「最後の大会、勝とうぜ」'},
-  nomikai: {n:'飲み会',c:'friend',w:7,a:[20,45],q:'「今日、軽く一杯どう？」'},
+  nomikai: {n:'飲み会',c:'friend',w:7,a:[20,45],rep:3,q:'「今日、軽く一杯どう？」'},
   douki:   {n:'同期',c:'friend',w:7,a:[22,30],q:'「お互い、がんばろうな」'},
   jimoto:  {n:'地元の友だち',c:'friend',w:6,a:[20,50],q:'「帰ってきたなら連絡しろよ」'},
-  dousou:  {n:'同窓会',c:'friend',w:5,a:[35,55],q:'「久しぶり！ 変わらないね」'},
+  dousou:  {n:'同窓会',c:'friend',w:5,a:[35,55],rep:2,q:'「久しぶり！ 変わらないね」'},
   mukashi: {n:'昔からの友だち',c:'friend',w:7,a:[45,70],q:'「元気？ 今度ごはんでも」'},
   chanomi: {n:'茶飲み友だち',c:'friend',w:5,a:[62,77],q:'「今日もいい天気ねえ」'},
   // お金
   otoshidama:{n:'お年玉',c:'money',w:4,a:[6,12],q:'「無駄づかいしないのよ」'},
   baito:   {n:'バイト代',c:'money',w:7,a:[16,22],q:'「今月、けっこう入った！」'},
   shoninkyu:{n:'初任給',c:'money',w:8,a:[22,23],q:'「親に、何かごちそうしよう」'},
-  bonus:   {n:'ボーナス',c:'money',w:9,a:[24,55],q:'「今期は、がんばったな」'},
+  bonus:   {n:'ボーナス',c:'money',w:9,a:[24,55],rep:2,q:'「今期は、がんばったな」'},
   chokin:  {n:'貯金',c:'money',w:10,a:[25,60],q:'「通帳を見るのが楽しい」'},
   toushi:  {n:'投資',c:'money',w:11,a:[30,60],q:'「お金に、働いてもらおう」'},
   fukugyou:{n:'副業',c:'money',w:10,a:[28,50],q:'「週末だけで、月5万」'},
@@ -284,7 +285,7 @@ const ITEMS = {
   koibito: {n:'恋人',c:'love',w:10,a:[17,28],q:'「また明日ね」'},
   kinenbi: {n:'記念日',c:'love',w:5,a:[20,40],need:['koibito','kekkon'],q:'「今日、何の日か覚えてる？」'},
   kekkon:  {n:'結婚',c:'love',w:14,a:[26,36],life:25,q:'「一緒になろう」'},
-  oshi:    {n:'推し',c:'love',w:6,a:[15,50],q:'「生きててくれて、ありがとう」'},
+  oshi:    {n:'推し',c:'love',w:6,a:[15,50],rep:2,q:'「生きててくれて、ありがとう」'},
   futari:  {n:'ふたりの時間',c:'love',w:8,a:[35,60],q:'「今度の休み、ふたりで出かけよう」'},
   kaiwa:   {n:'夫婦の会話',c:'love',w:6,a:[50,70],need:'kekkon',q:'「ねえ、聞いてよ」'},
   aibou:   {n:'人生の相棒',c:'love',w:8,a:[60,75],q:'「次は、どこへ行こうか」'},
@@ -292,12 +293,48 @@ const ITEMS = {
   suki:    {n:'好きなこと',c:'self',w:5,a:[6,12],q:'「それ、楽しい？」'},
   himitsu: {n:'秘密基地',c:'self',w:5,a:[8,12],q:'「ここ、ふたりだけの秘密な」'},
   ongaku:  {n:'好きな音楽',c:'self',w:6,a:[13,25],q:'「この曲、ずっと聴いてる」'},
-  shumi:   {n:'趣味',c:'self',w:9,a:[20,60],q:'「これがあるから、がんばれる」'},
+  shumi:   {n:'趣味',c:'self',w:9,a:[20,60],rep:2,q:'「これがあるから、がんばれる」'},
   jikan:   {n:'自分の時間',c:'self',w:8,a:[22,55],q:'「たまには、ひとりで」'},
   hitoritabi:{n:'ひとり旅',c:'self',w:8,a:[25,55],q:'「行き先は、着いてから決める」'},
   kintore: {n:'筋トレ',c:'self',w:7,a:[30,55],q:'「体が軽い！」'},
-  suimin:  {n:'ぐっすり眠る',c:'self',w:6,a:[20,70],q:'「今日は、早く寝よう」'},
+  suimin:  {n:'ぐっすり眠る',c:'self',w:6,a:[20,70],rep:2,q:'「今日は、早く寝よう」'},
   sauna:   {n:'サウナ',c:'self',w:6,a:[35,65],q:'「ととのった……」'},
+  // ── 増やしたもの（全部は持てない） ──
+  otetsudai:{n:'お手伝い',c:'fam',w:4,a:[6,11],q:'「えらいね、ありがとう」'},
+  yuuhan:  {n:'家族そろっての夕ごはん',c:'fam',w:5,a:[6,60],rep:3,q:'「いただきます！」'},
+  petto:   {n:'ペット',c:'fam',w:7,a:[8,40],life:15,q:'「ずっといっしょだよ」'},
+  oyakoukou:{n:'親孝行',c:'fam',w:6,a:[30,60],q:'「たまには顔、見せなさいよ」'},
+  shikaku: {n:'資格',c:'work',w:7,a:[18,40],q:'「合格、おめでとう！」'},
+  tenshoku:{n:'転職',c:'work',w:9,a:[27,45],q:'「新しい場所で、やってみる」'},
+  kouhai:  {n:'後輩の成長',c:'work',w:6,a:[26,50],q:'「先輩のおかげです」'},
+  uchuu:   {n:'宇宙飛行士になる',c:'dream',w:6,a:[6,10],q:'「大きくなったら、宇宙に行く！」'},
+  mangaka: {n:'漫画家になる',c:'dream',w:7,a:[10,16],q:'「ペンネーム、もう決めてあるんだ」'},
+  eiga:    {n:'自主制作映画',c:'dream',w:8,a:[18,28],q:'「カット！ いまの、最高」'},
+  marathon:{n:'フルマラソン完走',c:'dream',w:7,a:[30,60],q:'「あと少し、あと少し」'},
+  inaka:   {n:'田舎暮らし',c:'dream',w:8,a:[45,70],q:'「朝の空気が、うまいんだ」'},
+  otomari: {n:'お泊まり会',c:'friend',w:5,a:[8,14],q:'「まだ寝ないでよ〜」'},
+  shuugaku:{n:'修学旅行',c:'friend',w:6,a:[11,17],q:'「枕投げしようぜ」'},
+  ikitsuke:{n:'行きつけの店',c:'friend',w:5,a:[28,65],q:'「いつもの、で」'},
+  mamatomo:{n:'ママ友・パパ友',c:'friend',w:6,a:[32,48],need:'kodomo',q:'「うちの子もそうなの！」'},
+  kinjo:   {n:'ご近所さん',c:'friend',w:5,a:[50,77],q:'「おすそわけです」'},
+  kozukai: {n:'おこづかい',c:'money',w:4,a:[7,15],q:'「大事に使うんだよ」'},
+  shoukyuu:{n:'昇給',c:'money',w:8,a:[25,55],q:'「来月から、少し上がります」'},
+  takarakuji:{n:'宝くじ',c:'money',w:5,a:[20,70],q:'「もし当たったら…」'},
+  haitou:  {n:'配当金',c:'money',w:6,a:[40,75],q:'「ちょっとした、おこづかい」'},
+  ittou:   {n:'かけっこの一等賞',c:'seken',w:5,a:[6,12],q:'「いちばんだ！」'},
+  iine:    {n:'いいね',c:'seken',w:4,a:[15,45],rep:2,q:'「通知、止まらない」'},
+  bag:     {n:'ブランドのバッグ',c:'seken',w:7,a:[22,45],q:'「これ、限定なの」'},
+  hyoushou:{n:'表彰',c:'seken',w:8,a:[25,55],q:'「今年の最優秀賞は…」'},
+  kataomoi:{n:'片想い',c:'love',w:5,a:[14,25],q:'「目、合った気がする」'},
+  lovelet: {n:'ラブレター',c:'love',w:5,a:[13,18],q:'「放課後、読んでください」'},
+  date:    {n:'デート',c:'love',w:7,a:[16,35],rep:2,q:'「次、どこ行こっか」'},
+  ginkon:  {n:'銀婚式',c:'love',w:7,a:[50,65],need:'kekkon',q:'「25年、ありがとう」'},
+  mangabon:{n:'好きなマンガ',c:'self',w:5,a:[8,18],q:'「続き、まだかな」'},
+  dokusho: {n:'読書',c:'self',w:5,a:[12,77],q:'「あと1章だけ」'},
+  cafe:    {n:'カフェめぐり',c:'self',w:5,a:[20,50],q:'「ここ、当たりだ」'},
+  camp:    {n:'キャンプ',c:'self',w:6,a:[25,55],q:'「火を見てると落ち着く」'},
+  saien:   {n:'家庭菜園',c:'self',w:5,a:[50,77],q:'「トマト、赤くなってきた」'},
+  sanpo:   {n:'散歩',c:'self',w:4,a:[55,80],q:'「今日は、あっちの道」'},
   bonsai:  {n:'盆栽',c:'self',w:5,a:[60,77],q:'「この枝ぶり、いいだろう」'},
   // プレッシャー（追いかけてくる）
   kitai:   {n:'親の期待',c:'press',w:9,g:2,gm:15,hm:1,only:1,life:22,xm:'親の期待が、いつのまにか応援に変わっていた。',q:'「100点、とれるよね？」'},
@@ -358,7 +395,7 @@ const FORKS=[
   {age:73,ids:['aibou','shousetsu','chanomi']}
 ];
 const FORK_IDS=new Set(FORKS.flatMap(f=>f.ids));
-const LIFE=12,LIFE_GOOD=18; // 背負ってから自然に下りるまでの年数（プレッシャー／ほしいもの。x・life があればそちら）
+const LIFE=12,LIFE_GOOD=14; // 背負ってから自然に下りるまでの年数（プレッシャー／ほしいもの。x・life があればそちら）
 const END_AGE=80,FAINT_SEC=1.2;
 /* 年齢で変わるもの（折れ線） */
 function curve(P,a){if(a<=P[0][0])return P[0][1];for(let k=1;k<P.length;k++)if(a<=P[k][0]){const [a0,v0]=P[k-1],[a1,v1]=P[k];return v0+(v1-v0)*(a-a0)/(a1-a0)}return P[P.length-1][1]}
@@ -458,18 +495,28 @@ function schedule(){
   const list=[];
   for(const st of STEPS)for(const id of st.fix||[])list.push({age:st.age+0.3,id});
   for(const id of Object.keys(ITEMS)){const d=ITEMS[id];if(d.only||!d.a||FORK_IDS.has(id))continue;
-    const a0=Math.max(d.a[0],6.6),a1=Math.min(d.a[1]+2,77);list.push({age:a0+Math.random()*(a1-a0),id})}
+    const a0=Math.max(d.a[0],6.6),a1=Math.min(d.a[1]+2,77),n=d.rep||(a1-a0>=14?2:1),span=(a1-a0)/n;
+    for(let r=0;r<n;r++)list.push({age:a0+span*(r+Math.random()),id})}
   // 分かれ道の前後はほかのものを降らせない
   // 分かれ道の4秒前から落ちきる（約9秒）まで、ほしいものは降らせない（プレッシャーは降ってくる）
-  const blocks=FORKS.map(f=>[f.age-4/secPerYear(f.age),f.age+9.5/secPerYear(f.age)]);
+  const blocks=FORKS.map(f=>[f.age-2/secPerYear(f.age),f.age+6.5/secPerYear(f.age)]);
   const inBlock=a=>blocks.find(b=>a>b[0]&&a<b[1]);
   const free=e=>!e.id||ITEMS[e.id].hm;
-  for(const e of list){if(free(e))continue;const b=inBlock(e.age);if(!b)continue;
-    e.age=b[1]+Math.random()*0.3;if(inBlock(e.age))e.age=b[0]-0.2-Math.random()*0.3}
+  for(const e of list){if(free(e)||!inBlock(e.age))continue;const d=ITEMS[e.id];if(d.only){const b=inBlock(e.age);e.age=b[1]+0.1;continue}
+    const a0=Math.max(d.a[0],6.6),a1=Math.min(d.a[1]+2,77);
+    for(let t=0;t<12&&inBlock(e.age);t++)e.age=a0+Math.random()*(a1-a0)}
   FORKS.forEach((f,k)=>list.push({age:f.age,fork:k}));
   list.sort((a,b)=>a.age-b.age);
   // 同時に降らないように少しずらす（0.75秒以上あける）
-  for(let k=1;k<list.length;k++){const gap=0.75/secPerYear(list[k-1].age);if(list[k].age<list[k-1].age+gap)list[k].age=list[k-1].age+gap}
+  // 分かれ道と必ず通る道は動かさない。ほかは、すき間がなければ少しずらすか、降らせない（全部は持てない）
+  const fixed=e=>e.fork!==undefined||(e.id&&ITEMS[e.id].only);
+  const out=[];
+  for(const e of list){const prev=out[out.length-1];if(!prev){out.push(e);continue}
+    const gap=0.45/secPerYear(prev.age);
+    if(e.age>=prev.age+gap){out.push(e);continue}
+    if(fixed(e)){if(!fixed(prev))out.pop();e.age=Math.max(e.age,(out[out.length-1]||e).age+gap*(out.length?1:0));out.push(e);continue}
+    const t=prev.age+gap;if(t-e.age<gap*1.5){e.age=t;out.push(e)}}
+  list.length=0;list.push(...out.sort((a,b)=>a.age-b.age));
   // ずれすぎて、その年ごろのものではなくなったものは降らせない（固定のものと分かれ道は残す）
   return list.filter(e=>{if(e.fork!==undefined||!e.id)return true;const d=ITEMS[e.id];if(d.only)return true;return e.age<=d.a[1]+3&&(d.hm||!inBlock(e.age))});
 }
@@ -503,7 +550,7 @@ function spawn(id,def,homing,opt){opt=opt||{};
   m.position.set(x,15,0.45);scene.add(m);
   const sh=new THREE.Mesh(new THREE.CircleGeometry(0.55,18),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:0.05}));sh.rotation.x=-Math.PI/2;sh.position.set(x,0.04,0.45);scene.add(sh);
   // 追いかけてくるプレッシャーは速く落ちて、しつこく寄ってくる（必ず通る道＝only はさらに速い）
-  const vy=it.hm?-(2.5+Math.min(0.6,(G.age-6)/80))*(opt.must?1.15:1):opt.fork?-1.6:-(1.45+Math.min(0.55,(G.age-6)/90));
+  const vy=it.hm?-(2.5+Math.min(0.6,(G.age-6)/80))*(opt.must?1.15:1):opt.fork?-2.1:-(1.45+Math.min(0.55,(G.age-6)/90));
   const f={it,mesh:m,shadow:sh,vy,spin:(Math.random()-.5)*1.2,drift:it.hm?(opt.must?3.4:2.4):0,fork:opt.fork};
   G.falling.push(f);return f;
 }
@@ -590,7 +637,7 @@ function tick(dt){
     G.score+=G.stack.reduce((s,it)=>s+(it.hm?it.w:it.w0),0);
   }
   // 降らせる
-  while(G.sched.length&&G.sched[0].age<=G.age){const s=G.sched.shift();if(s.fork!==undefined)spawnFork(s.fork);else if(s.def||allowed(s.id))spawn(s.id,s.def,s.hm,{must:s.id&&ITEMS[s.id]&&ITEMS[s.id].only&&ITEMS[s.id].hm})}
+  while(G.sched.length&&G.sched[0].age<=G.age){const s=G.sched.shift();if(s.fork!==undefined)spawnFork(s.fork);else if(s.def||(allowed(s.id)&&!G.stack.some(b=>b.id===s.id)&&!G.falling.some(o=>o.it.id===s.id)))spawn(s.id,s.def,s.hm,{must:s.id&&ITEMS[s.id]&&ITEMS[s.id].only&&ITEMS[s.id].hm})}
   // 落ちてくるもの
   const top=stackTopY();
   for(const f of [...G.falling]){
@@ -613,6 +660,7 @@ function tick(dt){
     if(m.position.y<0.35){ // 受け取らなかった
       scene.remove(f.shadow);G.falling.splice(G.falling.indexOf(f),1);
       f.it.rec.state='miss';f.it.rec.end=Math.floor(G.age);
+      if(!f.it.hm){G.missN=(G.missN||0)+1;const M={4:'全部は、持てない。',15:'手を離したものも、だれかの大切なもの。',35:'持たなかったものが、いまの自分をつくっている。',70:'それでも、ぜんぶ欲しかった。'};if(M[G.missN])feed(M[G.missN],'big',4)}
       if(f.it.rg)G.sched.push({age:G.age+f.it.rg.k*3.5,id:'rg',def:{n:f.it.rg.n,c:f.it.c,w:f.it.rg.w,q:'（ふと、思い出した）',d:'後悔も、もう下ろしていい。'},hm:1}),G.sched.sort((a,b)=>a.age-b.age);
       flyers.push({m,v:new THREE.Vector3((Math.random()-.5)*2,1.5,3),life:1.2});
       feed(`「${f.it.n}」を受け取らなかった。`,'',2.2);
@@ -746,7 +794,7 @@ function summarize(fin){
   const held=G.rec.filter(r=>r.got!==null&&r.end!==null&&!r.hm);
   const dear=[...held].sort((a,b)=>b.stars-a.stars||(b.end-b.got)-(a.end-a.got)).filter(r=>r.stars>=3).slice(0,5);
   const longest=[...held].sort((a,b)=>(b.end-b.got)-(a.end-a.got))[0]||null;
-  const passed=G.rec.filter(r=>r.state==='x'),missed=G.rec.filter(r=>r.state==='miss'&&!r.hm);
+  const passed=G.rec.filter(r=>r.state==='x'),missed=G.rec.filter((r,i,A)=>r.state==='miss'&&!r.hm&&A.findIndex(q=>q.n===r.n&&q.state==='miss')===i&&!A.some(q=>q.n===r.n&&q.got!==null));
   return {age,faint:G.over==='faint',top:top.c,low:low.c,rates,longest,passed,missed,first:missed[0]||null,
     carried:[...G.stack].sort((a,b)=>b.w-a.w).map(b=>({n:b.n,c:b.c,w:b.w})),fin:fin&&{n:fin.n,c:fin.c},maxLoad:G.maxLoad,maxRatio:G.maxRatio,score:Math.round(G.score),forks:G.forks,dear};
 }
