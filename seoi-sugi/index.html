@@ -83,7 +83,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   #feed p{font-size:12px;padding:2px 8px}
   #feed p.big{font-size:14px}
   .howto{font-size:13px;padding:12px 14px}
-  #banner{top:44%}
+  #banner{top:22%}
   #banner small{font-size:15px}
   #banner b{font-size:clamp(22px,6.4vw,28px)}
 }
@@ -442,6 +442,7 @@ function curve(P,a){if(a<=P[0][0])return P[0][1];for(let k=1;k<P.length;k++)if(a
 const capAt=a=>Math.round(curve([[6,40],[14,60],[20,85],[28,100],[52,100],[66,86],[80,62]],a)); // 背負える量
 const secPerYear=a=>curve([[6,6],[12,5.4],[20,4.3],[30,3.6],[50,2.9],[80,2.1]],a);      // 1年の秒数（年を取るほど速い）
 const legsAt=a=>curve([[6,1.12],[20,1],[55,1],[64,0.72],[70,0.45],[76,0.3],[80,0.25]],a);                               // 足の速さ
+let SPAWN_Y=10.5;        // 降りはじめる高さ（画面に合わせて resize で決める）
 let FIELD=4.3;           // 左右に動ける幅（±）。縦長の画面ではせまくする
 const RES={
   fam:   {b:'どれだけ重くなっても、家族のことだけは手放さなかった。あなたの背中は、だれかにとっての帰る場所でした。',low:'家族の期待から、自由になれた人'},
@@ -535,7 +536,7 @@ function label(text,col,kind){
   x.fillStyle=col;x.textAlign='left';x.textBaseline='middle';x.fillText(text,pad+mark,50,900);
   const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));
-  const h=0.5*(innerWidth<480?1.45:1);s.scale.set(h*c.width/c.height,h,1);s.renderOrder=10;return s;
+  const h=0.5*(innerWidth<480?1.1:1);s.scale.set(h*c.width/c.height,h,1);s.renderOrder=10;return s;
 }
 
 /* ===== ゲームの状態 ===== */
@@ -600,10 +601,10 @@ function spawn(id,def,homing,opt){opt=opt||{};
   const lb=label(`${it.n} ${it.sup?'支え'+it.w0:'+'+Math.round(it.w)}`,col,it.hm?'hm':it.sup?'sup':'');lb.position.y=0.85;m.add(lb);
   let x=opt.x!==undefined?opt.x:(Math.random()*2-1)*FIELD;if(it.hm)x=G.px+(Math.random()*2-1)*1.4;
   x=Math.max(-FIELD,Math.min(FIELD,x));
-  m.position.set(x,15,0.45);scene.add(m);
+  m.position.set(x,SPAWN_Y,0.45);scene.add(m);
   const sh=new THREE.Mesh(new THREE.CircleGeometry(0.55,18),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:0.05}));sh.rotation.x=-Math.PI/2;sh.position.set(x,0.04,0.45);scene.add(sh);
   // 追いかけてくるプレッシャーは速く落ちて、しつこく寄ってくる（必ず通る道＝only はさらに速い）
-  const vy=it.hm?-(2.5+Math.min(0.6,(G.age-6)/80))*(opt.must?1.15:1):opt.fork?-1.0:-(1.25+Math.min(0.45,(G.age-6)/90));
+  const vy=it.hm?-(2.5+Math.min(0.6,(G.age-6)/80))*(opt.must?1.15:1)*Math.max(0.6,SPAWN_Y/14):opt.fork?-1.0:-(1.25+Math.min(0.45,(G.age-6)/90));
   const f={it,mesh:m,shadow:sh,vy,spin:(Math.random()-.5)*1.2,drift:it.hm?(opt.must?3.4:2.4):0,fork:opt.fork};
   G.falling.push(f);return f;
 }
@@ -774,12 +775,16 @@ function resize(){
   // 左右の幅がちょうど入る距離
   FIELD=cam.aspect<0.8?3.1:4.3;
   const half=FIELD+1.2,tanV=Math.tan(cam.fov*Math.PI/360),dist=Math.max(13,half/(tanV*cam.aspect));
-  // 縦長では、降りはじめる高さ（y=15）が上の表示より下に、足もと（y=0）が下のメッセージより上に見えるようにする
-  const top=1-2*(Math.min(130,h*0.17)/h),bottom=-1+2*(Math.min(150,h*0.2)/h),v=new THREE.Vector3();let d=dist,ly=4.4;
-  for(let k=0;k<40;k++,d*=1.04){cam.position.set(0,5+d*0.3,d);ly=4.4;
-    for(;ly<9;ly+=0.1){cam.lookAt(0,ly,0);cam.updateMatrixWorld();v.set(0,15,0).project(cam);if(v.y<=top)break}
-    v.set(0,0,0).project(cam);if(v.y>=bottom)break}
-  cam.lookAt(0,ly,0);cam.updateProjectionMatrix();
+  cam.position.set(0,5+dist*0.3,dist);
+  const v=new THREE.Vector3(),proj=y=>{v.set(0,y,0.45).project(cam);return v.y};
+  // 縦長（スマホ）では、主人公の足もとを画面の下から約40%に（Xのアプリ内ブラウザでも下のバーに隠れない）
+  let ly=4.4;
+  if(cam.aspect<0.8){const feet=-1+2*0.40;for(ly=4.4;ly>-4;ly-=0.1){cam.lookAt(0,ly,0);cam.updateMatrixWorld();if(proj(0)>=feet)break}}
+  cam.lookAt(0,ly,0);cam.updateMatrixWorld();cam.updateProjectionMatrix();
+  // 降りはじめる高さ：上の表示（約110px）のすぐ下に見える高さ。高すぎると落ちてくるまでが長い
+  const top=1-2*(Math.min(120,h*0.16)/h);let lo=5,hi=15;
+  for(let k=0;k<30;k++){const m=(lo+hi)/2;if(proj(m)<top)lo=m;else hi=m}
+  SPAWN_Y=Math.max(7,Math.min(12,lo));
 }
 addEventListener('resize',resize);resize();
 
