@@ -53,7 +53,6 @@
   .flow span { font-size:12px; font-weight:900; background:var(--panel2); border:1.5px solid var(--line); border-radius:8px; padding:5px 8px; }
   .flow i { font-style:normal; color:var(--acc); font-weight:900; align-self:center; }
   #title .hbtns { display:flex; flex-direction:column; gap:10px; max-width:360px; margin:16px auto 0; }
-  #titleCv { display:block; margin:10px auto 0; border-radius:10px; border:1.5px solid var(--line); max-width:100%; }
 
   /* ステージ選択 */
   .stg { display:flex; gap:10px; align-items:center; background:var(--panel); border:1.5px solid var(--line); border-radius:12px; padding:10px 12px; margin-top:8px; width:100%; text-align:left; }
@@ -86,7 +85,6 @@
   .heat { display:inline-block; width:90px; height:9px; background:#0a1a2e; border:1.5px solid var(--line); border-radius:6px; overflow:hidden; vertical-align:middle; }
   .heat i { display:block; height:100%; background:linear-gradient(90deg,#ffd94d,#ff5d5d); }
   .cvwrap { margin-top:8px; position:relative; text-align:center; }
-  .cvwrap canvas { display:inline-block; border-radius:8px; border:1.5px solid var(--line); touch-action:manipulation; }
   .legend { display:flex; flex-wrap:wrap; gap:4px 10px; font-size:11px; color:var(--sub); margin-top:6px; justify-content:center; }
   .legend span i { display:inline-block; width:10px; height:10px; border-radius:2px; vertical-align:-1px; margin-right:3px; }
   .card { display:flex; gap:10px; align-items:flex-start; background:var(--panel2); border:1.5px solid var(--line); border-radius:10px; padding:9px 10px; margin-top:7px; }
@@ -159,9 +157,7 @@
   #modal .mbtns .btn { flex:1; text-align:center; font-size:14px; }
   .note { margin-top:14px; font-size:11px; color:var(--sub); line-height:1.6; text-align:center; }
   .note a { color:var(--sub); }
-  .v3 { display:none; position:relative; width:100%; }
-  body.is3d .v3 { display:block; }
-  body.is3d #xCv, body.is3d #eCv, body.is3d #titleCv { display:none; }
+  .v3 { display:block; position:relative; width:100%; }
   .v3cv { display:block; width:100%; border-radius:10px; border:1.5px solid var(--line); touch-action:none; }
   .t3 { margin-top:10px; }
   .v3ctl { position:absolute; right:6px; top:6px; display:flex; gap:6px; }
@@ -195,7 +191,7 @@
       <p>下見して、揃えて、決行する。<br>予算の中で仲間と道具を集め、銀行に忍び込め。</p>
     </div>
     <div class="flow"><span>🔍 下見</span><i>›</i><span>🧰 準備</span><i>›</i><span>🗺 作戦</span><i>›</i><span>🥷 実行</span><i>›</i><span>🚗 逃走</span></div>
-    <canvas id="titleCv" width="10" height="10"></canvas><div class="v3 t3" id="t3"></div>
+    <div class="v3 t3" id="t3"></div>
     <div class="hbtns">
       <button class="btn" id="btnStart">▶ はじめる</button>
       <button class="btn sub" id="btnHow">遊び方</button>
@@ -229,7 +225,7 @@
 
   <section class="sc" id="exec">
     <div class="bar"><div class="hud" id="xHud"></div></div>
-    <div class="cvwrap"><canvas id="xCv"></canvas><div class="v3" id="x3"></div></div>
+    <div class="cvwrap"><div class="v3" id="x3"></div></div>
     <div id="xBanner"></div>
     <div class="crewbar" id="xCrew"></div>
     <div class="acts" id="xActs"></div>
@@ -239,7 +235,7 @@
 
   <section class="sc" id="esc">
     <div class="bar"><div class="hud" id="eHud"></div></div>
-    <div class="cvwrap"><canvas id="eCv"></canvas><div class="v3" id="e3"></div></div>
+    <div class="cvwrap"><div class="v3" id="e3"></div></div>
     <div class="acts" id="eActs"></div>
     <div class="log" id="eLog"></div>
     <p class="hint">🏠隠れ家か🛣高速入口に、<b>誰にも見られていない状態で</b>入ればクリア。パトカーは道の直線5マス先まで見える。🅿ガレージに見られずに入れば隠れられる。</p>
@@ -1643,14 +1639,14 @@ globalThis.__GD__ = { mkRng, DIR, N4, STAGES, CREW, CREW_BY, ROLE_NAME, ITEMS, I
 /* ===== ブロック1：画面（DOM・キャンバス・操作）。末尾で globalThis.__GD_UI__ に公開 ===== */
 (function(){
 'use strict';
-/* ===== 3D表示（Three.js）。実行・逃走・タイトルの盤面を立体で描く。WebGLが無ければ R3.ok=false で2D図面に戻る ===== */
+/* ===== 3D表示（Three.js）。下見・作戦・実行・逃走・タイトルの盤面をすべて立体で描く。R3.view(名前) が画面ごとの3Dビューを返す ===== */
 const R3 = (() => {
   let ok = false;
   try { if (window.THREE){ const c = document.createElement('canvas'); ok = !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } } catch (e) {}
   if (!ok) return { ok:false };
   const T = THREE;
-  let renderer;
-  try { renderer = new T.WebGLRenderer({ antialias:true }); } catch (e) { return { ok:false }; }
+  function makeView(){
+  const renderer = new T.WebGLRenderer({ antialias:true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   const cv = renderer.domElement; cv.className = 'v3cv';
   const scene = new T.Scene();
@@ -1692,20 +1688,48 @@ const R3 = (() => {
     const sp = new T.Sprite(m); sp.scale.set(s || 0.46, s || 0.46, 1); sp.renderOrder = 10; return sp;
   }
 
-  /* --- 床：2D図面をそのまま床のテクスチャにする --- */
-  const floorCv = document.createElement('canvas');
-  let floorTex = null, floor = null, fw = 0, fh = 0;
-  function setFloor(w, h){
-    if (floor && fw === w && fh === h){ floorTex.needsUpdate = true; return; }
-    if (floor){ scene.remove(floor); floorTex.dispose(); }
-    fw = w; fh = h;
-    floorTex = new T.CanvasTexture(floorCv);
-    floorTex.minFilter = T.LinearFilter; floorTex.generateMipmaps = false;
-    floorTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    floor = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map:floorTex }));
-    floor.rotation.x = -Math.PI / 2; floor.position.set(w / 2, 0, h / 2);
-    scene.add(floor);
+  /* --- 床（1マスずつのタイル）と、床に置く印（視界・移動範囲・経路など） --- */
+  const flatG = new T.PlaneGeometry(1, 1); flatG.rotateX(-Math.PI / 2);
+  const frameG = new T.RingGeometry(0.56, 0.68, 4, 1, Math.PI / 4); frameG.rotateX(-Math.PI / 2);
+  const floorG = new T.Group();
+  scene.add(floorG);
+  const ovl = new T.Group(); scene.add(ovl);
+  function clearGroup(g){ while (g.children.length){ const o = g.children.pop(); if (o.isInstancedMesh) o.dispose(); } }
+  /* tiles: [[x,y,hexColor], ...] */
+  function setFloorTiles(tiles){
+    clearGroup(floorG);
+    if (!tiles.length) return;
+    const im = new T.InstancedMesh(geo.box, lam(0xffffff), tiles.length), m = new T.Matrix4(), c = new T.Color();
+    tiles.forEach(([x, y, col], k) => { m.makeScale(0.96, 0.04, 0.96); m.setPosition(x + 0.5, 0.02, y + 0.5); im.setMatrixAt(k, m); im.setColorAt(k, c.setHex(col)); });
+    im.instanceColor.needsUpdate = true; floorG.add(im);
   }
+  /* 床に敷く半透明の印。list: [[x,y], ...] */
+  function quads(list, col, op, y, g){
+    if (!list.length) return;
+    const im = new T.InstancedMesh(g || flatG, basic(col, { transparent:true, opacity:op, depthWrite:false }), list.length), m = new T.Matrix4();
+    list.forEach(([x, z], k) => { m.makeTranslation(x + 0.5, y || 0.05, z + 0.5); im.setMatrixAt(k, m); });
+    im.renderOrder = 2; ovl.add(im);
+  }
+  function smallBoxes(list, col, op, sx, sz, y){
+    if (!list.length) return;
+    const im = new T.InstancedMesh(geo.box, basic(col, { transparent:op < 1, opacity:op, depthWrite:false }), list.length), m = new T.Matrix4();
+    list.forEach(([x, z, horiz], k) => { m.makeScale(horiz ? sx : sz, 0.02, horiz ? sz : sx); m.setPosition(x, y || 0.06, z); im.setMatrixAt(k, m); });
+    im.renderOrder = 3; ovl.add(im);
+  }
+  /* 移動の予告：点線と行き先の枠 */
+  function pathMarks(path){
+    if (!path || !path.length) return;
+    const pts = [path.from].concat(path), dots = [];
+    for (let k = 1; k < pts.length; k++){ const [ax, ay] = pts[k - 1], [bx2, by] = pts[k]; dots.push([(ax + bx2) / 2 + 0.5, (ay + by) / 2 + 0.5, ay === by], [bx2 + 0.5, by + 0.5, ay === by]); }
+    smallBoxes(dots, 0xffffff, 0.95, 0.22, 0.09, 0.07);
+    const [lx, ly] = path[path.length - 1]; quads([[lx, ly]], 0xffd94d, 1, 0.07, frameG);
+  }
+  function dashRoute(route, col){
+    const out = [];
+    for (let k = 0; k < route.length; k++){ const [ax, ay] = route[k], [bx2, by] = route[(k + 1) % route.length]; if (Math.abs(ax - bx2) + Math.abs(ay - by) !== 1) continue; out.push([(ax + bx2) / 2 + 0.5, (ay + by) / 2 + 0.5, ay === by]); }
+    smallBoxes(out, col, 0.85, 0.3, 0.07, 0.065);
+  }
+  const ZFLOOR = { o:0x4a5566, l:0xcfc3ab, s:0x5f7c99, v:0x56586f };
 
   /* --- 視点 --- */
   const V = { tx:10, tz:10, dist:16, yaw:0, pitch:1.0, g:{ tx:10, tz:10, dist:16, yaw:0 }, free:false, wide:false, orbit:false, mapW:20, mapH:20 };
@@ -1736,7 +1760,8 @@ const R3 = (() => {
   function resize(){
     if (!host) return;
     const w = Math.max(280, Math.min(host.clientWidth || 360, 900));
-    const h = mode === 'title' ? Math.round(w * 0.62) : Math.round(Math.max(300, Math.min(window.innerHeight * 0.58, w * 1.08)));
+    const h = mode === 'title' ? Math.round(w * 0.62) : mode === 'plan' ? Math.round(Math.max(260, Math.min(window.innerHeight * 0.5, w * 0.9))) : Math.round(Math.max(300, Math.min(window.innerHeight * 0.58, w * 1.08)));
+    cv.style.touchAction = mode === 'plan' ? 'pan-y' : 'none';
     if (cv.width !== Math.floor(w * renderer.getPixelRatio()) || cv.height !== Math.floor(h * renderer.getPixelRatio())) renderer.setSize(w, h);
     cam.aspect = w / h; cam.updateProjectionMatrix();
   }
@@ -1790,7 +1815,7 @@ const R3 = (() => {
     if (!txt) return;
     const b = label(txt, col, '#000', '#000', 0.34); b.position.set(0.24, o.userData.top + 0.32, 0); b.userData.t = txt + col; o.add(b); o.userData.badge = b;
   }
-  function shadow(){ const s = new T.Mesh(geo.disc, basic(0x000000, { transparent:true, opacity:0.32, depthWrite:false })); s.rotation.x = -Math.PI / 2; s.position.y = 0.012; s.scale.set(0.62, 0.62, 1); return s; }
+  function shadow(){ const s = new T.Mesh(geo.disc, basic(0x000000, { transparent:true, opacity:0.32, depthWrite:false })); s.rotation.x = -Math.PI / 2; s.position.y = 0.046; s.scale.set(0.62, 0.62, 1); return s; }
 
   /* 人 */
   function person(body, head, o){
@@ -1904,14 +1929,40 @@ const R3 = (() => {
     hemi.color.set(night ? 0xb8ccff : 0xfff4e0);
   }
 
+  function bankFloor(B, o){
+    const tiles = [];
+    for (let y = 0; y < B.h; y++) for (let x = 0; x < B.w; x++){
+      const i = y * B.w + x; if (!o.known[i] || B.t[i] === '#') continue;
+      let c = new T.Color(ZFLOOR[B.z[i]] || ZFLOOR.s);
+      if (o.vis && !o.vis.has(i)) c.multiplyScalar(0.5);
+      tiles.push([x, y, c.getHex()]);
+    }
+    setFloorTiles(tiles);
+    clearGroup(ovl);
+    const xy = i => [i % B.w, (i / B.w) | 0];
+    if (o.reach){ const r = []; for (let i = 0; i < o.reach.dist.length; i++) if (o.reach.dist[i] > 0 && o.reach.dist[i] <= o.reach.ap) r.push(xy(i)); quads(r, 0x5fe39a, 0.38, 0.045); }
+    const cones = { g:[], a:[], h:[], c:[], cs:[], v:[] };
+    for (const w of o.ents || []){
+      if (w.down || w.off || (w.kind === 'cam' && B.hack && B.hack.cams)) continue;
+      if (w.kind === 'civ' && (B.loud || B.alarm)) continue;
+      const k = w.kind === 'cam' ? (w.sus ? 'cs' : 'c') : w.kind === 'civ' ? 'v' : w.state === 'alert' ? 'a' : w.state === 'hunt' ? 'h' : 'g';
+      for (const i of G.coneTiles(B, w)) if (o.known[i]) cones[k].push(xy(i));
+    }
+    quads(cones.g, 0xffd84a, 0.4, 0.05); quads(cones.a, 0xff9a2a, 0.5, 0.05); quads(cones.h, 0xff3b3b, 0.42, 0.05);
+    quads(cones.c, 0xff4646, 0.32, 0.05); quads(cones.cs, 0xff2020, 0.5, 0.05); quads(cones.v, 0xff9ad8, 0.3, 0.05);
+    if (o.routes) for (const g of B.guards){ if (g.route.length > 1 && !g.down) dashRoute(g.route, g.dog ? 0xffaa5a : 0xffe680); }
+    pathMarks(o.path);
+    if (o.targets) quads(o.targets, 0xffa23d, 1, 0.07, frameG);
+  }
+
   /* 実行フェイズ・タイトル */
   function bank(h, B, o, tap, m){
     mount(h, m || 'bank'); onTap = tap; gen++;
-    if (V.map !== B){ V.map = B; V.mapW = B.w; V.mapH = B.h; V.free = false; V.wide = false; V.near = 16; V.g.dist = m === 'title' ? fitDist() * 0.95 : 16; V.dist = V.g.dist; V.g.yaw = V.yaw = 0; V.pitch = m === 'title' ? 0.82 : 1.1; V.tx = V.g.tx = B.w / 2; V.tz = V.g.tz = B.h / 2; if (ctl) ctl.querySelector('[data-v=wide]').textContent = '🔍 全体'; }
+    const key = o.viewKey || B, plan = m === 'plan';
+    if (V.map !== key){ V.map = key; V.mapW = B.w; V.mapH = B.h; V.free = false; V.wide = plan; V.near = 16; V.pitch = m === 'title' ? 0.82 : plan ? 0.95 : 1.1; V.g.yaw = V.yaw = 0; V.g.dist = m === 'title' ? fitDist() * 0.95 : plan ? fitDist() * 0.88 : 16; V.dist = V.g.dist; V.tx = V.g.tx = B.w / 2; V.tz = V.g.tz = B.h / 2; if (ctl) ctl.querySelector('[data-v=wide]').textContent = V.wide ? '🎯 寄る' : '🔍 全体'; }
     lights(o.time !== 'day');
-    drawBank(floorCv, B, Object.assign({}, o, { tex:44, flat:true }));
-    setFloor(B.w, B.h);
     const sg = bankSig(B, o); if (sg !== statSig){ statSig = sg; buildBank(B, o); }
+    bankFloor(B, o);
     const hacked = B.hack && B.hack.cams;
     for (const w of o.ents || []){
       if (w.kind === 'cam'){
@@ -1956,7 +2007,7 @@ const R3 = (() => {
         setBadge(g, c.load.length ? String(G.loadW(c) || '¥') : '', '#5fe39a');
         g.userData.pick = [c.x, c.y];
         const sel = k === o.sel;
-        if (sel && !g.userData.ring){ const r = new T.Mesh(geo.ring, basic(0xffd94d, { transparent:true, opacity:0.95, side:T.DoubleSide })); r.rotation.x = -Math.PI / 2; r.position.y = 0.02; r.userData.pulse = true; g.add(r); g.userData.ring = r; g.userData.lab.material.map = labelTex(SHORT[c.id] || '?', c.d.color, '#fff', '#000'); }
+        if (sel && !g.userData.ring){ const r = new T.Mesh(geo.ring, basic(0xffd94d, { transparent:true, opacity:0.95, side:T.DoubleSide })); r.rotation.x = -Math.PI / 2; r.position.y = 0.075; r.userData.pulse = true; g.add(r); g.userData.ring = r; g.userData.lab.material.map = labelTex(SHORT[c.id] || '?', c.d.color, '#fff', '#000'); }
         if (!sel && g.userData.ring){ g.remove(g.userData.ring); g.userData.ring = null; g.userData.lab.material.map = labelTex(SHORT[c.id] || '?', c.d.color, '#000', '#000'); }
       });
       if (k === o.sel) focus = [c.x + 0.5, c.y + 0.5];
@@ -1967,6 +2018,7 @@ const R3 = (() => {
     if (B.gasFx) puff('gas', B.gasFx.x, B.gasFx.y, 0xa8ffa8, 0.35);
     sweep();
     if (m === 'title'){ V.orbit = true; }
+    else if (plan){ V.orbit = false; V.focus = o.focus || [B.w / 2, B.h / 2]; }
     else { V.orbit = false; if (focus){ V.focus = focus; if (V.lastFocus !== focus.join() ){ V.lastFocus = focus.join(); V.free = false; } lookAt(focus[0], focus[1]); } }
     kick();
   }
@@ -2007,17 +2059,44 @@ const R3 = (() => {
       if (ch === 'P' && show(ch, x, y)){ stat.add(bx(0x3d6dff, 0.9, 1.0, 0.9, X, 0.5, Z), bx(0xff3b3b, 0.2, 0.1, 0.2, X, 1.05, Z, { emissive:0x660000 })); const l = label('署', '#3d6dff', '#000', '#fff', 0.46); l.position.set(X, 1.4, Z); stat.add(l); }
     }
   }
+  function cityFloor(C, es, o, T0, show){
+    const tiles = [];
+    for (let y = 0; y < C.h; y++) for (let x = 0; x < C.w; x++){
+      const ch = T0[y * C.w + x];
+      if (ch === '#' || ((ch === 'g' || ch === 'C' || ch === 'P') && !show(ch, x, y))) continue;
+      tiles.push([x, y, o.snow ? 0xc9d3df : ch === 'H' ? 0x8a7430 : ch === 'X' ? 0x2f7a50 : 0x3a4556]);
+    }
+    setFloorTiles(tiles);
+    clearGroup(ovl);
+    // 車線の白線
+    const lines = [];
+    for (const [x, y] of tiles){ const r = (xx, yy) => { const c = T0[yy * C.w + xx]; return c && c !== '#' && c !== 'P'; };
+      const h = x > 0 && x < C.w - 1 && r(x - 1, y) && r(x + 1, y), v = y > 0 && y < C.h - 1 && r(x, y - 1) && r(x, y + 1);
+      if (h && !v) lines.push([x + 0.5, y + 0.5, true]); else if (v && !h) lines.push([x + 0.5, y + 0.5, false]); }
+    smallBoxes(lines, o.snow ? 0x8c97a8 : 0xd8dde6, 0.7, 0.36, 0.05, 0.045);
+    if (o.reach){ const r = []; for (let i = 0; i < o.reach.dist.length; i++) if (o.reach.dist[i] > 0 && o.reach.dist[i] <= o.reach.sp) r.push([i % C.w, (i / C.w) | 0]); quads(r, 0x5fe39a, 0.42, 0.05); }
+    if (es){
+      const sl = [];
+      for (const p of es.police){ if (!G.esPoliceVisible(es, p)) continue;
+        for (const [dx, dy] of G.N4) for (let k = 1; k <= 5; k++){ const x = p.x + dx * k, y = p.y + dy * k; if (G.esAt(es, x, y) === '#' || G.esAt(es, x, y) === 'P' || G.esAt(es, x, y) == null) break; sl.push([x, y]); } }
+      quads(sl, 0xff4646, 0.35, 0.055);
+      if (es.heli){ const hz = []; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) hz.push([es.heli.x + dx, es.heli.y + dy]); quads(hz, 0xff4646, 0.25, 0.058); }
+      if (es.lastKnown && es.chased) quads([[es.lastKnown.x, es.lastKnown.y]], 0xff5a5a, 0.9, 0.07, frameG);
+    }
+    pathMarks(o.path);
+  }
   function city(h, es, o, tap){
-    mount(h, 'city'); onTap = tap; gen++;
-    const C = es.city;
-    if (V.map !== es){ V.map = es; V.mapW = C.w; V.mapH = C.h; V.free = false; V.wide = false; V.near = 15; V.g.dist = V.dist = 15; V.g.yaw = V.yaw = 0; V.pitch = 1.1; V.tx = V.g.tx = es.px + 0.5; V.tz = V.g.tz = es.py + 0.5; statSig = ''; if (ctl) ctl.querySelector('[data-v=wide]').textContent = '🔍 全体'; }
+    const plan = !es;
+    mount(h, plan ? 'plan' : 'city'); onTap = tap; gen++;
+    const C = plan ? o.city : es.city, key = o.viewKey || es || C;
+    if (V.map !== key){ V.map = key; V.mapW = C.w; V.mapH = C.h; V.free = false; V.wide = plan; V.near = 15; V.g.yaw = V.yaw = 0; V.pitch = plan ? 0.95 : 1.1; V.g.dist = V.dist = plan ? fitDist() * 0.9 : 15; V.tx = V.g.tx = plan ? C.w / 2 : es.px + 0.5; V.tz = V.g.tz = plan ? C.h / 2 : es.py + 0.5; statSig = ''; if (ctl) ctl.querySelector('[data-v=wide]').textContent = V.wide ? '🎯 寄る' : '🔍 全体'; }
     lights(true, true);
     const T0 = o.t || C.t;
     const show = (ch, x, y) => o.intel || ch === 'H' || ch === 'X' || (o.seen && o.seen.has(y * C.w + x));
-    drawCity(floorCv, C, Object.assign({}, o, { tex:44, flat:true }));
-    setFloor(C.w, C.h);
+    cityFloor(C, es, o, T0, show);
     let sg = T0.join('') + (o.snow ? 's' : '') + (o.startIdx || 0); for (let i = 0; i < T0.length; i++) if ('gCP'.includes(T0[i])) sg += show(T0[i], i % C.w, (i / C.w) | 0) ? 1 : 0;
     if (sg !== statSig){ statSig = sg; buildCity(C, o, T0, show); }
+    if (plan){ sweep(); V.focus = [C.w / 2, C.h / 2]; kick(); return; }
     es.police.forEach((p, k) => {
       if (!G.esPoliceVisible(es, p)) return;
       const mk = () => { const g = car(0xf4f6fb, { top:0xf4f6fb, stripe:0x111111, siren:true }); return g; }; mk.sig = 'pc';
@@ -2067,16 +2146,17 @@ const R3 = (() => {
     raf = requestAnimationFrame(loop);
   }
   function screenOf(x, y){ placeCam(); cam.updateMatrixWorld(); const v = new T.Vector3(x + 0.5, 0, y + 0.5).project(cam); const r = cv.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; }
-  return { ok:true, bank, city, resize, screenOf, title:(h, B, o) => bank(h, B, o, null, 'title') };
+  return { bank, city, resize, screenOf, title:(h, B, o) => bank(h, B, o, null, 'title'), plan:(h, B, o) => bank(h, B, o, null, 'plan') };
+  }
+  const views = {};
+  return { ok:true, view:k => views[k] || (views[k] = makeView()) };
 })();
 const G = globalThis.__GD__;
-if (R3.ok) document.body.classList.add('is3d');
 const $ = s => document.querySelector(s);
 const yen = G.yen;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 const FONT = '"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif';
 const SHORT = { boss:'ボ', kagijii:'鍵', gonta:'ゴ', nezumi:'ネ', hashiri:'ハ', kaneko:'カ', zero:'ゼ', migite:'ミ', iron:'ア', drift:'ド', pixel:'ピ' };
-const ZCOL = { o:'#163a60', l:'#1f4f80', s:'#1a426d', v:'#2e2b66' };
 
 /* ---------- 保存 ---------- */
 const SAVE_KEY = 'gd_save_v1';
@@ -2106,219 +2186,15 @@ function modal(title, html, btns){
 }
 function flash(){ const f = $('#flash'); f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 60); }
 
-/* ---------- キャンバス共通 ---------- */
-function prepCanvas(cv, w, h, maxTs, tex){
-  if (tex){ cv.width = tex * w; cv.height = tex * h; const ctx = cv.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); return { ctx, ts:tex }; }
-  const host = cv.parentElement;
-  const avail = Math.min(host.clientWidth || 360, 770) - 4;
-  const ts = Math.max(11, Math.min(maxTs || 34, Math.floor(avail / w)));
-  const dpr = Math.min(3, window.devicePixelRatio || 1);
-  cv.width = ts * w * dpr; cv.height = ts * h * dpr;
-  cv.style.width = ts * w + 'px'; cv.style.height = ts * h + 'px';
-  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return { ctx, ts };
-}
-function rr(ctx, x, y, w, h, fill, r){ r = r == null ? Math.min(w, h) * 0.18 : r; ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
-function glyph(ctx, cx, cy, size, txt, col, weight){ ctx.fillStyle = col; ctx.font = (weight || 900) + ' ' + Math.max(8, Math.floor(size)) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, cx, cy + size * 0.06); }
-function disc(ctx, ts, x, y, fill, txt, ring, txtCol){
-  const cx = x * ts + ts / 2, cy = y * ts + ts / 2, r = ts * 0.42;
-  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill();
-  ctx.lineWidth = Math.max(1.5, ts * 0.09); ctx.strokeStyle = ring || '#000'; ctx.stroke();
-  if (txt) glyph(ctx, cx, cy, ts * 0.5, txt, txtCol || '#000');
-}
-function facing(ctx, ts, e, col){
-  const d = G.DIR[e.dir]; if (!d) return;
-  const cx = e.x * ts + ts / 2, cy = e.y * ts + ts / 2, r = ts * 0.5;
-  const tx = cx + d[0] * r, ty = cy + d[1] * r, px = -d[1] * ts * 0.16, py = d[0] * ts * 0.16;
-  ctx.beginPath(); ctx.moveTo(tx + d[0] * ts * 0.12, ty + d[1] * ts * 0.12); ctx.lineTo(tx + px, ty + py); ctx.lineTo(tx - px, ty - py); ctx.closePath();
-  ctx.fillStyle = col || '#ffd94d'; ctx.fill();
-}
-function badge(ctx, ts, x, y, txt, col){
-  const cx = x * ts + ts * 0.85, cy = y * ts + ts * 0.12, r = ts * 0.24;
-  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#000'; ctx.stroke();
-  glyph(ctx, cx, cy, ts * 0.32, txt, '#000');
-}
-
-function drawTile(ctx, ts, x, y, ch, z, lv, o){
-  const X = x * ts, Y = y * ts;
-  if (!lv){ ctx.fillStyle = '#061529'; ctx.fillRect(X, Y, ts, ts); ctx.fillStyle = 'rgba(120,160,210,.12)'; ctx.fillRect(X + ts / 2 - 1, Y + ts / 2 - 1, 2, 2); return; }
-  if (ch === '#'){ ctx.fillStyle = '#a3c4ea'; ctx.fillRect(X, Y, ts, ts); ctx.fillStyle = 'rgba(10,30,60,.18)'; ctx.fillRect(X, Y + ts - 2, ts, 2); return; }
-  ctx.fillStyle = ZCOL[z] || ZCOL.s; ctx.fillRect(X, Y, ts, ts);
-  ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 1; ctx.strokeRect(X + .5, Y + .5, ts - 1, ts - 1);
-  const det = lv >= 2, p = Math.max(1.5, ts * 0.12);
-  switch (ch){
-    case 'D': ctx.strokeStyle = '#8fb6e0'; ctx.lineWidth = 2; ctx.strokeRect(X + p, Y + p, ts - 2 * p, ts - 2 * p); break;
-    case 'd': ctx.setLineDash([3, 3]); ctx.strokeStyle = '#8fb6e0'; ctx.lineWidth = 1.5; ctx.strokeRect(X + p, Y + p, ts - 2 * p, ts - 2 * p); ctx.setLineDash([]); break;
-    case 'L': rr(ctx, X + 1, Y + 1, ts - 2, ts - 2, '#d68b33'); glyph(ctx, X + ts / 2, Y + ts / 2, ts * 0.55, '鍵', '#3a1d00'); break;
-    case 'K': rr(ctx, X + 1, Y + 1, ts - 2, ts - 2, '#2a9fd0'); glyph(ctx, X + ts / 2, Y + ts / 2, ts * 0.6, '◆', '#eaf8ff'); break;
-    case 'V': rr(ctx, X + 1, Y + 1, ts - 2, ts - 2, '#e3b93d'); ctx.beginPath(); ctx.arc(X + ts / 2, Y + ts / 2, ts * 0.28, 0, Math.PI * 2); ctx.lineWidth = Math.max(1.5, ts * 0.1); ctx.strokeStyle = '#4a3500'; ctx.stroke(); glyph(ctx, X + ts / 2, Y + ts / 2, ts * 0.3, '+', '#4a3500'); break;
-    case '=': rr(ctx, X + 1, Y + ts * 0.18, ts - 2, ts * 0.64, '#6b543c', 2); break;
-    case 'R': case 'r':
-      rr(ctx, X + 1, Y + ts * 0.18, ts - 2, ts * 0.64, '#6b543c', 2);
-      if (ch === 'R' && det && o.time === 'day') glyph(ctx, X + ts / 2, Y + ts / 2, ts * 0.5, '¥', '#ffe27a');
-      break;
-    case 'T': rr(ctx, X + p, Y + p, ts - 2 * p, ts * 0.62, '#0b1a10', 2); ctx.fillStyle = '#39e27a'; ctx.fillRect(X + p * 1.8, Y + p * 1.8, ts - 3.6 * p, ts * 0.62 - 1.6 * p); ctx.fillStyle = '#0b1a10'; ctx.fillRect(X + ts * 0.4, Y + ts * 0.7, ts * 0.2, ts * 0.18); break;
-    case 'B': rr(ctx, X + 1, Y + 1, ts - 2, ts - 2, '#8494ab', 2); ctx.strokeStyle = '#3c4659'; ctx.lineWidth = 1; ctx.strokeRect(X + ts * 0.2, Y + ts * 0.2, ts * 0.28, ts * 0.28); ctx.strokeRect(X + ts * 0.52, Y + ts * 0.2, ts * 0.28, ts * 0.28); ctx.strokeRect(X + ts * 0.2, Y + ts * 0.52, ts * 0.28, ts * 0.28); ctx.strokeRect(X + ts * 0.52, Y + ts * 0.52, ts * 0.28, ts * 0.28); break;
-    case 'b': {
-      rr(ctx, X + 1, Y + 1, ts - 2, ts - 2, '#465165', 2);
-      const op = o.S && o.S.opened && o.S.opened[y * o.S.w + x];
-      if (op && op.v > 0){ ctx.beginPath(); ctx.arc(X + ts / 2, Y + ts / 2, ts * 0.18, 0, Math.PI * 2); ctx.fillStyle = '#ffd94d'; ctx.fill(); }
-      else glyph(ctx, X + ts / 2, Y + ts / 2, ts * 0.45, '×', '#8a95a8');
-      break;
-    }
-    case '$': if (det){ for (let k = 0; k < 3; k++) rr(ctx, X + ts * 0.15, Y + ts * (0.52 - k * 0.15), ts * 0.7, ts * 0.26, k % 2 ? '#3fae6a' : '#53c97f', 2); glyph(ctx, X + ts / 2, Y + ts * 0.28, ts * 0.32, '¥', '#0c3a1e'); } break;
-    case 'G': if (det){ rr(ctx, X + ts * 0.12, Y + ts * 0.5, ts * 0.36, ts * 0.26, '#f2c23a', 2); rr(ctx, X + ts * 0.52, Y + ts * 0.5, ts * 0.36, ts * 0.26, '#f2c23a', 2); rr(ctx, X + ts * 0.3, Y + ts * 0.24, ts * 0.4, ts * 0.26, '#ffd95c', 2); } break;
-    case 'P': if (det){ ctx.save(); ctx.translate(X + ts / 2, Y + ts / 2); ctx.rotate(-0.2); rr(ctx, -ts * 0.26, -ts * 0.3, ts * 0.52, ts * 0.6, '#fffbe8', 2); ctx.fillStyle = '#b44'; ctx.fillRect(-ts * 0.16, -ts * 0.12, ts * 0.32, 1.5); ctx.fillRect(-ts * 0.16, ts * 0.02, ts * 0.32, 1.5); ctx.restore(); } break;
-    case 'Z': if (det || o.intelCams){
-      const on = o.S && o.S.mode === 'exec' ? G.laserOn(o.S, x, y) : false, next = o.S && o.S.mode === 'exec' ? G.laserOn(o.S, x, y, o.S.turn + 1) : false;
-      ctx.fillStyle = '#ff3b3b'; ctx.fillRect(X + 1, Y + ts * 0.4, ts * 0.12, ts * 0.2); ctx.fillRect(X + ts - 1 - ts * 0.12, Y + ts * 0.4, ts * 0.12, ts * 0.2);
-      if (on){ ctx.fillStyle = 'rgba(255,40,40,.35)'; ctx.fillRect(X, Y, ts, ts); ctx.fillStyle = '#ff4040'; ctx.fillRect(X, Y + ts * 0.46, ts, Math.max(2, ts * 0.08)); }
-      else { ctx.setLineDash([2, 3]); ctx.strokeStyle = 'rgba(255,90,90,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X, Y + ts / 2); ctx.lineTo(X + ts, Y + ts / 2); ctx.stroke(); ctx.setLineDash([]); }
-      if (o.S && o.S.mode === 'exec' && next !== on) glyph(ctx, X + ts * 0.8, Y + ts * 0.2, ts * 0.3, next ? '●' : '○', '#ff8080');
-    } break;
-  }
-}
-
-/* 銀行の図面を描く（下見・作戦・実行の共通） */
-function drawBank(cv, B, o){
-  const { ctx, ts } = prepCanvas(cv, B.w, B.h, o.maxTs, o.tex);
-  o.S = B;
-  for (let y = 0; y < B.h; y++) for (let x = 0; x < B.w; x++){
-    const i = y * B.w + x; drawTile(ctx, ts, x, y, B.t[i], B.z[i], o.known[i], o);
-  }
-  if (o.vis) for (let i = 0; i < B.t.length; i++) if (o.known[i] && !o.vis.has(i)){ ctx.fillStyle = 'rgba(2,8,18,.38)'; ctx.fillRect((i % B.w) * ts, ((i / B.w) | 0) * ts, ts, ts); }
-  if (o.reach){ const { dist, ap } = o.reach; ctx.fillStyle = o.flat ? 'rgba(95,227,154,.3)' : 'rgba(95,227,154,.17)'; for (let i = 0; i < dist.length; i++) if (dist[i] > 0 && dist[i] <= ap) ctx.fillRect((i % B.w) * ts, ((i / B.w) | 0) * ts, ts, ts); }
-  /* 視界 */
-  const ents = o.ents || [];
-  for (const w of ents){
-    if (w.down || w.off || (w.kind === 'cam' && B.hack && B.hack.cams)) continue;
-    if (w.kind === 'civ' && (B.loud || B.alarm)) continue;
-    let col = 'rgba(255,214,70,.2)';
-    if (w.kind === 'cam') col = w.sus ? 'rgba(255,60,60,' + (0.22 + w.sus * 0.06) + ')' : 'rgba(255,70,70,.2)';
-    else if (w.kind === 'civ') col = 'rgba(255,150,220,.17)';
-    else if (w.state === 'alert') col = 'rgba(255,140,30,.34)';
-    else if (w.state === 'hunt') col = 'rgba(255,60,60,.22)';
-    ctx.fillStyle = col;
-    for (const i of G.coneTiles(B, w)) ctx.fillRect((i % B.w) * ts, ((i / B.w) | 0) * ts, ts, ts);
-  }
-  if (B.smoke) for (const s of B.smoke){ ctx.fillStyle = 'rgba(200,210,225,.55)'; ctx.fillRect((s.x - 1) * ts, (s.y - 1) * ts, ts * 3, ts * 3); }
-  if (B.gasFx){ ctx.fillStyle = 'rgba(160,255,160,.35)'; ctx.fillRect((B.gasFx.x - 1) * ts, (B.gasFx.y - 1) * ts, ts * 3, ts * 3); }
-  /* 巡回ルート */
-  if (o.routes) for (const g of B.guards){
-    if (g.route.length < 2 || g.down) continue;
-    ctx.strokeStyle = g.dog ? 'rgba(255,170,90,.55)' : 'rgba(255,230,120,.5)'; ctx.lineWidth = Math.max(1.2, ts * 0.07); ctx.setLineDash([ts * 0.2, ts * 0.2]);
-    ctx.beginPath(); g.route.forEach(([x, y], k) => { const px = x * ts + ts / 2, py = y * ts + ts / 2; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
-  }
-  /* 逃走車 */
-  if (o.car && !o.flat){ const cx = o.car.x * ts + ts / 2, cy = o.car.y * ts + ts / 2; rr(ctx, cx - ts * 0.48, cy - ts * 0.32, ts * 0.96, ts * 0.64, '#ffd94d', ts * 0.18); glyph(ctx, cx, cy, ts * 0.42, '車', '#1d1400'); }
-  /* マーカー */
-  if (!o.flat) for (const m of o.marks || []){ const cx = m.x * ts + ts / 2, cy = m.y * ts + ts / 2; ctx.beginPath(); ctx.arc(cx, cy, ts * 0.4, 0, Math.PI * 2); ctx.fillStyle = m.col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#000'; ctx.stroke(); glyph(ctx, cx, cy, ts * 0.46, m.t, '#000'); }
-  /* 敵・客 */
-  if (!o.flat) for (const w of ents){
-    if (w.kind === 'cam'){
-      const cx = w.x * ts + ts / 2, cy = w.y * ts + ts / 2;
-      rr(ctx, cx - ts * 0.3, cy - ts * 0.3, ts * 0.6, ts * 0.6, (w.off || (B.hack && B.hack.cams)) ? '#555' : '#222', 3);
-      ctx.beginPath(); ctx.arc(cx, cy, ts * 0.13, 0, Math.PI * 2); ctx.fillStyle = (w.off || (B.hack && B.hack.cams)) ? '#777' : (w.sus ? '#ff2b2b' : '#ff6b6b'); ctx.fill();
-      if (!(w.off || (B.hack && B.hack.cams))){ facing(ctx, ts, w, '#ff6b6b'); if (w.sus) badge(ctx, ts, w.x, w.y, String(w.sus), w.sus >= 3 ? '#ff5d5d' : '#ffa23d'); if (w.body) badge(ctx, ts, w.x, w.y, '！', '#ff5d5d'); }
-    } else if (w.kind === 'civ'){
-      disc(ctx, ts, w.x, w.y, (B.loud || B.alarm) ? '#887' : '#f3b6d6', w.sub === 'teller' ? '行' : '客');
-      if (!(B.loud || B.alarm)) facing(ctx, ts, w, '#ffb6e0');
-    } else if (w.kind === 'guard'){
-      if (w.down){ disc(ctx, ts, w.x, w.y, '#5b6577', 'z', '#222', '#ddd'); if (w.dropKey) badge(ctx, ts, w.x, w.y, '鍵', '#7fd6ff'); continue; }
-      disc(ctx, ts, w.x, w.y, w.dog ? '#c98a4b' : '#5b9dff', w.dog ? '犬' : '警', '#000');
-      facing(ctx, ts, w, w.state === 'alert' ? '#ffa23d' : '#ffd94d');
-      if (w.state === 'alert') badge(ctx, ts, w.x, w.y, '？', '#ffa23d');
-      if (w.state === 'hunt') badge(ctx, ts, w.x, w.y, '！', '#ff5d5d');
-      if (w.key && o.showKey) badge(ctx, ts, w.x, w.y, '鍵', '#7fd6ff');
-    }
-  }
-  if (!o.flat) for (const p of B.police || []) disc(ctx, ts, p.x, p.y, '#ff5d5d', '警', '#1a3cff', '#fff');
-  /* 仲間 */
-  if (B.crew && !o.flat) B.crew.forEach((c, k) => {
-    if (c.status !== 'in') return;
-    disc(ctx, ts, c.x, c.y, c.d.color, SHORT[c.id] || '?', k === o.sel ? '#fff' : '#000');
-    if (k === o.sel){ ctx.beginPath(); ctx.arc(c.x * ts + ts / 2, c.y * ts + ts / 2, ts * 0.55, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = '#ffd94d'; ctx.stroke(); }
-    if (c.load.length) badge(ctx, ts, c.x, c.y, String(G.loadW(c) || '¥'), '#5fe39a');
-  });
-  /* 移動の予告 */
-  if (o.path && o.path.length){
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(2, ts * 0.1); ctx.setLineDash([ts * 0.15, ts * 0.12]); ctx.beginPath();
-    ctx.moveTo(o.path.from[0] * ts + ts / 2, o.path.from[1] * ts + ts / 2); for (const [x, y] of o.path) ctx.lineTo(x * ts + ts / 2, y * ts + ts / 2); ctx.stroke(); ctx.setLineDash([]);
-    const [lx, ly] = o.path[o.path.length - 1]; ctx.strokeStyle = '#ffd94d'; ctx.lineWidth = 2.5; ctx.strokeRect(lx * ts + 2, ly * ts + 2, ts - 4, ts - 4);
-  }
-  if (o.targets){ ctx.strokeStyle = '#ffa23d'; ctx.lineWidth = 2; for (const [x, y] of o.targets) ctx.strokeRect(x * ts + 3, y * ts + 3, ts - 6, ts - 6); }
-  return ts;
-}
-function tileAt(cv, e, w){ const r = cv.getBoundingClientRect(), ts = r.width / w; return [Math.floor((e.clientX - r.left) / ts), Math.floor((e.clientY - r.top) / ts)]; }
-
-/* ---------- 逃走マップの描画 ---------- */
-function drawCity(cv, C, o){
-  const { ctx, ts } = prepCanvas(cv, C.w, C.h, o.maxTs || 40, o.tex);
-  const T = o.t || C.t;
-  const showSpecial = (ch, x, y) => o.intel || ch === 'H' || ch === 'X' || (o.seen && o.seen.has(y * C.w + x));
-  for (let y = 0; y < C.h; y++) for (let x = 0; x < C.w; x++){
-    const ch = T[y * C.w + x], X = x * ts, Y = y * ts;
-    if (ch === '#' || ((ch === 'g' || ch === 'C' || ch === 'P') && !showSpecial(ch, x, y))){
-      ctx.fillStyle = '#123150'; ctx.fillRect(X, Y, ts, ts);
-      ctx.fillStyle = 'rgba(160,200,240,.13)'; ctx.fillRect(X + ts * 0.2, Y + ts * 0.25, ts * 0.18, ts * 0.18); ctx.fillRect(X + ts * 0.6, Y + ts * 0.25, ts * 0.18, ts * 0.18); ctx.fillRect(X + ts * 0.2, Y + ts * 0.6, ts * 0.18, ts * 0.18);
-      ctx.strokeStyle = 'rgba(255,255,255,.05)'; ctx.strokeRect(X + .5, Y + .5, ts - 1, ts - 1);
-      continue;
-    }
-    ctx.fillStyle = o.snow ? '#4a5c74' : '#34475f'; ctx.fillRect(X, Y, ts, ts);
-    if (ch === ','){ ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(X + ts / 2 - 1, Y + ts / 2 - 1, 2, 2); }
-    if (ch === 'H'){ rr(ctx, X + 2, Y + 2, ts - 4, ts - 4, '#ffd94d'); glyph(ctx, X + ts / 2, Y + ts / 2, ts * 0.55, '隠', '#1d1400'); }
-    if (ch === 'X'){ rr(ctx, X + 2, Y + 2, ts - 4, ts - 4, '#5fe39a'); glyph(ctx, X + ts / 2, Y + ts / 2, ts * 0.55, '高', '#05301a'); }
-    if (ch === 'g'){ rr(ctx, X + 2, Y + 2, ts - 4, ts - 4, '#7c8aa0'); glyph(ctx, X + ts / 2, Y + ts / 2, ts * 0.5, 'Ｐ', '#fff'); }
-    if (ch === 'C'){ rr(ctx, X + 2, Y + 2, ts - 4, ts - 4, '#b58cff'); glyph(ctx, X + ts / 2, Y + ts / 2, ts * 0.5, '換', '#1e0a40'); }
-    if (ch === 'P'){ ctx.fillStyle = '#123150'; ctx.fillRect(X, Y, ts, ts); rr(ctx, X + 2, Y + 2, ts - 4, ts - 4, '#3d6dff'); glyph(ctx, X + ts / 2, Y + ts / 2, ts * 0.5, '署', '#fff'); }
-  }
-  /* 銀行 */
-  for (const [sx, sy] of [C.starts[o.startIdx || 0]]){ rr(ctx, 0 * ts + 2, sy * ts - ts * 0.9, ts - 4, ts * 0.8, '#e3b93d'); glyph(ctx, ts / 2, sy * ts - ts * 0.5, ts * 0.5, '銀', '#3a2a00'); }
-  if (o.reach){ ctx.fillStyle = 'rgba(95,227,154,.25)'; const { dist, sp } = o.reach; for (let i = 0; i < dist.length; i++) if (dist[i] > 0 && dist[i] <= sp) ctx.fillRect((i % C.w) * ts, ((i / C.w) | 0) * ts, ts, ts); }
-  if (o.es){
-    const es = o.es;
-    if (!o.flat) for (const k of es.crowds){ ctx.fillStyle = 'rgba(95,227,154,.6)'; ctx.fillRect(k.x * ts + 2, k.y * ts + 2, ts - 4, ts - 4); glyph(ctx, k.x * ts + ts / 2, k.y * ts + ts / 2, ts * 0.42, '群', '#052'); }
-    if (!o.flat) for (const k of es.spikes) glyph(ctx, k.x * ts + ts / 2, k.y * ts + ts / 2, ts * 0.6, '▲', '#c0c8d8');
-    /* パトカーの視線 */
-    for (const p of es.police){
-      if (!G.esPoliceVisible(es, p)) continue;
-      ctx.fillStyle = 'rgba(255,70,70,.16)';
-      for (const [dx, dy] of G.N4){ for (let k = 1; k <= 5; k++){ const x = p.x + dx * k, y = p.y + dy * k; if (G.esAt(es, x, y) === '#' || G.esAt(es, x, y) === 'P') break; ctx.fillRect(x * ts, y * ts, ts, ts); } }
-    }
-    if (es.heli){ ctx.fillStyle = 'rgba(255,70,70,.14)'; ctx.fillRect((es.heli.x - 2) * ts, (es.heli.y - 2) * ts, ts * 5, ts * 5); }
-    if (!o.flat) for (const p of es.police){
-      if (!G.esPoliceVisible(es, p)) continue;
-      const cx = p.x * ts + ts / 2, cy = p.y * ts + ts / 2;
-      rr(ctx, cx - ts * 0.42, cy - ts * 0.3, ts * 0.84, ts * 0.6, '#f4f6fb', ts * 0.14);
-      ctx.fillStyle = '#111'; ctx.fillRect(cx - ts * 0.42, cy - ts * 0.04, ts * 0.84, ts * 0.2);
-      ctx.fillStyle = p.mode === 'chase' ? '#ff2b2b' : '#7a2b2b'; ctx.fillRect(cx - ts * 0.12, cy - ts * 0.38, ts * 0.24, ts * 0.12);
-      if (p.stun > 0) badge(ctx, ts, p.x, p.y, 'z', '#9aa');
-      else if (p.mode === 'chase') badge(ctx, ts, p.x, p.y, '！', '#ff5d5d');
-      else if (p.mode === 'search' || p.mode === 'check') badge(ctx, ts, p.x, p.y, '？', '#ffa23d');
-    }
-    if (es.heli && !o.flat){ const cx = es.heli.x * ts + ts / 2, cy = es.heli.y * ts + ts / 2; ctx.beginPath(); ctx.arc(cx, cy, ts * 0.38, 0, Math.PI * 2); ctx.fillStyle = '#222'; ctx.fill(); ctx.strokeStyle = '#ff5d5d'; ctx.lineWidth = 2; ctx.stroke(); glyph(ctx, cx, cy, ts * 0.42, 'ヘ', '#fff'); }
-    if (es.lastKnown && es.chased){ ctx.strokeStyle = 'rgba(255,90,90,.8)'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1.5; ctx.strokeRect(es.lastKnown.x * ts + 3, es.lastKnown.y * ts + 3, ts - 6, ts - 6); ctx.setLineDash([]); }
-    const cx = es.px * ts + ts / 2, cy = es.py * ts + ts / 2;
-    if (!o.flat) rr(ctx, cx - ts * 0.44, cy - ts * 0.32, ts * 0.88, ts * 0.64, es.hidden ? '#8a7a30' : '#ffd94d', ts * 0.16); if (!o.flat) glyph(ctx, cx, cy, ts * 0.44, '逃', '#1d1400');
-    if (es.seen && !o.flat) badge(ctx, ts, es.px, es.py, '！', '#ff5d5d');
-  }
-  if (o.path && o.path.length){
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(2, ts * 0.1); ctx.setLineDash([ts * 0.15, ts * 0.12]); ctx.beginPath();
-    ctx.moveTo(o.path.from[0] * ts + ts / 2, o.path.from[1] * ts + ts / 2); for (const [x, y] of o.path) ctx.lineTo(x * ts + ts / 2, y * ts + ts / 2); ctx.stroke(); ctx.setLineDash([]);
-    const [lx, ly] = o.path[o.path.length - 1]; ctx.strokeStyle = '#ffd94d'; ctx.lineWidth = 2.5; ctx.strokeRect(lx * ts + 2, ly * ts + 2, ts - 4, ts - 4);
-  }
-  return ts;
-}
-
 /* ---------- タイトル ---------- */
 function showTitle(){
   show('title');
-  const cv = $('#titleCv');
   const r = G.newRun(1); r.known.fill(2); r.intel.patrol.night = true; r.intel.cams = true;
   const B = G.buildState(r, 'night');
   B.crew = [{ id:'boss', d:G.CREW_BY.boss, x:6, y:0, status:'in', load:[] }, { id:'nezumi', d:G.CREW_BY.nezumi, x:5, y:0, status:'in', load:[] }];
   const to = { known:r.known, ents:B.guards.concat(B.cams), routes:false, time:'night', maxTs:22, car:{ x:3, y:0 } };
-  if (R3.ok) R3.title($('#t3'), B, to); else drawBank(cv, B, to);
+  if (R3.ok) R3.view('title').title($('#t3'), B, to);
+  else { $('#t3').innerHTML = '<div class="panel" style="text-align:center">⚠ このゲームは3D表示（WebGL）を使います。<br>この端末・ブラウザでは3D表示を開けませんでした。別のブラウザ（Chrome・Safariなど）で開いてみてください。</div>'; $('#btnStart').disabled = true; }
 }
 function howTo(){
   modal('遊び方', [
@@ -2411,7 +2287,7 @@ function scoutHTML(st){
     [it.escape, '逃走マップの詳細（警察署・ガレージ）']
   ];
   const fx = G.heatEffects(run);
-  let h = timeToggle(st) + '<div class="cvwrap"><canvas id="pCv"></canvas></div>' + LEGEND;
+  let h = timeToggle(st) + '<div class="cvwrap"><div class="v3" id="pV"></div></div>' + LEGEND;
   h += '<div class="panel"><h3>わかっていること</h3><ul class="intel">' + intel.map(([ok, t]) => '<li class="' + (ok ? 'ok' : 'ng') + '">' + t + '</li>').join('') + '</ul>' +
     (fx.length ? '<p class="muted" style="margin-top:6px;color:#ffb0b0">🔥 警戒度の影響：' + fx.join('／') + '</p>' : '<p class="muted" style="margin-top:6px">🔥 警戒度30で警備員が増える。目立つ下見ほど警戒度が上がる。</p>') + '</div>';
   h += '<div class="panel"><h3>下見の行動（残り ' + (st.days - run.day) + '日）</h3>';
@@ -2422,7 +2298,7 @@ function scoutHTML(st){
       '<div class="act"><button class="btn' + (blk ? ' sub' : '') + '" data-scout="' + id + '"' + (blk ? ' disabled' : '') + '>' + (run.done[id] ? '済' : blk ? '×' : '実行') + '</button></div></div>';
   }
   h += '</div>';
-  if (it.escape) h += '<div class="panel"><h3>逃走マップ（試走済み）</h3><div class="cvwrap"><canvas id="pCity"></canvas></div><p class="muted">🏠隠れ家・🛣高速入口がゴール。署＝警察署、Ｐ＝ガレージ（見られずに入ると隠れられる）、換＝乗り換え地点。</p></div>';
+  if (it.escape) h += '<div class="panel"><h3>逃走マップ（試走済み）</h3><div class="cvwrap"><div class="v3" id="pCity"></div></div><p class="muted">🏠隠れ家・🛣高速入口がゴール。署＝警察署、Ｐ＝ガレージ（見られずに入ると隠れられる）、換＝乗り換え地点。</p></div>';
   h += '<button class="btn wide" data-tab="prep">🧰 準備へ進む →</button>';
   return h;
 }
@@ -2468,7 +2344,7 @@ function opHTML(st){
       ? '客と行員がいる。変装すれば紛れられる。' + (st.dayVaultOpen ? '金庫扉は開いている。' : '金庫扉は時間ロックで閉まっている。') + 'レジのお金も取れる。行動は' + st.turnLimit.day + 'ターンまで。'
       : '人は少ないが、すべて施錠されている。行動は' + st.turnLimit.night + 'ターンまで。') + '</small></button>').join('') + '</div>';
   }
-  h += '<div class="cvwrap"><canvas id="pCv"></canvas></div>';
+  h += '<div class="cvwrap"><div class="v3" id="pV"></div></div>';
   h += '<div class="panel"><h3>侵入口</h3>' + st.entries.map((e, k) => {
     const dis = e.time && !e.time.includes(run.time);
     return '<button class="opt' + (run.entry === e.id ? ' on' : '') + '" data-entry="' + e.id + '"' + (dis ? ' disabled' : '') + '>' + (k + 1) + '. ' + e.name + (e.need ? '（要：' + G.ITEM_BY[e.need].name + (run.items[e.need] ? ' ✔' : ' ✘') + '）' : '') + '<small>' + e.desc + '</small></button>';
@@ -2534,8 +2410,8 @@ function toastPlan(msg){
   p.textContent = msg; document.body.appendChild(p); setTimeout(() => p.remove(), 1800);
 }
 function drawPlanMaps(st){
-  const cv = $('#pCv');
-  if (cv){
+  const cv = $('#pV');
+  if (cv && R3.ok){
     const time = ui.tab === 'op' ? run.time : ui.showTime;
     const B = G.buildState(run, time);
     const marks = [];
@@ -2545,10 +2421,10 @@ function drawPlanMaps(st){
       const ex = st.exits.find(e => e.id === run.exit); car = { x:ex.x, y:ex.y };
       st.exits.forEach(e => { if (e.id !== run.exit) marks.push({ x:e.x, y:e.y, t:'車', col:'#6b7f99' }); });
     }
-    drawBank(cv, B, { known:run.known, ents:planEnts(B, time), routes:run.intel.patrol[time], time, marks, car, intelCams:run.intel.cams, maxTs:30 });
+    R3.view('plan').plan(cv, B, { known:run.known, ents:planEnts(B, time), routes:run.intel.patrol[time], time, marks, car, intelCams:run.intel.cams, viewKey:run.si + ':' + ui.tab + ':' + time });
   }
   const cc = $('#pCity');
-  if (cc) drawCity(cc, run.city, { intel:true, maxTs:30, snow:st.esc.snow });
+  if (cc && R3.ok) R3.view('pcity').city(cc, null, { city:run.city, intel:true, snow:st.esc.snow, viewKey:'c' + run.si });
 }
 
 /* ---------- 実行 ---------- */
@@ -2573,12 +2449,11 @@ function renderExec(){
   $('#xHud').innerHTML = '<span class="st">' + (S.time === 'day' ? '☀️' : '🌙') + ' ' + clock() + '・ターン ' + S.turn + '/' + S.limit + '</span>' +
     (S.alarm ? '<span class="st alarm">🚨 ' + (S.policeT > 0 ? '警察到着まで ' + S.policeT : '警察突入中！') + '</span>' : '<span class="st">🤫 気づかれていない</span>') +
     '<span class="st">💰 ' + yen(money) + ' / ノルマ ' + yen(st.norm) + '</span>' + (S.keycards ? '<span class="st">💳×' + S.keycards + '</span>' : '') + (S.hasCode ? '<span class="st">🔢 番号あり</span>' : '');
-  const cv = $('#xCv');
   let reach = null, path = null, targets = null;
   if (c && ui.target) targets = G.targetsFor(S, c, ui.target.t);
   else if (c && c.ap > 0){ const b = G.crewReach(S, c); reach = { dist:b.dist, ap:c.ap }; if (ui.prev){ path = G.movePath(S, c, ui.prev.x, ui.prev.y); if (path) path.from = [c.x, c.y]; } }
   const bo = { known:S.known, vis:S.vis, ents:G.visibleEntities(S), routes:run.intel.patrol[S.time], time:S.time, car:S.exit, reach, path, targets, sel:ui.sel, intelCams:run.intel.cams };
-  if (R3.ok) R3.bank($('#x3'), S, bo, execTap); else drawBank(cv, S, bo);
+  R3.view('exec').bank($('#x3'), S, bo, execTap);
   $('#xBanner').innerHTML = ui.target ? '<div class="banner"><span>🎯 ' + ({ gas:'睡眠ガスを投げる場所', jammer:'止めるカメラ', smoke:'煙幕を投げる場所' }[ui.target.t]) + 'をタップ</span><button id="btnCancelT">やめる</button></div>'
     : (ui.prev && path ? '<div class="banner"><span>もう一度タップで移動（' + path.length + 'AP）' + riskText(G.pathRisk(S, c, path)) + '</span><button id="btnCancelT">やめる</button></div>' : '');
   const ct = $('#btnCancelT'); if (ct) ct.onclick = () => { ui.target = null; ui.prev = null; renderExec(); };
@@ -2644,7 +2519,6 @@ function onAction(c, a){
   G.doAction(S, c, a);
   afterExec();
 }
-$('#xCv').addEventListener('click', e => { if (S) execTap(...tileAt($('#xCv'), e, S.w)); });
 function execTap(x, y){
   if (!S || S.over) return;
   if (x < 0 || y < 0 || x >= S.w || y >= S.h) return;
@@ -2698,8 +2572,8 @@ function renderEsc(){
   let reach = null, path = null;
   if (!es.over){ const b = G.esReach(es); reach = { dist:b.dist, sp:es.speed }; if (ui.eprev){ path = G.pathTo(b, es.w, ui.eprev.x, ui.eprev.y); if (path) path.from = [es.px, es.py]; } }
   const ei = Math.max(0, es.st.exits.findIndex(e => e.id === es.run.exit)) % 2;
-  const co = { t:es.t, es, intel:es.run.intel.escape, seen:es.known, reach, path, startIdx:ei, snow:es.st.esc.snow, maxTs:44 };
-  if (R3.ok) R3.city($('#e3'), es, co, escTap); else drawCity($('#eCv'), es.city, co);
+  const co = { t:es.t, es, intel:es.run.intel.escape, seen:es.known, reach, path, startIdx:ei, snow:es.st.esc.snow };
+  R3.view('esc').city($('#e3'), es, co, escTap);
   const box = $('#eActs'); box.innerHTML = '';
   const add = (label, fn, dis, cls) => { const b = document.createElement('button'); b.innerHTML = label; if (dis) b.disabled = true; if (cls) b.className = cls; b.onclick = fn; box.appendChild(b); };
   if (!es.over){
@@ -2716,7 +2590,6 @@ function renderEsc(){
   w.onclick = () => { if (ui.eprev && path){ const p = ui.eprev; ui.eprev = null; G.esMove(es, p.x, p.y); } else G.esMove(es, es.px, es.py); afterEsc(); };
   if (!es.over) dk.appendChild(w);
 }
-$('#eCv').addEventListener('click', e => { if (ES) escTap(...tileAt($('#eCv'), e, ES.w)); });
 function escTap(x, y){
   if (!ES || ES.over) return;
   if (x < 0 || y < 0 || x >= ES.w || y >= ES.h) return;
