@@ -155,6 +155,30 @@ h2 .n{flex:none;display:grid;place-items:center;width:32px;height:32px;border-ra
 
 /* 放送後 */
 .box{background:#000;border-radius:6px;padding:16px}
+.poll{margin-top:18px}
+.poll h2{margin-bottom:4px}
+.poll .upd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--sub);margin:0 0 10px}
+.poll .upd button{background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:5px 12px;font:inherit;font-weight:700;cursor:pointer}
+.poll .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 12px}
+.poll .stats div{background:#000;border:1px solid rgba(235,164,4,.45);border-radius:6px;padding:8px 4px;text-align:center;min-width:0}
+.poll .stats small{display:block;font-size:11px;color:var(--sub)}
+.poll .stats b{display:block;font-size:15px;color:var(--yellow);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.poll ol{list-style:none;margin:0;padding:0}
+.poll li{position:relative;display:grid;grid-template-columns:2.2em 1fr auto;align-items:center;gap:6px;margin:0 0 6px;padding:9px 12px 9px 6px;border-radius:6px;background:#000;overflow:hidden}
+.poll li .fill{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,rgba(156,36,32,.95),rgba(156,36,32,.55))}
+.poll li>*:not(.fill){position:relative}
+.poll li .rk{font-weight:900;color:var(--yellow);text-align:center;font-size:15px}
+.poll li .nm{min-width:0}
+.poll li .nm b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.poll li .nm small{font-size:12px;color:var(--sub)}
+.poll li .badge{display:inline-block;margin:0 8px 0 0;padding:1px 7px;border-radius:999px;background:var(--yellow);color:#000;font-size:11px;font-weight:900;vertical-align:2px}
+.poll li .pc{font-size:20px;font-weight:900;color:var(--yellow);text-align:right}
+.poll li.top{outline:3px solid var(--yellow);outline-offset:-3px}
+.poll li.mine .nm b::after{content:"（あなたの予想）";font-size:11px;color:var(--yellow);font-weight:700}
+.poll .more{width:100%;margin:4px 0 0;background:transparent;color:#fff;border:1px dashed rgba(255,255,255,.35);border-radius:6px;padding:9px;font:inherit;font-weight:700;cursor:pointer}
+.poll .meta{font-size:12px;color:var(--sub);margin:10px 0 0}
+.poll .wait{background:#000;border-radius:6px;padding:14px;font-size:14px;color:var(--sub);margin:0}
+.poll .go{display:block;text-align:center;margin:10px 0 0;color:var(--yellow);font-weight:900;font-size:14px}
 .box p{margin:0 0 8px;font-size:14px;color:var(--sub)}
 .box p:last-child{margin-bottom:0}
 .demo{background:#000;border:1px dashed var(--yellow);color:var(--yellow);font-size:13px;font-weight:700;padding:8px 12px;border-radius:4px;margin-top:16px}
@@ -243,6 +267,17 @@ footer .copy{margin-top:16px}
 <!-- ===== 放送前：優勝予想 ===== -->
 <div class="panel" id="p-pre" role="tabpanel" aria-labelledby="t-pre" hidden>
   <p class="intro">放送前に、優勝・2位・3位を予想しておこう。予想はこの端末に保存され、放送後に答え合わせできます。</p>
+  <section class="step poll" id="poll" aria-labelledby="hpoll" hidden>
+    <h2 id="hpoll">みんなの優勝予想</h2>
+    <p class="upd"><span id="pollAt">読み込み中…</span><button type="button" id="pollReload">↻ 更新</button></p>
+    <div class="stats"><div><small>予想の数</small><b id="pollN">—</b></div><div><small>いまの人気1位</small><b id="pollTop">—</b></div><div><small>あなたの優勝予想</small><b id="pollMine">まだ</b></div></div>
+    <ol id="pollList"></ol>
+    <button type="button" class="more" id="pollMore" hidden>10組すべて見る</button>
+    <p class="wait" id="pollWait" hidden></p>
+    <button class="xbtn wide" type="button" data-share="poll" id="pollShare" hidden></button>
+    <a class="go" href="#h1st" id="pollGo">↓ 自分の予想を作る</a>
+    <p class="meta">このサイトで作られた予想カードの集計です（非公式・参考）。1台につき最初の予想を1回数えます。放送開始の18:30で受付を締め切ります。</p>
+  </section>
   <section class="step" aria-labelledby="h1st">
     <h2 id="h1st"><span class="n">①</span>優勝・2位・3位を選ぶ</h2>
     <p class="hint" id="hint" aria-live="polite">まず優勝予想をタップ</p>
@@ -428,6 +463,95 @@ const store = {
 const X_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.3 4.7H5.5z"/></svg>';
 function xLabel(b, text) { b.innerHTML = X_ICON + '<span></span>'; b.lastChild.textContent = text; }
 
+// ============ みんなの優勝予想（Googleフォームに送り、公開CSVで集計） ============
+// 予想カードを作ったとき、優勝・2位・3位の組のid（shinku など）だけを送る。名前・根拠・端末の情報は送らない。
+// 1台につき最初の1回だけ送る。放送開始（ON_AIR）以降は送らない。
+const POLL_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLScJTePHAyyGN3MW5mq6pU-3G-TYTQpkyD4w0mKei5REQe5PPA/formResponse';   // フォームの formResponse の URL
+const POLL_ENTRY = ['entry.1224524356', 'entry.89383019', 'entry.209346718'];   // 優勝・2位・3位の欄（entry.数字）
+const POLL_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vREL2HYavNphF9cLIsoStP0LfoZGwuHXwys_9WMbvOUbPFOWz_hMxqL87CP5KNJ2_PVMOIv5q2v_PLg/pub?gid=857916282&single=true&output=csv';
+const POLL_MIN = 10;   // これより少ないうちは割合を出さない
+function pollSend(picks) {
+  if (!POLL_FORM || POLL_ENTRY.some(e => !e) || Date.now() >= ON_AIR) return;
+  if (store.get().polled) return;
+  try {
+    const body = new URLSearchParams();
+    picks.forEach((id, i) => body.append(POLL_ENTRY[i], id));
+    fetch(POLL_FORM, {method: 'POST', mode: 'no-cors', body}).catch(() => {});
+    store.patch('polled', 1);
+  } catch (e) {}
+}
+function csvRows(t) {
+  const out = []; let row = [], f = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (q) { if (ch === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ',') { row.push(f); f = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && t[i + 1] === '\n') i++; row.push(f); out.push(row); row = []; f = ''; }
+    else f += ch;
+  }
+  if (f || row.length) { row.push(f); out.push(row); }
+  return out;
+}
+let poll = null, pollOpen = false;   // poll = {counts, n, at}
+function pollRows() {
+  const rows = COMBIS.map(c => ({c, k: poll.counts[c.id] || 0})).sort((a, b) => b.k - a.k);
+  rows.forEach(r => { r.rank = 1 + rows.filter(o => o.k > r.k).length; r.pc = poll.n ? Math.round(r.k / poll.n * 1000) / 10 : 0; });   // 同じ数は同じ順位
+  return rows;
+}
+function pollRender() {
+  const box = $('poll'); if (!box || !poll) return;
+  box.hidden = false;
+  const mine = (store.get().pred || {}).picks;
+  $('pollMine').textContent = mine && byId(mine[0]) ? byId(mine[0]).name : 'まだ';
+  const t = new Date(poll.at);
+  $('pollAt').textContent = `更新 ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` + (Date.now() >= ON_AIR ? '（受付は締め切りました）' : '');
+  $('pollN').textContent = poll.n.toLocaleString() + '件';
+  const list = $('pollList'); list.textContent = '';
+  const few = poll.n < POLL_MIN;
+  $('pollWait').hidden = !few; $('pollShare').hidden = few;
+  if (few) {
+    $('pollTop').textContent = '集計中';
+    $('pollWait').textContent = `いま${poll.n}件。${POLL_MIN}件たまったら人気順を出します。`;
+    $('pollMore').hidden = true; return;
+  }
+  const rows = pollRows(), max = rows[0].k || 1;
+  $('pollTop').textContent = rows.filter(r => r.rank === 1).map(r => r.c.name).join('・');
+  rows.forEach((r, i) => {
+    if (!pollOpen && i >= 5) return;
+    const li = document.createElement('li');
+    const top = r.rank === 1;
+    li.className = (top ? 'top' : '') + (mine && mine[0] === r.c.id ? ' mine' : '');
+    li.innerHTML = '<span class="fill"></span><span class="rk"></span><span class="nm"><b></b><small></small></span><span class="pc"></span>';
+    li.querySelector('.fill').style.width = (r.k / max * 100) + '%';
+    li.querySelector('.rk').textContent = top ? '👑' : String(r.rank).padStart(2, '0');
+    li.querySelector('.nm b').textContent = r.c.name;
+    if (top) { const g = document.createElement('span'); g.className = 'badge'; g.textContent = '人気1位'; li.querySelector('.nm small').before(g); }
+    li.querySelector('.nm small').textContent = r.k.toLocaleString() + '票';
+    li.querySelector('.pc').textContent = r.pc + '%';
+    list.appendChild(li);
+  });
+  $('pollMore').hidden = false;
+  $('pollMore').textContent = pollOpen ? '上位5組だけにする' : '10組すべて見る';
+}
+let pollAt = 0;
+function pollLoad(force) {
+  if (!POLL_CSV || (!force && Date.now() - pollAt < 60000)) return;
+  pollAt = Date.now();
+  try {
+    fetch(POLL_CSV + '&t=' + Math.floor(Date.now() / 60000), {cache: 'no-store'}).then(r => r.ok ? r.text() : Promise.reject()).then(t => {
+      const counts = {}; let n = 0;
+      csvRows(t).slice(1).forEach(r => {
+        const w = (r[1] || '').trim(), s2 = (r[2] || '').trim(), s3 = (r[3] || '').trim();
+        // 10組のidとぴったり合い、3つとも別の組の回答だけを数える（テストやいたずらは捨てる）
+        if (!byId(w) || !byId(s2) || !byId(s3) || new Set([w, s2, s3]).size !== 3) return;
+        counts[w] = (counts[w] || 0) + 1; n++;
+      });
+      poll = {counts, n, at: Date.now()};
+      pollRender();
+    }).catch(() => {});
+  } catch (e) {}
+}
 // ============ タブ ============
 const TABS = ['pre', 'live', 'post'];
 function openTab(name, focus) {
@@ -438,6 +562,7 @@ function openTab(name, focus) {
   });
   $('result').hidden = true;
   if (name === 'post') renderPost();
+  if (name === 'pre') pollLoad();
   if (typeof renderRoad === 'function' && $('onAirNote')) try { renderRoad(); } catch (e) {}
   if (focus) $('t-' + name).focus();
 }
@@ -1010,6 +1135,34 @@ function drawVote() {
   return cv;
 }
 
+// ---- みんなの優勝予想（人気順）のカード ----
+function drawPoll() {
+  const [cv, ctx] = newCanvas();
+  frame(ctx, '非公式ファン企画 ・ 12/20 決勝', 'みんなの優勝予想');
+  ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+  fitText(ctx, `${poll.n.toLocaleString()}件の予想から、優勝に選ばれた割合`, W / 2, 392, W - 220, 36, 900);
+  const rows = pollRows(), max = rows[0].k || 1, top = 430, rh = 72, x = 110, w = W - 220;
+  rows.forEach((r, i) => {
+    const y = top + i * rh, h = rh - 12, mid = y + h / 2, first = r.rank === 1;
+    ctx.fillStyle = '#000'; rrect(ctx, x, y, w, h, 8); ctx.fill();
+    ctx.save(); rrect(ctx, x, y, w, h, 8); ctx.clip();
+    ctx.fillStyle = C.red; ctx.fillRect(x, y, w * r.k / max, h); ctx.restore();
+    if (first) { ctx.strokeStyle = metal(ctx, y, y + h); ctx.lineWidth = 5; rrect(ctx, x, y, w, h, 8); ctx.stroke(); }
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center'; ctx.fillStyle = C.gold; setFont(ctx, 32, 900, MONO);
+    ctx.fillText(first ? '👑' : String(r.rank), x + 48, mid + 2);
+    ctx.textAlign = 'left'; ctx.fillStyle = '#fff';
+    fitText(ctx, r.c.name, x + 96, mid + 2, w - 330, first ? 38 : 34, 900);
+    ctx.textAlign = 'right'; ctx.fillStyle = C.gold; setFont(ctx, first ? 42 : 36, 900, MONO);
+    ctx.fillText(r.pc + '%', x + w - 28, mid + 2);
+    ctx.textBaseline = 'alphabetic';
+  });
+  ctx.textAlign = 'center'; ctx.fillStyle = C.sub;
+  fitText(ctx, 'このサイトで作られた予想カードの集計（非公式・参考）', W / 2, 1200, W - 220, 26, 700);
+  footerLine(ctx);
+  return cv;
+}
+
 // ---- 告知用カード（白紙の採点表） ----
 function drawBlank() {
   const [cv, ctx] = newCanvas();
@@ -1093,6 +1246,8 @@ $('make').addEventListener('click', () => {
   if (picks.length !== 3 || !reason) return;
   const p = {picks: picks.slice(), reason: cleanFree(reason), conf: +conf.value, at: Date.now()};
   store.patch('pred', p);
+  pollSend(p.picks);
+  pollRender();
   const n = p.picks.map(id => byId(id).name);
   const text = `漫才採点表・優勝予想👑\n優勝：${n[0]}\n2位：${n[1]}\n3位：${n[2]}\n根拠は「${p.reason}」、自信度${p.conf}%。12/20の決勝、答え合わせが楽しみ。\n${TAGS}\n${SITE_URL}`;
   show(drawPrediction(p), `予想カード：優勝 ${n[0]}、2位 ${n[1]}、3位 ${n[2]}。根拠「${p.reason}」、自信度${p.conf}%`, text, '漫才採点表_優勝予想.png', '_pred');
@@ -1119,6 +1274,8 @@ $('makeSync').addEventListener('click', () => {
   track('make_sync', {sync: a.sync, demo: DEMO});
 });
 $('shareX').addEventListener('click', () => { if (last) shareImage(last); });
+$('pollReload').addEventListener('click', () => { $('pollAt').textContent = '読み込み中…'; pollLoad(true); });
+$('pollMore').addEventListener('click', () => { pollOpen = !pollOpen; pollRender(); });
 xLabel($('shareX'), 'Xでシェアする');
 // 各所のシェア：すべて画像つき
 const SHARE = {
@@ -1134,6 +1291,12 @@ const SHARE = {
     const champ = voteChamp(), nm = byId(vote).name;
     const tail = champ ? (champ === vote ? '。優勝的中！' : `。優勝は${byId(champ).name}でした`) : '！';
     return {cv: drawVote(), fname: `漫才採点表_最終決戦の一票_${nm}.png`, text: `最終決戦、わたしの一票は${nm}${tail}\n${TAGS}\n${SITE_URL}`};
+  },
+  poll: () => {
+    if (!poll || poll.n < POLL_MIN) return SHARE.page();
+    const top3 = pollRows().slice(0, 3).map(r => `${r.rank}位 ${r.c.name} ${r.pc}%`).join('\n');
+    return {cv: drawPoll(), fname: '漫才採点表_みんなの優勝予想.png',
+      text: `みんなの優勝予想（${poll.n.toLocaleString()}件）\n${top3}\nあなたの予想は？\n${TAGS}\n${SITE_URL}`};
   },
   page: () => ({cv: drawBlank(), fname: '漫才採点表.png',
     text: `漫才日本一の決勝、自分で採点しながら見る「漫才採点表」\n放送前は優勝予想、放送中は採点、放送後は審査員とのシンクロ率が出る\n${TAGS}\n${SITE_URL}`}),
@@ -1154,7 +1317,7 @@ const SHARE = {
       text: `わたしの採点と審査員のシンクロ率は${a.sync}%！\n${syncSay(a.sync)}${a.best ? '\nいちばん近い審査員：' + a.best.name : ''}\n${TAGS}\n${SITE_URL}`};
   }
 };
-const SHARE_LABEL = {first: 'ファーストラウンドの採点をXでシェア', vote: '最終決戦の一票だけXでシェア', page: 'このページをXでシェア', live: 'いまの採点表をXでポスト', wait: '採点表をXでポスト', sync: 'シンクロ率をXでポスト'};
+const SHARE_LABEL = {first: 'ファーストラウンドの採点をXでシェア', vote: '最終決戦の一票だけXでシェア', poll: 'みんなの優勝予想をXでシェア', page: 'このページをXでシェア', live: 'いまの採点表をXでポスト', wait: '採点表をXでポスト', sync: 'シンクロ率をXでポスト'};
 document.querySelectorAll('[data-share]').forEach(b => {
   xLabel(b, SHARE_LABEL[b.dataset.share]);
   b.addEventListener('click', () => shareImage({...SHARE[b.dataset.share](), ev: '_' + b.dataset.share}));
