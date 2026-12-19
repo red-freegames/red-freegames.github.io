@@ -580,12 +580,12 @@ function predRows() {
 function scoreRows() {
   const sc = crowd.score;
   return rankRows(COMBIS.filter(c => sc[c.id] && sc[c.id].n >= CROWD_MIN.score).map(c => ({c, k: Math.round(sc[c.id].sum / sc[c.id].n * 10) / 10})))
-    .map((r, i, a) => ({...r, val: r.k.toFixed(1) + '点', sub: crowd.score[r.c.id].n.toLocaleString() + '人が採点', frac: r.k - (a[a.length - 1].k - 3)}));   // 棒は最下位の少し下から伸ばして差を見せる
+    .map((r, i, a) => ({...r, val: r.k.toFixed(1) + '点', sub: '', frac: r.k - (a[a.length - 1].k - 3)}));   // 棒は最下位の少し下から伸ばして差を見せる
 }
 function voteRows() {
   const v = crowd.vote;
   return rankRows(COMBIS.filter(c => v.counts[c.id]).map(c => ({c, k: v.counts[c.id]})))
-    .map(r => ({...r, val: Math.round(r.k / v.n * 1000) / 10 + '%', sub: r.k.toLocaleString() + '票', frac: r.k}));
+    .map(r => ({...r, val: Math.round(r.k / v.n * 1000) / 10 + '%', sub: '', frac: r.k}));   // 票数は出さない
 }
 function fillList(list, rows, opt) {
   list.textContent = '';
@@ -645,7 +645,7 @@ function pollRender() {
     const sc = crowd.score[row.dataset.id];
     let el = row.querySelector('.crowd');
     if (!el) { el = document.createElement('span'); el.className = 'crowd'; row.querySelector('.nm').appendChild(el); }
-    el.textContent = sc && sc.n >= CROWD_MIN.score ? `みんなの平均 ${(sc.sum / sc.n).toFixed(1)}点（${sc.n.toLocaleString()}人）` : '';
+    el.textContent = sc && sc.n >= CROWD_MIN.score ? `みんなの平均 ${(sc.sum / sc.n).toFixed(1)}点` : '';
   });
   // 一票
   const cv = $('cVote');
