@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>背負いすぎ 〜背負ったものと、受け取らなかったもの〜｜RED FREE GAMES</title>
+<meta name="description" content="6歳から80歳まで、空から降ってくる家族旅行、趣味、飲み会、恋人、いい車……を受け止めて背負う3Dアクション。追いかけてくるプレッシャーをかわしながら、背負うほど動けなくなり、背負いすぎると倒れる。受け止めたものと受け取らなかったものから、あなたの「大事なもの」がわかる。">
+<meta property="og:title" content="背負いすぎ">
+<meta property="og:description" content="降ってくるプレッシャーを受け止めて、80歳まで歩く3Dアクション。受け止めたものと受け取らなかったものから、あなたの大事なものがわかる。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://red-freegames.github.io/seoi-sugi/">
+<meta property="og:site_name" content="RED FREE GAMES">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:image" content="https://red-freegames.github.io/seoi-sugi/og.png?v=3">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://red-freegames.github.io/seoi-sugi/og.png?v=3">
+<link rel="canonical" href="https://red-freegames.github.io/seoi-sugi/">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#2b211c;--sub:#7b6a60;--paper:#fffaf3;--line:#2b211c;--red:#d8452f;--ok:#2f9e6b}
+html,body{height:100%;overflow:hidden;background:#cfe8f5}
+body{font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;color:var(--ink);line-height:1.6;touch-action:none;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hidden{display:none!important}
+.btn{display:block;width:100%;border:3px solid var(--line);border-radius:14px;padding:12px;font-weight:900;font-size:16px;background:var(--red);color:#fff;box-shadow:0 4px 0 var(--line)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.btn.sub{background:var(--paper);color:var(--ink)}
+.btn+.btn{margin-top:10px}
+/* HUD */
+#hud{position:fixed;left:0;right:0;top:0;padding:10px 12px 0;display:flex;gap:8px;align-items:stretch;pointer-events:none;max-width:620px;margin:0 auto}
+.agebox{flex:none;width:84px;background:var(--ink);color:#fff;border-radius:14px;text-align:center;padding:5px 4px}
+.agebox .k{font-size:10.5px;opacity:.75}
+.agebox .v{font-size:28px;font-weight:900;line-height:1.1}
+.agebox .v small{font-size:13px}
+.meter{flex:1;background:rgba(255,250,243,.94);border:3px solid var(--line);border-radius:14px;padding:5px 10px}
+.meter .row{display:flex;justify-content:space-between;font-size:12px;font-weight:800}
+.meter .row .st{color:var(--red)}
+.meter .num{font-size:20px;font-weight:900;line-height:1.2}
+.meter .num small{font-size:11px;color:var(--sub);font-weight:700}
+.bar{position:relative;height:14px;border:2px solid var(--line);border-radius:9px;background:#efe6da;margin-top:3px;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:#7cc58b;transition:width .25s}
+.capbar{height:4px;border-radius:3px;background:rgba(43,33,28,.12);margin-top:3px;overflow:hidden}
+.capbar i{display:block;height:100%;background:#2b211c;opacity:.45;transition:width .6s}
+.score{flex:none;width:84px;background:rgba(255,250,243,.94);border:3px solid var(--line);border-radius:14px;text-align:center;padding:5px 4px}
+.score .k{font-size:10.5px;color:var(--sub);font-weight:800}
+.score .v{font-size:19px;font-weight:900;line-height:1.3}
+#back{display:none!important;position:fixed;right:10px;top:84px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;pointer-events:none;max-width:44vw}
+#back span{font-size:11px;opacity:.88;font-weight:800;background:rgba(255,255,255,.9);border:2px solid;border-radius:8px;padding:0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#back span.top{font-size:13px;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+#back em{font-style:normal;font-size:11px;font-weight:800;color:var(--ink);background:rgba(255,255,255,.7);border-radius:6px;padding:0 6px}
+#banner{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .5s;width:92vw}
+#banner.on{opacity:1}
+#banner small{display:block;font-size:18px;font-weight:900;color:#fff;text-shadow:0 2px 0 var(--ink),0 0 8px rgba(0,0,0,.4)}
+#banner b{font-size:clamp(24px,7vw,36px);font-weight:900;color:#fff;text-shadow:0 3px 0 var(--ink),0 0 10px rgba(0,0,0,.4)}
+#feed{position:fixed;left:12px;right:12px;bottom:16px;display:flex;flex-direction:column;gap:4px;align-items:center;pointer-events:none;max-width:560px;margin:0 auto}
+#feed p{font-size:13px;font-weight:800;background:rgba(255,250,243,.93);border:2px solid var(--line);border-radius:10px;padding:3px 10px;transition:opacity .6s;text-align:center}
+#feed p.good{border-color:var(--ok);color:#1d6e48}
+#feed p.bad{border-color:var(--red);color:#a52a18}
+.praise{margin:10px auto 0;font-size:14px;font-weight:800;line-height:1.7;max-width:30em}
+.bye{text-align:center;background:#fff6e6!important}
+.bye p{font-size:17px;font-weight:900;line-height:1.7;margin:4px 0}
+.bye small{color:var(--sub);font-weight:700}
+.ttl{margin:8px auto 4px;display:flex;flex-direction:column;align-items:center;gap:1px}
+.ttl .tk{font-size:11px;font-weight:900;color:var(--sub);letter-spacing:.2em}
+.ttl b{font-size:22px;font-weight:900}
+.ttl .tg{color:#e0a000;font-size:15px;letter-spacing:2px}.ttl .tg i{font-style:normal;color:#ddd2c4}
+.ttl small{font-size:11px;color:var(--sub);font-weight:700}
+.motto{margin:14px auto 12px;font-size:clamp(24px,7.4vw,34px);font-weight:900;line-height:1.35;text-align:center;color:var(--ink,#2b211c);text-shadow:0 3px 0 #fff,0 0 14px rgba(255,250,243,.9);letter-spacing:.02em}
+/* スマホ向け */
+.ctl .pc{display:none}
+@media (hover:hover) and (pointer:fine){.ctl .pc{display:inline}.ctl .sp{display:none}}
+@media (max-width:430px){
+  #hud{padding:8px 8px 0;gap:6px}
+  .agebox,.score{width:66px;border-radius:12px;padding:4px 2px}
+  .agebox .v{font-size:24px}.agebox .k,.score .k{font-size:9.5px}
+  .meter{padding:4px 8px;border-radius:12px}
+  .meter .row{font-size:11px}.meter .num{font-size:17px}.meter .num small{font-size:10px}
+  .bar{height:11px}
+  #feed{bottom:10px;left:8px;right:8px}
+  #feed p{font-size:12px;padding:2px 8px}
+  #feed p.big{font-size:14px}
+  .howto{font-size:13px;padding:12px 14px}
+  #banner{top:22%}
+  #banner small{font-size:15px}
+  #banner b{font-size:clamp(22px,6.4vw,28px)}
+}
+@media (max-height:760px){
+  #title h1{font-size:clamp(44px,13vw,64px)}
+  .motto{font-size:clamp(20px,6.2vw,26px);margin:10px auto 8px}
+  .howto{margin:10px 0 12px;font-size:12.5px;padding:10px 12px}
+  .howto li+li{margin-top:1px}
+}
+#feed p.big{font-size:16px;border-color:#7a5a2e;color:#5a3d16;padding:6px 14px}
+#feed p.dim{opacity:.0}
+#controls{position:fixed;left:0;right:0;bottom:0;padding:10px 12px 14px;display:flex;gap:10px;max-width:620px;margin:0 auto}
+#dropBtn{flex:1;border:3px solid var(--line);border-radius:16px;background:var(--ok);color:#fff;font-weight:900;font-size:16px;padding:10px 8px;box-shadow:0 4px 0 var(--line);position:relative;overflow:hidden;line-height:1.3}
+#dropBtn small{display:block;font-size:11.5px;font-weight:800;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dropBtn i{position:absolute;left:0;bottom:0;height:5px;background:rgba(255,255,255,.85)}
+#dropBtn:disabled{background:#8fa79a}
+#warn{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 0 0 rgba(216,69,47,0);transition:box-shadow .2s}
+#warn.on{box-shadow:inset 0 0 60px 20px rgba(216,69,47,.65)}
+#warnTxt{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);font-size:24px;font-weight:900;color:#fff;background:var(--red);border:3px solid var(--line);border-radius:14px;padding:4px 16px;pointer-events:none;white-space:nowrap}
+.keys{position:fixed;left:12px;bottom:100px;font-size:11px;color:var(--ink);opacity:.7;pointer-events:none}
+/* panels */
+.panel{position:fixed;inset:0;overflow-y:auto;padding:16px 12px 40px;background:rgba(243,235,224,.55);touch-action:pan-y}
+.panel .in{max-width:540px;margin:0 auto}
+#title .in{text-align:center;padding-top:4vh}
+#title h1{font-size:clamp(54px,16vw,84px);font-weight:900;letter-spacing:.04em;line-height:1.05;color:var(--ink);text-shadow:4px 4px 0 #fffaf3}
+#title h1 span{display:inline-block;transform:rotate(-4deg)}
+#title .catch{margin-top:6px;font-weight:900;display:inline-block;background:var(--ink);color:#fff;border-radius:10px;padding:2px 12px}
+.howto{background:rgba(255,250,243,.96);border:3px solid var(--line);border-radius:16px;padding:14px 16px;text-align:left;font-size:14px;margin:20px 0 16px}
+.howto b{display:block;font-size:15px;margin-bottom:4px}
+.howto ul{padding-left:1.2em}
+.howto li+li{margin-top:3px}
+.howto .k{display:inline-block;border:2px solid var(--line);border-radius:6px;padding:0 5px;font-size:12px;font-weight:800;background:#fff}
+.best{font-size:12.5px;color:var(--ink);margin-top:10px;font-weight:800}
+.topnav{display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;max-width:540px;margin:0 auto 4px}
+.topnav a{color:var(--ink)}
+#curtain{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity 1.6s;z-index:50;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px}
+#curtain.on{opacity:1;pointer-events:auto}
+#curtain.dark{background:#1b1a2e;color:#f3ecff}
+#curtain p{font-size:20px;font-weight:900;line-height:1.7}
+#curtain small{display:block;margin-top:10px;font-size:13px;opacity:.75}
+#last{background:rgba(243,235,224,.97)}
+#last h2{font-size:20px;font-weight:900;text-align:center;line-height:1.5;margin-top:10px}
+#last p.lead{font-size:13.5px;color:var(--sub);text-align:center;margin:4px 0 10px}
+.list{display:flex;flex-direction:column;gap:7px}
+.item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:2.5px solid var(--line);border-radius:12px;padding:8px 10px}
+.item .cat{flex:none;font-size:10.5px;font-weight:900;color:#fff;border-radius:6px;padding:1px 6px;min-width:52px;text-align:center}
+.item .nm{flex:1;font-weight:800;font-size:14.5px;line-height:1.35}
+.item .w{flex:none;font-weight:900;font-size:15px}
+.item .w.sup{color:var(--ok)}
+#result{background:#f3ebe0}
+.res-top{background:var(--paper);border:3px solid var(--line);border-radius:18px;padding:18px 16px;text-align:center;box-shadow:0 5px 0 var(--line)}
+.res-top .k{font-size:13px;font-weight:900;color:var(--sub)}
+.res-top .big{font-size:clamp(44px,13vw,64px);font-weight:900;line-height:1.15;margin:4px 0 6px}
+.res-top .body{font-size:14.5px;text-align:left;margin-top:8px}
+.res-top .fate{display:inline-block;margin-top:2px;font-size:13px;font-weight:900;border-radius:99px;padding:2px 12px;background:var(--ink);color:#fff}
+.res-top .sc{margin-top:8px;font-size:14px;font-weight:900}
+.res-top .sc b{font-size:26px}
+.res-sec{margin-top:14px;background:var(--paper);border:3px solid var(--line);border-radius:16px;padding:12px 14px}
+.res-sec h3{font-size:14px;font-weight:900;margin-bottom:6px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13.5px}
+.kv dt{color:var(--sub);font-weight:800}
+.kv dd{font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font-size:12.5px;font-weight:800;border-radius:8px;padding:1px 8px;border:2px solid;background:#fff}
+.chip.gone{opacity:.8;text-decoration:line-through}
+.chip.miss{opacity:.6;border-style:dashed}
+.rates{display:flex;flex-direction:column;gap:5px}
+.rate{display:grid;grid-template-columns:62px 1fr 40px;align-items:center;gap:8px;font-size:12.5px;font-weight:800}
+.rate .rb{height:12px;border-radius:7px;background:#ece3d8;overflow:hidden}
+.rate .rb i{display:block;height:100%}
+.rate span:last-child{text-align:right}
+.note{font-size:11.5px;color:var(--sub);margin-top:6px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:13px;font-weight:800;border-radius:12px;padding:9px 14px;max-width:92vw;opacity:0;transition:opacity .3s;pointer-events:none;z-index:60}
+#toast.on{opacity:1}
+footer{text-align:center;font-size:11.5px;color:var(--ink);padding:22px 10px 0;line-height:1.8}
+footer a{color:var(--ink)}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;background:#cfe8f5}
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9601375144116186"
+     crossorigin="anonymous"></script>
+<!-- Googleアナリティクス4（RED FREE GAMES 共通）。本番（github.io）でだけ計測する。画面には何も出さない -->
+<script data-ga="1">
+(function () {
+  var GA_ID = 'G-FC7LD0DJTQ';
+  if (!/\.github\.io$/.test(location.hostname)) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { dataLayer.push(arguments); };
+  gtag('js', new Date()); gtag('config', GA_ID);
+  var s = document.createElement('script'); s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA_ID); document.head.appendChild(s);
+})();
+</script>
+</head>
+<body>
+<div id="loading">読み込み中…</div>
+<canvas id="cv"></canvas>
+<div id="warn"></div>
+
+<div id="play" class="hidden">
+  <div id="hud">
+    <div class="agebox"><div class="k">いま</div><div class="v"><span id="age">6</span><small>歳</small></div></div>
+    <div class="meter">
+      <div class="row"><span>背中の重さ</span><span class="st" id="loadState">まだ歩ける</span></div>
+      <div class="num"><span id="load">0</span> <small>/ <span id="cap">40</span>（背負える量）</small></div>
+      <div class="bar"><i id="loadBar"></i></div>
+      <div class="capbar"><i id="capMark"></i></div>
+    </div>
+    <div class="score"><div class="k">人生の深み</div><div class="v" id="score">0</div></div>
+  </div>
+  <div id="back"></div>
+  <div id="banner"><small id="bAge"></small><b id="bTxt"></b></div>
+  <div id="warnTxt" class="hidden">背負いすぎ！ ムリしないで</div>
+  <div id="feed"></div>
+</div>
+
+<section id="title" class="panel">
+  <div class="in">
+    <nav class="topnav"><span>RED FREE GAMES</span><a href="https://red-freegames.github.io/">🎮 他のゲームを見る</a></nav>
+    <h1><span>背負い</span>すぎ</h1>
+    <p class="catch">背負ったものと、受け取らなかったもの。</p>
+    <p class="motto">自分が大事なものだと<br>思うものを<br>背負っていこう</p>
+    <div class="howto">
+      <b>遊び方</b>
+      <ul>
+        <li>空から降ってくるものを、左右に動いて受け止めて背負う。</li>
+        <li>背負うほど重くなる。<strong>全部は背負えない</strong>。背負いすぎると倒れる。</li>
+        <li><strong>分かれ道</strong>では、3つのうちひとつだけ選べる。</li>
+        <li>赤い「！」の<strong>プレッシャー</strong>は追いかけてくる。</li>
+      </ul>
+      <p style="margin-top:8px" class="ctl"><span class="sp">操作：画面を左右にドラッグ</span><span class="pc">操作：<span class="k">←</span><span class="k">→</span> キー（ドラッグでもOK）</span></p>
+    </div>
+    <button class="btn" id="startBtn">6歳から歩きはじめる</button>
+    <p class="best" id="bestLine"></p>
+    <footer>実況・配信・動画投稿・収益化OK<br><a href="https://red-freegames.github.io/">RED FREE GAMES</a> の他のゲームで遊ぶ<br>登場する人物・せりふはすべて架空です。</footer>
+  </div>
+</section>
+<section id="last" class="panel hidden"><div class="in" id="lastIn"></div></section>
+<section id="result" class="panel hidden"><div class="in" id="resultIn"></div></section>
+<div id="curtain"></div>
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+{
+const CAT = {
+  fam:   {n:'家族',     col:'#e0503f'},
+  work:  {n:'仕事',     col:'#3f66d0'},
+  dream: {n:'夢',       col:'#9150d8'},
+  friend:{n:'友だち',   col:'#1f9a6b'},
+  money: {n:'お金',     col:'#c98a00'},
+  seken: {n:'評価',     col:'#6f6f6f'},
+  love:  {n:'愛する人', col:'#d9437f'},
+  self:  {n:'自分',     col:'#168fa0'},
+  press: {n:'プレッシャー', col:'#3b3340'}
+};
+/* アイテム
+   n 名前 / c 分類 / w 重さ / a [降ってくる年齢の下限,上限] / q 受け止めたときのひとこと
+   hm 追いかけてくるプレッシャー（大事なものの判定に数えない）/ only ランダムには降らない（STEPS の fix 専用・変化専用）
+   x この年齢で自然に下りる（xm そのときの文） / life 背負ってから下りるまでの年数（なければ LIFE）
+   need 背負ったことがあるときだけ降る（配列はどれか）/ not 背負ったことがあれば降らない / alt 分かれ道で need を満たさないときの代わり
+   brings {id,k} 受け止めると k 年後に、ともなうプレッシャーが追いかけてくる
+   g 4年で重くなる量, gm その上限 / tn {age,id} 背負っていればこの年齢で変わる / rg {n,w,k} 受け取らないと k×3.5年後に後悔として追いかけてくる */
+const ITEMS = {
+  // 家族
+  ie:      {n:'帰る家',c:'fam',w:6,only:1,life:49,tn:{age:55,id:'kaigo'},q:'「おかえり」'},
+  ryokou:  {n:'家族旅行',c:'fam',w:8,a:[6,15],q:'「夏休み、どこ行く？」'},
+  bentou:  {n:'手作りのお弁当',c:'fam',w:6,a:[9,17],q:'「今日、からあげ入れといたよ」'},
+  tanjoubi:{n:'家族の誕生日会',c:'fam',w:6,a:[9,45],rep:3,q:'「ハッピーバースデー！」'},
+  kisei:   {n:'実家への帰省',c:'fam',w:6,a:[22,55],rep:2,q:'「たまには顔、見せなさいよ」'},
+  kodomo:  {n:'子ども',c:'fam',w:16,a:[28,38],life:22,brings:{id:'kyouiku',k:9},q:'「生まれました！」'},
+  undoukai:{n:'子どもの運動会',c:'fam',w:9,a:[40,50],need:'kodomo',q:'「見ててね！」'},
+  myhome:  {n:'マイホーム',c:'fam',w:12,a:[32,45],life:20,brings:{id:'loan',k:1},q:'「ここが、わたしたちの家」'},
+  mago:    {n:'孫',c:'fam',w:10,a:[58,72],need:'kodomo',alt:'oimei',q:'「じいじ、ばあば！」'},
+  oimei:   {n:'甥っ子・姪っ子',c:'fam',w:6,only:1,q:'「ねえ、あそぼ！」'},
+  shashin: {n:'家族写真',c:'fam',w:5,a:[60,76],q:'「はい、チーズ」'},
+  // 仕事
+  iinchou: {n:'生き物係',c:'work',w:5,a:[7,11],x:13,q:'「メダカに、えさあげた？」'},
+  captain: {n:'部活のキャプテン',c:'work',w:9,a:[13,17],x:18,q:'「お前に任せた」'},
+  naitei:  {n:'第一志望の内定',c:'work',w:12,a:[21,23],q:'「ぜひ、うちに来てください」'},
+  yarigai: {n:'やりがいのある仕事',c:'work',w:12,a:[24,40],q:'「ありがとう、助かったよ」'},
+  pj:      {n:'大きなプロジェクト',c:'work',w:13,a:[28,50],q:'「このプロジェクト、君に任せたい」'},
+  shoushin:{n:'昇進',c:'work',w:12,a:[33,47],brings:{id:'sekinin',k:1},q:'「次の課長は、君だと思ってる」'},
+  buka:    {n:'頼れる部下',c:'work',w:8,a:[38,55],q:'「ついていきます！」'},
+  kigyou:  {n:'独立・起業',c:'work',w:15,a:[35,50],brings:{id:'shikin',k:2},q:'「自分の会社、つくってみない？」'},
+  geneki:  {n:'生涯現役',c:'work',w:8,a:[62,75],q:'「まだまだ、やれるよ」'},
+  // 夢
+  yume:    {n:'将来の夢',c:'dream',w:6,only:1,life:12,q:'「大きくなったら、何になるの？」',rg:{n:'あのころの夢',w:7,k:5}},
+  rakugaki:{n:'ノートの落書き',c:'dream',w:5,a:[9,15],q:'「これ、描いたの？ うまいじゃん」'},
+  band:    {n:'バンド',c:'dream',w:10,a:[15,25],q:'「おれたち、絶対売れるって」'},
+  ryugaku: {n:'留学',c:'dream',w:12,a:[18,26],q:'「世界は、広いよ」'},
+  sakuhin: {n:'まだ誰にも見せていない作品',c:'dream',w:8,a:[15,35],q:'「いつか、見せたい」'},
+  sekai:   {n:'世界一周',c:'dream',w:12,a:[25,60],q:'「いつか、行こうと思ってた」'},
+  mise:    {n:'自分の店を持つ',c:'dream',w:14,a:[35,55],q:'「小さくていい。自分の店を」'},
+  itsuka:  {n:'いつかやりたいこと',c:'dream',w:8,a:[40,65],q:'「落ち着いたら、やろう」'},
+  shousetsu:{n:'書きかけの小説',c:'dream',w:7,a:[55,76],q:'「残りの人生で、書き上げたい」'},
+  // 友だち
+  tomo100: {n:'友だち100人',c:'friend',w:6,a:[6,9],q:'「友だち100人できるかな」'},
+  shinyu:  {n:'親友',c:'friend',w:8,a:[9,18],q:'「ずっと友だちでいような」',rg:{n:'疎遠になった親友',w:6,k:4}},
+  nakama:  {n:'部活の仲間',c:'friend',w:8,a:[13,18],q:'「最後の大会、勝とうぜ」'},
+  nomikai: {n:'飲み会',c:'friend',w:7,a:[20,45],rep:3,q:'「今日、軽く一杯どう？」'},
+  douki:   {n:'同期',c:'friend',w:7,a:[22,30],q:'「お互い、がんばろうな」'},
+  jimoto:  {n:'地元の友だち',c:'friend',w:6,a:[20,50],q:'「帰ってきたなら連絡しろよ」'},
+  dousou:  {n:'同窓会',c:'friend',w:5,a:[35,55],rep:2,q:'「久しぶり！ 変わらないね」'},
+  mukashi: {n:'昔からの友だち',c:'friend',w:7,a:[45,70],q:'「元気？ 今度ごはんでも」'},
+  chanomi: {n:'茶飲み友だち',c:'friend',w:5,a:[62,77],q:'「今日もいい天気ねえ」'},
+  // お金
+  otoshidama:{n:'お年玉',c:'money',w:4,a:[6,12],q:'「無駄づかいしないのよ」'},
+  baito:   {n:'バイト代',c:'money',w:7,a:[16,22],q:'「今月、けっこう入った！」'},
+  shoninkyu:{n:'初任給',c:'money',w:8,a:[22,23],q:'「親に、何かごちそうしよう」'},
+  bonus:   {n:'ボーナス',c:'money',w:9,a:[24,55],rep:2,q:'「今期は、がんばったな」'},
+  chokin:  {n:'貯金',c:'money',w:10,a:[25,60],q:'「通帳を見るのが楽しい」'},
+  toushi:  {n:'投資',c:'money',w:11,a:[30,60],q:'「お金に、働いてもらおう」'},
+  fukugyou:{n:'副業',c:'money',w:10,a:[28,50],q:'「週末だけで、月5万」'},
+  taishoku:{n:'退職金',c:'money',w:9,a:[60,66],q:'「長いあいだ、おつかれさまでした」'},
+  nenkin:  {n:'年金',c:'money',w:6,a:[65,77],q:'「ねんきんが振り込まれました」'},
+  // 評価（人からどう見られるか）
+  game:    {n:'みんなが持ってるゲーム機',c:'seken',w:5,a:[9,13],q:'「え、まだ持ってないの？」'},
+  daigaku: {n:'いい大学',c:'seken',w:12,a:[17,19],q:'「すごいね、あの大学なんだ」'},
+  meishi:  {n:'大企業の名刺',c:'seken',w:10,a:[22,30],q:'「へえ、あの会社なんだ」'},
+  car:     {n:'いい車',c:'seken',w:11,a:[28,50],q:'「この車、かっこいいでしょ」'},
+  tokei:   {n:'ブランドの腕時計',c:'seken',w:7,a:[30,50],q:'「いい時計してますね」'},
+  follower:{n:'SNSのフォロワー',c:'seken',w:7,a:[15,45],q:'「いいね、1000こえた！」'},
+  tawaman: {n:'タワーマンション',c:'seken',w:13,a:[35,55],q:'「夜景、きれいでしょ」'},
+  katagaki:{n:'肩書き',c:'seken',w:9,a:[45,65],q:'「〇〇部長でいらっしゃいますか」'},
+  wakawaka:{n:'若々しさ',c:'seken',w:6,a:[50,72],q:'「え、全然そんな歳に見えない！」'},
+  // 愛する人
+  hatsukoi:{n:'初恋',c:'love',w:5,a:[12,15],x:22,xm:'初恋が、思い出になった。',q:'（目が合った…！）'},
+  koibito: {n:'恋人',c:'love',w:10,a:[17,28],q:'「また明日ね」'},
+  kinenbi: {n:'記念日',c:'love',w:5,a:[20,40],need:['koibito','kekkon'],q:'「今日、何の日か覚えてる？」'},
+  kekkon:  {n:'結婚',c:'love',w:14,a:[26,36],life:25,q:'「一緒になろう」'},
+  oshi:    {n:'推し',c:'love',w:6,a:[15,50],rep:2,q:'「生きててくれて、ありがとう」'},
+  futari:  {n:'ふたりの時間',c:'love',w:8,a:[35,60],q:'「今度の休み、ふたりで出かけよう」'},
+  kaiwa:   {n:'夫婦の会話',c:'love',w:6,a:[50,70],need:'kekkon',q:'「ねえ、聞いてよ」'},
+  aibou:   {n:'人生の相棒',c:'love',w:8,a:[60,75],q:'「次は、どこへ行こうか」'},
+  // 自分
+  suki:    {n:'好きなこと',c:'self',w:5,a:[6,12],q:'「それ、楽しい？」'},
+  himitsu: {n:'秘密基地',c:'self',w:5,a:[8,12],q:'「ここ、ふたりだけの秘密な」'},
+  ongaku:  {n:'好きな音楽',c:'self',w:6,a:[13,25],q:'「この曲、ずっと聴いてる」'},
+  shumi:   {n:'趣味',c:'self',w:9,a:[20,60],rep:2,q:'「これがあるから、がんばれる」'},
+  jikan:   {n:'自分の時間',c:'self',w:8,a:[22,55],q:'「たまには、ひとりで」'},
+  hitoritabi:{n:'ひとり旅',c:'self',w:8,a:[25,55],q:'「行き先は、着いてから決める」'},
+  kintore: {n:'筋トレ',c:'self',w:7,a:[30,55],q:'「体が軽い！」'},
+  suimin:  {n:'ぐっすり眠る',c:'self',w:6,a:[20,70],rep:2,q:'「今日は、早く寝よう」'},
+  sauna:   {n:'サウナ',c:'self',w:6,a:[35,65],q:'「ととのった……」'},
+  // ── 増やしたもの（全部は持てない） ──
+  otetsudai:{n:'お手伝い',c:'fam',w:4,a:[6,11],q:'「えらいね、ありがとう」'},
+  yuuhan:  {n:'家族そろっての夕ごはん',c:'fam',w:5,a:[6,60],rep:3,q:'「いただきます！」'},
+  kyoudai: {n:'きょうだい',c:'fam',w:6,a:[6,18],q:'「それ、ぼくのだってば！」'},
+  denwa:   {n:'親からの電話',c:'fam',w:5,a:[19,50],q:'「ちゃんと食べてる？」'},
+  negao:   {n:'子どもの寝顔',c:'fam',w:6,a:[30,44],need:'kodomo',q:'「今日も、おつかれさま」'},
+  petto:   {n:'ペット',c:'fam',w:7,a:[8,40],life:15,q:'「ずっといっしょだよ」'},
+  oyakoukou:{n:'親孝行',c:'fam',w:6,a:[30,60],q:'「連れてきてくれて、ありがとうね」'},
+  shikaku: {n:'資格',c:'work',w:7,a:[18,40],q:'「合格、おめでとう！」'},
+  tenshoku:{n:'転職',c:'work',w:9,a:[27,45],q:'「新しい場所で、やってみる」'},
+  egao:    {n:'お客さんの笑顔',c:'work',w:7,a:[22,65],q:'「また、お願いしますね」'},
+  teinen:  {n:'定年まで勤めあげる',c:'work',w:9,a:[55,62],q:'「長いあいだ、ありがとうございました」'},
+  kouhai:  {n:'後輩の成長',c:'work',w:6,a:[26,50],q:'「先輩のおかげです」'},
+  uchuu:   {n:'宇宙飛行士になる',c:'dream',w:6,a:[6,10],q:'「大きくなったら、宇宙に行く！」'},
+  mangaka: {n:'漫画家になる',c:'dream',w:7,a:[10,16],q:'「ペンネーム、もう決めてあるんだ」'},
+  eiga:    {n:'自主制作映画',c:'dream',w:8,a:[18,28],q:'「カット！ いまの、最高」'},
+  marathon:{n:'フルマラソン完走',c:'dream',w:7,a:[30,60],q:'「あと少し、あと少し」'},
+  inaka:   {n:'田舎暮らし',c:'dream',w:8,a:[45,70],q:'「朝の空気が、うまいんだ」'},
+  yorimichi:{n:'放課後の寄り道',c:'friend',w:5,a:[12,18],q:'「コンビニ寄ってこ」'},
+  soudan:  {n:'相談できる友だち',c:'friend',w:7,a:[20,60],q:'「なんかあったら、いつでも言って」'},
+  otomari: {n:'お泊まり会',c:'friend',w:5,a:[8,14],q:'「まだ寝ないでよ〜」'},
+  shuugaku:{n:'修学旅行',c:'friend',w:6,a:[11,17],q:'「枕投げしようぜ」'},
+  ikitsuke:{n:'趣味の仲間',c:'friend',w:6,a:[25,65],q:'「次の集まり、来る？」'},
+  mamatomo:{n:'ママ友・パパ友',c:'friend',w:6,a:[32,48],need:'kodomo',q:'「うちの子もそうなの！」'},
+  kinjo:   {n:'ご近所さん',c:'friend',w:5,a:[50,77],q:'「おすそわけです」'},
+  chokinbako:{n:'ブタの貯金箱',c:'money',w:4,a:[6,10],q:'「チャリン」'},
+  gohoubi: {n:'ごほうびの買い物',c:'money',w:6,a:[20,60],q:'「がんばった自分に」'},
+  rinji:   {n:'臨時収入',c:'money',w:6,a:[25,70],q:'「思わぬ臨時収入！」'},
+  kozukai: {n:'おこづかい',c:'money',w:4,a:[7,15],q:'「大事に使うんだよ」'},
+  shoukyuu:{n:'昇給',c:'money',w:8,a:[25,55],q:'「来月から、少し上がります」'},
+  takarakuji:{n:'宝くじ',c:'money',w:5,a:[20,70],q:'「もし当たったら…」'},
+  haitou:  {n:'配当金',c:'money',w:6,a:[40,75],q:'「ちょっとした、おこづかい」'},
+  ittou:   {n:'かけっこの一等賞',c:'seken',w:5,a:[6,12],q:'「いちばんだ！」'},
+  iine:    {n:'いいね',c:'seken',w:4,a:[15,45],rep:2,q:'「通知、止まらない」'},
+  bag:     {n:'ブランドのバッグ',c:'seken',w:7,a:[22,45],q:'「これ、限定なの」'},
+  hyoushou:{n:'表彰',c:'seken',w:8,a:[25,55],q:'「今年の最優秀賞は…」'},
+  kataomoi:{n:'片想い',c:'love',w:5,a:[14,25],q:'「目、合った気がする」'},
+  lovelet: {n:'ラブレター',c:'love',w:5,a:[13,18],q:'「放課後、読んでください」'},
+  date:    {n:'デート',c:'love',w:7,a:[16,35],rep:2,q:'「次、どこ行こっか」'},
+  ginkon:  {n:'銀婚式',c:'love',w:7,a:[50,65],need:'kekkon',q:'「25年、ありがとう」'},
+  mangabon:{n:'好きなマンガ',c:'self',w:5,a:[8,18],q:'「続き、まだかな」'},
+  dokusho: {n:'読書',c:'self',w:5,a:[12,77],q:'「あと1章だけ」'},
+  cafe:    {n:'カフェめぐり',c:'self',w:5,a:[20,50],q:'「ここ、当たりだ」'},
+  camp:    {n:'キャンプ',c:'self',w:6,a:[25,55],q:'「火を見てると落ち着く」'},
+  saien:   {n:'家庭菜園',c:'self',w:5,a:[50,77],q:'「トマト、赤くなってきた」'},
+  sanpo:   {n:'散歩',c:'self',w:4,a:[55,80],q:'「今日は、あっちの道」'},
+  bonsai:  {n:'盆栽',c:'self',w:5,a:[60,77],q:'「この枝ぶり、いいだろう」'},
+  // プレッシャー（追いかけてくる）
+  kitai:   {n:'親の期待',c:'press',w:9,g:2,gm:15,hm:1,only:1,life:22,xm:'親の期待が、いつのまにか応援に変わっていた。',q:'「100点、とれるよね？」'},
+  shukudai:{n:'宿題',c:'press',w:5,hm:1,a:[6,9],x:12,xm:'宿題がなくなった。',q:'「明日までにやってきなさい」'},
+  kuuki:   {n:'空気を読む',c:'press',w:7,hm:1,a:[12,25],q:'「え、空気読んで？」'},
+  juken:   {n:'受験',c:'press',w:14,hm:1,only:1,x:18,xm:'受験が終わった。',q:'「今がいちばん大事な時期だぞ」'},
+  shougaku:{n:'奨学金の返済',c:'press',w:10,hm:1,only:1,x:38,xm:'奨学金を返し終わった！',q:'「毎月27日に引き落とします」'},
+  shukatsu:{n:'就活',c:'press',w:15,hm:1,only:1,x:22,xm:'就職先が決まった。',q:'「御社が第一志望です」'},
+  joushi:  {n:'上司の顔色',c:'press',w:10,hm:1,only:1,q:'「で、結論は？」'},
+  shime:   {n:'締め切り',c:'press',w:7,g:2,gm:12,hm:1,a:[24,50],q:'「明日の朝イチでお願い」'},
+  norma:   {n:'ノルマ',c:'press',w:8,hm:1,a:[26,40],q:'「今月、あと3件な」'},
+  mada:    {n:'結婚はまだ？',c:'press',w:8,hm:1,a:[28,35],not:'kekkon',q:'「いい人いないの？」'},
+  loan:    {n:'住宅ローン',c:'press',w:10,hm:1,only:1,life:25,xm:'住宅ローンを払い終えた！',q:'「35年ローンでいかがでしょう」'},
+  iitoshi: {n:'いい歳して',c:'press',w:7,hm:1,a:[38,50],q:'「いい歳して、まだそんなことを」'},
+  rougo:   {n:'老後2000万円',c:'press',w:8,hm:1,a:[45,55],q:'「老後には2000万円必要です」'},
+  kenshin: {n:'健康診断の結果',c:'press',w:7,hm:1,a:[45,60],q:'「再検査のお知らせ」'},
+  tairyoku:{n:'体力の衰え',c:'press',w:6,hm:1,a:[50,55],life:99,q:'「階段、こんなにきつかったっけ」'},
+  kaigo:   {n:'親の介護',c:'press',w:11,hm:1,only:1,x:70,xm:'親を見送った。「ありがとう」と言えた。',q:'「ごめんね、迷惑かけて」'},
+  kyouiku: {n:'教育費',c:'press',w:8,hm:1,only:1,life:12,xm:'子どもが独り立ちした。',q:'「塾、もう1コマ増やす？」'},
+  sekinin: {n:'部下の責任',c:'press',w:8,hm:1,only:1,life:10,q:'「責任は、私がとります」'},
+  shikin:  {n:'資金繰り',c:'press',w:10,hm:1,only:1,life:8,xm:'会社の経営が、ようやく安定した。',q:'「来月の支払い、どうする…」'},
+  jibyou:  {n:'持病',c:'press',w:7,hm:1,a:[62,75],q:'「お薬、出しておきますね」'},
+  oi:      {n:'老い',c:'press',w:7,hm:1,only:1,life:99,q:'「最近、よく眠れなくてね」'}
+};
+/* 年齢ごとのできごと。fix は必ず渡されるもの、r は出てくる候補からランダムに渡される数 */
+const STEPS = [
+  {age:6,  t:'小学校に入学した',        fix:['kitai','ie','yume'], r:1},
+  {age:9,  t:'クラス替えがあった',      r:2},
+  {age:12, t:'中学生になった',          r:3},
+  {age:15, t:'高校受験の年',            fix:['juken'], r:2},
+  {age:18, t:'高校を卒業した',          fix:['shougaku'], r:2},
+  {age:20, t:'成人式の日',              fix:['shukatsu'], r:2},
+  {age:22, t:'社会人になった',          fix:['joushi'], r:2},
+  {age:25, t:'仕事に慣れてきた',        r:3},
+  {age:28, t:'まわりが結婚しはじめた',  r:3},
+  {age:30, t:'30歳になった',            r:3},
+  {age:33, t:'責任のある仕事を任された', r:3},
+  {age:35, t:'人生の折り返しが見えてきた', r:3},
+  {age:40, t:'40歳。不惑のはずだった',  r:3},
+  {age:45, t:'気づけば中間管理職',      r:3},
+  {age:50, t:'50歳になった',            r:3},
+  {age:55, t:'親が倒れたと連絡があった', r:1},
+  {age:60, t:'還暦を迎えた',            r:2},
+  {age:65, t:'定年の日',                r:2},
+  {age:70, t:'70歳になった',            fix:['oi'], r:2},
+  {age:75, t:'75歳。ゆっくり歩く日々',  r:2}
+];
+
+/* 分かれ道：同時に3つ降ってきて、ひとつしか取れない */
+const FORKS=[
+  {age:12,ids:['nakama','rakugaki','hatsukoi']},
+  {age:17,ids:['daigaku','band','koibito']},
+  {age:24,ids:['yarigai','ryugaku','jimoto']},
+  {age:30,ids:['kekkon','pj','sekai']},
+  {age:36,ids:['kodomo','mise','tawaman']},
+  {age:45,ids:['shoushin','futari','shumi']},
+  {age:60,ids:['mago','geneki','hitoritabi']},
+  {age:73,ids:['aibou','shousetsu','chanomi']}
+];
+const FORK_IDS=new Set(FORKS.flatMap(f=>f.ids));
+const LIFE=12,LIFE_GOOD=14; // 背負ってから自然に下りるまでの年数（プレッシャー／ほしいもの。x・life があればそちら）
+const END_AGE=80,FAINT_SEC=1.2;
+/* 年齢で変わるもの（折れ線） */
+function curve(P,a){if(a<=P[0][0])return P[0][1];for(let k=1;k<P.length;k++)if(a<=P[k][0]){const [a0,v0]=P[k-1],[a1,v1]=P[k];return v0+(v1-v0)*(a-a0)/(a1-a0)}return P[P.length-1][1]}
+const capAt=a=>Math.round(curve([[6,40],[14,60],[20,85],[28,100],[52,100],[66,86],[80,62]],a)); // 背負える量
+const secPerYear=a=>curve([[6,6],[12,5.4],[20,4.3],[30,3.6],[50,2.9],[80,2.1]],a);      // 1年の秒数（年を取るほど速い）
+const legsAt=a=>curve([[6,1.12],[20,1],[55,1],[64,0.72],[70,0.45],[76,0.3],[80,0.25]],a);                               // 足の速さ
+let SPAWN_Y=10.5;        // 降りはじめる高さ（画面に合わせて resize で決める）
+let FIELD=4.3;           // 左右に動ける幅（±）。縦長の画面ではせまくする
+const RES={
+  fam:   {b:'どれだけ重くなっても、家族のことだけは手放さなかった。あなたの背中は、だれかにとっての帰る場所でした。',low:'家族の期待から、自由になれた人'},
+  work:  {b:'仕事を最後まで背負い続けた。責任感で、誇りで、たぶんそれが、あなたの生き方そのものでした。',low:'仕事に人生を明け渡さなかった人'},
+  dream: {b:'現実にどれだけ押されても、夢だけは手放さなかった。あなたはずっと、何かを目指して歩いていました。',low:'夢より、目の前の毎日を選べた人'},
+  friend:{b:'人とのつながりを手放さなかった。重たい日も、あなたのまわりにはいつもだれかがいました。',low:'ひとりの時間も大事にできた人'},
+  money: {b:'お金の心配を、ずっと背負っていた。それはきっと、大切な人の暮らしを守るための重さでした。',low:'お金に振り回されなかった人'},
+  seken: {b:'人から認められることを、ずっと大事にしてきた。がんばってきた自分を、だれかに見ていてほしかった。',low:'人の評価から、いちばん自由になれた人'},
+  love:  {b:'愛する人のことを、ずっと背負っていた。その重さも含めて、それがあなたの愛し方でした。',low:'恋や愛に、縛られなかった人'},
+  self:  {b:'自分の体と心を、最後まで手放さなかった。自分を大事にできる人は、人のことも大事にできる。',low:'自分より、だれかを先にできた人'}
+};
+// 称号：大事なもの × 背負った数（多いほど上のグレード）
+const TITLES={
+  fam:   ['家族が好きな人','家族思いの人','家族の大黒柱','一家の太陽'],
+  work:  ['働き者','頼れる仕事人','職場の柱','生涯の仕事人'],
+  dream: ['夢見る人','夢を追う人','夢の開拓者','夢を生きた人'],
+  friend:['友だち思いの人','頼れる友人','みんなのまとめ役','つながりの達人'],
+  money: ['しっかり者','やりくり上手','暮らしの守り手','一家の金庫番'],
+  seken: ['がんばり屋','認められた人','みんなの憧れ','誇り高き人'],
+  love:  ['一途な人','愛情深い人','愛を育てた人','愛に生きた人'],
+  self:  ['マイペースな人','自分を大事にできる人','自分らしく生きた人','自分の人生の主人公']
+};
+const GRADE_AT=[0,15,30,45]; // 背負った数がこれ以上で、そのグレード
+function titleOf(c,got){let g=0;GRADE_AT.forEach((v,k)=>{if(got>=v)g=k});const next=GRADE_AT[g+1];return {t:TITLES[c][g],g:g+1,next:next?next-got:0}}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const track=(name,params)=>{try{if(window.gtag)gtag('event',name,params||{})}catch(e){}};
+const SITE='https://red-freegames.github.io/seoi-sugi/';
+const store={get(){try{return JSON.parse(localStorage.getItem('seoi-v1'))||{}}catch(e){return {}}},set(v){try{localStorage.setItem('seoi-v1',JSON.stringify(v))}catch(e){}}};
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),3200)}
+const SKY=[[6,'#9fd6f7','#e6f6ff'],[20,'#7ec3f2','#d9f1ff'],[35,'#9fd3f5','#fff1cf'],[50,'#f8c77e','#ffeccb'],[62,'#f39466','#ffd4a3'],[72,'#7465a6','#e09c9c'],[80,'#2d3160','#6c5a8e']];
+function skyAt(age){let a=SKY[0],b=SKY[SKY.length-1];for(let k=0;k<SKY.length-1;k++)if(age>=SKY[k][0]&&age<=SKY[k+1][0]){a=SKY[k];b=SKY[k+1];break}
+  const t=b[0]===a[0]?0:(age-a[0])/(b[0]-a[0]);const mix=(x,y)=>{const p=i=>parseInt(x.substr(i,2),16),q=i=>parseInt(y.substr(i,2),16);return '#'+[1,3,5].map(i=>Math.round(p(i)+(q(i)-p(i))*t).toString(16).padStart(2,'0')).join('')};
+  return [mix(a[1],b[1]),mix(a[2],b[2])]}
+function stateWord(r){return r<0.4?'まだ歩ける':r<0.7?'肩が重い':r<0.9?'足が前に出ない':r<1?'もう限界':'倒れそう…'}
+
+if(!window.THREE){$('loading').textContent='3Dの読み込みに失敗しました。ページを再読み込みしてください。'}
+else boot();
+
+function boot(){
+/* ===== 3D の舞台 ===== */
+const cv=$('cv');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+R.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(45,1,0.1,200);
+const hemi=new THREE.HemisphereLight(0xffffff,0x8a7a6a,0.85);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffffff,0.75);sun.position.set(-4,10,6);scene.add(sun);
+scene.fog=new THREE.Fog(0xcfe8f5,24,70);
+const lam=c=>new THREE.MeshLambertMaterial({color:c});
+// 地面と道
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),lam(0x9cc98a));ground.rotation.x=-Math.PI/2;scene.add(ground);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(10.5,200),lam(0xd9c4a2));road.rotation.x=-Math.PI/2;road.position.y=0.01;scene.add(road);
+const dashes=[];for(let k=0;k<26;k++){const d=new THREE.Mesh(new THREE.PlaneGeometry(0.16,1.4),lam(0xfff8ea));d.rotation.x=-Math.PI/2;d.position.set(0,0.02,8-k*4);scene.add(d);dashes.push(d)}
+// 道ばたの木と電柱（歩いている感じ）
+const props=[];
+for(let k=0;k<22;k++){
+  const g=new THREE.Group(),side=k%2?1:-1,tree=k%3!==0;
+  if(tree){const t=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.2,1.2,6),lam(0x8a6544));t.position.y=0.6;g.add(t);
+    const f=new THREE.Mesh(new THREE.ConeGeometry(1,2.4,7),lam(k%4?0x5fa860:0x78b86a));f.position.y=2.2;g.add(f)}
+  else{const p=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,4.5,6),lam(0x9a9a9a));p.position.y=2.25;g.add(p)}
+  g.position.set(side*(7+Math.random()*4),0,10-k*4.5);scene.add(g);props.push(g);
+}
+// 主人公
+const hero=new THREE.Group();scene.add(hero);
+const skin=lam(0xffe2c6),cloth=lam(0x3f4f6e),pants=lam(0x2b2f3a);
+const legL=new THREE.Group(),legR=new THREE.Group();
+for(const [lg,x] of [[legL,-0.17],[legR,0.17]]){const m=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.1,0.85,8),pants);m.position.y=-0.42;lg.add(m);lg.position.set(x,0.88,0);hero.add(lg)}
+const torso=new THREE.Group();torso.position.y=0.88;hero.add(torso);
+const body=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.33,0.9,10),cloth);body.position.y=0.45;torso.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(0.27,14,12),skin);head.position.y=1.17;torso.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(0.285,14,12,0,Math.PI*2,0,Math.PI*0.55),lam(0x3a2a22));hair.position.y=1.19;torso.add(hair);
+const armL=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,0.75,6),cloth),armR=armL.clone();
+armL.position.set(-0.4,0.55,0.12);armR.position.set(0.4,0.55,0.12);armL.rotation.x=armR.rotation.x=-0.5;torso.add(armL);torso.add(armR);
+const HAIR_Y=new THREE.Color(0x3a2a22),HAIR_O=new THREE.Color(0xdedad6);
+const cane=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,1.0,6),lam(0x6b4a2e));cane.position.set(0.52,0.5,-0.25);cane.rotation.x=0.25;cane.visible=false;hero.add(cane);
+const stackG=new THREE.Group();stackG.position.set(0,0.35,0.42);torso.add(stackG); // 背中の荷物
+const heroShadow=new THREE.Mesh(new THREE.CircleGeometry(0.6,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:0.18}));heroShadow.rotation.x=-Math.PI/2;heroShadow.position.y=0.03;scene.add(heroShadow);
+const BOX_H=0.27;
+
+/* 名札のテクスチャ */
+function label(text,col,kind){
+  const fs=52,pad=26,c=document.createElement('canvas'),x=c.getContext('2d');
+  const F='"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif';
+  x.font=`900 ${fs}px ${F}`;const tw=Math.min(900,x.measureText(text).width);
+  const mark=kind==='hm'?70:0;
+  c.width=Math.ceil(tw+pad*2+mark);c.height=96;x.font=`900 ${fs}px ${F}`;
+  x.fillStyle=kind==='sup'?'#eafff2':'#ffffff';x.strokeStyle=col;x.lineWidth=8;
+  x.beginPath();x.roundRect?x.roundRect(4,4,c.width-8,c.height-8,22):x.rect(4,4,c.width-8,c.height-8);x.fill();x.stroke();
+  if(mark){x.fillStyle='#d8452f';x.beginPath();x.arc(pad+24,48,26,0,7);x.fill();x.fillStyle='#fff';x.textAlign='center';x.fillText('!',pad+24,66)}
+  x.fillStyle=col;x.textAlign='left';x.textBaseline='middle';x.fillText(text,pad+mark,50,900);
+  const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));
+  const h=0.5*(innerWidth<480?1.1:1);s.scale.set(h*c.width/c.height,h,1);s.renderOrder=10;return s;
+}
+
+/* ===== ゲームの状態 ===== */
+let G=null,running=false,lastT=0,lastRes=null;
+const keys={l:0,r:0};let dragX=null;
+function itemDef(id){return ITEMS[id]}
+function newItem(id,def){def=def||ITEMS[id];return {id,n:def.n,c:def.c,w:def.w,w0:Math.abs(def.w),g:def.g||0,gm:def.gm||0,x:def.x||0,life:def.life||0,xm:def.xm||'',tn:def.tn||null,rg:def.rg||null,q:def.q||'',d:def.d||'',hm:!!def.hm,sup:def.w<0}}
+// 降ってくる予定を作る
+function schedule(){
+  const list=[];
+  for(const st of STEPS)for(const id of st.fix||[])list.push({age:st.age+0.3,id});
+  for(const id of Object.keys(ITEMS)){const d=ITEMS[id];if(d.only||!d.a||FORK_IDS.has(id))continue;
+    const a0=Math.max(d.a[0],6.6),a1=Math.min(d.a[1]+2,77),n=d.rep||(a1-a0>=14?2:1),span=(a1-a0)/n;
+    for(let r=0;r<n;r++)list.push({age:a0+span*(r+Math.random()),id})}
+  // 分かれ道の前後はほかのものを降らせない
+  // 分かれ道の4秒前から落ちきる（約9秒）まで、ほしいものは降らせない（プレッシャーは降ってくる）
+  const blocks=FORKS.map(f=>[f.age-6/secPerYear(f.age),f.age+13/secPerYear(f.age)]);
+  const inBlock=a=>blocks.find(b=>a>b[0]&&a<b[1]);
+  const free=e=>!e.id||ITEMS[e.id].hm;
+  for(const e of list){if(free(e)||!inBlock(e.age))continue;const d=ITEMS[e.id];if(d.only){const b=inBlock(e.age);e.age=b[1]+0.1;continue}
+    const a0=Math.max(d.a[0],6.6),a1=Math.min(d.a[1]+2,77);
+    for(let t=0;t<12&&inBlock(e.age);t++)e.age=a0+Math.random()*(a1-a0)}
+  FORKS.forEach((f,k)=>list.push({age:f.age,fork:k}));
+  list.sort((a,b)=>a.age-b.age);
+  // 同時に降らないように少しずらす（0.75秒以上あける）
+  // 分かれ道と必ず通る道は動かさない。ほかは、すき間がなければ少しずらすか、降らせない（全部は持てない）
+  const fixed=e=>e.fork!==undefined||(e.id&&ITEMS[e.id].only);
+  const out=[];
+  for(const e of list){const prev=out[out.length-1];if(!prev){out.push(e);continue}
+    const gap=1.1/secPerYear(prev.age);
+    if(e.age>=prev.age+gap){out.push(e);continue}
+    if(fixed(e)){if(!fixed(prev))out.pop();e.age=Math.max(e.age,(out[out.length-1]||e).age+gap*(out.length?1:0));out.push(e);continue}
+    const t=prev.age+gap;if(t-e.age<gap*1.5){e.age=t;out.push(e)}}
+  list.length=0;list.push(...out.sort((a,b)=>a.age-b.age));
+  // ずれすぎて、その年ごろのものではなくなったものは降らせない（固定のものと分かれ道は残す）
+  return list.filter(e=>{if(e.fork!==undefined||!e.id)return true;const d=ITEMS[e.id];if(d.only)return true;return e.age<=d.a[1]+3&&(d.hm||!inBlock(e.age))});
+}
+function start(){
+  clearWorld();
+  G={t:0,age:6,px:0,vx:0,stack:[],falling:[],sched:schedule(),rec:[],score:0,maxLoad:0,maxRatio:0,over:0,overT:0,strain:0,step:-1,lastYear:6,uid:0,cap:capAt(6),forks:[]};
+  running=true;show('play');track('seoi_start');
+  feed('6歳。歩きはじめた。','');
+}
+function clearWorld(){
+  if(G){for(const f of G.falling){scene.remove(f.mesh);scene.remove(f.shadow)}}
+  while(stackG.children.length)stackG.remove(stackG.children[0]);
+  for(const o of flyers)scene.remove(o.m);flyers.length=0;
+  for(const o of mems)scene.remove(o);mems.length=0;
+}
+function load(){let s=0;for(const it of G.stack)s+=it.w;return Math.max(0,Math.round(s))}
+function has(id){return G.rec.some(r=>r.id===id&&r.got!==null)}
+function allowed(id){const d=ITEMS[id];if(!d)return true;const need=d.need?[].concat(d.need):null;
+  if(need&&!need.some(has))return false;if(d.not&&has(d.not))return false;return true}
+function rec(it){it.rec={id:it.id,n:it.n,c:it.c,w0:it.w0,sup:it.sup,hm:it.hm,state:'fall',got:null,end:null,stars:0};G.rec.push(it.rec);return it}
+function spawn(id,def,homing,opt){opt=opt||{};
+  const it=rec(newItem(id,def));if(homing)it.hm=true,it.rec.hm=true;
+  const col=CAT[it.c].col,m=new THREE.Group();
+  let body;
+  if(it.sup){body=new THREE.Mesh(new THREE.SphereGeometry(0.42,16,12),new THREE.MeshLambertMaterial({color:col,emissive:0x2f9e6b,emissiveIntensity:0.55}))}
+  else{const s=0.55+Math.min(0.6,it.w0*0.035);body=new THREE.Mesh(new THREE.BoxGeometry(1.05*s+0.3,0.62*s,0.8*s),lam(col))}
+  m.add(body);
+  const lb=label(`${it.n} ${it.sup?'支え'+it.w0:'+'+Math.round(it.w)}`,col,it.hm?'hm':it.sup?'sup':'');lb.position.y=0.85;m.add(lb);
+  let x=opt.x!==undefined?opt.x:(Math.random()*2-1)*FIELD;if(it.hm)x=G.px+(Math.random()*2-1)*1.4;
+  x=Math.max(-FIELD,Math.min(FIELD,x));
+  m.position.set(x,SPAWN_Y,0.45);scene.add(m);
+  const sh=new THREE.Mesh(new THREE.CircleGeometry(0.55,18),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:0.05}));sh.rotation.x=-Math.PI/2;sh.position.set(x,0.04,0.45);scene.add(sh);
+  // 追いかけてくるプレッシャーは速く落ちて、しつこく寄ってくる（必ず通る道＝only はさらに速い）
+  const vy=it.hm?-(2.5+Math.min(0.6,(G.age-6)/80))*(opt.must?1.15:1)*Math.max(0.6,SPAWN_Y/14):opt.fork?-1.0:-(1.25+Math.min(0.45,(G.age-6)/90));
+  const f={it,mesh:m,shadow:sh,vy,spin:(Math.random()-.5)*1.2,drift:it.hm?(opt.must?3.4:2.4):0,fork:opt.fork};
+  G.falling.push(f);return f;
+}
+function spawnFork(k){
+  const F=FORKS[k],xs=[-0.85,0,0.85].map(v=>v*FIELD).sort(()=>Math.random()-.5);
+  F.ids.forEach((id,j)=>{if(!allowed(id))id=ITEMS[id].alt;if(id)spawn(id,null,false,{x:xs[j],fork:k+1})});
+  banner(`${F.age}歳の分かれ道`,'ひとつだけ、選べる');
+}
+function stackTopY(){ // ワールド座標での荷物のいちばん上
+  const v=new THREE.Vector3(0,G.stack.length*BOX_H,0);stackG.localToWorld(v);return v;
+}
+function addToStack(it){
+  const col=CAT[it.c].col;
+  const mat=it.sup?new THREE.MeshLambertMaterial({color:col,emissive:0x2f9e6b,emissiveIntensity:0.5}):lam(col);
+  const m=new THREE.Mesh(new THREE.BoxGeometry(0.95,BOX_H*0.94,0.55),mat);
+  m.position.set((Math.random()-.5)*0.12,G.stack.length*BOX_H+BOX_H/2,0);m.rotation.y=(Math.random()-.5)*0.25;
+  stackG.add(m);it.mesh=m;G.stack.push(it);
+  it.end=it.x?it.x:Math.round(G.age+(it.life||(it.hm?LIFE:LIFE_GOOD)));it.yrs=0;it.stars=0;
+  if(it.end<=G.age)it.end=Math.floor(G.age)+1;
+  it.rec.state='keep';it.rec.got=Math.floor(G.age);
+  G.strain+=Math.max(0,it.w); // 一気に背負うと、しばらく動けない
+}
+function rebuildStackPos(){G.stack.forEach((it,k)=>{it.mesh.position.y=k*BOX_H+BOX_H/2})}
+const flyers=[],mems=[];
+// 時間とともに下りたものは、道ばたの小さな看板になって後ろへ流れていく
+let memSide=1;
+function memory(it){
+  const g=new THREE.Group(),col=CAT[it.c].col;memSide=-memSide;
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.1,6),lam(0x8a6544));post.position.y=0.55;g.add(post);
+  const sign=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.42,0.06),lam(col));sign.position.y=1.15;g.add(sign);
+  for(let k=0;k<3;k++){const fl=new THREE.Mesh(new THREE.SphereGeometry(0.09,8,6),lam([0xffffff,0xffd34d,0xff9ec4][k]));fl.position.set((k-1)*0.22,0.1,0.15);g.add(fl)}
+  const lb=label(it.n+(it.stars?' '+'★'.repeat(it.stars):''),col,'');lb.scale.multiplyScalar(0.8);lb.position.y=1.75;g.add(lb);
+  g.scale.setScalar(1.3);g.position.set(memSide*(FIELD+1.1),0,-16);scene.add(g);mems.push(g);
+}
+function fling(it,col){ // 下ろしたものが飛んでいく
+  const wp=new THREE.Vector3();it.mesh.getWorldPosition(wp);stackG.remove(it.mesh);
+  it.mesh.position.copy(wp);scene.add(it.mesh);
+  flyers.push({m:it.mesh,v:new THREE.Vector3((wp.x>0?1:-1)*3,4,2),life:1.4});
+}
+function removeFromStack(it,how){
+  const k=G.stack.indexOf(it);if(k<0)return;G.stack.splice(k,1);
+  if(it.hm)fling(it);else{stackG.remove(it.mesh);memory(it)}
+  rebuildStackPos();
+  it.rec.state=how;it.rec.end=Math.floor(G.age);
+}
+function feed(t,k,sec){
+  const f=$('feed'),p=document.createElement('p');p.textContent=t;p.className=k||'';f.appendChild(p);
+  while(f.children.length>3)f.removeChild(f.firstChild);
+  setTimeout(()=>{p.classList.add('dim');setTimeout(()=>p.remove(),700)},(sec||3.2)*1000);
+}
+function banner(age,t){$('bAge').textContent=age+'歳';$('bTxt').textContent=t;const b=$('banner');b.classList.add('on');clearTimeout(banner.h);banner.h=setTimeout(()=>b.classList.remove('on'),2200)}
+
+/* 動ける速さ：重さの2乗で落ち、95でほぼ動けない。一気に背負った直後（strain）はさらに遅い */
+function moveFactor(L){const cap=G?G.cap:100;return Math.max(0.03,1-Math.pow(Math.min(L/cap,1)/0.96,2))/(1+(G?G.strain:0)/(cap*0.22))}
+/* ===== 1コマ進める ===== */
+function tick(dt){
+  const L0=load(),spd=moveFactor(L0)*legsAt(G.age);
+  // 移動
+  let target=null;
+  if(dragX!==null)target=dragX;
+  const maxV=7.5*spd;
+  if(target!==null){const d=target-G.px;G.px+=Math.sign(d)*Math.min(Math.abs(d),maxV*dt)}
+  else{const dir=keys.r-keys.l;G.px+=dir*maxV*dt}
+  G.px=Math.max(-FIELD,Math.min(FIELD,G.px));
+  // 時間
+  G.t+=dt;G.age=Math.min(END_AGE,G.age+dt/secPerYear(G.age));
+  while(G.step+1<STEPS.length&&G.age>=STEPS[G.step+1].age){G.step++;banner(STEPS[G.step].age,STEPS[G.step].t)}
+  // 1年ごと：重くなる・自然に下りる・変わる・人生の深み
+  while(G.lastYear+1<=G.age){
+    G.lastYear++;const y=G.lastYear;
+    for(const it of G.stack)if(it.g&&it.w<it.gm){it.w=Math.min(it.gm,it.w+it.g/4)}
+    // なじむ：ほしいものは持ち続けるほど軽くなり、思い入れ（★）がたまる
+    for(const it of G.stack)if(!it.hm){it.yrs++;it.w=Math.round(it.w0*Math.max(0.55,1-0.025*it.yrs)*10)/10;
+      const st=Math.min(5,Math.floor(it.yrs/3));if(st>it.stars){it.stars=st;it.rec.stars=st;if(it.mesh.material.emissive){it.mesh.material=it.mesh.material.clone();it.mesh.material.emissive.set(0xffe9a8);it.mesh.material.emissiveIntensity=0.07*st}if(st===5)feed(`「${it.n}」が、かけがえのないものになった（★5）`,'good',3.5)}}
+    // 背負える量が変わる
+    const nc=capAt(y);if(Math.floor(nc/10)!==Math.floor(G.cap/10))feed(nc>G.cap?`体が大きくなって、背負える量が増えた（${nc}）`:`体が衰えて、背負える量が減ってきた（${nc}）`,nc>G.cap?'good':'bad',3.5);G.cap=nc;
+    for(const it of [...G.stack])if(it.end&&y>=it.end){removeFromStack(it,'x');feed(it.hm?(it.xm?it.xm+'よく、がんばったね。':`「${it.n}」を下ろせた。よく、がんばったね。`):(it.xm||`「${it.n}」は、思い出になった。`),it.hm?'good':'')}
+    for(const it of [...G.stack])if(it.tn&&y>=it.tn.age){
+      const nw=rec(newItem(it.tn.id));G.stack[G.stack.indexOf(it)]=nw;nw.mesh=it.mesh;nw.mesh.material=lam(CAT[nw.c].col);nw.end=nw.x?nw.x:y+(nw.life||LIFE);
+      it.rec.state='turn';it.rec.end=y;nw.rec.state='keep';nw.rec.got=y;nw.yrs=0;nw.stars=0;G.turned=G.turned||new Set();G.turned.add(it.id);feed(`「${it.n}」が「${nw.n}」に変わった。`,'bad',4);
+    }
+    // 背負っていなかったものが変わる時期：降ってくる
+    for(const id of ['ie']){const d=ITEMS[id];if(d.tn.age===y&&!(G.turned&&G.turned.has(id))&&!G.stack.some(s=>s.id===id))G.sched.unshift({age:y+0.2,id:d.tn.id,hm:1})}
+    G.score+=G.stack.reduce((s,it)=>s+(it.hm?it.w:it.w0),0);
+  }
+  // 降らせる
+  while(G.sched.length&&G.sched[0].age<=G.age){
+      // 分かれ道は、降っている途中のほしいものが落ちきってから
+      if(G.sched[0].fork!==undefined&&G.falling.some(o=>!o.it.hm&&!o.fork))break;
+      const s=G.sched.shift();if(s.fork!==undefined)spawnFork(s.fork);else if(s.def||(allowed(s.id)&&!G.stack.some(b=>b.id===s.id)&&!G.falling.some(o=>o.it.id===s.id)))spawn(s.id,s.def,s.hm,{must:s.id&&ITEMS[s.id]&&ITEMS[s.id].only&&ITEMS[s.id].hm})}
+  // 落ちてくるもの
+  const top=stackTopY();
+  for(const f of [...G.falling]){
+    const m=f.mesh;m.position.y+=f.vy*dt;m.children[0].rotation.y+=f.spin*dt;
+    if(f.drift){const d=G.px-m.position.x;m.position.x+=Math.sign(d)*Math.min(Math.abs(d),f.drift*dt)}
+    f.shadow.position.x=m.position.x;f.shadow.material.opacity=Math.min(0.35,0.05+(15-m.position.y)/40);
+    const dx=Math.abs(m.position.x-top.x);
+    if(dx<0.85&&m.position.y<=top.y+0.35&&m.position.y>=top.y-0.6){ // 受け止めた
+      scene.remove(m);scene.remove(f.shadow);G.falling.splice(G.falling.indexOf(f),1);
+      addToStack(f.it);
+      const br=ITEMS[f.it.id]&&ITEMS[f.it.id].brings;if(br){G.sched.push({age:G.age+br.k,id:br.id,hm:1});G.sched.sort((a,b)=>a.age-b.age)}
+      if(f.fork){ // 分かれ道：ほかの2つは見送った
+        G.forks.push({age:FORKS[f.fork-1].age,n:f.it.n,c:f.it.c});
+        for(const o of [...G.falling])if(o.fork===f.fork){scene.remove(o.shadow);G.falling.splice(G.falling.indexOf(o),1);o.it.rec.state='miss';o.it.rec.end=Math.floor(G.age);flyers.push({m:o.mesh,v:new THREE.Vector3(o.mesh.position.x>0?3:-3,2,1),life:1.2})}
+        feed(`${FORKS[f.fork-1].age}歳の分かれ道で「${f.it.n}」を選んだ。`,'good',4);
+      }
+      feed(innerWidth<480?`${f.it.q||'「'+f.it.n+'」'}　+${Math.round(f.it.w)}`:`${f.it.q}　「${f.it.n}」を背負った（${f.it.sup?'支え'+f.it.w0:'+'+Math.round(f.it.w)}）`,f.it.sup?'good':'',3.4);
+      continue;
+    }
+    if(m.position.y<0.35){ // 受け取らなかった
+      scene.remove(f.shadow);G.falling.splice(G.falling.indexOf(f),1);
+      f.it.rec.state='miss';f.it.rec.end=Math.floor(G.age);
+      if(!f.it.hm){G.missN=(G.missN||0)+1;const M={4:'全部は、持たなくていい。',15:'大事だと感じないものは、受け取らなくていいんだよ。',35:'手放したぶん、手の中のものが大事になる。',70:'それでも、ぜんぶ欲しかったよね。'};if(M[G.missN])feed(M[G.missN],'big',4)}
+      if(f.it.rg)G.sched.push({age:G.age+f.it.rg.k*3.5,id:'rg',def:{n:f.it.rg.n,c:f.it.c,w:f.it.rg.w,q:'（ふと、思い出した）',d:'後悔も、もう下ろしていい。'},hm:1}),G.sched.sort((a,b)=>a.age-b.age);
+      flyers.push({m,v:new THREE.Vector3((Math.random()-.5)*2,1.5,3),life:1.2});
+      if(f.fork&&!G.falling.some(o=>o.fork===f.fork)&&!G.forks.some(x=>x.age===FORKS[f.fork-1].age))G.forks.push({age:FORKS[f.fork-1].age,n:null});
+    }
+  }
+  // 下ろしたものが飛んでいく
+  for(const o of [...flyers]){o.v.y-=9*dt;o.m.position.addScaledVector(o.v,dt);o.m.rotation.x+=dt*3;o.life-=dt;if(o.life<=0){scene.remove(o.m);flyers.splice(flyers.indexOf(o),1)}}
+  // 重さと失神
+  const L=load();G.maxLoad=Math.max(G.maxLoad,L);G.maxRatio=Math.max(G.maxRatio,L/G.cap);
+  if(L/G.cap>=0.85&&!G.warned){G.warned=1;feed('背負いすぎないで。いまは、受け取らなくてもいいんだよ。','big',4.5)}else if(L/G.cap<0.6)G.warned=0;
+  G.strain*=Math.exp(-dt/2.2);
+  if(L>=G.cap){G.overT+=dt;if(G.overT>=FAINT_SEC){faint();return}}else G.overT=0;
+  if(G.age>=END_AGE&&!G.falling.length){finale();return}
+  if(G.age>=END_AGE)G.sched.length=0;
+  hud(L);
+}
+let hudKey='';
+function hud(L){
+  const r=L/G.cap;
+  $('age').textContent=Math.floor(G.age);$('load').textContent=L;$('cap').textContent=G.cap;$('loadState').textContent=stateWord(r);
+  const bar=$('loadBar');bar.style.width=Math.min(100,r*100)+'%';bar.style.background=r<0.4?'#7cc58b':r<0.7?'#f0b23a':r<0.9?'#ee7d3b':'#d8452f';
+  $('capMark').style.width=G.cap+'%';
+  $('score').textContent=Math.round(G.score).toLocaleString();
+  const over=L>=G.cap;$('warn').classList.toggle('on',over||r>=0.9);$('warnTxt').classList.toggle('hidden',!over);
+  const k=G.stack.map(s=>s.id+Math.round(s.w)+'_'+(s.end-Math.floor(G.age))+'_'+s.stars).join();
+  if(k!==hudKey){hudKey=k;const arr=[...G.stack].reverse();
+    $('back').innerHTML=[...G.stack].sort((a,b)=>b.w-a.w).slice(0,5).map((s,i)=>`<span class="${i===0?'top':''}" style="border-color:${CAT[s.c].col};color:${CAT[s.c].col}">${esc(s.n)}${s.stars?'<b style="color:#e0a000">'+'★'.repeat(s.stars)+'</b>':''} ${Math.round(s.w)}${s.end-G.age<60?`<small style="color:#7b6a60">・あと${Math.max(1,s.end-Math.floor(G.age))}年</small>`:''}</span>`).join('')+(arr.length>5?`<em>ほか${arr.length-5}つ</em>`:'')}
+}
+/* ===== 見た目の更新 ===== */
+let walkPh=0;
+function visuals(dt,age,L,playing){
+  const spd=playing&&G?moveFactor(L):1,stop=playing&&G&&G.over;
+  const ws=stop?0:(playing?3.2*spd:2);
+  walkPh+=dt*ws*2.4;
+  legL.rotation.x=Math.sin(walkPh)*0.55*(stop?0:1);legR.rotation.x=-legL.rotation.x;
+  armL.rotation.x=-0.5+Math.sin(walkPh)*0.25;armR.rotation.x=-0.5-Math.sin(walkPh)*0.25;
+  const cap=playing&&G?G.cap:100;
+  const lean=Math.min(0.75,(L/cap)*0.68)+curve([[62,0],[76,0.38]],age);torso.rotation.x=-(lean)+(stop?0:Math.abs(Math.sin(walkPh))*0.03);
+  const belly=curve([[35,1],[46,1.2],[62,1.2],[76,1.05]],age);body.scale.set(belly,1,belly);
+  hair.material.color.copy(HAIR_Y).lerp(HAIR_O,Math.max(0,Math.min(1,(age-50)/22)));
+  cane.visible=age>=70;
+  hero.position.x=playing&&G?G.px:0;hero.position.y=Math.abs(Math.sin(walkPh))*0.04;
+  heroShadow.position.x=hero.position.x;
+  hero.scale.setScalar(curve([[6,0.66],[12,0.8],[16,0.94],[20,1],[70,1],[80,0.94]],age));
+  for(const d of dashes){d.position.z+=ws*dt*1.4;if(d.position.z>10)d.position.z-=104}
+  for(const p of props){p.position.z+=ws*dt*1.4;if(p.position.z>14)p.position.z-=99}
+  for(const o of [...mems]){o.position.z+=ws*dt*1.4;if(o.position.z>18){scene.remove(o);mems.splice(mems.indexOf(o),1)}}
+  const [top,bot]=skyAt(age);scene.background=new THREE.Color(bot);scene.fog.color.set(bot);
+  document.body.style.background=bot;
+  const night=age>=68;hemi.intensity=night?0.55:0.85;sun.intensity=night?0.35:0.75;
+  ground.material.color.set(night?0x55705a:0x9cc98a);
+}
+function resize(){
+  const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;
+  // 左右の幅がちょうど入る距離
+  FIELD=cam.aspect<0.8?3.1:4.3;
+  const half=FIELD+1.2,tanV=Math.tan(cam.fov*Math.PI/360),dist=Math.max(13,half/(tanV*cam.aspect));
+  cam.position.set(0,5+dist*0.3,dist);
+  const v=new THREE.Vector3(),proj=y=>{v.set(0,y,0.45).project(cam);return v.y};
+  // 縦長（スマホ）では、主人公の足もとを画面の下から約40%に（Xのアプリ内ブラウザでも下のバーに隠れない）
+  let ly=4.4;
+  if(cam.aspect<0.8){const feet=-1+2*0.40;for(ly=4.4;ly>-4;ly-=0.1){cam.lookAt(0,ly,0);cam.updateMatrixWorld();if(proj(0)>=feet)break}}
+  cam.lookAt(0,ly,0);cam.updateMatrixWorld();cam.updateProjectionMatrix();
+  // 降りはじめる高さ：上の表示（約110px）のすぐ下に見える高さ。高すぎると落ちてくるまでが長い
+  const top=1-2*(Math.min(120,h*0.16)/h);let lo=5,hi=15;
+  for(let k=0;k<30;k++){const m=(lo+hi)/2;if(proj(m)<top)lo=m;else hi=m}
+  SPAWN_Y=Math.max(7,Math.min(12,lo));
+}
+addEventListener('resize',resize);resize();
+
+function loop(t){
+  const dt=Math.min(0.05,(t-lastT)/1000||0)*(window.__seoiSpeed||1);lastT=t;
+  if(running&&G&&!G.over){tick(dt)}
+  const age=G?G.age:40,L=G?load():0;
+  visuals(dt,age,L,running);
+  R.render(scene,cam);
+  requestAnimationFrame(loop);
+}
+// タイトル画面の飾り
+function demo(){const ids=['kitai','juken','joushi','shime','loan','iitoshi'];G=null;
+  while(stackG.children.length)stackG.remove(stackG.children[0]);
+  ids.forEach((id,k)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(0.95,BOX_H*0.94,0.55),lam(CAT[ITEMS[id].c].col));m.position.set((Math.random()-.5)*0.12,k*BOX_H+BOX_H/2,0);stackG.add(m)})}
+demo();
+$('loading').remove();
+requestAnimationFrame(loop);
+
+/* ===== 入力 ===== */
+addEventListener('keydown',e=>{if(!running)return;
+  if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')keys.l=1;
+  else if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')keys.r=1;
+  else return;
+  dragX=null;});
+addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')keys.l=0;if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')keys.r=0});
+function toWorldX(cx){ // 画面のx → 主人公のいる高さでのワールドx
+  const ndc=(cx/innerWidth)*2-1,v=new THREE.Vector3(ndc,0,0.5).unproject(cam),dir=v.sub(cam.position).normalize();
+  const tt=(1.6-cam.position.y)/dir.y,p=cam.position.clone().addScaledVector(dir,tt);return Math.max(-FIELD,Math.min(FIELD,p.x));
+}
+cv.addEventListener('pointerdown',e=>{if(running)dragX=toWorldX(e.clientX)});
+addEventListener('pointermove',e=>{if(running&&dragX!==null)dragX=toWorldX(e.clientX)});
+addEventListener('pointerup',()=>{dragX=null});addEventListener('pointercancel',()=>{dragX=null});
+$('startBtn').onclick=start;
+
+/* ===== 倒れる・歩ききる ===== */
+function faint(){
+  G.over='faint';running=false;track('seoi_faint',{age:Math.floor(G.age)});
+  torso.rotation.x=-1.2;
+  const c=$('curtain');c.className='';c.innerHTML=`<p>${Math.floor(G.age)}歳。<br>がんばって、背負いすぎちゃったね。</p><small>それだけ、大事なものが多かったんだと思う。少し、休もう。</small>`;
+  requestAnimationFrame(()=>c.classList.add('on'));
+  setTimeout(()=>{result(null);c.classList.remove('on');c.innerHTML=''},3600);
+}
+function finale(){
+  G.over='end';running=false;
+  const c=$('curtain');c.className='dark';c.innerHTML=`<p>80歳。<br>ここまで、よく背負ってきたね。</p><small>ほんとうに、おつかれさまでした</small>`;
+  requestAnimationFrame(()=>c.classList.add('on'));
+  setTimeout(()=>{result(null);c.classList.remove('on');c.innerHTML=''},3600);
+}
+function show(id){for(const s of ['title','last','result'])$(s).classList.toggle('hidden',s!==id);$('play').classList.toggle('hidden',id!=='play');if(id!=='play'){$('warn').classList.remove('on')}}
+/* ===== 大事なものの判定 =====
+   プレッシャー以外で、その分類のものを何年背負っていたか（★＝思い入れのもと）を、降ってきた数で割って比べる */
+function summarize(fin){
+  const age=G.over==='faint'?Math.floor(G.age):END_AGE;
+  for(const it of G.stack)it.rec.end=age;
+  const yrs={},cnt={};
+  for(const r of G.rec){if(r.hm||r.state==='fall')continue;
+    cnt[r.c]=(cnt[r.c]||0)+1;if(r.got!==null)yrs[r.c]=(yrs[r.c]||0)+(r.end-r.got)}
+  const rates=Object.keys(CAT).filter(c=>c!=='press').map(c=>({c,opp:cnt[c]||0,r:cnt[c]?(yrs[c]||0)/cnt[c]:null}));
+  const valid=rates.filter(x=>x.opp>=3),pool=valid.length>=2?valid:rates.filter(x=>x.r!==null);
+  const top=[...pool].sort((a,b)=>b.r-a.r||b.opp-a.opp)[0]||{c:'self'};
+  const low=[...pool].sort((a,b)=>a.r-b.r||b.opp-a.opp)[0]||{c:'seken'};
+  const held=G.rec.filter(r=>r.got!==null&&r.end!==null&&!r.hm);
+  const dear=[...held].sort((a,b)=>b.stars-a.stars||(b.end-b.got)-(a.end-a.got)).filter(r=>r.stars>=3).slice(0,5);
+  const longest=[...held].sort((a,b)=>(b.end-b.got)-(a.end-a.got))[0]||null;
+  const passed=G.rec.filter(r=>r.state==='x'),missed=G.rec.filter((r,i,A)=>r.state==='miss'&&!r.hm&&A.findIndex(q=>q.n===r.n&&q.state==='miss')===i&&!A.some(q=>q.n===r.n&&q.got!==null));
+  return {age,faint:G.over==='faint',top:top.c,low:low.c,rates,longest,passed,missed,first:missed[0]||null,
+    carried:[...G.stack].sort((a,b)=>b.w-a.w).map(b=>({n:b.n,c:b.c,w:b.w})),fin:fin&&{n:fin.n,c:fin.c},got:G.rec.filter(r=>r.got!==null).length,title:null,maxLoad:G.maxLoad,maxRatio:G.maxRatio,score:Math.round(G.score),forks:G.forks,dear};
+}
+function result(fin){
+  const R=summarize(fin);R.title=titleOf(R.top,R.got);lastRes=R;
+  const best=store.get();best.plays=(best.plays||0)+1;best.maxAge=Math.max(best.maxAge||0,R.age);best.best=Math.max(best.best||0,R.score);store.set(best);
+  track('seoi_end',{age:R.age,faint:R.faint?1:0,top:R.top,score:R.score});
+  const C=CAT[R.top],chip=(x,cls)=>`<span class="chip ${cls||''}" style="border-color:${CAT[x.c].col};color:${CAT[x.c].col}">${esc(x.n)}</span>`;
+  const rates=R.rates.filter(x=>x.r!==null&&x.opp>=2).sort((a,b)=>b.r-a.r),rmax=Math.max(0.01,...rates.map(x=>x.r));
+  $('resultIn').innerHTML=`
+  <div class="res-top">
+    <div class="fate">${R.faint?`${R.age}歳まで、がんばった`:'80歳まで、歩ききった'}</div>
+    <p class="praise">${R.faint?`${R.age}歳まで、${R.got}個のものを背負ってきました。<br>倒れたのは、弱いからじゃない。大事なものが、多すぎただけ。`:`${R.got}個のものを背負って、80年を歩いてきました。<br>それだけで、じゅうぶんすごいことです。`}</p>
+    <div class="k" style="margin-top:10px">あなたの大事なもの</div>
+    <div class="big" style="color:${C.col}">${C.n}</div>
+    <div class="ttl"><span class="tk">称号</span><b style="color:${C.col}">${esc(R.title.t)}</b><span class="tg">${'★'.repeat(R.title.g)}<i>${'★'.repeat(4-R.title.g)}</i></span>
+      <small>背負った数 ${R.got}${R.title.next?`（あと${R.title.next}個で次の称号）`:'（最高の称号）'}</small></div>
+    <p class="body">${esc(RES[R.top].b)}</p>
+    <p class="sc">人生の深み <b>${R.score.toLocaleString()}</b>${best.best===R.score&&best.plays>1?'（自己ベスト！）':''}</p>
+  </div>
+  <div class="res-sec"><h3>あなたの人生</h3><dl class="kv">
+    ${R.longest?`<dt>いちばん長く背負った</dt><dd>${esc(R.longest.n)}（${R.longest.got}〜${R.longest.end}歳・${R.longest.end-R.longest.got}年）</dd>`:''}
+    ${R.first?`<dt>最初に受け取らなかった</dt><dd>${esc(R.first.n)}（${R.first.end}歳）</dd>`:''}
+    <dt>下ろしても平気だったもの</dt><dd>${CAT[R.low].n}<br><small style="color:var(--sub)">${esc(RES[R.low].low)}</small></dd>
+    <dt>いちばん重かった日</dt><dd>背負える量の${Math.round(R.maxRatio*100)}%</dd>
+  </dl></div>
+  ${R.forks.length?`<div class="res-sec"><h3>分かれ道で選んだもの</h3><dl class="kv">${R.forks.map(f=>`<dt>${f.age}歳</dt><dd>${f.n?`<span style="color:${CAT[f.c].col}">${esc(f.n)}</span>`:'<span style="color:var(--sub)">どれも選ばなかった</span>'}</dd>`).join('')}</dl></div>`:''}
+  ${R.dear.length?`<div class="res-sec"><h3>かけがえのないものになったもの</h3><dl class="kv">${R.dear.map(d=>`<dt style="color:#e0a000">${'★'.repeat(d.stars)}</dt><dd><span style="color:${CAT[d.c].col}">${esc(d.n)}</span>（${d.got}〜${d.end}歳）</dd>`).join('')}</dl></div>`:''}
+  <div class="res-sec"><h3>最後まで背負っていたもの（${R.carried.length}つ）</h3><div class="chips">${R.carried.map(x=>chip(x)).join('')||'<span class="note">なし</span>'}</div></div>
+  <div class="res-sec"><h3>背負って、時間とともに下りたもの（${R.passed.length}つ）</h3><div class="chips">${R.passed.map(x=>chip(x,'gone')).join('')||'<span class="note">なし</span>'}</div></div>
+  <div class="res-sec"><h3>受け取らなかったもの（${R.missed.length}つ）</h3><div class="chips">${R.missed.map(x=>chip(x,'miss')).join('')||'<span class="note">なし</span>'}</div></div>
+  ${rates.length?`<div class="res-sec"><h3>長く背負い続けた順</h3><div class="rates">${rates.map((x,k)=>`<div class="rate"><span style="color:${CAT[x.c].col}">${CAT[x.c].n}</span><span class="rb"><i style="width:${Math.max(4,Math.round(x.r/rmax*100))}%;background:${CAT[x.c].col}"></i></span><span>${k+1}位</span></div>`).join('')}</div>
+    <p class="note">その分類のものを、どれだけ長く背負い続けたかで並べています（プレッシャーは数えません）。</p></div>`:''}
+  <div class="res-sec bye"><p>背負いすぎないで。<br>大事だと感じないものは、下ろしてもいいんだよ。</p><small>あなたが背負ってきたものは、ちゃんと、あなたの人生の深みになっています。</small></div>
+  <div style="margin-top:16px"><button class="btn" id="shareBtn">結果をXでシェア</button><button class="btn sub" id="againBtn">もう一度、6歳から</button><button class="btn sub" id="titleBtn">タイトルへ</button></div>
+  <footer>実況・配信・動画投稿・収益化OK<br><a href="https://red-freegames.github.io/">RED FREE GAMES</a> の他のゲームで遊ぶ</footer>`;
+  show('result');$('result').scrollTop=0;
+  $('shareBtn').onclick=share;$('againBtn').onclick=start;$('titleBtn').onclick=()=>{running=false;clearWorld();demo();show('title');bestLine()};
+}
+
+/* ===== シェア ===== */
+function rrect(x,X,Y,W,H,r){x.beginPath();x.roundRect?x.roundRect(X,Y,W,H,r):x.rect(X,Y,W,H)}
+function fitText(x,t,maxW,size,weight,fam){let s=size;x.font=`${weight} ${s}px ${fam}`;while(x.measureText(t).width>maxW&&s>14){s-=2;x.font=`${weight} ${s}px ${fam}`}return s}
+function drawCard(R){
+  const W=1200,H=675,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const F='"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif',ink='#2b211c',C=CAT[R.top];
+  const [top,bot]=skyAt(R.age);const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,top);g.addColorStop(1,bot);x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.fillStyle=ink;rrect(x,58,58,560,560,32);x.fill();
+  x.fillStyle='#fffaf3';x.strokeStyle=ink;x.lineWidth=6;rrect(x,50,50,560,560,32);x.fill();x.stroke();
+  x.textAlign='center';x.fillStyle=ink;x.font=`900 30px ${F}`;x.fillText('わたしの大事なもの',330,120);
+  x.fillStyle=C.col;fitText(x,C.n,480,140,900,F);x.fillText(C.n,330,275);
+  const fate=R.faint?`${R.age}歳まで、がんばった`:'80歳まで、歩ききった';x.font=`900 26px ${F}`;
+  const fw=x.measureText(fate).width+48;x.fillStyle=ink;rrect(x,330-fw/2,315,fw,50,25);x.fill();x.fillStyle='#fff';x.fillText(fate,330,350);
+  x.fillStyle=C.col;fitText(x,`称号「${R.title.t}」`,500,34,900,F);x.fillText(`称号「${R.title.t}」`,330,418);
+  x.fillStyle='#e0a000';x.font=`900 26px ${F}`;x.fillText('★'.repeat(R.title.g)+'☆'.repeat(4-R.title.g),330,452);
+  x.fillStyle='#7b6a60';x.font=`800 24px ${F}`;x.fillText(`${R.got}個のものを背負ってきた。人生の深み ${R.score.toLocaleString()}`,330,494);x.fillStyle=ink;x.font=`900 30px ${F}`;x.fillText('よく、がんばったね。',330,538);
+  x.fillStyle='#7b6a60';x.font=`800 20px ${F}`;x.fillText('背負いすぎ ─ RED FREE GAMES',330,588);
+  const dark=R.age>=66,fg=dark?'#fff8ee':ink;
+  x.textAlign='left';x.fillStyle=fg;x.font=`900 64px ${F}`;x.fillText('背負いすぎ',660,130);
+  x.font=`800 24px ${F}`;x.fillText('背負ったものと、受け取らなかったもの。',662,172);
+  const list=(label,arr,y,gone)=>{
+    x.font=`900 24px ${F}`;x.fillStyle=fg;x.fillText(label,662,y);
+    let cx=662,cy=y+18;x.font=`800 22px ${F}`;
+    for(const it of arr.slice(0,8)){const t=it.n.length>11?it.n.slice(0,11)+'…':it.n;const w=x.measureText(t).width+26;if(cx+w>1150){cx=662;cy+=44;if(cy>y+18+44*2)break}
+      x.fillStyle='#fff';x.strokeStyle=CAT[it.c].col;x.lineWidth=3;rrect(x,cx,cy,w,36,10);x.fill();x.stroke();
+      x.fillStyle=CAT[it.c].col;x.fillText(t,cx+13,cy+26);
+      if(gone){x.strokeStyle=CAT[it.c].col;x.lineWidth=2;x.beginPath();x.moveTo(cx+10,cy+18);x.lineTo(cx+w-10,cy+18);x.stroke()}
+      cx+=w+8}
+    return cy+60;
+  };
+  const y=list('最後まで背負っていたもの',R.carried,240,false);
+  list('受け取らなかったもの',R.missed,Math.max(y,420),true);
+  return new Promise(res=>c.toBlob(b=>res(b),'image/png'));
+}
+const openInNewTab=url=>{let w=null;try{w=window.open(url,'_blank')}catch(e){}if(w)try{w.opener=null}catch(e){}return !!w};
+function downloadBlob(blob,fname){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+async function share(){
+  const R=lastRes;if(!R)return;
+  const text=`降ってくるものを背負って人生を歩いたら、わたしの大事なものは「${CAT[R.top].n}」でした。\n称号「${R.title.t}」${'★'.repeat(R.title.g)}\n#背負いすぎ\n${SITE}`;
+  const intent='https://x.com/intent/post?text='+encodeURIComponent(text);
+  let blob=null;try{blob=await drawCard(R)}catch(e){}
+  const fname=`背負いすぎ_${CAT[R.top].n}.png`,params={top:R.top,age:R.age};
+  if(matchMedia('(pointer:coarse)').matches&&blob&&navigator.canShare){
+    const file=new File([blob],fname,{type:'image/png'});let can=false;try{can=navigator.canShare({files:[file]})}catch(e){}
+    if(can){try{await navigator.share({files:[file],text});track('share_native',params)}catch(err){if(err&&err.name!=='AbortError')openInNewTab(intent)}return}
+  }
+  openInNewTab(intent);
+  let copied=false;
+  if(blob){try{if(navigator.clipboard&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);copied=true}}catch(e){}try{downloadBlob(blob,fname)}catch(e){}}
+  track('share_x',{...params,copied:copied?1:0});
+  toast(!blob?'Xの投稿画面を開きました':copied?'画像を保存＆コピーしました。投稿画面で貼り付け（Ctrl+V）か、保存した画像を添付してください':'画像を保存しました。投稿画面で画像を添付してください');
+}
+function bestLine(){const b=store.get();if(b.plays)$('bestLine').textContent=`これまで${b.plays}回の人生／いちばん長く歩けたのは${b.maxAge}歳／最高の人生の深み ${(b.best||0).toLocaleString()}`}
+bestLine();
+window.__seoi={get G(){return G},start};
+}
+}
+</script>
+</body>
+</html>
