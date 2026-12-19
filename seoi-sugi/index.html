@@ -69,6 +69,30 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ttl .tg{color:#e0a000;font-size:15px;letter-spacing:2px}.ttl .tg i{font-style:normal;color:#ddd2c4}
 .ttl small{font-size:11px;color:var(--sub);font-weight:700}
 .motto{margin:14px auto 12px;font-size:clamp(24px,7.4vw,34px);font-weight:900;line-height:1.35;text-align:center;color:var(--ink,#2b211c);text-shadow:0 3px 0 #fff,0 0 14px rgba(255,250,243,.9);letter-spacing:.02em}
+/* スマホ向け */
+.ctl .pc{display:none}
+@media (hover:hover) and (pointer:fine){.ctl .pc{display:inline}.ctl .sp{display:none}}
+@media (max-width:430px){
+  #hud{padding:8px 8px 0;gap:6px}
+  .agebox,.score{width:66px;border-radius:12px;padding:4px 2px}
+  .agebox .v{font-size:24px}.agebox .k,.score .k{font-size:9.5px}
+  .meter{padding:4px 8px;border-radius:12px}
+  .meter .row{font-size:11px}.meter .num{font-size:17px}.meter .num small{font-size:10px}
+  .bar{height:11px}
+  #feed{bottom:10px;left:8px;right:8px}
+  #feed p{font-size:12px;padding:2px 8px}
+  #feed p.big{font-size:14px}
+  .howto{font-size:13px;padding:12px 14px}
+  #banner{top:44%}
+  #banner small{font-size:15px}
+  #banner b{font-size:clamp(22px,6.4vw,28px)}
+}
+@media (max-height:760px){
+  #title h1{font-size:clamp(44px,13vw,64px)}
+  .motto{font-size:clamp(20px,6.2vw,26px);margin:10px auto 8px}
+  .howto{margin:10px 0 12px;font-size:12.5px;padding:10px 12px}
+  .howto li+li{margin-top:1px}
+}
 #feed p.big{font-size:16px;border-color:#7a5a2e;color:#5a3d16;padding:6px 14px}
 #feed p.dim{opacity:.0}
 #controls{position:fixed;left:0;right:0;bottom:0;padding:10px 12px 14px;display:flex;gap:10px;max-width:620px;margin:0 auto}
@@ -189,7 +213,7 @@ footer a{color:var(--ink)}
         <li><strong>分かれ道</strong>では、3つのうちひとつだけ選べる。</li>
         <li>赤い「！」の<strong>プレッシャー</strong>は追いかけてくる。</li>
       </ul>
-      <p style="margin-top:8px">操作：ドラッグ（PCは <span class="k">←</span><span class="k">→</span>）</p>
+      <p style="margin-top:8px" class="ctl"><span class="sp">操作：画面を左右にドラッグ</span><span class="pc">操作：<span class="k">←</span><span class="k">→</span> キー（ドラッグでもOK）</span></p>
     </div>
     <button class="btn" id="startBtn">6歳から歩きはじめる</button>
     <p class="best" id="bestLine"></p>
@@ -511,7 +535,7 @@ function label(text,col,kind){
   x.fillStyle=col;x.textAlign='left';x.textBaseline='middle';x.fillText(text,pad+mark,50,900);
   const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));
-  const h=0.5;s.scale.set(h*c.width/c.height,h,1);s.renderOrder=10;return s;
+  const h=0.5*(innerWidth<480?1.45:1);s.scale.set(h*c.width/c.height,h,1);s.renderOrder=10;return s;
 }
 
 /* ===== ゲームの状態 ===== */
@@ -686,7 +710,7 @@ function tick(dt){
         for(const o of [...G.falling])if(o.fork===f.fork){scene.remove(o.shadow);G.falling.splice(G.falling.indexOf(o),1);o.it.rec.state='miss';o.it.rec.end=Math.floor(G.age);flyers.push({m:o.mesh,v:new THREE.Vector3(o.mesh.position.x>0?3:-3,2,1),life:1.2})}
         feed(`${FORKS[f.fork-1].age}歳の分かれ道で「${f.it.n}」を選んだ。`,'good',4);
       }
-      feed(`${f.it.q}　「${f.it.n}」を背負った（${f.it.sup?'支え'+f.it.w0:'+'+Math.round(f.it.w)}）`,f.it.sup?'good':'',3.4);
+      feed(innerWidth<480?`${f.it.q||'「'+f.it.n+'」'}　+${Math.round(f.it.w)}`:`${f.it.q}　「${f.it.n}」を背負った（${f.it.sup?'支え'+f.it.w0:'+'+Math.round(f.it.w)}）`,f.it.sup?'good':'',3.4);
       continue;
     }
     if(m.position.y<0.35){ // 受け取らなかった
@@ -695,7 +719,6 @@ function tick(dt){
       if(!f.it.hm){G.missN=(G.missN||0)+1;const M={4:'全部は、持たなくていい。',15:'大事だと感じないものは、受け取らなくていいんだよ。',35:'手放したぶん、手の中のものが大事になる。',70:'それでも、ぜんぶ欲しかったよね。'};if(M[G.missN])feed(M[G.missN],'big',4)}
       if(f.it.rg)G.sched.push({age:G.age+f.it.rg.k*3.5,id:'rg',def:{n:f.it.rg.n,c:f.it.c,w:f.it.rg.w,q:'（ふと、思い出した）',d:'後悔も、もう下ろしていい。'},hm:1}),G.sched.sort((a,b)=>a.age-b.age);
       flyers.push({m,v:new THREE.Vector3((Math.random()-.5)*2,1.5,3),life:1.2});
-      feed(`「${f.it.n}」を受け取らなかった。`,'',2.2);
       if(f.fork&&!G.falling.some(o=>o.fork===f.fork)&&!G.forks.some(x=>x.age===FORKS[f.fork-1].age))G.forks.push({age:FORKS[f.fork-1].age,n:null});
     }
   }
@@ -751,7 +774,12 @@ function resize(){
   // 左右の幅がちょうど入る距離
   FIELD=cam.aspect<0.8?3.1:4.3;
   const half=FIELD+1.2,tanV=Math.tan(cam.fov*Math.PI/360),dist=Math.max(13,half/(tanV*cam.aspect));
-  cam.position.set(0,5+dist*0.3,dist);cam.lookAt(0,4.4,0);cam.updateProjectionMatrix();
+  // 縦長では、降りはじめる高さ（y=15）が上の表示より下に、足もと（y=0）が下のメッセージより上に見えるようにする
+  const top=1-2*(Math.min(130,h*0.17)/h),bottom=-1+2*(Math.min(150,h*0.2)/h),v=new THREE.Vector3();let d=dist,ly=4.4;
+  for(let k=0;k<40;k++,d*=1.04){cam.position.set(0,5+d*0.3,d);ly=4.4;
+    for(;ly<9;ly+=0.1){cam.lookAt(0,ly,0);cam.updateMatrixWorld();v.set(0,15,0).project(cam);if(v.y<=top)break}
+    v.set(0,0,0).project(cam);if(v.y>=bottom)break}
+  cam.lookAt(0,ly,0);cam.updateProjectionMatrix();
 }
 addEventListener('resize',resize);resize();
 
