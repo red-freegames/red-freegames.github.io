@@ -492,7 +492,6 @@ function xLabel(b, text) { b.innerHTML = X_ICON + '<span></span>'; b.lastChild.t
 const POLL_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLScJTePHAyyGN3MW5mq6pU-3G-TYTQpkyD4w0mKei5REQe5PPA/formResponse';   // フォームの formResponse の URL
 const POLL_ENTRY = ['entry.1224524356', 'entry.89383019', 'entry.209346718'];   // 優勝・2位・3位の欄（entry.数字）
 const POLL_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vREL2HYavNphF9cLIsoStP0LfoZGwuHXwys_9WMbvOUbPFOWz_hMxqL87CP5KNJ2_PVMOIv5q2v_PLg/pub?gid=857916282&single=true&output=csv';
-const POLL_MIN = 10;   // これより少ないうちは割合を出さない
 function pollSend(picks) {
   if (!POLL_FORM || POLL_ENTRY.some(e => !e) || Date.now() >= ON_AIR) return;
   if (store.get().polled) return;
@@ -520,7 +519,7 @@ function csvRows(t) {
 // 優勝予想：[優勝id, 2位id, 3位id]
 // 採点    ：['s:組id', 点数, 端末id]   … 端末×組ごとに最後の行だけ数える（点を消したら点数は空）
 // 一票    ：['v:組id' または 'v:none', '', 端末id] … 端末ごとに最後の行だけ数える
-const CROWD_MIN = {pred: 10, score: 5, vote: 10};   // これより少ないうちは出さない（採点は1組あたりの人数）
+const CROWD_MIN = {pred: 1, score: 1, vote: 1};   // 1件から出す（0件のあいだだけ「集計中」）
 const liveSendOK = () => !DEMO && POLL_FORM && Date.now() >= ON_AIR - 30 * 60000 && Date.now() < OFF_AIR + 3 * 3600000;
 function devId() {
   let d = store.get().dev;
@@ -606,7 +605,7 @@ function pollRender() {
     $('pollAt').textContent = `更新 ${hhmm(crowd.at)}` + (Date.now() >= ON_AIR ? '（受付は締め切りました）' : '');
     const few = crowd.pred.n < CROWD_MIN.pred;
     $('pollWait').hidden = !few; $('pollShare').hidden = few; $('pollMore').hidden = few;
-    if (few) { $('pollTop').textContent = '集計中'; $('pollList').textContent = ''; $('pollWait').textContent = '集計中です。予想がもう少し集まったら人気順を出します。'; }
+    if (few) { $('pollTop').textContent = '集計中'; $('pollList').textContent = ''; $('pollWait').textContent = 'まだ予想がありません。予想カードを作ると、ここに人気順が出ます。'; }
     else {
       const rows = predRows();
       $('pollTop').textContent = rows.filter(r => r.rank === 1).map(r => r.c.name).join('・');
@@ -622,7 +621,7 @@ function pollRender() {
     const rows = scoreRows(), few = !rows.length;
     const myTop = order().slice().sort((a, b) => scores[b].v - scores[a].v)[0];
     cs.querySelector('.wait').hidden = !few; cs.querySelector('[data-share=cscore]').hidden = few; cs.querySelector('.more').hidden = rows.length <= 5;
-    if (few) { cs.querySelector('.top').textContent = '集計中'; cs.querySelector('.list').textContent = ''; cs.querySelector('.wait').textContent = Date.now() < ON_AIR ? '12/20 18:30の放送が始まったら、みんなの採点がここに出ます。' : '集計中です。採点がもう少し集まったら平均点を出します。'; }
+    if (few) { cs.querySelector('.top').textContent = '集計中'; cs.querySelector('.list').textContent = ''; cs.querySelector('.wait').textContent = Date.now() < ON_AIR ? '12/20 18:30の放送が始まったら、みんなの採点がここに出ます。' : 'まだ採点がありません。点数をつけると、ここにみんなの平均点が出ます。'; }
     else {
       cs.querySelector('.top').textContent = rows.filter(r => r.rank === 1).map(r => r.c.name).join('・');
       fillList(cs.querySelector('.list'), rows, {limit: crowdOpen.score ? 0 : 5, mine: myTop, mineLabel: '（あなたの1位）', badge: '平均1位'});
@@ -643,7 +642,7 @@ function pollRender() {
     cv.hidden = Date.now() < ON_AIR && few;
     cv.querySelector('.at').textContent = `更新 ${hhmm(crowd.at)}`;
     cv.querySelector('.wait').hidden = !few; cv.querySelector('[data-share=cvote]').hidden = few;
-    if (few) { cv.querySelector('.list').textContent = ''; cv.querySelector('.wait').textContent = '集計中です。一票がもう少し集まったら割合を出します。'; }
+    if (few) { cv.querySelector('.list').textContent = ''; cv.querySelector('.wait').textContent = 'まだ一票がありません。一票を選ぶと、ここに割合が出ます。'; }
     else fillList(cv.querySelector('.list'), rows, {mine: vote, mineLabel: '（あなたの一票）', badge: '一票1位'});
   }
 }
