@@ -281,7 +281,7 @@ footer .copy{margin-top:16px}
     <p class="wait" id="pollWait" hidden></p>
     <button class="xbtn wide" type="button" data-share="poll" id="pollShare" hidden></button>
     <a class="go" href="#h1st" id="pollGo">↓ 自分の予想を作る</a>
-    <p class="meta">このサイトで作られた予想カードの集計です（非公式・参考）。1台につき最初の予想を1回数えます。放送開始の18:30で受付を締め切ります。</p>
+    <p class="meta">このサイトで作られた予想カードの集計です（非公式・参考）。優勝の組をタップした時点で1票（1台1票、選び直すと票も移ります）。放送開始の18:30で受付を締め切ります。</p>
   </section>
   <section class="step" aria-labelledby="h1st">
     <h2 id="h1st"><span class="n">①</span>優勝・2位・3位を選ぶ</h2>
@@ -550,7 +550,18 @@ function crowdFlush() {
   if ((sent.v || 'none') !== v) { formPost('v:' + v, '', d); sent.v = v; }
   store.patch('sent', sent);
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden && crowdT) crowdFlush(); });
+// 優勝予想：優勝の組をタップした時点で1票（['p:組id' か 'p:none', '', 端末id]、端末ごとに最後の行だけ数える）
+// カードを作ったときに古い形（3組）で送った端末は、もう数えてあるので送らない
+const predSendOK = () => !DEMO && POLL_FORM && Date.now() < ON_AIR && !store.get().polled;
+let predT = 0;
+function predQueue() { if (!predSendOK()) return; clearTimeout(predT); predT = setTimeout(predFlush, 4000); }
+function predFlush() {
+  clearTimeout(predT); predT = 0;
+  if (!predSendOK()) return;
+  const w = byId(picks[0]) ? picks[0] : 'none';
+  if ((store.get().sentP || 'none') !== w) { formPost('p:' + w, '', devId()); store.patch('sentP', w); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) return; if (crowdT) crowdFlush(); if (predT) predFlush(); });
 
 // ---- 集計 ----
 let crowd = null;   // {pred:{counts,n}, score:{id:{sum,n}}, vote:{counts,n}, at}
@@ -601,7 +612,7 @@ function pollRender() {
   const box = $('poll');
   if (box) {
     box.hidden = false;
-    const mine = (store.get().pred || {}).picks;
+    const mine = byId(picks[0]) ? picks : (store.get().pred || {}).picks;
     $('pollAt').textContent = `更新 ${hhmm(crowd.at)}` + (Date.now() >= ON_AIR ? '（受付は締め切りました）' : '');
     const few = crowd.pred.n < CROWD_MIN.pred;
     $('pollWait').hidden = !few; $('pollShare').hidden = few; $('pollMore').hidden = few;
@@ -654,7 +665,7 @@ function jstTime(x) {   // シートのタイムスタンプ「2026/12/19 21:29:
 // シートの集計に、この端末でいま入れている値をその場で重ねる（シートに届いた分とは二重に数えない）
 function recount() {
   if (!crowdRaw) return;
-  const {preds, sMap, vMap} = crowdRaw;
+  const {preds, sMap, vMap, pMap} = crowdRaw;
   const pc = {}; let pn = 0;
   preds.forEach(p => { pc[p.picks[0]] = (pc[p.picks[0]] || 0) + 1; pn++; });
   const pl = store.get().polled;
@@ -662,6 +673,9 @@ function recount() {
     const same = p => p.picks.join() === pl.picks.join() && (isNaN(p.ts) || p.ts >= pl.at - 120000);
     if (!preds.some(same) && Date.now() - pl.at < 15 * 60000) { pc[pl.picks[0]] = (pc[pl.picks[0]] || 0) + 1; pn++; }
   }
+  const pOK = predSendOK(), pd = pOK ? devId() : '';
+  pMap.forEach((id, dv) => { if (dv !== pd) { pc[id] = (pc[id] || 0) + 1; pn++; } });
+  if (pOK && byId(picks[0])) { pc[picks[0]] = (pc[picks[0]] || 0) + 1; pn++; }
   const mine = liveSendOK(), d = mine ? devId() : '';
   const score = {}, add = (id, v) => { (score[id] = score[id] || {sum: 0, n: 0}); score[id].sum += v; score[id].n++; };
   sMap.forEach((v, k) => { const [dv, id] = k.split('|'); if (dv !== d) add(id, v); });
@@ -678,7 +692,7 @@ function pollLoad(force) {
   try {
     fetch(POLL_CSV + '&t=' + Math.floor(Date.now() / 60000), {cache: 'no-store'}).then(r => r.ok ? r.text() : Promise.reject()).then(t => {
       const preds = [];
-      const sMap = new Map(), vMap = new Map();   // 端末ごとの最後の値
+      const sMap = new Map(), vMap = new Map(), pMap = new Map();   // 端末ごとの最後の値
       csvRows(t).slice(1).forEach(r => {
         const a = (r[1] || '').trim(), b = (r[2] || '').trim(), c = (r[3] || '').trim();
         if (a.startsWith('s:')) {
@@ -686,6 +700,10 @@ function pollLoad(force) {
           if (!byId(id) || !/^[a-z0-9]{8}$/.test(c)) return;
           const v = +b;
           if (b !== '' && Number.isInteger(v) && v >= MIN && v <= MAX) sMap.set(c + '|' + id, v); else sMap.delete(c + '|' + id);
+        } else if (a.startsWith('p:')) {
+          const id = a.slice(2);
+          if (!/^[a-z0-9]{8}$/.test(c)) return;
+          if (byId(id)) pMap.set(c, id); else pMap.delete(c);
         } else if (a.startsWith('v:')) {
           const id = a.slice(2);
           if (!/^[a-z0-9]{8}$/.test(c)) return;
@@ -696,7 +714,7 @@ function pollLoad(force) {
           preds.push({ts: jstTime(r[0]), picks: [a, b, c]});
         }
       });
-      crowdRaw = {preds, sMap, vMap};
+      crowdRaw = {preds, sMap, vMap, pMap};
       crowd = {at: Date.now()};
       pollRender();
     }).catch(() => {});
@@ -743,7 +761,8 @@ COMBIS.forEach((c, k) => {
   b.addEventListener('click', () => {
     const i = picks.indexOf(c.id);
     if (i >= 0) picks.splice(i, 1); else if (picks.length < 3) picks.push(c.id); else return;
-    renderPre();
+    store.patch('picks', picks.slice());   // 選んだ途中も覚えておく（再読み込みしても票が消えないように）
+    renderPre(); predQueue(); if (crowd) pollRender();
   });
   grid.appendChild(b);
 });
@@ -1400,7 +1419,7 @@ $('make').addEventListener('click', () => {
   if (picks.length !== 3 || !reason) return;
   const p = {picks: picks.slice(), reason: cleanFree(reason), conf: +conf.value, at: Date.now()};
   store.patch('pred', p);
-  pollSend(p.picks);
+  predFlush();
   pollRender();
   const n = p.picks.map(id => byId(id).name);
   const text = `漫才採点表・優勝予想👑\n優勝：${n[0]}\n2位：${n[1]}\n3位：${n[2]}\n根拠は「${p.reason}」、自信度${p.conf}%。12/20の決勝、答え合わせが楽しみ。\n${TAGS}\n${SITE_URL}`;
@@ -1561,6 +1580,8 @@ if (p0) {
   else if (typeof p0.reason === 'string' && cleanFree(p0.reason)) { reason = cleanFree(p0.reason); $('freeReason').value = reason; syncFree(); }
   if (p0.conf >= 10 && p0.conf <= 100) { conf.value = p0.conf; $('confOut').textContent = p0.conf + '%'; }
 }
+if (!p0 && Array.isArray(st.picks)) picks = st.picks.filter(byId).filter((id, i, a) => a.indexOf(id) === i).slice(0, 3);
+predQueue();   // 予想を作ってあるのにまだ数えていない端末（集計を始める前に作った人）も数える
 if (st.scores && typeof st.scores === 'object') {
   Object.keys(st.scores).forEach(id => {
     const s = st.scores[id];
