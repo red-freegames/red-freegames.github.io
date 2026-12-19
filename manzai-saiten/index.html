@@ -521,10 +521,11 @@ function csvRows(t) {
 // 一票    ：['v:組id' または 'v:none', '', 端末id] … 端末ごとに最後の行だけ数える
 const CROWD_MIN = {pred: 1, score: 1, vote: 1};   // 1件から出す（0件のあいだだけ「集計中」）
 const liveSendOK = () => !DEMO && POLL_FORM && Date.now() >= ON_AIR - 30 * 60000 && Date.now() < OFF_AIR + 3 * 3600000;
+let devMem = '';   // 保存できない環境でも、開いているあいだは同じidを使う（選び直しで票が増えないように）
 function devId() {
   let d = store.get().dev;
-  if (!/^[a-z0-9]{8}$/.test(d || '')) { d = Math.random().toString(36).slice(2, 10).padEnd(8, '0'); store.patch('dev', d); }
-  return d;
+  if (!/^[a-z0-9]{8}$/.test(d || '')) { d = devMem || Math.random().toString(36).slice(2, 10).padEnd(8, '0'); store.patch('dev', d); }
+  return (devMem = d);
 }
 function formPost(a, b, c) {
   try {
