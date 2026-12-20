@@ -1920,7 +1920,7 @@ const ENV = REG.map(r => ({
 const RES = REG.map(r => r.pop * r.san * r.san);   // ワクチン研究の力（人口×医療の整い具合）
 const RES_SUM = RES.reduce((a, x) => a + x, 0);
 /* バランス：感染の速さ（b0 + b2×感染力²）と、回復の速さ（g0 + g1×脅威度） */
-const BAL = { b0: 0, b2: 0.6, bp: 3, g0: 0.07, g1: 0.03, spread: 0.5, lf: 1.1, lg: 0, v: 0.17, vp: 3.3, a0: 0.1, a1: 4 };
+const BAL = { b0: 0, b2: 0.62, bp: 2.3, g0: 0.22, g1: 0.03, spread: 0.5, lf: 1.1, lg: 0.6, v: 0.15, vp: 3.3, a0: 0.1, a1: 4 };
 /* ===== 地域性：各地域の文化と、症状との相性 =====
    カテゴリ → 文化タグ（CTAG）、地域 → タグごとの相性（AFF, -0.8〜+0.9）。
    相性が高い地域ほど広がりやすく、低い地域ほど広がりにくい。 */
@@ -2001,7 +2001,7 @@ function makeSim(an) {
   const bm = REG.map(() => 0.85 + 0.3 * R());
   const cu = cultureOf(an);
   const S = { cu, closed: REG.map(() => false), half: REG.map(() => 0), day: 0, vac: 0, i: REG.map(r => (r.id === 'jp' ? 0.0004 : 0)), global: 0, done: null, log: [], marks: {}, quiet: 0, vacDay: null };
-  S.global = calcGlobal(S.i);
+  S.now = S.i.slice(); S.global = calcGlobal(S.i);
   function setPhase(n) { S.ph = n; ph = PH[n]; inf = ph.inf / 100 * (ph.latent ? BAL.lf : 1); th = ph.th / 100; beta = BAL.b0 + BAL.b2 * Math.pow(inf, BAL.bp); beta *= (1 - 0.2 * th); gamma = (BAL.g0 + BAL.g1 * th) * (ph.latent ? BAL.lg : 1); }
   setPhase(0);
   const cur = () => ph.latent ? '知らないうちに感染している' : ph.st;
@@ -2020,8 +2020,9 @@ function makeSim(an) {
       if (S.ph === PH.length - 1 && S.global >= CAP) { S.done = 'cap'; S.peak = Math.max(S.peak || 0, S.global); news('ついに世界のほぼ全員が、' + an.stShort, true); return S.log.slice(before); }
     }
     if (S.day === 1 && ph.latent) news('謎の感染症が、ひっそり広がりはじめた。まだだれも気づいていない');
-    const old = S.i.slice();
-    S.i = old.map((x, k) => {
+    // S.now：いま症状が出ている人（治って免疫ができる）／S.i：一度でも感染した人（減らない。画面とエンド判定はこちら）
+    const old = S.now.slice(), cum = S.i.slice();
+    S.now = old.map((x, k) => {
       let imp = 0;
       // 国境が閉じると、出入りが大きく減る
       for (let j = 0; j < REG.length; j++) imp += LINK[k][j] * old[j] * (S.closed[j] || S.closed[k] ? 0.35 : 1);
@@ -2033,10 +2034,12 @@ function makeSim(an) {
       // 外から入ってくる分は人口密度の影響を受けにくい（空港・港から入る）
       const bi = beta * bm[k] * ca * ENV[k].san;
       // 回復：慣れて治る人もいる（物騒な症状ほど、みんな本気で治そうとする。医療が整った地域ほど治りやすい）
-      let nx = x + b * x * (1 - x) + (1 - x) * bi * imp * 0.05 - gamma * ENV[k].heal * x;
-      nx = Math.max(0, nx);
-      return Math.min(0.999, nx);
+      // うつるのは「まだ一度も感染していない人」だけ。治った人は免疫ができて、もうかからない
+      const nw = Math.min(1 - cum[k], (b * x + bi * imp * 0.05) * (1 - cum[k]));
+      cum[k] = Math.min(0.999, cum[k] + nw);
+      return Math.max(0, Math.min(cum[k], x + nw - gamma * ENV[k].heal * x));
     });
+    S.i = cum;
     S.peak = Math.max(S.peak || 0, S.global);
     (S.gh = S.gh || []).push(S.global); S.g5 = S.gh.length >= 6 ? S.gh[S.gh.length - 6] : null;
     S.global = calcGlobal(S.i);
@@ -2045,7 +2048,7 @@ function makeSim(an) {
     // 物騒すぎる症状（脅威度70超）は、広がる前からすぐ気づかれる
     const aware = ph.latent ? 0 : clamp(BAL.a0 + Math.max(0, th - 0.7) * 2 + S.global * BAL.a1, 0, 1);
     // 研究の力がある地域（医療が整った地域）で広がるほど、研究者も症状が出て開発が遅れる
-    const lab = S.i.reduce((a, x, k) => a + x * RES[k], 0) / RES_SUM;
+    const lab = S.now.reduce((a, x, k) => a + x * RES[k], 0) / RES_SUM;
     const dv = BAL.v * Math.pow(th, BAL.vp) * aware * (1 - 0.35 * lab);
     S.vac = Math.min(1, S.vac + dv);
     // ニュース

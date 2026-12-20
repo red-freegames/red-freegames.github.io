@@ -47,10 +47,10 @@ ok(play('笑いが止まらなくなって40日後に人類を滅亡させる').
 ok(play('笑いが止まらなくなって5日後に人類を滅亡させる').e.id === 'soku', '時間差が短すぎると撲滅される');
 // ブラック系：単体でも0%では終わらず、工夫すると壊滅、潜伏＋うつりやすい症状で完全制覇（かくしエンド）
 { const d = play('死ぬ'); ok(d.S.global > 0.05 && d.e.id !== 'kaimetsu', 'ブラック単体：0%で終わらないが壊滅もしない ' + (d.S.global * 100).toFixed(1) + '%'); }
-ok(play('死ぬのが止まらない').e.id === 'kaimetsu' && play('30日間潜伏して咳をすると死ぬ').e.id === 'kaimetsu', 'ブラック＋工夫→壊滅エンド');
+ok(play('咳をすると死ぬ').e.id === 'kaimetsu' && play('30日間潜伏して咳をすると死ぬ').e.id === 'kaimetsu', 'ブラック＋工夫→壊滅エンド');
 { const k = play('40日間潜伏して咳をすると死ぬ'); ok(k.e.id === 'kanzen' && k.S.global >= 0.985, '潜伏＋うつりやすい症状→完全制覇エンド ' + (k.S.global * 100).toFixed(1) + '%'); }
 ok(play('40日間潜伏して死ぬ').e.id !== 'kanzen', '潜伏だけでは完全制覇しない');
-{ const a = analyze('20日間潜伏して笑う'), S = makeSim(a); for (let d = 0; d < 20; d++) S.step(); ok(S.global > 0 && S.vac === 0, '潜伏中は治る人もいない'); }
+{ const a = analyze('20日間潜伏して笑う'), S = makeSim(a); for (let d = 0; d < 20; d++) S.step(); ok(S.global > 0 && S.vac === 0, '潜伏中は気づかれずワクチンも進まない'); }
 // 表記ゆれ
 ok(analyze('ねむーい').parts[0].id === 'nemuru' && analyze('わらいがとまらな〜い').parts[0].int, '表記ゆれ：のばし棒・波線');
 ok(!analyze('人類を滅亡させる').parts.some(p => p.id === 'kaimono'), '「させる」を「セール」と読まない');
@@ -65,5 +65,7 @@ ok(analyze('爆弾が好きになる').p.th <= 20 && analyze('ゾンビが好き
 // 地域の環境：人口密度が低いと遅く、衛生が悪いと速い
 { const a = analyze('笑いが止まらない'), S = makeSim(a).run(), H = id => S.half[REG.findIndex(r => r.id === id)] || 999;
   ok(H('sa') < H('eu') && H('af') < H('na') && H('oc') > H('jp'), '人口密度・衛生で広がる速さが変わる sa' + H('sa') + ' eu' + H('eu') + ' af' + H('af') + ' na' + H('na') + ' oc' + H('oc') + ' jp' + H('jp')); }
+// 表示する感染率は「一度でも感染した人」なので、途中で下がらない
+{ let okm = true; ['咳が止まらなくなって30日後に死ぬ', '死ぬ', '笑いが止まらない', '20日間潜伏して死ぬ'].forEach(q => { const S = makeSim(analyze(q)); let p = S.global; while (!S.done) { S.step(); if (S.global < p - 1e-12 || S.i.some((x, k) => x < S.now[k] - 1e-12)) okm = false; p = S.global; } }); ok(okm, '感染率は途中で下がらない'); }
 const ids = new Set(); CATS.forEach(c => { ok(!ids.has(c.id), 'id重複なし ' + c.id) || 0; ids.add(c.id); });
 if (ng) { console.log('FAIL', ng); process.exit(1); } else console.log('LOGIC OK');
