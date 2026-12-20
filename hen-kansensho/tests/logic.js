@@ -45,6 +45,12 @@ ok(phLat('1年後に猫になる') === 40, '構造：長すぎる期間は40日�
 { const a = analyze('20日潜伏してから人類を滅亡させる'), S = makeSim(a); for (let d = 0; d < 20; d++) S.step(); ok(S.vac === 0, '潜伏中はワクチン開発が始まらない'); }
 ok(play('笑いが止まらなくなって40日後に人類を滅亡させる').e.id === 'kaimetsu', '時間差作戦：笑いで広げてから物騒に→壊滅');
 ok(play('笑いが止まらなくなって5日後に人類を滅亡させる').e.id === 'soku', '時間差が短すぎると撲滅される');
+// ブラック系：単体でも0%では終わらず、工夫すると壊滅、潜伏＋うつりやすい症状で完全制覇（かくしエンド）
+{ const d = play('死ぬ'); ok(d.S.global > 0.05 && d.e.id !== 'kaimetsu', 'ブラック単体：0%で終わらないが壊滅もしない ' + (d.S.global * 100).toFixed(1) + '%'); }
+ok(play('死ぬのが止まらない').e.id === 'kaimetsu' && play('30日間潜伏して死ぬ').e.id === 'kaimetsu', 'ブラック＋工夫→壊滅エンド');
+{ const k = play('40日間潜伏して咳をすると死ぬ'); ok(k.e.id === 'kanzen' && k.S.global >= 0.985, '潜伏＋うつりやすい症状→完全制覇エンド ' + (k.S.global * 100).toFixed(1) + '%'); }
+ok(play('40日間潜伏して死ぬ').e.id !== 'kanzen', '潜伏だけでは完全制覇しない');
+{ const a = analyze('20日間潜伏して笑う'), S = makeSim(a); for (let d = 0; d < 20; d++) S.step(); ok(S.global > 0 && S.vac === 0, '潜伏中は治る人もいない'); }
 // 表記ゆれ
 ok(analyze('ねむーい').parts[0].id === 'nemuru' && analyze('わらいがとまらな〜い').parts[0].int, '表記ゆれ：のばし棒・波線');
 ok(!analyze('人類を滅亡させる').parts.some(p => p.id === 'kaimono'), '「させる」を「セール」と読まない');
