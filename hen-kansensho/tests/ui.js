@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const FILE = 'file://' + path.resolve(__dirname, '../index.html');
 const OUT = path.join(__dirname, 'shots'); fs.mkdirSync(OUT, { recursive: true });
-const CASES = [['hit', '猫語しか話せなくなる'], ['unknown', 'しりとりが終わらない'], ['peace', '平和を愛するようになる'], ['maxthreat', '人類を滅亡させる爆発'], ['combo', 'ゾンビっぽく笑いが止まらない'], ['kanzen', '40日間潜伏して咳をすると死ぬ']];
+const CASES = [['hit', '猫語しか話せなくなる'], ['unknown', 'ぬか漬けが終わらない'], ['peace', '平和を愛するようになる'], ['maxthreat', '人類を滅亡させる爆発'], ['combo', 'ゾンビっぽく笑いが止まらない'], ['kanzen', '40日間潜伏して咳をすると死ぬ']];
 (async () => {
   const b = await chromium.launch();
   let fail = 0;

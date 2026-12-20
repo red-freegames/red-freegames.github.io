@@ -9,7 +9,7 @@ ok(CATS.length >= 80, 'カテゴリ数 ' + CATS.length + ' >= 80');
 const play = s => { const a = analyze(s); const S = makeSim(a).run(); return { a, S, e: judge(a, S) }; };
 const A = JSON.stringify(analyze('笑いが止まらない').p), B = JSON.stringify(analyze('笑いが止まらない').p);
 ok(A === B, '同じ入力→同じパラメータ ' + A);
-ok(play('しりとりが終わらない').S.global === play('しりとりが終わらない').S.global, '同じ入力→同じ結果（未対応入力）');
+ok(play('ぬか漬けが終わらない').S.global === play('ぬか漬けが終わらない').S.global, '同じ入力→同じ結果（未対応入力）');
 const mx = play('人類を滅亡させる爆発'); ok(mx.e.id === 'soku' && mx.S.day <= 15, '脅威MAX→早期撲滅 day' + mx.S.day + ' ' + (mx.S.global * 100).toFixed(2) + '%');
 const pc = play('平和を愛するようになる'); ok(pc.e.id === 'heiwa', '平和系→平和エンド ' + (pc.S.global * 100).toFixed(1) + '%');
 ok(play('ゾンビっぽく笑いが止まらない').e.id === 'kaimetsu', '脅威高×感染高→壊滅エンドに届く');
@@ -19,7 +19,7 @@ ok(play('家から出たくない').e.id === 'muhuu', '感染力が低い→誰�
 ok(['muhuu', 'chuto'].includes(play('少し眠くなる').e.id) && play('少し眠くなる').S.global < 0.3, '弱い症状→あまり広がらない');
 ok(play('笑いが止まらない').S.global < 0.95 && play('笑いが止まらない').S.global > 0.5, '感染しづらさ：強い症状でも世界の95%には届かない ' + (play('笑いが止まらない').S.global * 100).toFixed(0) + '%');
 ok(play('猫が好き').S.global < 0.7, '感染しづらさ：ふつうの症状は7割未満');
-ok(!analyze('しりとりが終わらない').matched, '未対応入力はフォールバック');
+ok(!analyze('ぬか漬けが終わらない').matched, '未対応入力はフォールバック');
 const cmb = analyze('笑いながら踊る'); ok(cmb.parts.length === 2, '合成：' + cmb.parts.map(p => p.id).join('+'));
 ok(analyze('眠れない').parts[0].neg && !analyze('褒めずにいられない').parts[0].neg && !analyze('猫語しか話せなくなる').parts[0].neg && analyze('笑いが止まらない').parts[0].int, '否定・「しか」・強調の判定');
 // 地域性
@@ -28,7 +28,7 @@ ok(rk('アニメしか見なくなる').easy[0].r.id === 'jp', '地域性：ア�
 ok(rk('サンバを踊りたくなる').easy[0].r.id === 'la', '地域性：サンバ→中南米が一番');
 ok(rk('お酒が止まらない').hard.r.id === 'me', '地域性：お酒→中東が一番広がりにくい');
 ok(rk('お酒が飲めなくなる').easy[0].r.id === 'me', '地域性：「お酒が飲めない」は中東で逆に広がりやすい');
-ok(JSON.stringify(cultureOf(analyze('しりとりが終わらない')).aff) === JSON.stringify(cultureOf(analyze('しりとりが終わらない')).aff), '地域性：未対応入力も同じ入力→同じ相性');
+ok(JSON.stringify(cultureOf(analyze('ぬか漬けが終わらない')).aff) === JSON.stringify(cultureOf(analyze('ぬか漬けが終わらない')).aff), '地域性：未対応入力も同じ入力→同じ相性');
 { const S = makeSim(analyze('アニメしか見なくなる')).run(); ok(S.half[0] && S.half[0] <= Math.min(...S.half.filter(Boolean)), '地域性：アニメは日本で最初に半数を超える'); }
 { const S = makeSim(analyze('ゾンビっぽく笑いが止まらない')).run(); ok(S.closed.some(Boolean) && S.log.some(l => /張り紙/.test(l.text)), '脅威度が高いと国境を閉じる'); }
 // 危険ワードの誤爆
