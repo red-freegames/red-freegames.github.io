@@ -318,6 +318,12 @@ textarea{width:100%;border:2.5px solid var(--line);border-radius:12px;padding:10
 /* 結果 */
 .endb{display:inline-block;font-size:13px;font-weight:900;border:2px solid var(--line);border-radius:99px;padding:2px 12px;background:var(--yel)}
 .rcard{text-align:left}
+.rblk+.rblk{border-top:2px dashed #e5d6de;margin-top:12px;padding-top:12px}
+.rlab{font-size:12px;font-weight:900;color:var(--sub);display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.rsym{font-size:15px;font-weight:800;margin-top:6px}
+.rttl{font-size:24px;font-weight:900;line-height:1.35}
+.rsep{border-top:2px dashed #e5d6de;margin-top:14px;padding-top:12px}
+.rsep h2{font-size:15px}
 .bigp{font-size:15px;font-weight:900;margin-top:8px}
 .bigp b{font-size:44px;color:var(--pink);font-variant-numeric:tabular-nums;line-height:1}
 .wline{font-size:15px;font-weight:800;margin-top:6px}
@@ -456,17 +462,17 @@ footer{text-align:center;font-size:11.5px;padding:22px 10px 0;line-height:1.8;co
   <section id="sRes" class="hidden">
     <div class="card rcard" id="rCard"></div>
     <div class="card">
-      <h2>シェアする</h2>
+      <p class="rlab">シェア</p>
       <img id="cardImg" class="shareimg" alt="シェア用の結果画像">
       <button class="btn x mt" id="rX">𝕏 で結果画像をシェア</button>
       <button class="btn sub mt" id="rSave">結果画像を保存</button>
       <p class="note mt" id="rNote"></p>
+      <div class="rsep" id="reqRes"></div>
     </div>
     <div class="row2">
       <button class="btn sub" id="againBtn">もう一回見る</button>
       <button class="btn" id="newBtn">別の感染症で</button>
     </div>
-    <div class="card" id="reqRes"></div>
     <footer>実況・配信・動画投稿・収益化OK<br><a href="https://red-freegames.github.io/">RED FREE GAMES</a> の他のゲームで遊ぶ<br>登場する感染症・人物・ニュースはすべて架空です。<br>地図データ：Natural Earth</footer>
   </section>
 </div>
@@ -2147,7 +2153,12 @@ function judge(an, S) {
     hint = S.done === 'vac' ? '広がる前にワクチンに追いつかれました。脅威度を少し下げるか、感染力を上げると逆転できます。' : '感染力が少し足りません。「止まらない」「みんなに」などを足すと、広がりやすくなります。';
   } else { line = d + '日たっても、感染したのは世界の' + pc + 'だけ。ほとんど誰にも気づかれず、ひっそりと流行が終わった。'; title = pick(R, ['誰にも気づかれなかった人', 'ひっそり流行の達人']); hint = '感染力が低すぎました。うつりそうな症状（あくび・笑い・踊りなど）を足すと、一気に広がります。'; }
   title = makeTitle(an, S, id, rng((an.hash ^ 0x2545f491) >>> 0));
-  return Object.assign({ id, pc, wr, line, title, hint, day: d }, ENDINGS[id]);
+  // 結果画面用の短い一文：どんな世界になったか（広がらなかったときは、どう終わったか）
+  const world = id === 'muhuu' ? '誰にも気づかれずに、ひっそり終わった。'
+    : id === 'soku' ? d + '日でワクチンができて、すぐに撲滅された。'
+    : id === 'chuto' ? (S.done === 'vac' ? d + '日目にワクチンができて、流行は止まった。' : '感染した人とそうでない人で、世界がなんとなく二つに分かれた。')
+    : an.w;
+  return Object.assign({ id, pc, wr, line, title, hint, world, day: d }, ENDINGS[id]);
 }
 
 const SITE_URL = 'https://red-freegames.github.io/hen-kansensho/';
@@ -2481,21 +2492,15 @@ function finish() {
   const got = store.get(KEY_END, {}) || {}; got[EN.id] = (got[EN.id] || 0) + 1; store.set(KEY_END, got);
   const tt = store.get(KEY_TTL, []) || [], isNew = !tt.some(x => x.t === EN.title);
   if (isNew) { tt.push({ t: EN.title, e: EN.id }); store.set(KEY_TTL, tt.slice(-60)); }
-  const resV = Object.assign({}, AN.vis3d);
-  if (EN.id === 'soku') resV.face = 'dizzy', resV.anim = 'sit', resV.fx = '';
-  $('rCard').innerHTML = `<span class="endb">${esc(EN.n)}</span>
-    <p class="lead mt">${esc(EN.head)}</p>
-    <p class="dname">${esc(AN.name)}</p><p class="dq">「${esc(AN.input)}」</p>
-    <div class="stage small mt" id="rStage"></div>
-    <div class="desc"><b>感染すると、こうなる</b>\n${esc(AN.desc)}</div>
-    <p class="bigp">世界の <b>${esc(EN.pc)}</b> が感染（${esc(EN.wr)}）</p>
-    <div class="mapbox">${mapSVG('rm')}</div>
-    <p class="wline">${esc(EN.line)}</p>
-    ${regLine(SIM)}
-    <div class="ttl">感染しきった世界から、あなたに贈られた称号${isNew ? '<span class="newb">NEW</span>' : ''}<b>${esc(EN.title)}</b></div>
-    <div class="hintbox">${esc(EN.hint)}</div>`;
-  mountStage($('rStage'), resV, { small: true, label: EN.day + '日目のあなた' });
-  updateMap('rm', SIM.i);
+  // 結果は4ブロックだけ：①感染症の名前と症状 ②感染結果とどんな世界になったか ③称号（④シェアと追加希望は下のカード）
+  $('rCard').innerHTML = `<div class="rblk"><p class="rlab">感染症</p>
+      <p class="dname">${esc(AN.name)}</p><p class="dq">「${esc(AN.input)}」</p>
+      <p class="rsym">${esc(AN.stShort)}</p></div>
+    <div class="rblk"><p class="rlab">感染結果 <span class="endb">${esc(EN.n)}</span></p>
+      <p class="bigp">世界の <b>${esc(EN.pc)}</b> が感染</p>
+      <p class="wline">${esc(EN.world)}</p></div>
+    <div class="rblk"><p class="rlab">称号${isNew ? '<span class="newb">NEW</span>' : ''}</p>
+      <p class="rttl">${esc(EN.title)}</p></div>`;
   const txt = shareText(AN, EN), url = shareUrl(AN.input);
   makeShareCard(txt + '\n' + url);
   reqRes = reqForm($('reqRes'), AN.matched ? '' : AN.input);
