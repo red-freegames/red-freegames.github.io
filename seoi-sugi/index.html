@@ -163,6 +163,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .note{font-size:11.5px;color:var(--sub);margin-top:6px}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:13px;font-weight:800;border-radius:12px;padding:9px 14px;max-width:92vw;opacity:0;transition:opacity .3s;pointer-events:none;z-index:60}
 #toast.on{opacity:1}
+#sheet{position:fixed;inset:0;z-index:60;background:rgba(30,22,18,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+#sheet .sb{width:100%;max-width:460px;max-height:100%;overflow:auto;background:#fffaf3;border-radius:16px;padding:16px;text-align:center}
+#sheet .st{font-weight:900;font-size:16px;margin-bottom:10px}
+#sheet img{width:100%;border-radius:8px;border:1px solid #d8cbbb;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+#sheet ol{text-align:left;font-size:13px;line-height:1.7;margin:10px 0 12px 1.4em}
+#sheet .go{display:block;background:#000;color:#fff;text-decoration:none;font-weight:900;border-radius:12px;padding:12px}
+#sheet .cl{display:block;width:100%;margin-top:8px;padding:10px;font-weight:800;color:#7b6a60;background:none;border:0}
 footer{text-align:center;font-size:11.5px;color:var(--ink);padding:22px 10px 0;line-height:1.8}
 footer a{color:var(--ink)}
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;background:#cfe8f5}
@@ -867,6 +874,7 @@ function summarize(fin){
 }
 function result(fin){
   const R=summarize(fin);R.title=titleOf(R.top,R.got);lastRes=R;
+  R.blob=null;R.prep=new Promise(ok=>setTimeout(ok,300)).then(()=>drawCard(R)).then(b=>(R.blob=b)).catch(()=>null);
   const best=store.get();best.plays=(best.plays||0)+1;best.maxAge=Math.max(best.maxAge||0,R.age);best.best=Math.max(best.best||0,R.score);store.set(best);
   track('seoi_end',{age:R.age,faint:R.faint?1:0,top:R.top,score:R.score});
   const C=CAT[R.top],chip=(x,cls)=>`<span class="chip ${cls||''}" style="border-color:${CAT[x.c].col};color:${CAT[x.c].col}">${esc(x.n)}</span>`;
@@ -942,17 +950,34 @@ async function share(){
   const R=lastRes;if(!R)return;
   const text=`降ってくるものを背負って人生を歩いたら、わたしの大事なものは「${CAT[R.top].n}」でした。\n称号「${R.title.t}」${'★'.repeat(R.title.g)}\n#背負いすぎ\n${SITE}`;
   const intent='https://x.com/intent/post?text='+encodeURIComponent(text);
-  let blob=null;try{blob=await drawCard(R)}catch(e){}
-  const fname=`背負いすぎ_${CAT[R.top].n}.png`,params={top:R.top,age:R.age};
-  if(matchMedia('(pointer:coarse)').matches&&blob&&navigator.canShare){
+  const isTouch=matchMedia('(pointer:coarse)').matches;
+  // 画像がまだなら待つ（スマホでは待つと共有シートや別タブが開けなくなるので、そのときは保存用の画面を出す）
+  let waited=false;if(!R.blob){const b=$('shareBtn');if(b){b.disabled=true;b.textContent='画像を準備中…'}await R.prep;waited=true;if(b){b.disabled=false;b.textContent='結果をXでシェア'}}
+  const blob=R.blob,fname=`背負いすぎ_${CAT[R.top].n}.png`,params={top:R.top,age:R.age};
+  if(isTouch&&blob&&navigator.canShare&&!waited){
     const file=new File([blob],fname,{type:'image/png'});let can=false;try{can=navigator.canShare({files:[file]})}catch(e){}
-    if(can){try{await navigator.share({files:[file],text});track('share_native',params)}catch(err){if(err&&err.name!=='AbortError')openInNewTab(intent)}return}
+    if(can){try{await navigator.share({files:[file],text});track('share_native',params)}catch(err){if(err&&err.name!=='AbortError')shareSheet(blob,intent,params)}return}
   }
-  openInNewTab(intent);
+  // Xのアプリ内ブラウザなど、共有シートで画像を渡せず、別タブも保存もできないスマホでは、画像を見せて長押しで保存してもらう
+  if(isTouch){shareSheet(blob,intent,params);return}
+  const opened=openInNewTab(intent);
   let copied=false;
   if(blob){try{if(navigator.clipboard&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);copied=true}}catch(e){}try{downloadBlob(blob,fname)}catch(e){}}
   track('share_x',{...params,copied:copied?1:0});
+  if(!opened){shareSheet(blob,intent,params);return}
   toast(!blob?'Xの投稿画面を開きました':copied?'画像を保存＆コピーしました。投稿画面で貼り付け（Ctrl+V）か、保存した画像を添付してください':'画像を保存しました。投稿画面で画像を添付してください');
+}
+function shareSheet(blob,intent,params){
+  track('share_sheet',params);
+  const show=src=>{let d=$('sheet');if(!d){d=document.createElement('div');d.id='sheet';document.body.appendChild(d)}
+    d.innerHTML=`<div class="sb"><p class="st">画像をつけてXに投稿する</p>
+      ${src?`<img src="${src}" alt="シェア画像"><ol><li>上の画像を<b>長押し</b>して「写真に保存」（「画像を保存」）</li><li>下のボタンで投稿画面を開き、保存した画像を添付</li></ol>`:''}
+      <a class="go" href="${intent}" target="_blank" rel="noopener">𝕏 投稿画面を開く</a>
+      <button class="cl" type="button">閉じる</button></div>`;
+    d.querySelector('.go').onclick=()=>track('share_x',{...params,via:'sheet'});
+    d.querySelector('.cl').onclick=()=>d.remove();d.onclick=e=>{if(e.target===d)d.remove()}};
+  if(!blob){show('');return}
+  const fr=new FileReader();fr.onload=()=>show(fr.result);fr.onerror=()=>show('');fr.readAsDataURL(blob);
 }
 function bestLine(){const b=store.get();if(b.plays)$('bestLine').textContent=`これまで${b.plays}回の人生／いちばん長く歩けたのは${b.maxAge}歳／最高の人生の深み ${(b.best||0).toLocaleString()}`}
 bestLine();
