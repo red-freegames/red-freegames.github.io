@@ -326,6 +326,8 @@ textarea{width:100%;border:2.5px solid var(--line);border-radius:12px;padding:10
 .desc{font-size:13.5px;white-space:pre-wrap;background:#fffaf0;border-radius:10px;padding:8px 10px;margin-top:8px}
 .hintbox{font-size:13px;background:var(--mintbg);border-radius:12px;padding:9px 11px;margin-top:10px;font-weight:700}
 .shareimg{width:100%;border:2px solid var(--line);border-radius:10px;margin-top:8px;display:block}
+button.btn.x{width:100%}
+.x-link{font-weight:800;color:inherit;text-decoration:underline}
 .reqout{margin-top:8px;font-size:13px;background:#faf5ff;border-radius:10px;padding:8px;white-space:pre-wrap;word-break:break-all}
 .hist{margin-top:6px;font-size:12px;color:var(--sub)}
 .hist li{margin-left:16px}
@@ -455,13 +457,10 @@ footer{text-align:center;font-size:11.5px;padding:22px 10px 0;line-height:1.8;co
     <div class="card rcard" id="rCard"></div>
     <div class="card">
       <h2>シェアする</h2>
-      <div class="reqout" id="rShareText"></div>
-      <div class="row2">
-        <a class="btn x" id="rX" target="_blank" rel="noopener">𝕏 でシェア</a>
-        <button class="btn sub" id="rCopy">文章をコピー</button>
-      </div>
-      <button class="btn mint mt" id="rImg">結果画像をつくる</button>
-      <div id="rImgBox"></div>
+      <img id="cardImg" class="shareimg" alt="シェア用の結果画像">
+      <button class="btn x mt" id="rX">𝕏 で結果画像をシェア</button>
+      <button class="btn sub mt" id="rSave">結果画像を保存</button>
+      <p class="note mt" id="rNote"></p>
     </div>
     <div class="row2">
       <button class="btn sub" id="againBtn">もう一回見る</button>
@@ -1888,7 +1887,7 @@ const store = {
 };
 const KEY_TTL = 'henKansensho.titles', KEY_END = 'henKansensho.ends', KEY_REQ = 'henKansensho.requests';
 let toastT = 0;
-function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2200); }
+function toast(t, ms) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), ms || 2200); }
 async function copyText(t) {
   try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(t); return true; } } catch (e) {}
   try { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch (e) { return false; }
@@ -2214,11 +2213,7 @@ function finish() {
   mountStage($('rStage'), resV, { small: true, label: EN.day + '日目のあなた' });
   updateMap('rm', SIM.i);
   const txt = shareText(AN, EN), url = shareUrl(AN.input);
-  $('rShareText').textContent = txt + '\n' + SITE_URL + '?q=' + AN.input;
-  $('rX').href = xIntent(txt, url);
-  $('rX').onclick = () => track('share_x', { end: EN.id });
-  $('rCopy').onclick = async () => { toast(await copyText(txt + '\n' + url) ? 'コピーしました' : 'コピーできませんでした'); track('kb_copy', { end: EN.id }); };
-  $('rImgBox').innerHTML = '';
+  makeShareCard(txt + '\n' + url);
   reqRes = reqForm($('reqRes'), AN.matched ? '' : AN.input);
   show('sRes');
   track('kb_end', { end: EN.id, pct: Math.round(SIM.global * 100), day: SIM.day, matched: AN.matched ? 1 : 0 });
@@ -2269,13 +2264,72 @@ function drawShare(cv) {
   ctx.textAlign = 'center'; ctx.font = `800 22px ${F}`; ctx.fillStyle = '#8b7480'; ctx.fillText(SIM.day + '日目の世界', mx + MAP.w * ms / 2, my + MAP.h * ms + 34);
   ctx.fillText('red-freegames.github.io/hen-kansensho', 960, 580); ctx.textAlign = 'left';
 }
-$('rImg').onclick = () => {
+/* ---------- 画像シェア（スマホ：共有シートに画像を添付／PC：X投稿画面＋画像を保存・コピー） ---------- */
+let shareCtx = null; // { blob, url, text, name }
+function makeShareCard(text) {
   const cv = $('shareCv'); drawShare(cv);
-  let url = ''; try { url = cv.toDataURL('image/png'); } catch (e) {}
-  if (!url) { toast('画像を作れませんでした'); return; }
-  $('rImgBox').innerHTML = `<img class="shareimg" alt="結果画像" src="${url}"><a class="btn sub mt" download="hen-kansensho.png" href="${url}">画像を保存</a><p class="note mt">スマホは画像を長押しでも保存できます。</p>`;
-  track('kb_image', { end: EN.id });
-};
+  const ctx = { blob: null, url: '', text, name: 'hen-kansensho.png' };
+  try { ctx.url = cv.toDataURL('image/png'); } catch (e) {}
+  try { cv.toBlob(b => { ctx.blob = b; }, 'image/png'); } catch (e) {}
+  shareCtx = ctx;
+  const img = $('cardImg'); if (ctx.url) img.src = ctx.url; else img.removeAttribute('src');
+  $('rNote').textContent = '';
+}
+function downloadCard() {
+  const s = shareCtx; if (!s) return;
+  const a = document.createElement('a'); a.download = s.name;
+  a.href = s.blob ? URL.createObjectURL(s.blob) : s.url;
+  document.body.appendChild(a); a.click(); a.remove();
+  if (s.blob) setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+// 新しいタブで開く（この画面は結果のまま残す）
+function openInNewTab(url) {
+  let w = null;
+  try { w = window.open(url, '_blank'); } catch (e) {}
+  if (!w) return false;
+  try { w.opener = null; } catch (e) {}
+  return true;
+}
+function openIntent(s) {
+  const url = 'https://x.com/intent/post?text=' + encodeURIComponent(s.text);
+  const opened = openInNewTab(url);
+  let copied = false;
+  try {
+    if (s.blob && navigator.clipboard && window.ClipboardItem) {
+      navigator.clipboard.write([new ClipboardItem({ 'image/png': s.blob })]).then(() => {
+        copied = true; toast('結果画像をコピー＆保存しました。投稿画面で貼り付け（Ctrl/⌘+V）または添付してください', 3800);
+      }).catch(() => {});
+    }
+  } catch (e) {}
+  downloadCard();
+  setTimeout(() => { if (!copied) toast('結果画像を保存しました。投稿画面で画像を添付してください', 3800); }, 400);
+  const note = $('rNote');
+  note.textContent = opened
+    ? '画像は自動で保存されています。別タブで開いたXの投稿画面に添付してシェアしよう。'
+    : '投稿画面を自動で開けませんでした。こちらから別タブで開けます →';
+  if (!opened) {
+    const a = document.createElement('a');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.className = 'x-link'; a.textContent = '𝕏 の投稿画面を開く';
+    note.append(' ', a);
+  }
+}
+function shareX() {
+  const s = shareCtx; if (!s) return;
+  track('share_x', { end: EN && EN.id });
+  let isTouch = false; try { isTouch = matchMedia('(pointer:coarse)').matches; } catch (e) {}
+  if (isTouch && s.blob && navigator.canShare) {
+    try {
+      const file = new File([s.blob], s.name, { type: 'image/png' });
+      if (navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], text: s.text }).catch(err => { if (err && err.name !== 'AbortError') openIntent(s); });
+        return;
+      }
+    } catch (e) {}
+  }
+  openIntent(s);
+}
+$('rX').onclick = shareX;
+$('rSave').onclick = () => { if (shareCtx) { downloadCard(); toast('結果画像を保存しました'); track('kb_image', { end: EN && EN.id }); } };
 
 /* ---------- 起動 ---------- */
 reqRes = null;

@@ -10,6 +10,7 @@ const CASES = [['hit', '猫語しか話せなくなる'], ['unknown', 'しりと
   let fail = 0;
   for (const broken of [false, true]) {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+    await ctx.route(/x\.com/, r => r.fulfill({ body: 'ok' }));
     if (broken) await ctx.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('SecurityError'); } }); });
     const pg = await ctx.newPage();
     const errs = []; pg.on('pageerror', e => errs.push(e.message));
@@ -24,9 +25,12 @@ const CASES = [['hit', '猫語しか話せなくなる'], ['unknown', 'しりと
       if (!broken) await pg.screenshot({ path: `${OUT}/${tag}-2sim.png`, fullPage: true });
       await pg.click('#speed button[data-s="0"]');
       await pg.waitForSelector('#sRes:not(.hidden)', { timeout: 10000 });
-      await pg.click('#rImg');
-      await pg.waitForSelector('.shareimg');
-      const share = await pg.textContent('#rShareText');
+      await pg.waitForFunction(() => { const i = document.getElementById('cardImg'); return i && i.src.startsWith('data:image/png') && shareCtx && shareCtx.blob; });
+      const share = await pg.evaluate(() => shareCtx.text);
+      // PC: X投稿画面を新しいタブで開き、画像を保存する
+      const [popup, dl] = await Promise.all([pg.waitForEvent('popup'), pg.waitForEvent('download'), pg.click('#rX')]);
+      if (!popup.url().startsWith('https://x.com/intent/post?text=') || dl.suggestedFilename() !== 'hen-kansensho.png') { fail++; console.log('  image share NG', popup.url(), dl.suggestedFilename()); }
+      await popup.close();
       const end = await pg.textContent('.endb');
       if (!broken) await pg.screenshot({ path: `${OUT}/${tag}-3result.png`, fullPage: true });
       console.log((broken ? '[LS例外] ' : '') + tag, '|', end.trim(), '|', share.split('\n')[1]);
