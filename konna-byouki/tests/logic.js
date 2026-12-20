@@ -13,6 +13,7 @@ ok(play('しりとりが終わらない').S.global === play('しりとりが終�
 const mx = play('人類を滅亡させる爆発'); ok(mx.e.id === 'soku' && mx.S.day <= 15, '脅威MAX→早期撲滅 day' + mx.S.day + ' ' + (mx.S.global * 100).toFixed(2) + '%');
 const pc = play('平和を愛するようになる'); ok(pc.e.id === 'heiwa', '平和系→平和エンド ' + (pc.S.global * 100).toFixed(1) + '%');
 ok(play('ゾンビっぽく笑いが止まらない').e.id === 'kaimetsu', '脅威高×感染高→壊滅エンドに届く');
+ok(play('ゾンビっぽくなる').e.id !== 'kaimetsu', '脅威高だけでは壊滅しない');
 ok(play('猫語しか話せなくなる').e.id === 'oogiri', '変な症状→大喜利エンド');
 ok(play('家から出たくない').e.id === 'muhuu', '感染力が低い→誰も気づかないエンド');
 ok(play('少し眠くなる').e.id === 'chuto', '弱い症状→中途半端エンド');
