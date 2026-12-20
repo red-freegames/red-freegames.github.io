@@ -692,6 +692,18 @@ function pollLoad(force) {
   pollAt = Date.now();
   try {
     fetch(POLL_CSV + '&t=' + Math.floor(Date.now() / 60000), {cache: 'no-store'}).then(r => r.ok ? r.text() : Promise.reject()).then(t => {
+      crowdParse(t);
+      try { localStorage.setItem(CSV_KEY, JSON.stringify({at: Date.now(), t})); } catch (e) {}
+    }).catch(() => { pollAt = 0; setTimeout(() => pollLoad(), 10000); });   // 読めなかったら10秒後にもう一度
+  } catch (e) {}
+}
+// 前回読めた集計をすぐ出す（シートの読み込みが遅い・失敗したときも消えないように）
+const CSV_KEY = 'manzai-saiten-csv';
+function crowdCached() {
+  try { const c = JSON.parse(localStorage.getItem(CSV_KEY) || 'null'); if (c && c.t && !crowdRaw) { crowdParse(c.t); crowd.at = c.at; pollRender(); } } catch (e) {}
+}
+function crowdParse(t) {
+  {
       const preds = [];
       const sMap = new Map(), vMap = new Map(), pMap = new Map();   // 端末ごとの最後の値
       csvRows(t).slice(1).forEach(r => {
@@ -718,8 +730,7 @@ function pollLoad(force) {
       crowdRaw = {preds, sMap, vMap, pMap};
       crowd = {at: Date.now()};
       pollRender();
-    }).catch(() => {});
-  } catch (e) {}
+  }
 }
 // 予想・採点タブを開いているあいだは、2分おきに読み直す
 setInterval(() => { if (!document.hidden && (!$('p-pre').hidden || !$('p-live').hidden)) pollLoad(); }, 120000);
@@ -734,7 +745,7 @@ function openTab(name, focus) {
   });
   $('result').hidden = true;
   if (name === 'post') renderPost();
-  if (name === 'pre' || name === 'live') pollLoad();
+  if (name === 'pre' || name === 'live') { crowdCached(); pollLoad(); }
   if (typeof renderRoad === 'function' && $('onAirNote')) try { renderRoad(); } catch (e) {}
   if (focus) $('t-' + name).focus();
 }
