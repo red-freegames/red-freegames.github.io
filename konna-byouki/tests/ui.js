@@ -30,7 +30,7 @@ const CASES = [['hit', '猫語しか話せなくなる'], ['unknown', 'しりと
       const end = await pg.textContent('.endb');
       if (!broken) await pg.screenshot({ path: `${OUT}/${tag}-3result.png`, fullPage: true });
       console.log((broken ? '[LS例外] ' : '') + tag, '|', end.trim(), '|', share.split('\n')[1]);
-      if (!share.includes('#こんな病気')) { fail++; console.log('  share text NG'); }
+      if (!share.includes('#変な感染症')) { fail++; console.log('  share text NG'); }
     }
     if (errs.length) { fail++; console.log('page errors:', errs); }
     await ctx.close();
