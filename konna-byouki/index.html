@@ -53,7 +53,11 @@ a{color:inherit}
 .inbox .field{display:flex;align-items:center;border:2.5px solid var(--line);border-radius:14px;background:#fffdf8;padding:4px 10px}
 .inbox .field span{font-weight:900;color:var(--pink);white-space:nowrap;font-size:14px}
 .inbox input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:18px;font-weight:800;padding:8px 4px;color:var(--ink);outline:none}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.tplh{margin-top:12px;font-size:12px;font-weight:800;color:var(--sub)}
+.tplh b{display:inline-block;background:var(--yel);color:#5a4500;border-radius:6px;padding:0 6px;margin-right:4px}
+.chip::before{content:'例';font-size:10px;font-weight:900;color:#a08300;margin-right:4px}
+.rqx{display:flex;align-items:center;justify-content:center}.rqx.off{opacity:.45}
 .chip{border:2px solid var(--line);border-radius:99px;padding:4px 11px;font-size:13px;font-weight:800;background:var(--yelbg)}
 .chip:active{background:var(--yel)}
 .howto li{margin-left:18px;font-size:13.5px}
@@ -359,7 +363,8 @@ footer{text-align:center;font-size:11.5px;padding:22px 10px 0;line-height:1.8;co
     </div>
     <div class="card inbox">
       <label for="symIn">どんな病気にする？ 症状を書いてください</label>
-      <div class="field"><span>感染すると</span><input id="symIn" maxlength="40" autocomplete="off" placeholder="笑いが止まらない"></div>
+      <div class="field"><span>感染すると</span><input id="symIn" maxlength="40" autocomplete="off" placeholder="例：笑いが止まらない"></div>
+      <p class="tplh"><b>テンプレート</b>あくまで例です。タップで入力して、自由に書きかえてOK</p>
       <div class="chips" id="chips"></div>
       <button class="btn mt" id="goBtn">この病気をつくる</button>
       <p class="note mt">同じ症状を書けば、だれが作っても同じ結果になります。</p>
@@ -392,7 +397,7 @@ footer{text-align:center;font-size:11.5px;padding:22px 10px 0;line-height:1.8;co
     <div class="card">
       <h2>感染すると、あなたはこうなります</h2>
       <div class="stage" id="cStage"></div>
-      <p class="note mt">説明は自由に書きかえられます（結果カードに載ります）</p>
+      <p class="note mt">↓ 症状から自動で作った<b>説明文のたたき台</b>です。自由に書きかえてOK（結果カードに載ります）</p>
       <textarea id="cDesc" maxlength="300"></textarea>
       <div id="cUnknown"></div>
     </div>
@@ -1674,25 +1679,35 @@ function renderEnds() {
 
 /* ---------- 追加希望フォーム ---------- */
 function reqForm(el, pre) {
-  el.innerHTML = `<details${pre ? ' open' : ''}><summary>📮 こんな症状も対応してほしい</summary>
-    <p class="note mt">辞書にない症状を募集中。送信すると、募集文とXの投稿リンクができます。</p>
+  el.innerHTML = `<h2>📮 こんな症状も対応してほしい</h2>
+    <p class="note">うまく判定されなかった症状を、Xでシェアして教えてください。<b>#こんな病気_追加希望</b> の投稿から辞書に追加していきます。</p>
     <div class="inbox mt"><div class="field"><span>症状</span><input class="rqIn" maxlength="40" placeholder="例：しりとりが終わらない"></div></div>
-    <button class="btn mint mt rqBtn">追加希望をつくる</button><div class="rqOut"></div><ul class="hist rqHist"></ul></details>`;
-  const inp = el.querySelector('.rqIn'), out = el.querySelector('.rqOut');
+    <div class="reqout rqPrev"></div>
+    <div class="row2 mt"><a class="btn x rqx off" target="_blank" rel="noopener">𝕏 でシェア</a><button class="btn sub rqCopy">文章をコピー</button></div>
+    <ul class="hist rqHist"></ul>`;
+  const inp = el.querySelector('.rqIn'), prev = el.querySelector('.rqPrev'), xb = el.querySelector('.rqx');
   if (pre) inp.value = pre;
   const hist = () => { const h = store.get(KEY_REQ, []) || []; el.querySelector('.rqHist').innerHTML = h.length ? '<li style="list-style:none;margin-left:0">これまでの追加希望</li>' + h.slice(-5).reverse().map(x => `<li>${esc(x.s)}</li>`).join('') : ''; };
-  hist();
-  el.querySelector('.rqBtn').onclick = () => {
+  const save = s => { const h = store.get(KEY_REQ, []) || []; if (!h.some(x => x.s === s)) { h.push({ s, t: Date.now() }); store.set(KEY_REQ, h.slice(-30)); } hist(); };
+  // 入力するたびに、投稿文とXのリンクを更新（ボタン1つでXの投稿画面が開く）
+  const upd = () => {
+    const s = inp.value.trim(), txt = requestText(s || '（ここに症状）');
+    prev.textContent = txt + '\n' + SITE_URL;
+    xb.href = xIntent(txt, SITE_URL); xb.classList.toggle('off', !s);
+  };
+  inp.oninput = upd; upd(); hist();
+  xb.onclick = e => {
+    const s = inp.value.trim();
+    if (!s) { e.preventDefault(); toast('症状を書いてください'); inp.focus(); return; }
+    save(s); track('kb_request', { len: s.length, via: 'x' });
+  };
+  el.querySelector('.rqCopy').onclick = async () => {
     const s = inp.value.trim();
     if (!s) { toast('症状を書いてください'); inp.focus(); return; }
-    const txt = requestText(s);
-    out.innerHTML = `<div class="reqout">${esc(txt)}</div><div class="row2"><a class="btn x" target="_blank" rel="noopener" href="${esc(xIntent(txt, SITE_URL))}">𝕏 で送る</a><button class="btn sub rqCopy">コピー</button></div>`;
-    out.querySelector('.rqCopy').onclick = async () => toast(await copyText(txt + '\n' + SITE_URL) ? 'コピーしました' : 'コピーできませんでした');
-    const h = store.get(KEY_REQ, []) || [];
-    if (!h.some(x => x.s === s)) { h.push({ s, t: Date.now() }); store.set(KEY_REQ, h.slice(-30)); }
-    hist(); track('kb_request', { len: s.length });
+    save(s); track('kb_request', { len: s.length, via: 'copy' });
+    toast(await copyText(requestText(s) + '\n' + SITE_URL) ? 'コピーしました' : 'コピーできませんでした');
   };
-  return { focus() { el.querySelector('details').open = true; el.scrollIntoView({ behavior: 'smooth' }); inp.focus(); }, set(v) { inp.value = v; } };
+  return { focus() { el.scrollIntoView({ behavior: 'smooth' }); inp.focus(); }, set(v) { inp.value = v; upd(); } };
 }
 const reqTop = reqForm($('reqTop'));
 let reqRes = null;
@@ -1727,8 +1742,8 @@ function openConfirm(text) {
   requestAnimationFrame(() => setTimeout(() => document.querySelectorAll('#cGauges .gbar i').forEach(i => { i.style.width = i.dataset.w + '%'; }), 60));
   $('cWarn').innerHTML = p.th >= 60 ? '<div class="warn">※脅威度が高いと、ワクチンが早くできて広がりません。</div>' : p.th <= 2 ? '<div class="hintbox">誰も困らない病気なので、だれも止めようとしません。</div>' : '';
   $('cCult').innerHTML = cultHTML(cultureOf(AN));
-  $('cUnknown').innerHTML = AN.matched ? '' : `<div class="unk">🧐 この症状、まだ未対応です。追加希望を送りますか？<br><span class="note">いまは入力文から自動で計算しています（同じ文なら毎回同じ結果）。</span><button class="btn" id="unkBtn">追加希望を送る</button></div>`;
-  if (!AN.matched) $('unkBtn').onclick = () => { show('sTop'); reqTop.set(AN.input); reqTop.focus(); };
+  $('cUnknown').innerHTML = AN.matched ? '' : `<div class="unk">🧐 この症状、まだ未対応です。追加希望を送りますか？<br><span class="note">いまは入力文から自動で計算しています（同じ文なら毎回同じ結果）。</span><a class="btn x mt" id="unkX" target="_blank" rel="noopener" href="${esc(xIntent(requestText(AN.input), SITE_URL))}">𝕏 で追加希望をシェア</a></div>`;
+  if (!AN.matched) $('unkX').onclick = () => { const h = store.get(KEY_REQ, []) || []; if (!h.some(x => x.s === AN.input)) { h.push({ s: AN.input, t: Date.now() }); store.set(KEY_REQ, h.slice(-30)); } track('kb_request', { len: AN.input.length, via: 'unknown' }); };
   show('sConf');
   try { history.replaceState(null, '', '?q=' + encodeURIComponent(AN.input)); } catch (e) {}
   track('kb_interpret', { matched: AN.matched ? 1 : 0, cats: AN.parts.map(x => x.id).join(','), inf: p.inf, th: p.th });
