@@ -31,5 +31,21 @@ ok(JSON.stringify(cultureOf(analyze('しりとりが終わらない')).aff) === 
 { const S = makeSim(analyze('ゾンビっぽく笑いが止まらない')).run(); ok(S.closed.some(Boolean) && S.log.some(l => /張り紙/.test(l.text)), '脅威度が高いと国境を閉じる'); }
 // 危険ワードの誤爆
 ok(analyze('呪文を唱える').p.th < 30 && analyze('毒舌になる').p.th < 30 && analyze('気の毒になる').p.th < 30, '「呪文」「毒舌」「気の毒」は物騒あつかいしない');
+// 文の構造（時間差・潜伏）
+const ph = q => { const a = analyze(q); return (a.phases || []).map(f => f.latent ? 'latent' + f.from : (f.a ? f.a.parts[0].id : a.parts[0].id) + '@' + f.from).join('>'); };
+const phLat = q => analyze(q).latent || 0;
+ok(ph('笑いが止まらなくなった後にゾンビになる') === 'warai@0>zombie@10', '構造：「AのあとにB」→2段階 ' + ph('笑いが止まらなくなった後にゾンビになる'));
+ok(ph('笑いが止まらなくなって5日後にゾンビになる') === 'warai@0>zombie@5', '構造：「A、5日後にB」');
+ok(ph('笑いが止まらない→眠くなる→ゾンビになる').split('>').length === 3, '構造：矢印で3段階');
+ok(phLat('7日間潜伏してゾンビになる') === 7 && phLat('三日後に踊り出す') === 3 && phLat('1週間たつと猫になる') === 7 && phLat('潜伏期間が長い猫') === 21, '構造：潜伏期間（数字・漢数字・週・「長い」）');
+ok(phLat('1年後に猫になる') === 40, '構造：長すぎる期間は40日にちぢめる');
+['一目惚れしてしまう', '金曜になると踊り出す', '布団から出られない', '笑いながら踊る', 'だんだん眠くなる'].forEach(q => ok((analyze(q).phases || []).length === 1, '構造：1段階のまま ' + q));
+{ const a = analyze('20日潜伏してから人類を滅亡させる'), S = makeSim(a); for (let d = 0; d < 20; d++) S.step(); ok(S.vac === 0, '潜伏中はワクチン開発が始まらない'); }
+ok(play('笑いが止まらなくなって30日後に人類を滅亡させる').e.id === 'kaimetsu', '時間差作戦：笑いで広げてから物騒に→壊滅');
+ok(play('笑いが止まらなくなって5日後に人類を滅亡させる').e.id === 'soku', '時間差が短すぎると撲滅される');
+// 表記ゆれ
+ok(analyze('ねむーい').parts[0].id === 'nemuru' && analyze('わらいがとまらな〜い').parts[0].int, '表記ゆれ：のばし棒・波線');
+ok(!analyze('人類を滅亡させる').parts.some(p => p.id === 'kaimono'), '「させる」を「セール」と読まない');
+ok(analyze('😂').parts[0].id === 'warai', '絵文字だけでも読める');
 const ids = new Set(); CATS.forEach(c => { ok(!ids.has(c.id), 'id重複なし ' + c.id) || 0; ids.add(c.id); });
 if (ng) { console.log('FAIL', ng); process.exit(1); } else console.log('LOGIC OK');

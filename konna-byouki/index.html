@@ -71,6 +71,12 @@ a{color:inherit}
 .dname{font-size:24px;font-weight:900;line-height:1.3}
 .dq{font-size:13px;color:var(--sub);font-weight:800;word-break:break-all}
 .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.phases{margin-top:12px;border-top:2px dashed #eee;padding-top:10px}
+.phases h3{font-size:14px;margin:0 0 6px}
+.phases ol{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.phases li{font-size:13px;font-weight:700;background:#f3efff;border-radius:10px;padding:6px 9px;position:relative}
+.phases li+li::before{content:'↓';position:absolute;left:50%;top:-11px;font-size:11px;color:#a08cd8}
+.phases li b{color:#7a5cd6;margin-right:6px}.phases li i{display:block;font-style:normal;font-size:11px;color:#888;margin-top:2px}
 .cult{margin-top:12px;border-top:2px dashed #eee;padding-top:10px}
 .cult h3{font-size:14px;margin:0 0 6px}
 .cult ul{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:5px}
@@ -405,6 +411,7 @@ footer{text-align:center;font-size:11.5px;padding:22px 10px 0;line-height:1.8;co
       <h2>病気の強さ</h2>
       <div id="cGauges"></div>
       <div id="cWarn"></div>
+      <div id="cPhase"></div>
       <div id="cCult" class="cult"></div>
     </div>
     <div class="row2">
@@ -417,7 +424,7 @@ footer{text-align:center;font-size:11.5px;padding:22px 10px 0;line-height:1.8;co
   <section id="sSim" class="hidden">
     <div class="card">
       <div class="simhead">
-        <div><p class="lead">流行中</p><p class="dname" id="sName"></p></div>
+        <div><p class="lead" id="sState">流行中</p><p class="dname" id="sName"></p></div>
         <div class="bigday"><b id="sDay">0</b>日目</div>
       </div>
       <div class="glob">世界の<b id="sGlob">0%</b><small id="sGlobN"></small></div>
@@ -1000,7 +1007,7 @@ C('anime','📺','アニメ','アニメ/漫画/マンガ/まんが/オタク/お
   '世界中がアニメの登場人物のように話しはじめ、国際会議の演説に毎回「次回予告」がつくようになった。',
   '{who}、決めゼリフで記者会見をしめる|{r}で「ここは俺に任せて先に行け」が流行語に|{who}、食パンをくわえて曲がり角で待機',
   '世界を二次元にした人|全人類の主人公補正','アニメ脳症候群');
-C('gobi','💬','語尾','~語尾/ござる/でござる/なのだ/ですわ/ですの/だってばよ/ってばよ/だぴょん/ぴょん/でごわす/じゃけぇ/お嬢様言葉/おじょうさまことば/ナリ','62,5,65','wobble,wink,,💬✨',
+C('gobi','💬','語尾','ござる/でござる/なのだ/ですわ/ですの/だってばよ/ってばよ/だぴょん/ぴょん/でごわす/じゃけぇ/お嬢様言葉/おじょうさまことば/ナリ','62,5,65','wobble,wink,,💬✨',
   '語尾がおかしくなった','何を話しても、最後に変な語尾がつく。「おはようでござる」|本人は気づいていないので、まわりが笑いをこらえている。',
   '世界中の語尾がおかしくなり、国際会議の議事録が「〜でござる」「〜なのだ」だらけになった。',
   '{who}、「本日の株価は上がったのだ」と報道|{r}の公式発表に謎の語尾がつく|{who}、語尾のせいで真剣な話が全然伝わらない',
@@ -1188,7 +1195,7 @@ const EXTRA_KW = {
   sanzai: 'お金を使/おかねをつか/使いまく/つかいまく/無駄遣い/むだづかい/ガチャ/がちゃを/全財産/貢',
   ryoko: 'ドライブ/どらいぶ/遠出/とおで/海外/かいがい/出かけ/でかけ/旅に出/放浪',
   dokusho: '本ばかり/ほんばかり/本を/ほんを/読み/よみ/活字/かつじ/辞書/じしょ/本屋',
-  sns: 'X/えっくす/スマホ/すまほ/ネット/ねっと/ユーチューブ/YouTube/動画/どうが/ティックトック/TikTok/ライン/LINE/既読/きどく/配信/はいしん/バズり',
+  sns: 'Xで/Xを/Xが/Xに/Xの/えっくす/スマホ/すまほ/ネット/ねっと/ユーチューブ/YouTube/動画/どうが/ティックトック/TikTok/ライン/LINE/既読/きどく/配信/はいしん/バズり',
   jidori: 'ナルシスト/なるしすと/鏡/かがみ/自分大好き/じぶんだいすき/自分に見とれ/写真/しゃしん/カメラ/かめら/撮りまく/とりまく/撮影/さつえい',
   kami: 'ハゲ/はげ/禿/ひげ/ヒゲ/髭/毛が伸/けがのび/毛深/けぶか/抜け毛/薄毛/うすげ/ロン毛/ろんげ/前髪/まえがみ',
   atsugari: 'あつい/あつく/あつすぎ/暑/服を脱/ふくをぬ/脱ぎ/ぬぎ/汗だく/裸/はだか/クーラー/扇風機',
@@ -1201,7 +1208,7 @@ const EXTRA_KW = {
   kodomo: '子どもに戻/子供に戻/こどもにもど/子ども/子供/こども/赤ちゃん返/あかちゃんがえ/幼く/おさなく/おままごと/だだを',
   unyoi: '運がよく/うんがよく/運が上/くじに当/宝くじ/たからくじ/当たる/あたる/ラッキー/らっきー',
   unwarui: '運が悪/うんがわる/不運/ふうん/ついてな/ツイてな/ドジ/どじ/転ぶ/ころぶ/こける/つまず',
-  nonbiri: 'ぼーっと/ぼーと/ボーッと/ぼんやり/ぼけー/ゆっくり/ほのぼの/おっとり/ゆったり',
+  nonbiri: 'ぼーっと/ぼーと/ボーッと/ぼんやり/ゆっくり/ほのぼの/おっとり/ゆったり',
   kaze: 'くるくる回/くるくるまわ/くるくる/回転/かいてん/グルグル/ぐるぐる/風を起',
   keigo: 'お辞儀/おじぎ/かしこまっ/拝啓/ですます',
   jikan: '早起き/はやおき/朝5時/朝早/あさはや/目覚まし/めざまし/時計/とけい/時間ぴったり',
@@ -1214,6 +1221,8 @@ const EXTRA_KW = {
   eiga: 'テレビ/てれび/ドラマ/どらま/映画館/えいがかん/ネットフリックス/名場面',
   fukutsu: 'お腹がゴロゴロ/おなかがごろごろ/お腹を壊/おなかをこわ/お腹が鳴/おなかがな/腹が鳴',
 };
+// 絵文字でも書けるように、各カテゴリの絵文字もキーワードにする
+{ const seen = new Set(); CATS.forEach(c => { if (!seen.has(c.e)) { seen.add(c.e); c.kw.push(c.e); } }); }
 for (const id in EXTRA_KW) { const c = CATS.find(x => x.id === id); if (c && EXTRA_KW[id]) c.kw.push(...EXTRA_KW[id].split('/')); }
 
 /* 危険ワード：脅威度を大きく上げる */
@@ -1223,7 +1232,8 @@ function norm(s) {
   s = String(s || '').normalize('NFKC').toLowerCase();
   let o = '';
   for (const ch of s) { const c = ch.charCodeAt(0); o += (c >= 0x30a1 && c <= 0x30f6) ? String.fromCharCode(c - 0x60) : ch; }
-  return o.replace(/[\s\u3000]+/g, '');
+  // 空白と波線は無視（「とまらな〜い」も同じに読む）。のばし棒は照合のときに扱う
+  return o.replace(/[\s\u3000〜～~]+/g, '');
 }
 CATS.forEach(c => { c.kwn = c.kw.map(norm); });
 const DANGER_N = DANGER.map(norm);
@@ -1240,17 +1250,25 @@ const RE_STUCK = /(たまらな|抜けな|ぬけな|手放せな|てばなせな
 const RE_NEG = /(なくな|できな|られな|れな|けな|せな|めな|ない|なく|ず[にのに。、]|ず$|苦手|にがて|嫌い|きらい|やめる|やめた)/;
 
 /* 入力 → 解釈。同じ入力からは必ず同じ結果（ハッシュで決める） */
-function analyze(raw) {
+function analyzeCore(raw) {
   const input = String(raw || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 40);
   const t = norm(input);
   const hash = fnv(t);
   const R = rng(hash);
   // キーワード（部分一致）を全部拾い、長い一致を優先して重なりを除く
   const hits = [];
+  // のばし棒を抜いた文でも照合する（「ねむーい」→「ねむい」）。ただし「セール」のように、のばし棒を含む言葉はそのまま
+  const pos = []; let t2 = '';
+  for (let i = 0; i < t.length; i++) if (t[i] !== 'ー') { pos.push(i); t2 += t[i]; }
+  pos.push(t.length);
   CATS.forEach(c => c.kwn.forEach((k, ki) => {
     if (!k) return;
-    let p = t.indexOf(k);
-    while (p >= 0) { hits.push({ c, k: c.kw[ki], s: p, e: p + k.length }); p = t.indexOf(k, p + 1); }
+    const hasBar = k.includes('ー'), src = hasBar ? t : t2;
+    let p = src.indexOf(k);
+    while (p >= 0) {
+      const s0 = hasBar ? p : pos[p], e0 = hasBar ? p + k.length : pos[p + k.length - 1] + 1;
+      hits.push({ c, k: c.kw[ki], s: s0, e: e0 }); p = src.indexOf(k, p + 1);
+    }
   }));
   hits.sort((a, b) => (b.e - b.s) - (a.e - a.s) || a.s - b.s);
   const acc = [], used = new Set();
@@ -1263,10 +1281,10 @@ function analyze(raw) {
   // 否定・強調（キーワードの後ろ、次のキーワードの手前まで）
   acc.forEach((m, i) => {
     const next = acc[i + 1] ? acc[i + 1].s : t.length;
-    const win = t.slice(m.e, Math.min(m.e + 9, next));
+    const win = t.slice(m.e, Math.min(m.e + 12, next)).replace(/ー/g, '').slice(0, 9);
     const stuck = RE_STUCK.test(t.slice(m.s, Math.min(m.e + 9, next)));
     const before = t.slice(Math.max(0, m.s - 6), m.s);
-    m.int = stuck || RE_INT.test(win) || RE_INT.test(before);
+    m.int = stuck || RE_INT.test(win) || RE_INT.test(before) || /(\d{2,}|百|千|万)(回|杯|時間|個|人)/.test(t.slice(Math.max(0, m.s - 8), Math.min(m.e + 9, next)));
     m.neg = false;
     if (!m.c.fixed && !stuck && !/(ずにいられな|ずにはいられな|止まらな|とまらな|止まんな|とまんな|やめられな|やめれな|抑えられな|おさえられな|我慢できな|がまんできな)/.test(win) && !/しか/.test(win)) m.neg = RE_NEG.test(win);
   });
@@ -1344,6 +1362,105 @@ function analyze(raw) {
     ? { anim: parts[0].anim, face: parts[0].face, acc: [...new Set(parts.flatMap(x => x.acc))], fx: parts.map(x => x.fx).join(''), hue: parts[0].hue }
     : { anim: pick(R, ['wobble', 'spin', 'jump', 'shake', 'float']), face: pick(R, ['shock', 'dizzy', 'wink', 'laugh']), acc: [], fx: '❓✨🌀', hue: hash % 360 };
   return { input, norm: t, hash, matched, parts, p, danger: dangerHits, me, desc: me.join('\n'), st, stShort, w, nw, titles, name, vis3d, seedR: R };
+}
+
+/* ===== 文の構造：「AのあとにB」「3日後にB」「7日間潜伏してB」 =====
+   症状を時間の流れ（フェーズ）に分ける。フェーズが1つなら、ふつうの解釈と同じ。 */
+const KNUM = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10, '百': 100 };
+function kanjiToNum(s) {
+  let n = 0, cur = 0;
+  for (const ch of s) { const v = KNUM[ch]; if (v >= 10) { n += (cur || 1) * v; cur = 0; } else cur = v; }
+  return n + cur;
+}
+const RE_UNIT = '(日|週間|週|[かヶゕケ]月|月|年|時間|分|秒)';
+function toDays(n, u) {
+  if (/週/.test(u)) return n * 7;
+  if (/月/.test(u)) return n * 30;
+  if (/年/.test(u)) return n * 365;
+  if (/時間|分|秒/.test(u)) return 1;
+  return n;
+}
+const MAX_PHASE_DAY = 40;
+/* 区切りの言葉（時間の流れを表すもの） */
+const RE_SEQ = /(のあとに|のあとで|のあとは|のあと|の後に|の後で|の後は|の後|たあとに|たあとで|たあと|た後に|た後で|た後|だあとに|だあと|てから|でから|そのあとに|そのあと|その後に|その後|それから|やがて|しばらくすると|しばらくして|最後に|最後は|さいごに|さいごは|最終的に|さいしゅうてきに|そのうち|ゆくゆくは|ついには|ついに|→|⇒|=>|->)/g;
+function splitStructure(t) {
+  // 漢数字の期間を数字に（「一目惚れ」などは単位が続かないので変換しない）
+  t = t.replace(new RegExp('([一二三四五六七八九十百]+)' + RE_UNIT, 'g'), (m, k, u) => kanjiToNum(k) + u);
+  let latent = 0, longCut = false;
+  // 潜伏期間：「7日間潜伏して」「潜伏期間は3日」「潜伏期間が長い」「1週間の潜伏」
+  const lt = new RegExp('(?:潜伏|せんぷく)(?:期間)?(?:は|が|の)?(\\d+)' + RE_UNIT + '|(\\d+)' + RE_UNIT + '(?:間)?(?:の)?(?:潜伏|せんぷく)(?:期間)?(?:して|したあと|した後|のあと|の後|後|で|を経て|のち)?');
+  let m = t.match(lt);
+  if (m) {
+    const n = +(m[1] || m[3]), u = m[2] || m[4];
+    latent = toDays(n, u);
+    t = t.replace(m[0], '｜');
+  } else if (/(潜伏|せんぷく)/.test(t)) {
+    latent = /(長|なが)/.test(t) ? 21 : 7;
+    t = t.replace(/(しばらく)?(潜伏|せんぷく)(期間)?(が|は)?(長く|ながく|長い|ながい|して|したあと|した後|のあと|の後|ののち|後)?/, '｜');
+  }
+  if (latent > MAX_PHASE_DAY) { latent = MAX_PHASE_DAY; longCut = true; }
+  // 「3日後に」「1週間たつと」：時間の区切り
+  const segs = [];
+  const re = new RegExp('(\\d+)' + RE_UNIT + '(?:間)?(?:後|ご|たつと|経つと|たったら|経ったら|たって|経って|すると|したら|のうちに)(?:に|には|は|で)?|' + RE_SEQ.source + '|｜', 'g');
+  let last = 0, delay = null, x;
+  while ((x = re.exec(t))) {
+    segs.push({ text: t.slice(last, x.index), delay });
+    delay = x[1] ? Math.min(MAX_PHASE_DAY, toDays(+x[1], x[2])) : -1;
+    if (x[1] && toDays(+x[1], x[2]) > MAX_PHASE_DAY) longCut = true;
+    last = x.index + x[0].length;
+  }
+  segs.push({ text: t.slice(last), delay });
+  // 「3日後に踊り出す」のように、先頭が期間だけなら、それは潜伏期間
+  if (!latent && segs.length > 1 && segs[0].text.replace(/[、。,.\s]|最初は|さいしょは/g, '').length < 2 && segs[1].delay > 0) { latent = segs[1].delay; segs[1].delay = null; }
+  return { segs, latent, longCut };
+}
+function analyze(raw) {
+  const whole = analyzeCore(raw);
+  if (!whole.input) return whole;
+  const sp = splitStructure(whole.norm);
+  // 中身のある区切りだけ残す（症状として読めない短い切れ端は、となりに含める）
+  const segs = [];
+  sp.segs.forEach(s => {
+    const a = s.text.length >= 1 ? analyzeCore(s.text) : null;
+    if (a && a.matched) segs.push({ a, delay: s.delay });
+    else if (a && s.text.length >= 4 && !a.matched && segs.length === 0 && sp.latent === 0) segs.push({ a, delay: s.delay });
+    else if (segs.length && s.text) { const prev = segs[segs.length - 1]; const re = analyzeCore(prev.a.norm + s.text); if (re.matched) prev.a = re; }
+  });
+  if (!segs.length || (segs.length === 1 && !sp.latent)) return Object.assign(whole, { phases: [{ from: 0, inf: whole.p.inf, th: whole.p.th, st: whole.stShort, e: whole.parts[0] ? whole.parts[0].e : '❓' }] });
+  // フェーズの開始日
+  const phases = [];
+  let day = 0;
+  if (sp.latent) { phases.push({ from: 0, latent: true, inf: segs[0].a.p.inf, th: 0, st: 'まだ何も起きていない（潜伏中）', e: '🤫' }); day = sp.latent; }
+  segs.forEach((s, i) => {
+    if (i > 0 || sp.latent) {
+      if (i > 0) day += s.delay > 0 ? s.delay : 10;
+      day = Math.min(day, MAX_PHASE_DAY);
+    }
+    const a = s.a;
+    phases.push({ from: day, inf: a.p.inf, th: a.p.th, st: a.stShort, e: a.parts[0] ? a.parts[0].e : '❓', a });
+  });
+  const vis = phases.filter(f => !f.latent), first = vis[0], fin = vis[vis.length - 1];
+  const R = whole.seedR;
+  // 文章
+  const when = f => f.from === 0 ? '最初' : f.from + '日目から';
+  const me = [];
+  if (sp.latent) me.push('【最初の' + sp.latent + '日間】なにも起きない。本人も気づかない。' + (sp.longCut ? '（長すぎるので' + MAX_PHASE_DAY + '日にちぢめました）' : ''));
+  vis.forEach(f => { const m = f.a.me.slice().sort(() => R() - 0.5); me.push('【' + when(f) + '】' + m[0]); });
+  const join = vis.map(f => f.a.st);
+  let st = join[0];
+  for (let i = 1; i < join.length; i++) st += (i === 1 ? 'あと、' : 'うえに、最後は') + join[i];
+  if (sp.latent) st = sp.latent + '日間の潜伏期間のあと、' + st;
+  const parts = [];
+  vis.forEach(f => f.a.parts.forEach(p => { if (!parts.some(x => x.id === p.id)) parts.push(p); }));
+  const label = sp.latent ? sp.latent + '日潜伏型・' : vis.length >= 3 ? '多段変化・' : '時間差・';
+  return Object.assign({}, whole, {
+    matched: vis.some(f => f.a.matched), parts: parts.slice(0, 4), phases, latent: sp.latent,
+    p: { inf: Math.round(sp.latent ? first.inf * 0.9 : first.inf), th: fin.th, weird: Math.max(...vis.map(f => f.a.p.weird)) },
+    danger: vis.reduce((s, f) => s + f.a.danger, 0),
+    me, desc: me.join('\n'), st, stShort: fin.a.stShort, w: fin.a.w + (vis.length > 1 ? ' 最初は' + first.a.stShort.replace(/た$/, 'ただけ') + 'だったのに。' : ''),
+    nw: vis.flatMap(f => f.a.nw), titles: [...fin.a.titles, '時間差の策士', 'じわじわ作戦の天才'],
+    name: label + fin.a.name, vis3d: fin.a.vis3d, firstVis3d: first.a.vis3d,
+  });
 }
 
 /* ===== 世界シミュレーション ===== */
@@ -1437,12 +1554,16 @@ const FILLER = ['街の人「まだ実感はないですね」', '専門家「�
 
 function makeSim(an) {
   const R = rng((an.hash ^ 0x9e3779b9) >>> 0);
-  const inf = an.p.inf / 100, th = an.p.th / 100;
-  const beta = (0.03 + 0.6 * inf * inf) * (1 - 0.2 * th);
+  // フェーズ（「AのあとにB」「潜伏期間」）ごとに、感染力と脅威度が切り替わる
+  const PH = an.phases || [{ from: 0, inf: an.p.inf, th: an.p.th, st: an.stShort }];
+  let inf, th, beta, ph;
   const bm = REG.map(() => 0.85 + 0.3 * R());
   const cu = cultureOf(an);
   const S = { cu, closed: REG.map(() => false), half: REG.map(() => 0), day: 0, vac: 0, i: REG.map(r => (r.id === 'jp' ? 0.0004 : 0)), global: 0, done: null, log: [], marks: {}, quiet: 0, vacDay: null };
   S.global = calcGlobal(S.i);
+  function setPhase(n) { S.ph = n; ph = PH[n]; inf = ph.inf / 100 * (ph.latent ? 0.9 : 1); th = ph.th / 100; beta = (0.03 + 0.6 * inf * inf) * (1 - 0.2 * th); }
+  setPhase(0);
+  const cur = () => ph.latent ? '知らないうちに感染している' : ph.st;
   function calcGlobal(arr) { return arr.reduce((a, x, k) => a + x * REG[k].pop, 0) / POP; }
   function news(text, big) { S.log.push({ day: S.day, text, big: !!big }); S.quiet = 0; }
   function who(k) { return pick(R, REG[k].who); }
@@ -1450,6 +1571,12 @@ function makeSim(an) {
     if (S.done) return [];
     const before = S.log.length;
     S.day++;
+    while (S.ph + 1 < PH.length && S.day > PH[S.ph + 1].from) {
+      const was = ph.latent;
+      setPhase(S.ph + 1);
+      news(was ? '⚡ 潜伏期間が終わった！ 感染していた人たちが一斉に、' + ph.st : '⚡ ' + ph.from + '日目、症状が変わった！ 感染した人たちが、' + ph.st, true);
+    }
+    if (S.day === 1 && ph.latent) news('🤫 謎の病気が、ひっそり広がりはじめた。まだだれも気づいていない');
     const old = S.i.slice();
     S.i = old.map((x, k) => {
       let imp = 0;
@@ -1465,7 +1592,7 @@ function makeSim(an) {
     S.global = calcGlobal(S.i);
     S.i.forEach((x, k) => { if (x >= 0.5 && !S.half[k]) S.half[k] = S.day; });
     // ワクチン：脅威度で進む。広がって気づかれるほど速い
-    const aware = clamp(0.4 + S.global * 5, 0, 1);
+    const aware = ph.latent ? 0 : clamp(0.4 + S.global * 5, 0, 1);
     // 研究所のある地域（日本・東アジア・ヨーロッパ・北アメリカ）で広がるほど、研究者も症状が出て開発が遅れる
     const lab = (S.i[0] + S.i[1] + S.i[5] + S.i[7]) / 4;
     const dv = 0.27 * Math.pow(th, 3.3) * aware * (1 - 0.35 * lab);
@@ -1478,12 +1605,12 @@ function makeSim(an) {
         if (x >= lv && !S.marks[key]) {
           S.marks[key] = 1;
           if (tag === 'a') {
-            news(r.e + ' ' + (r.id === 'jp' ? '日本で最初の感染者。' : r.n + 'に上陸。') + who(k) + 'が、' + an.stShort);
+            news(r.e + ' ' + (r.id === 'jp' ? '日本で最初の感染者。' : r.n + 'に上陸。') + (ph.latent ? 'でも、まだだれも気づいていない' : who(k) + 'が、' + ph.st));
             const cn = cultureNews(cu, k);
             if (cn) news(cn);
           }
           else if (tag === 'b' || tag === 'd') news(r.e + ' ' + fill(pick(R, an.nw), { r: r.n, who: who(k) }));
-          else news(r.e + ' ' + r.n + 'の半分以上が、' + an.stShort);
+          else news(r.e + ' ' + r.n + 'の半分以上が、' + cur());
         }
       });
     });
@@ -1493,14 +1620,14 @@ function makeSim(an) {
     });
     if (lab >= 0.3 && !S.marks.lab) { S.marks.lab = 1; news('🧪 研究所の人たちにも症状が出はじめ、ワクチン開発がちょっと遅れる', true); }
     for (let d = 1; d <= 9; d++) {
-      if (S.global >= d / 10 && !S.marks['g' + d]) { S.marks['g' + d] = 1; news('🌍 世界の' + d + '割が、' + an.stShort, true); }
+      if (S.global >= d / 10 && !S.marks['g' + d]) { S.marks['g' + d] = 1; news('🌍 世界の' + d + '割が、' + cur(), true); }
     }
     [[0.25, '💉 ワクチン開発、4分の1まで進む。研究者「' + (an.parts[0] ? an.parts[0].n : 'この症状') + 'は、意外と手ごわい」'], [0.5, '💉 ワクチン開発、半分まで。「" + "ふつうに戻る薬」の試作品ができる'.replace('" + "', '')], [0.8, '💉 ワクチン完成間近。各国が「ふつうに戻る日」の準備を始める']].forEach(([lv, tx]) => {
       if (S.vac >= lv && !S.marks['v' + lv]) { S.marks['v' + lv] = 1; news(tx, true); }
     });
     if (S.log.length === before) { S.quiet++; if (S.quiet >= 4) news('📰 ' + pick(R, FILLER)); }
     if (S.vac >= 1) { S.done = 'vac'; S.vacDay = S.day; news('💉 ワクチン完成！ 世界は少しずつ「ふつう」に戻りはじめた', true); }
-    else if (S.global >= CAP) { S.done = 'cap'; news('🌍 ついに世界のほぼ全員が、' + an.stShort, true); }
+    else if (S.global >= CAP && S.ph === PH.length - 1) { S.done = 'cap'; news('🌍 ついに世界のほぼ全員が、' + an.stShort, true); }
     else if (S.day >= MAX_DAY) { S.done = 'limit'; news('📅 ' + MAX_DAY + '日がたち、流行はひと段落した', true); }
     return S.log.slice(before);
   };
@@ -1519,8 +1646,11 @@ const ENDINGS = {
 };
 const END_ORDER = ['kaimetsu', 'heiwa', 'oogiri', 'soku', 'chuto', 'muhuu'];
 function pctText(g) { const p = g * 100; return p >= 10 ? Math.round(p) + '%' : p >= 1 ? p.toFixed(1) + '%' : p.toFixed(2) + '%'; }
-function wariText(g) { const w = Math.round(g * 10); return g >= 0.985 ? 'ほぼ全員' : w >= 1 ? w + '割' : g >= 0.01 ? '1割未満' : 'ほんの少し'; }
+function wariText(g) { const w = Math.min(9, Math.round(g * 10)); return g >= 0.985 ? 'ほぼ全員' : w >= 1 ? w + '割' : g >= 0.01 ? '1割未満' : 'ほんの少し'; }
 function judge(an, S) {
+  // 途中のフェーズで終わったら、そのときの症状で判定する
+  const phE = an.phases && an.phases[S.ph || 0], endEarly = phE && S.ph < an.phases.length - 1;
+  if (endEarly) an = Object.assign({}, an, { st: phE.latent ? '知らないうちに感染していた' : phE.st, stShort: phE.latent ? '知らないうちに感染していた' : phE.st, p: Object.assign({}, an.p, { th: phE.th }) });
   const g = S.global, p = an.p, R = rng((an.hash ^ 0x51ed27) >>> 0);
   let id;
   if (S.done === 'vac') id = (g < 0.2 && S.day <= 25) ? 'soku' : (g >= 0.8 && p.th >= 50) ? 'kaimetsu' : 'chuto';
@@ -1742,6 +1872,7 @@ function openConfirm(text) {
   requestAnimationFrame(() => setTimeout(() => document.querySelectorAll('#cGauges .gbar i').forEach(i => { i.style.width = i.dataset.w + '%'; }), 60));
   $('cWarn').innerHTML = p.th >= 60 ? '<div class="warn">※脅威度が高いと、ワクチンが早くできて広がりません。</div>' : p.th <= 2 ? '<div class="hintbox">誰も困らない病気なので、だれも止めようとしません。</div>' : '';
   $('cCult').innerHTML = cultHTML(cultureOf(AN));
+  $('cPhase').innerHTML = AN.phases && AN.phases.length > 1 ? `<div class="phases"><h3>⏱ 症状の進み方</h3><ol>${AN.phases.map(f => `<li><b>${f.from === 0 ? '最初' : f.from + '日目〜'}</b>${f.e} ${esc(f.latent ? 'なにも起きない（潜伏中・だれも気づかない）' : f.st)}<i>感染力 ${Math.round(f.inf * (f.latent ? 0.9 : 1))} ／ 脅威度 ${f.th}${f.latent ? ' ／ ワクチン開発は始まらない' : ''}</i></li>`).join('')}</ol><p class="note">日数は、最初の感染者が出た日から数えます。最初はおとなしい症状にしておくと、気づかれる前に広がります。</p></div>` : '';
   $('cUnknown').innerHTML = AN.matched ? '' : `<div class="unk">🧐 この症状、まだ未対応です。追加希望を送りますか？<br><span class="note">いまは入力文から自動で計算しています（同じ文なら毎回同じ結果）。</span><a class="btn x mt" id="unkX" target="_blank" rel="noopener" href="${esc(xIntent(requestText(AN.input), SITE_URL))}">𝕏 で追加希望をシェア</a></div>`;
   if (!AN.matched) $('unkX').onclick = () => { const h = store.get(KEY_REQ, []) || []; if (!h.some(x => x.s === AN.input)) { h.push({ s: AN.input, t: Date.now() }); store.set(KEY_REQ, h.slice(-30)); } track('kb_request', { len: AN.input.length, via: 'unknown' }); };
   show('sConf');
@@ -1816,6 +1947,7 @@ function pushNews(items) {
 }
 function drawSim() {
   $('sDay').textContent = SIM.day;
+  { const f = AN.phases && AN.phases[SIM.ph || 0]; $('sState').textContent = f && f.latent ? '🤫 潜伏中（だれも気づいていない）' : AN.phases && AN.phases.length > 1 ? '流行中・' + f.e + ' 第' + (SIM.ph + 1) + '段階' : '流行中'; }
   $('sGlob').textContent = pctText(SIM.global);
   $('sGlobN').textContent = '約' + (SIM.global * 82).toFixed(SIM.global < 0.1 ? 2 : 1) + '億人';
   $('sVac').style.width = (SIM.vac * 100).toFixed(1) + '%';
