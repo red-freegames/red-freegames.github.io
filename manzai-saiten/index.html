@@ -408,6 +408,8 @@ footer .copy{margin-top:16px}
 // ============================================================
 // 敗者復活の勝者が決まったら実名を入れる（例: 'コンビ名'）。空なら「敗者復活の勝者」
 const REVIVAL_WINNER = 'ちゃんぴおんず';
+// 最終決戦に残った3組（決まったら id を入れる。空なら10組すべてから選べる）
+const FINAL3 = ['shinku', 'gokai', 'revival'];
 
 // 放送後に審査員の点数を入れると「シンクロ率」が公開される。null の間は「放送終了後に公開」と出る
 // judges: 審査員の名前（表示用、並び順は scores と同じ）
@@ -720,7 +722,7 @@ function crowdParse(t) {
         } else if (a.startsWith('v:')) {
           const id = a.slice(2);
           if (!/^[a-z0-9]{8}$/.test(c)) return;
-          if (byId(id)) vMap.set(c, id); else vMap.delete(c);
+          if (byId(id) && inFinal(id)) vMap.set(c, id); else vMap.delete(c);   // 最終決戦の3組以外への票は数えない
         } else {
           // 優勝予想：10組のidとぴったり合い、3つとも別の組の回答だけ（テストやいたずらは捨てる）
           if (!byId(a) || !byId(b) || !byId(c) || new Set([a, b, c]).size !== 3) return;
@@ -883,7 +885,8 @@ function renderLive() {
   const vs = document.querySelector('[data-share=vote]'); if (vs) vs.disabled = !vote;
   $('makeSheet').textContent = n < 3 ? `わたしの採点表を作る（あと${3 - n}組）` : 'わたしの採点表を作る';
 }
-COMBIS.forEach(c => {
+const inFinal = id => !FINAL3.length || FINAL3.includes(id);
+COMBIS.filter(c => inFinal(c.id)).forEach(c => {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'chip'; b.textContent = c.name; b.dataset.id = c.id;
   b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false');
@@ -1600,7 +1603,7 @@ if (st.scores && typeof st.scores === 'object') {
     if (byId(id) && s && s.v >= MIN && s.v <= MAX) scores[id] = {v: Math.round(s.v), t: +s.t || 0};
   });
 }
-if (byId(st.vote)) vote = st.vote;
+if (byId(st.vote)) { if (inFinal(st.vote)) vote = st.vote; else { vote = ''; try { saveLive(); } catch (e) {} } }   // 最終決戦の3組以外を選んでいたら外す
 renderPre(); renderLive(); refreshCheck(); renderRoad();
 // 開いたときのタブ：放送前→予想、放送中→採点、放送後（結果反映後）→シンクロ率。?tab=pre|live|post で指定も可
 const now = Date.now();
