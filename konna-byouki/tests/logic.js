@@ -19,6 +19,6 @@ ok(play('家から出たくない').e.id === 'muhuu', '感染力が低い→誰�
 ok(play('少し眠くなる').e.id === 'chuto', '弱い症状→中途半端エンド');
 ok(!analyze('しりとりが終わらない').matched, '未対応入力はフォールバック');
 const cmb = analyze('笑いながら踊る'); ok(cmb.parts.length === 2, '合成：' + cmb.parts.map(p => p.id).join('+'));
-ok(analyze('眠れない').parts[0].neg && !analyze('猫語しか話せなくなる').parts[0].neg && analyze('笑いが止まらない').parts[0].int, '否定・「しか」・強調の判定');
+ok(analyze('眠れない').parts[0].neg && !analyze('褒めずにいられない').parts[0].neg && !analyze('猫語しか話せなくなる').parts[0].neg && analyze('笑いが止まらない').parts[0].int, '否定・「しか」・強調の判定');
 const ids = new Set(); CATS.forEach(c => { ok(!ids.has(c.id), 'id重複なし ' + c.id) || 0; ids.add(c.id); });
 if (ng) { console.log('FAIL', ng); process.exit(1); } else console.log('LOGIC OK');

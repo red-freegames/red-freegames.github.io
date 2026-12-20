@@ -20,7 +20,7 @@ const CASES = [['hit', '猫語しか話せなくなる'], ['unknown', 'しりと
       await pg.waitForTimeout(700);
       if (!broken) await pg.screenshot({ path: `${OUT}/${tag}-1confirm.png`, fullPage: true });
       await pg.click('#startBtn');
-      await pg.waitForTimeout(2500);
+      await pg.waitForTimeout(tag === 'hit' ? 9000 : 2500);
       if (!broken) await pg.screenshot({ path: `${OUT}/${tag}-2sim.png`, fullPage: true });
       await pg.click('#speed button[data-s="0"]');
       await pg.waitForSelector('#sRes:not(.hidden)', { timeout: 10000 });
