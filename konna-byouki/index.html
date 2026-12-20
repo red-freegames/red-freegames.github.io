@@ -404,8 +404,7 @@ footer{text-align:center;font-size:11.5px;padding:22px 10px 0;line-height:1.8;co
     <div class="card">
       <h2>感染すると、あなたはこうなります</h2>
       <div class="stage" id="cStage"></div>
-      <p class="note mt">↓ 症状から自動で作った<b>説明文のたたき台</b>です。自由に書きかえてOK（結果カードに載ります）</p>
-      <textarea id="cDesc" maxlength="300"></textarea>
+      <div class="desc" id="cDesc"></div>
       <div id="cUnknown"></div>
     </div>
     <div class="card">
@@ -1867,7 +1866,7 @@ function openConfirm(text) {
   $('cTags').innerHTML = AN.matched
     ? AN.parts.map(p => `<span class="tag ${p.neg ? 'neg' : p.int ? 'int' : ''}">${esc(p.n)}${p.neg ? '（逆）' : p.int ? '（強め）' : ''}</span>`).join('<span class="tag" style="background:none">＋</span>') + (AN.danger ? '<span class="tag" style="background:#ffd6d6">物騒ワード</span>' : '')
     : '<span class="tag" style="background:#eee">未知の症状</span>';
-  $('cDesc').value = AN.desc;
+  $('cDesc').textContent = AN.desc;
   mountStage($('cStage'), AN.vis3d);
   const p = AN.p;
   $('cGauges').innerHTML = gauge('感染力', p.inf, 'var(--pink)', '高いほど速く広がる') + gauge('脅威度', p.th, 'var(--red)', '高いほどワクチン開発が急がれる');
@@ -1928,7 +1927,6 @@ function regionColor(x) {
 }
 function startSim() {
   stopStages();
-  AN.descEdited = $('cDesc').value.trim() || AN.desc;
   SIM = makeSim(AN);
   $('sName').textContent = AN.name;
   $('regions').innerHTML = REG.map((r, k) => `<div class="rg" id="rg${k}"><div class="rn"><span>${r.n}</span><span class="rp" id="rp${k}">0%</span></div><div class="rb"><i id="rb${k}"></i></div></div>`).join('');
@@ -2008,7 +2006,7 @@ function finish() {
     <p class="lead mt">${esc(EN.head)}</p>
     <p class="dname">${esc(AN.name)}</p><p class="dq">「${esc(AN.input)}」</p>
     <div class="stage small mt" id="rStage"></div>
-    <div class="desc"><b>感染すると、こうなる</b>\n${esc(AN.descEdited)}</div>
+    <div class="desc"><b>感染すると、こうなる</b>\n${esc(AN.desc)}</div>
     <p class="bigp">世界の <b>${esc(EN.pc)}</b> が感染（${esc(EN.wr)}）</p>
     <div class="mapbox">${mapSVG('rm')}</div>
     <p class="wline">${esc(EN.line)}</p>
