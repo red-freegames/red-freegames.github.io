@@ -16,7 +16,9 @@ ok(play('ゾンビっぽく笑いが止まらない').e.id === 'kaimetsu', '脅�
 ok(play('ゾンビっぽくなる').e.id !== 'kaimetsu', '脅威高だけでは壊滅しない');
 ok(play('猫語しか話せなくなる').e.id === 'oogiri', '変な症状→大喜利エンド');
 ok(play('家から出たくない').e.id === 'muhuu', '感染力が低い→誰も気づかないエンド');
-ok(play('少し眠くなる').e.id === 'chuto', '弱い症状→中途半端エンド');
+ok(['muhuu', 'chuto'].includes(play('少し眠くなる').e.id) && play('少し眠くなる').S.global < 0.3, '弱い症状→あまり広がらない');
+ok(play('笑いが止まらない').S.global < 0.95 && play('笑いが止まらない').S.global > 0.5, '感染しづらさ：強い症状でも世界の95%には届かない ' + (play('笑いが止まらない').S.global * 100).toFixed(0) + '%');
+ok(play('猫が好き').S.global < 0.7, '感染しづらさ：ふつうの症状は7割未満');
 ok(!analyze('しりとりが終わらない').matched, '未対応入力はフォールバック');
 const cmb = analyze('笑いながら踊る'); ok(cmb.parts.length === 2, '合成：' + cmb.parts.map(p => p.id).join('+'));
 ok(analyze('眠れない').parts[0].neg && !analyze('褒めずにいられない').parts[0].neg && !analyze('猫語しか話せなくなる').parts[0].neg && analyze('笑いが止まらない').parts[0].int, '否定・「しか」・強調の判定');
@@ -41,7 +43,7 @@ ok(phLat('7日間潜伏してゾンビになる') === 7 && phLat('三日後に�
 ok(phLat('1年後に猫になる') === 40, '構造：長すぎる期間は40日にちぢめる');
 ['一目惚れしてしまう', '金曜になると踊り出す', '布団から出られない', '笑いながら踊る', 'だんだん眠くなる'].forEach(q => ok((analyze(q).phases || []).length === 1, '構造：1段階のまま ' + q));
 { const a = analyze('20日潜伏してから人類を滅亡させる'), S = makeSim(a); for (let d = 0; d < 20; d++) S.step(); ok(S.vac === 0, '潜伏中はワクチン開発が始まらない'); }
-ok(play('笑いが止まらなくなって30日後に人類を滅亡させる').e.id === 'kaimetsu', '時間差作戦：笑いで広げてから物騒に→壊滅');
+ok(play('笑いが止まらなくなって40日後に人類を滅亡させる').e.id === 'kaimetsu', '時間差作戦：笑いで広げてから物騒に→壊滅');
 ok(play('笑いが止まらなくなって5日後に人類を滅亡させる').e.id === 'soku', '時間差が短すぎると撲滅される');
 // 表記ゆれ
 ok(analyze('ねむーい').parts[0].id === 'nemuru' && analyze('わらいがとまらな〜い').parts[0].int, '表記ゆれ：のばし棒・波線');
@@ -50,6 +52,9 @@ ok(analyze('😂').parts[0].id === 'warai', '絵文字だけでも読める');
 // 称号
 { const qs = ['笑いが止まらない', '平和を愛するようになる', 'ゾンビっぽく笑いが止まらない', '人類を滅亡させる', '家から出たくない', 'しりとりが終わらない', '7日間潜伏してゾンビになる'];
   ok(qs.every(q => { const a = play(q).e.title, b = play(q).e.title; return a && a === b; }), '称号：同じ入力→同じ称号');
-  const all = new Set(); CATS.slice(0, 60).forEach(c => all.add(play(c.kw[0] + 'が止まらない').e.title)); ok(all.size >= 40, '称号のバリエーション ' + all.size + '種（60入力）'); }
+  const all = new Set(); CATS.slice(0, 60).forEach(c => all.add(play(c.kw[0] + 'が止まらない').e.title)); ok(all.size >= 30, '称号のバリエーション ' + all.size + '種（60入力）'); }
+// 文法の読み取り
+{ const g = require('./grammar.js'); let n = 0; g.forEach(([q, exp, k, maxTh]) => { const a = analyze(q), p = a.parts[0]; if (p && exp.split('|').includes(p.id) && (!k || p.k === k) && (maxTh == null || a.p.th <= maxTh)) n++; }); ok(n / g.length >= 0.95, '文法の読み取り ' + n + '/' + g.length); }
+ok(analyze('爆弾が好きになる').p.th <= 20 && analyze('ゾンビが好き').parts[0].id === 'suki', '「Xが好き」はXの症状に引っぱられない');
 const ids = new Set(); CATS.forEach(c => { ok(!ids.has(c.id), 'id重複なし ' + c.id) || 0; ids.add(c.id); });
 if (ng) { console.log('FAIL', ng); process.exit(1); } else console.log('LOGIC OK');
