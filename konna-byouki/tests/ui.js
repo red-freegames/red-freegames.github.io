@@ -1,0 +1,40 @@
+// ブラウザ通し確認：5パターン × 入力→確認(3D)→シミュ(スキップ)→結果→シェア文。localStorage が例外を投げる環境も。
+// 使い方: node tests/ui.js  （スクショは tests/shots/ に出る）
+const { chromium } = require('playwright');
+const path = require('path'), fs = require('fs');
+const FILE = 'file://' + path.resolve(__dirname, '../index.html');
+const OUT = path.join(__dirname, 'shots'); fs.mkdirSync(OUT, { recursive: true });
+const CASES = [['hit', '猫語しか話せなくなる'], ['unknown', 'しりとりが終わらない'], ['peace', '平和を愛するようになる'], ['maxthreat', '人類を滅亡させる爆発'], ['combo', 'ゾンビっぽく笑いが止まらない']];
+(async () => {
+  const b = await chromium.launch();
+  let fail = 0;
+  for (const broken of [false, true]) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+    if (broken) await ctx.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('SecurityError'); } }); });
+    const pg = await ctx.newPage();
+    const errs = []; pg.on('pageerror', e => errs.push(e.message));
+    for (const [tag, q] of CASES) {
+      await pg.goto(FILE);
+      await pg.fill('#symIn', q); await pg.click('#goBtn');
+      await pg.waitForSelector('#sConf:not(.hidden)');
+      await pg.waitForTimeout(700);
+      if (!broken) await pg.screenshot({ path: `${OUT}/${tag}-1confirm.png`, fullPage: true });
+      await pg.click('#startBtn');
+      await pg.waitForTimeout(2500);
+      if (!broken) await pg.screenshot({ path: `${OUT}/${tag}-2sim.png`, fullPage: true });
+      await pg.click('#speed button[data-s="0"]');
+      await pg.waitForSelector('#sRes:not(.hidden)', { timeout: 10000 });
+      await pg.click('#rImg');
+      await pg.waitForSelector('.shareimg');
+      const share = await pg.textContent('#rShareText');
+      const end = await pg.textContent('.endb');
+      if (!broken) await pg.screenshot({ path: `${OUT}/${tag}-3result.png`, fullPage: true });
+      console.log((broken ? '[LS例外] ' : '') + tag, '|', end.trim(), '|', share.split('\n')[1]);
+      if (!share.includes('#こんな病気')) { fail++; console.log('  share text NG'); }
+    }
+    if (errs.length) { fail++; console.log('page errors:', errs); }
+    await ctx.close();
+  }
+  await b.close();
+  if (fail) { console.log('FAIL', fail); process.exit(1); } else console.log('UI OK');
+})();
