@@ -85,6 +85,10 @@ a{color:inherit}
 .cult li b{min-width:6.5em}.cult li span{color:#777;font-size:12px}
 .cult li i{margin-left:auto;font-style:normal;font-weight:900;color:#e0662a}.cult li.hard i{color:#4a6fd8}
 .regline{font-size:13px;font-weight:700;background:#fff7e6;border-radius:12px;padding:8px 10px;margin-top:8px}
+.ttls{display:flex;flex-wrap:wrap;gap:6px}
+.ttlc{font-size:12px;font-weight:800;border:2px solid var(--line);border-radius:8px;padding:3px 9px;background:#fff}
+.ttlc.e-kaimetsu{background:#ffe1e1}.ttlc.e-heiwa{background:#e3f7ec}.ttlc.e-oogiri{background:#fff3c8}.ttlc.e-soku{background:#e6efff}
+.newb{display:inline-block;margin-left:8px;font-size:11px;font-weight:900;color:#fff;background:var(--red);border-radius:6px;padding:1px 6px;vertical-align:middle}
 .tag{font-size:12px;font-weight:800;border-radius:99px;padding:2px 9px;background:var(--purbg)}
 .tag.neg{background:#e9e9e9}
 .tag.int{background:var(--pinkbg)}
@@ -318,7 +322,7 @@ textarea{width:100%;border:2.5px solid var(--line);border-radius:12px;padding:10
 .bigp b{font-size:44px;color:var(--pink);font-variant-numeric:tabular-nums;line-height:1}
 .wline{font-size:15px;font-weight:800;margin-top:6px}
 .ttl{margin-top:10px;border-top:2px dashed #e5d6de;padding-top:8px;font-size:13px;font-weight:900;color:var(--sub)}
-.ttl b{display:block;font-size:20px;color:var(--ink)}
+.ttl b{display:block;font-size:24px;line-height:1.35;color:var(--ink);margin-top:2px}
 .desc{font-size:13.5px;white-space:pre-wrap;background:#fffaf0;border-radius:10px;padding:8px 10px;margin-top:8px}
 .hintbox{font-size:13px;background:var(--mintbg);border-radius:12px;padding:9px 11px;margin-top:10px;font-weight:700}
 .shareimg{width:100%;border:2px solid var(--line);border-radius:10px;margin-top:8px;display:block}
@@ -388,6 +392,10 @@ footer{text-align:center;font-size:11.5px;padding:22px 10px 0;line-height:1.8;co
     <div class="card">
       <h2>エンディング <span id="endCount" class="note"></span></h2>
       <div class="ends" id="endList"></div>
+    </div>
+    <div class="card">
+      <h2>集めた称号 <span id="ttlCount" class="note"></span></h2>
+      <div class="ttls" id="ttlList"></div>
     </div>
     <div class="card" id="reqTop"></div>
     <footer>実況・配信・動画投稿・収益化OK<br><a href="https://red-freegames.github.io/">RED FREE GAMES</a> の他のゲームで遊ぶ<br>登場する病気・人物・ニュースはすべて架空です。</footer>
@@ -1635,6 +1643,49 @@ function makeSim(an) {
   return S;
 }
 
+/* ===== 称号：感染しきったあとの世界から決める ===== */
+// 「◯◯で世界を変えた人」に入れる言葉（カテゴリ名がそのままだと不自然なものだけ）
+const TWORD = { naku: '涙', nemuru: '居眠り', shigoto: '残業', zombie: 'ゾンビ', vampire: '吸血鬼', robot: 'ロボット', sora: '空飛ぶ気分', tomei: '透明人間', animal: '動物', shokubutsu: '光合成', kaze: '風', fukeru: '老化', uchujin: '宇宙人', yochi: '予知', busso: '物騒な発言', chiisai: 'ミニサイズ', aruki: 'カニ歩き', koe: '裏声', kusai: 'にんにく', kaori: 'いい香り', tenki: '雨', makezu: '勝負', kanemochi: '成金', yabai: '「やばい」', wasure: '物忘れ', otona: '大人の色気', kodomo: '赤ちゃん返り', moteru: 'モテ', motenai: '非モテ', jikan: '時間厳守', hogen: '関西弁', heiwa: '平和', yasashii: '優しさ', kansha: 'ありがとう', homeru: 'ほめ言葉', ayamaru: '土下座', kinyo: '花金', gobi: '変な語尾', sekkachi: '早口', mendo: 'めんどくさい', kincho: '緊張', kowagari: 'ビビり', doya: 'ドヤ顔', shogatsu: 'お正月気分', zoryo: 'おかわり', kayui: 'かゆみ', atsugari: '暑がり', samugari: '寒がり' };
+const TITLES = {
+  kaimetsu: ['マッドサイエンティスト', '世界を止めた張本人', '地球の一時停止ボタン', '全人類に有給をとらせた人', '世紀の大悪党（自称）', '社会をお休みさせた人'],
+  heiwa: ['世界を平和にした人', 'ノーベル平和賞（仮）', '地球の仲直り係', '優しさのパンデミック', '世界一おだやかな黒幕'],
+  oogiri: ['世界をちょっと変にした人', '地球の大喜利王', '全人類のボケ担当', '新しい「ふつう」の発明者'],
+  soku: ['伝説の秒殺ウイルス', 'ワクチン開発の最大の功労者', '教科書のすみに載った人', '研究者を本気にさせた人'],
+  chuto: ['あと一歩の病原体', '世界を二つに分けた人', '惜しかった人', '半分だけ世界を変えた人'],
+  muhuu: ['誰にも気づかれなかった人', 'ひっそり流行の達人', '透明な発明家', '世界一しずかな病原体'],
+};
+function makeTitle(an, S, id, R) {
+  const c = []; // [称号, 重み]
+  const add = (t, w) => { if (t) c.push([t, w || 1]); };
+  (TITLES[id] || []).forEach(t => add(t, 1));
+  const p0 = an.parts[0], spread = id === 'kaimetsu' || id === 'heiwa' || id === 'oogiri';
+  if (p0 && spread) {
+    const word = TWORD[p0.id] || (/(さ|気|）|る)$/.test(p0.n) ? '' : p0.n);
+    if (p0.neg) add('世界から' + p0.n + 'を消した人', 2);
+    else if (word) add(word + 'で世界を変えた人', 3);
+    (p0.t || []).forEach(t => add(t, 1.5));
+    if (S.global >= 0.985) add('全人類の' + (word || p0.n) + '担当', 1);
+  }
+  // 地域：いちばん早く広がった地域で伝説に
+  if (spread && S.half) {
+    let k = -1, best = 999;
+    S.half.forEach((d, i) => { if (d && d < best) { best = d; k = i; } });
+    if (k >= 0 && S.cu && S.cu.aff[k] >= 0.3) add(REG[k].n + 'で伝説になった人', 1.5);
+  }
+  // 作戦の形
+  if (an.latent && (id === 'kaimetsu' || id === 'oogiri' || id === 'heiwa')) { add('潜伏の黒幕', 2); add('しずかなる策士', 1); }
+  if (an.phases && an.phases.filter(f => !f.latent).length > 1 && spread) { add('時間差作戦の天才', 2); add('トロイの木馬職人', 1.5); }
+  if (id === 'kaimetsu' && S.done === 'vac') add('ワクチンに勝った人', 2);
+  if (id === 'kaimetsu' && an.p.th >= 80) add('ラスボス（ほぼ本物）', 2);
+  if (id === 'oogiri' && an.p.weird >= 70) add('世界一の大喜利職人', 1.5);
+  if (id === 'soku') add(S.day + '日で撲滅された伝説', 2);
+  if (!an.matched) add('前例のない病気の生みの親', 2);
+  const sum = c.reduce((a, x) => a + x[1], 0);
+  let r = R() * sum;
+  for (const [t, w] of c) { if ((r -= w) < 0) return t; }
+  return c[c.length - 1][0];
+}
+
 /* エンディング（6種） */
 const ENDINGS = {
   kaimetsu: { n: '壊滅エンド', head: '世界、いったん止まる' },
@@ -1671,6 +1722,7 @@ function judge(an, S) {
     title = pick(R, ['あと一歩の病原体', '惜しかった人', '世界を二つに分けた人']);
     hint = S.done === 'vac' ? '広がる前にワクチンに追いつかれました。脅威度を少し下げるか、感染力を上げると逆転できます。' : '感染力が少し足りません。「止まらない」「みんなに」などを足すと、広がりやすくなります。';
   } else { line = d + '日たっても、感染したのは世界の' + pc + 'だけ。ほとんど誰にも気づかれず、ひっそりと流行が終わった。'; title = pick(R, ['誰にも気づかれなかった人', 'ひっそり流行の達人']); hint = '感染力が低すぎました。うつりそうな症状（あくび・笑い・踊りなど）を足すと、一気に広がります。'; }
+  title = makeTitle(an, S, id, rng((an.hash ^ 0x2545f491) >>> 0));
   return Object.assign({ id, pc, wr, line, title, hint, day: d }, ENDINGS[id]);
 }
 
@@ -1693,7 +1745,7 @@ const store = {
   get(k, d) { try { const v = window.localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { window.localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
 };
-const KEY_END = 'konnaByouki.ends', KEY_REQ = 'konnaByouki.requests';
+const KEY_TTL = 'konnaByouki.titles', KEY_END = 'konnaByouki.ends', KEY_REQ = 'konnaByouki.requests';
 let toastT = 0;
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2200); }
 async function copyText(t) {
@@ -1805,6 +1857,9 @@ function renderEnds() {
   const got = store.get(KEY_END, {}) || {};
   const n = END_ORDER.filter(k => got[k]).length;
   $('endCount').textContent = `${n} / ${END_ORDER.length}`;
+  const tt = store.get(KEY_TTL, []) || [];
+  $('ttlCount').textContent = tt.length + '個';
+  $('ttlList').innerHTML = tt.length ? tt.slice().reverse().map(x => `<span class="ttlc e-${esc(x.e)}">${esc(x.t)}</span>`).join('') : '<p class="note">病気を世界に広げると、結果に応じた称号がもらえます。</p>';
   $('endList').innerHTML = END_ORDER.map(k => `<div class="${got[k] ? 'got' : ''}"><b>${got[k] ? got[k] + '回' : '？'}</b>${got[k] ? esc(ENDINGS[k].n) : '？？？'}</div>`).join('');
 }
 
@@ -2000,6 +2055,8 @@ function finish() {
   clearTimeout(timer);
   EN = judge(AN, SIM);
   const got = store.get(KEY_END, {}) || {}; got[EN.id] = (got[EN.id] || 0) + 1; store.set(KEY_END, got);
+  const tt = store.get(KEY_TTL, []) || [], isNew = !tt.some(x => x.t === EN.title);
+  if (isNew) { tt.push({ t: EN.title, e: EN.id }); store.set(KEY_TTL, tt.slice(-60)); }
   const resV = Object.assign({}, AN.vis3d);
   if (EN.id === 'soku') resV.face = 'dizzy', resV.anim = 'sit', resV.fx = '';
   $('rCard').innerHTML = `<span class="endb">${esc(EN.n)}</span>
@@ -2011,7 +2068,7 @@ function finish() {
     <div class="mapbox">${mapSVG('rm')}</div>
     <p class="wline">${esc(EN.line)}</p>
     ${regLine(SIM)}
-    <div class="ttl">称号<b>${esc(EN.title)}</b></div>
+    <div class="ttl">感染しきった世界から、あなたに贈られた称号${isNew ? '<span class="newb">NEW</span>' : ''}<b>${esc(EN.title)}</b></div>
     <div class="hintbox">${esc(EN.hint)}</div>`;
   mountStage($('rStage'), resV, { small: true, label: EN.day + '日目のあなた' });
   updateMap('rm', SIM.i);

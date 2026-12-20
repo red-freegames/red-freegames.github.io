@@ -47,5 +47,9 @@ ok(play('笑いが止まらなくなって5日後に人類を滅亡させる').e
 ok(analyze('ねむーい').parts[0].id === 'nemuru' && analyze('わらいがとまらな〜い').parts[0].int, '表記ゆれ：のばし棒・波線');
 ok(!analyze('人類を滅亡させる').parts.some(p => p.id === 'kaimono'), '「させる」を「セール」と読まない');
 ok(analyze('😂').parts[0].id === 'warai', '絵文字だけでも読める');
+// 称号
+{ const qs = ['笑いが止まらない', '平和を愛するようになる', 'ゾンビっぽく笑いが止まらない', '人類を滅亡させる', '家から出たくない', 'しりとりが終わらない', '7日間潜伏してゾンビになる'];
+  ok(qs.every(q => { const a = play(q).e.title, b = play(q).e.title; return a && a === b; }), '称号：同じ入力→同じ称号');
+  const all = new Set(); CATS.slice(0, 60).forEach(c => all.add(play(c.kw[0] + 'が止まらない').e.title)); ok(all.size >= 40, '称号のバリエーション ' + all.size + '種（60入力）'); }
 const ids = new Set(); CATS.forEach(c => { ok(!ids.has(c.id), 'id重複なし ' + c.id) || 0; ids.add(c.id); });
 if (ng) { console.log('FAIL', ng); process.exit(1); } else console.log('LOGIC OK');
