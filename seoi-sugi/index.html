@@ -69,6 +69,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ttl .tg{color:#e0a000;font-size:15px;letter-spacing:2px}.ttl .tg i{font-style:normal;color:#ddd2c4}
 .ttl small{font-size:11px;color:var(--sub);font-weight:700}
 .motto{margin:14px auto 12px;font-size:clamp(24px,7.4vw,34px);font-weight:900;line-height:1.35;text-align:center;color:var(--ink,#2b211c);text-shadow:0 3px 0 #fff,0 0 14px rgba(255,250,243,.9);letter-spacing:.02em}
+/* スマホ向け：主人公の下に左右ボタン */
+#pad{display:none;position:fixed;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));padding:0 12px;gap:12px;justify-content:space-between;max-width:560px;margin:0 auto;z-index:5}
+#pad button{flex:1;height:72px;border:3px solid var(--line);border-radius:18px;background:rgba(255,250,243,.86);color:var(--ink);font-size:28px;font-weight:900;box-shadow:0 4px 0 var(--line);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#pad button.on{transform:translateY(3px);box-shadow:0 1px 0 var(--line);background:#ffe9c9}
+@media (hover:none),(pointer:coarse){#pad{display:flex}#play #feed{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 84px)}}
 /* スマホ向け */
 .ctl .pc{display:none}
 @media (hover:hover) and (pointer:fine){.ctl .pc{display:inline}.ctl .sp{display:none}}
@@ -197,6 +202,7 @@ footer a{color:var(--ink)}
   <div id="banner"><small id="bAge"></small><b id="bTxt"></b></div>
   <div id="warnTxt" class="hidden">背負いすぎ！ ムリしないで</div>
   <div id="feed"></div>
+  <div id="pad"><button id="padL" aria-label="左へ">◀</button><button id="padR" aria-label="右へ">▶</button></div>
 </div>
 
 <section id="title" class="panel">
@@ -213,7 +219,7 @@ footer a{color:var(--ink)}
         <li><strong>分かれ道</strong>では、3つのうちひとつだけ選べる。</li>
         <li>赤い「！」の<strong>プレッシャー</strong>は追いかけてくる。</li>
       </ul>
-      <p style="margin-top:8px" class="ctl"><span class="sp">操作：画面を左右にドラッグ</span><span class="pc">操作：<span class="k">←</span><span class="k">→</span> キー（ドラッグでもOK）</span></p>
+      <p style="margin-top:8px" class="ctl"><span class="sp">操作：下の ◀ ▶ ボタンで移動</span><span class="pc">操作：<span class="k">←</span><span class="k">→</span> キー（ドラッグでもOK）</span></p>
     </div>
     <button class="btn" id="startBtn">6歳から歩きはじめる</button>
     <p class="best" id="bestLine"></p>
@@ -574,7 +580,7 @@ function schedule(){
   // ずれすぎて、その年ごろのものではなくなったものは降らせない（固定のものと分かれ道は残す）
   return list.filter(e=>{if(e.fork!==undefined||!e.id)return true;const d=ITEMS[e.id];if(d.only)return true;return e.age<=d.a[1]+3&&(d.hm||!inBlock(e.age))});
 }
-function start(){
+function start(){keys.l=keys.r=0;
   clearWorld();
   G={t:0,age:6,px:0,vx:0,stack:[],falling:[],sched:schedule(),rec:[],score:0,maxLoad:0,maxRatio:0,over:0,overT:0,strain:0,step:-1,lastYear:6,uid:0,cap:capAt(6),forks:[]};
   running=true;show('play');track('seoi_start');
@@ -817,6 +823,11 @@ function toWorldX(cx){ // 画面のx → 主人公のいる高さでのワール
 }
 cv.addEventListener('pointerdown',e=>{if(running)dragX=toWorldX(e.clientX)});
 addEventListener('pointermove',e=>{if(running&&dragX!==null)dragX=toWorldX(e.clientX)});
+for(const [id,k] of [['padL','l'],['padR','r']]){const b=$(id);
+  const on=e=>{e.preventDefault();e.stopPropagation();if(!running)return;keys[k]=1;dragX=null;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}};
+  const off=e=>{keys[k]=0;b.classList.remove('on')};
+  b.addEventListener('pointerdown',on);for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,off);
+  b.addEventListener('contextmenu',e=>e.preventDefault())}
 addEventListener('pointerup',()=>{dragX=null});addEventListener('pointercancel',()=>{dragX=null});
 $('startBtn').onclick=start;
 
