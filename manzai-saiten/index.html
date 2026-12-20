@@ -155,6 +155,35 @@ h2 .n{flex:none;display:grid;place-items:center;width:32px;height:32px;border-ra
 
 /* 放送後 */
 .box{background:#000;border-radius:6px;padding:16px}
+.poll{margin-top:18px}
+.poll h2{margin-bottom:4px}
+.poll .upd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--sub);margin:0 0 10px}
+.poll .upd button{background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:5px 12px;font:inherit;font-weight:700;cursor:pointer}
+.poll .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:0 0 12px}
+.poll .stats.one{grid-template-columns:1fr}
+.poll .stats div{background:#000;border:1px solid rgba(235,164,4,.45);border-radius:6px;padding:8px 4px;text-align:center;min-width:0}
+.poll .stats small{display:block;font-size:11px;color:var(--sub)}
+.poll .stats b{display:block;font-size:15px;color:var(--yellow);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.poll ol{list-style:none;margin:0;padding:0}
+.poll li{position:relative;display:grid;grid-template-columns:2.2em 1fr auto;align-items:center;gap:6px;margin:0 0 6px;padding:9px 12px 9px 6px;border-radius:6px;background:#000;overflow:hidden}
+.poll li .fill{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,rgba(156,36,32,.95),rgba(156,36,32,.55))}
+.poll li>*:not(.fill){position:relative}
+.poll li .rk{font-weight:900;color:var(--yellow);text-align:center;font-size:15px}
+.poll li .nm{min-width:0}
+.poll li .nm b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.poll li .nm small{font-size:12px;color:var(--sub)}
+.poll li .badge{display:inline-block;margin:0 8px 0 0;padding:1px 7px;border-radius:999px;background:var(--yellow);color:#000;font-size:11px;font-weight:900;vertical-align:2px}
+.poll li .pc{font-size:20px;font-weight:900;color:var(--yellow);text-align:right}
+.poll li.top{outline:3px solid var(--yellow);outline-offset:-3px}
+.poll li.mine .nm b::after{content:attr(data-mine);font-size:11px;color:var(--yellow);font-weight:700}
+.poll .more{width:100%;margin:4px 0 0;background:transparent;color:#fff;border:1px dashed rgba(255,255,255,.35);border-radius:6px;padding:9px;font:inherit;font-weight:700;cursor:pointer}
+.poll .meta{font-size:12px;color:var(--sub);margin:10px 0 0}
+.poll .wait{background:#000;border-radius:6px;padding:14px;font-size:14px;color:var(--sub);margin:0}
+.poll li .pc small{font-size:12px;margin-left:1px}
+.votebox .poll{margin-top:18px;border-top:1px dashed rgba(255,234,82,.4);padding-top:14px}
+.votebox .poll h2{font-size:18px}
+.srow .crowd{display:block;font-size:11px;color:#ffd6cf;margin-top:2px}
+.poll .go{display:block;text-align:center;margin:10px 0 0;color:var(--yellow);font-weight:900;font-size:14px}
 .box p{margin:0 0 8px;font-size:14px;color:var(--sub)}
 .box p:last-child{margin-bottom:0}
 .demo{background:#000;border:1px dashed var(--yellow);color:var(--yellow);font-size:13px;font-weight:700;padding:8px 12px;border-radius:4px;margin-top:16px}
@@ -243,6 +272,17 @@ footer .copy{margin-top:16px}
 <!-- ===== 放送前：優勝予想 ===== -->
 <div class="panel" id="p-pre" role="tabpanel" aria-labelledby="t-pre" hidden>
   <p class="intro">放送前に、優勝・2位・3位を予想しておこう。予想はこの端末に保存され、放送後に答え合わせできます。</p>
+  <section class="step poll" id="poll" aria-labelledby="hpoll" hidden>
+    <h2 id="hpoll">みんなの優勝予想</h2>
+    <p class="upd"><span id="pollAt">読み込み中…</span><button type="button" id="pollReload">↻ 更新</button></p>
+    <div class="stats one"><div><small>いまの人気1位</small><b id="pollTop">—</b></div></div>
+    <ol id="pollList"></ol>
+    <button type="button" class="more" id="pollMore" hidden>10組すべて見る</button>
+    <p class="wait" id="pollWait" hidden></p>
+    <button class="xbtn wide" type="button" data-share="poll" id="pollShare" hidden></button>
+    <a class="go" href="#h1st" id="pollGo">↓ 自分の予想を作る</a>
+    <p class="meta">このサイトで作られた予想カードの集計です（非公式・参考）。優勝の組をタップした時点で1票（1台1票、選び直すと票も移ります）。放送開始の18:30で受付を締め切ります。</p>
+  </section>
   <section class="step" aria-labelledby="h1st">
     <h2 id="h1st"><span class="n">①</span>優勝・2位・3位を選ぶ</h2>
     <p class="hint" id="hint" aria-live="polite">まず優勝予想をタップ</p>
@@ -277,11 +317,29 @@ footer .copy{margin-top:16px}
     <div class="sheet" id="sheet"></div>
   </section>
   <button class="xbtn wide first-share" type="button" data-share="first"></button>
+  <section class="step poll" id="cScore" aria-labelledby="hcs" hidden>
+    <h2 id="hcs">みんなの採点</h2>
+    <p class="upd"><span class="at">読み込み中…</span><button type="button" class="reload">↻ 更新</button></p>
+    <div class="stats one"><div><small>みんなの平均1位</small><b class="top">—</b></div></div>
+    <ol class="list"></ol>
+    <button type="button" class="more" hidden>10組すべて見る</button>
+    <p class="wait" hidden></p>
+    <button class="xbtn wide" type="button" data-share="cscore" hidden></button>
+    <p class="meta">このサイトで採点した人の平均点です（非公式・参考）。点数をつけて少したつと、あなたの点も集計に入ります。数分おきに更新。</p>
+  </section>
   <section class="step votebox" aria-labelledby="hs2">
     <h2 id="hs2"><span class="n">②</span>最終決戦の一票</h2>
     <p class="hint sub">最終決戦に残った3組から、あなたが優勝にしたい1組を選んでください</p>
     <div class="chips" id="votes" role="radiogroup" aria-labelledby="hs2"></div>
     <button class="xbtn wide vote-share" type="button" data-share="vote"></button>
+    <div class="poll" id="cVote" hidden>
+      <h2>みんなの一票</h2>
+      <p class="upd"><span class="at">読み込み中…</span><button type="button" class="reload">↻ 更新</button></p>
+      <ol class="list"></ol>
+      <p class="wait" hidden></p>
+      <button class="xbtn wide" type="button" data-share="cvote" hidden></button>
+      <p class="meta">このサイトで最終決戦の一票が多い順です（非公式・参考）。数分おきに更新。</p>
+    </div>
   </section>
   <button class="make" id="makeSheet" type="button" disabled>わたしの採点表を作る</button>
   <button class="xbtn wide" type="button" data-share="live"></button>
@@ -349,14 +407,32 @@ footer .copy{margin-top:16px}
 //  ここだけ書き換えれば更新できる（詳しくは HANDOVER.md）
 // ============================================================
 // 敗者復活の勝者が決まったら実名を入れる（例: 'コンビ名'）。空なら「敗者復活の勝者」
-const REVIVAL_WINNER = '';
+const REVIVAL_WINNER = 'ちゃんぴおんず';
+// 最終決戦に残った3組（決まったら id を入れる。空なら10組すべてから選べる）
+const FINAL3 = ['shinku', 'gokai', 'revival'];
 
 // 放送後に審査員の点数を入れると「シンクロ率」が公開される。null の間は「放送終了後に公開」と出る
 // judges: 審査員の名前（表示用、並び順は scores と同じ）
 // scores: 1stラウンドの審査員ごとの点（組の id → 点数の配列）。全10組ぶん
 // rank:   最終順位の1〜3位（組の id）。答え合わせに自動で入る
 // source: 出典（フッターに出る）
-const RESULT = null;
+const RESULT = {
+  judges: ['博多大吉', '駒場孝', '塙宣之', '山内健司', '後藤輝基', '哲夫', '柴田英嗣', '海原ともこ', '中川礼二'],
+  scores: {
+    kuzen:    [90, 93, 90, 93, 93, 93, 93, 95, 93],
+    shinmi:   [91, 92, 89, 89, 91, 90, 89, 91, 91],
+    shinku:   [96, 94, 95, 97, 96, 96, 98, 95, 95],
+    einstein: [94, 94, 93, 94, 95, 93, 96, 95, 95],
+    jockrock: [91, 93, 91, 90, 92, 91, 90, 92, 92],
+    miki:     [95, 94, 94, 95, 92, 90, 92, 94, 94],
+    gokai:    [93, 97, 95, 97, 94, 97, 95, 97, 93],
+    danbira:  [92, 95, 92, 90, 92, 89, 91, 92, 94],
+    yarens:   [95, 93, 93, 92, 93, 92, 93, 95, 95],
+    revival:  [97, 96, 98, 96, 98, 93, 97, 96, 96]
+  },
+  rank: ['gokai', 'shinku', 'revival'],
+  source: '2026年12月20日の放送（QJWeb・お笑いナタリーの記事で確認）'
+};
 /* 例:
 const RESULT = {
   judges: ['審査員A', '審査員B', '審査員C', '審査員D', '審査員E', '審査員F', '審査員G', '審査員H', '審査員I'],
@@ -428,6 +504,255 @@ const store = {
 const X_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.3 4.7H5.5z"/></svg>';
 function xLabel(b, text) { b.innerHTML = X_ICON + '<span></span>'; b.lastChild.textContent = text; }
 
+// ============ みんなの優勝予想（Googleフォームに送り、公開CSVで集計） ============
+// 予想カードを作ったとき、優勝・2位・3位の組のid（shinku など）だけを送る。名前・根拠・端末の情報は送らない。
+// 1台につき最初の1回だけ送る。放送開始（ON_AIR）以降は送らない。
+const POLL_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLScJTePHAyyGN3MW5mq6pU-3G-TYTQpkyD4w0mKei5REQe5PPA/formResponse';   // フォームの formResponse の URL
+const POLL_ENTRY = ['entry.1224524356', 'entry.89383019', 'entry.209346718'];   // 優勝・2位・3位の欄（entry.数字）
+const POLL_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vREL2HYavNphF9cLIsoStP0LfoZGwuHXwys_9WMbvOUbPFOWz_hMxqL87CP5KNJ2_PVMOIv5q2v_PLg/pub?gid=857916282&single=true&output=csv';
+function pollSend(picks) {
+  if (!POLL_FORM || POLL_ENTRY.some(e => !e) || Date.now() >= ON_AIR) return;
+  if (store.get().polled) return;
+  try {
+    const body = new URLSearchParams();
+    picks.forEach((id, i) => body.append(POLL_ENTRY[i], id));
+    fetch(POLL_FORM, {method: 'POST', mode: 'no-cors', body}).catch(() => {});
+    store.patch('polled', {at: Date.now(), picks: picks.slice()});   // 集計に届くまでは、その場で足して見せる
+  } catch (e) {}
+}
+function csvRows(t) {
+  const out = []; let row = [], f = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (q) { if (ch === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ',') { row.push(f); f = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && t[i + 1] === '\n') i++; row.push(f); out.push(row); row = []; f = ''; }
+    else f += ch;
+  }
+  if (f || row.length) { row.push(f); out.push(row); }
+  return out;
+}
+// ---- 採点・一票も同じフォームに送る（欄の使い方）----
+// 優勝予想：[優勝id, 2位id, 3位id]
+// 採点    ：['s:組id', 点数, 端末id]   … 端末×組ごとに最後の行だけ数える（点を消したら点数は空）
+// 一票    ：['v:組id' または 'v:none', '', 端末id] … 端末ごとに最後の行だけ数える
+const CROWD_MIN = {pred: 1, score: 1, vote: 1};   // 1件から出す（0件のあいだだけ「集計中」）
+const liveSendOK = () => !DEMO && POLL_FORM && Date.now() >= ON_AIR - 30 * 60000 && Date.now() < OFF_AIR + 3 * 3600000;
+let devMem = '';   // 保存できない環境でも、開いているあいだは同じidを使う（選び直しで票が増えないように）
+function devId() {
+  let d = store.get().dev;
+  if (!/^[a-z0-9]{8}$/.test(d || '')) { d = devMem || Math.random().toString(36).slice(2, 10).padEnd(8, '0'); store.patch('dev', d); }
+  return (devMem = d);
+}
+function formPost(a, b, c) {
+  try {
+    const body = new URLSearchParams();
+    [a, b, c].forEach((v, i) => body.append(POLL_ENTRY[i], String(v)));
+    fetch(POLL_FORM, {method: 'POST', mode: 'no-cors', body, keepalive: true}).catch(() => {});
+  } catch (e) {}
+}
+// 採点や一票が変わったら、少し待ってから差分だけ送る（スライダーを動かすたびには送らない）
+let crowdT = 0;
+function crowdQueue() { if (!liveSendOK()) return; clearTimeout(crowdT); crowdT = setTimeout(crowdFlush, 12000); }
+function crowdFlush() {
+  clearTimeout(crowdT);
+  if (!liveSendOK()) return;
+  const o = store.get(), sent = o.sent && typeof o.sent === 'object' ? o.sent : {s: {}, v: ''};
+  sent.s = sent.s || {};
+  const d = devId();
+  COMBIS.forEach(c => {
+    const now = scores[c.id] ? scores[c.id].v : '';
+    if ((sent.s[c.id] ?? '') !== now) { formPost('s:' + c.id, now, d); sent.s[c.id] = now; }
+  });
+  const v = vote || 'none';
+  if ((sent.v || 'none') !== v) { formPost('v:' + v, '', d); sent.v = v; }
+  store.patch('sent', sent);
+}
+// 優勝予想：優勝の組をタップした時点で1票（['p:組id' か 'p:none', '', 端末id]、端末ごとに最後の行だけ数える）
+// カードを作ったときに古い形（3組）で送った端末は、もう数えてあるので送らない
+const predSendOK = () => !DEMO && POLL_FORM && Date.now() < ON_AIR && !store.get().polled;
+let predT = 0;
+function predQueue() { if (!predSendOK()) return; clearTimeout(predT); predT = setTimeout(predFlush, 4000); }
+function predFlush() {
+  clearTimeout(predT); predT = 0;
+  if (!predSendOK()) return;
+  const w = byId(picks[0]) ? picks[0] : 'none';
+  if ((store.get().sentP || 'none') !== w) { formPost('p:' + w, '', devId()); store.patch('sentP', w); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) return; if (crowdT) crowdFlush(); if (predT) predFlush(); });
+
+// ---- 集計 ----
+let crowd = null;   // {pred:{counts,n}, score:{id:{sum,n}}, vote:{counts,n}, at}
+const poll = {get n() { return crowd ? crowd.pred.n : 0; }};
+const crowdOpen = {pred: false, score: false};
+function rankRows(list) {   // list: [{c, k}] k の大きい順、同じ値は同じ順位
+  list.sort((a, b) => b.k - a.k);
+  list.forEach(r => { r.rank = 1 + list.filter(o => o.k > r.k).length; });
+  return list;
+}
+function predRows() {
+  const p = crowd.pred;
+  return rankRows(COMBIS.map(c => ({c, k: p.counts[c.id] || 0}))).map(r => ({...r, val: (p.n ? Math.round(r.k / p.n * 1000) / 10 : 0) + '%', sub: '', frac: r.k}));   // 票数は出さない（オーナーの希望）
+}
+function scoreRows() {
+  const sc = crowd.score;
+  return rankRows(COMBIS.filter(c => sc[c.id] && sc[c.id].n >= CROWD_MIN.score).map(c => ({c, k: Math.round(sc[c.id].sum / sc[c.id].n * 10) / 10})))
+    .map((r, i, a) => ({...r, val: r.k.toFixed(1) + '点', sub: '', frac: r.k - (a[a.length - 1].k - 3)}));   // 棒は最下位の少し下から伸ばして差を見せる
+}
+function voteRows() {
+  const v = crowd.vote;
+  return rankRows(COMBIS.filter(c => v.counts[c.id]).map(c => ({c, k: v.counts[c.id]})))
+    .map(r => ({...r, val: '', sub: '', frac: r.k}));   // 票数も割合も出さない（オーナーの希望）
+}
+function fillList(list, rows, opt) {
+  list.textContent = '';
+  const max = Math.max(...rows.map(r => r.frac), 1e-9);
+  rows.forEach((r, i) => {
+    if (opt.limit && i >= opt.limit) return;
+    const li = document.createElement('li'), top = r.rank === 1 && r.frac > 0;
+    li.className = (top ? 'top' : '') + (opt.mine === r.c.id ? ' mine' : '');
+    li.innerHTML = '<span class="fill"></span><span class="rk"></span><span class="nm"><b></b><small></small></span><span class="pc"></span>';
+    li.querySelector('.fill').style.width = (r.frac / max * 100) + '%';
+    li.querySelector('.rk').textContent = top ? '👑' : String(r.rank).padStart(2, '0');
+    li.querySelector('.nm b').textContent = r.c.name;
+    if (opt.mine === r.c.id) li.querySelector('.nm b').dataset.mine = opt.mineLabel;
+    if (top) { const g = document.createElement('span'); g.className = 'badge'; g.textContent = opt.badge; li.querySelector('.nm small').before(g); }
+    li.querySelector('.nm small').textContent = r.sub;
+    li.querySelector('.pc').textContent = r.val;
+    list.appendChild(li);
+  });
+}
+function hhmm(t) { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
+function pollRender() {
+  if (!crowd || !crowdRaw) return;
+  recount();
+  // 優勝予想
+  const box = $('poll');
+  if (box) {
+    box.hidden = false;
+    const mine = byId(picks[0]) ? picks : (store.get().pred || {}).picks;
+    $('pollAt').textContent = `更新 ${hhmm(crowd.at)}` + (Date.now() >= ON_AIR ? '（受付は締め切りました）' : '');
+    const few = crowd.pred.n < CROWD_MIN.pred;
+    $('pollWait').hidden = !few; $('pollShare').hidden = few; $('pollMore').hidden = few;
+    if (few) { $('pollTop').textContent = '集計中'; $('pollList').textContent = ''; $('pollWait').textContent = 'まだ予想がありません。予想カードを作ると、ここに人気順が出ます。'; }
+    else {
+      const rows = predRows();
+      $('pollTop').textContent = rows.filter(r => r.rank === 1).map(r => r.c.name).join('・');
+      fillList($('pollList'), rows, {limit: crowdOpen.pred ? 0 : 5, mine: mine && mine[0], mineLabel: '（あなたの予想）', badge: '人気1位'});
+      $('pollMore').textContent = crowdOpen.pred ? '上位5組だけにする' : '10組すべて見る';
+    }
+  }
+  // 採点
+  const cs = $('cScore');
+  if (cs) {
+    cs.hidden = false;
+    cs.querySelector('.at').textContent = `更新 ${hhmm(crowd.at)}`;
+    const rows = scoreRows(), few = !rows.length;
+    const myTop = order().slice().sort((a, b) => scores[b].v - scores[a].v)[0];
+    cs.querySelector('.wait').hidden = !few; cs.querySelector('[data-share=cscore]').hidden = few; cs.querySelector('.more').hidden = rows.length <= 5;
+    if (few) { cs.querySelector('.top').textContent = '集計中'; cs.querySelector('.list').textContent = ''; cs.querySelector('.wait').textContent = Date.now() < ON_AIR ? '12/20 18:30の放送が始まったら、みんなの採点がここに出ます。' : 'まだ採点がありません。点数をつけると、ここにみんなの平均点が出ます。'; }
+    else {
+      cs.querySelector('.top').textContent = rows.filter(r => r.rank === 1).map(r => r.c.name).join('・');
+      fillList(cs.querySelector('.list'), rows, {limit: crowdOpen.score ? 0 : 5, mine: myTop, mineLabel: '（あなたの1位）', badge: '平均1位'});
+      cs.querySelector('.more').textContent = crowdOpen.score ? '上位5組だけにする' : `${rows.length}組すべて見る`;
+    }
+  }
+  // 各組の行に、みんなの平均
+  document.querySelectorAll('.srow').forEach(row => {
+    const sc = crowd.score[row.dataset.id];
+    let el = row.querySelector('.crowd');
+    if (!el) { el = document.createElement('span'); el.className = 'crowd'; row.querySelector('.nm').appendChild(el); }
+    el.textContent = sc && sc.n >= CROWD_MIN.score ? `みんなの平均 ${(sc.sum / sc.n).toFixed(1)}点` : '';
+  });
+  // 一票
+  const cv = $('cVote');
+  if (cv) {
+    const rows = voteRows(), few = crowd.vote.n < CROWD_MIN.vote;
+    cv.hidden = Date.now() < ON_AIR && few;
+    cv.querySelector('.at').textContent = `更新 ${hhmm(crowd.at)}`;
+    cv.querySelector('.wait').hidden = !few; cv.querySelector('[data-share=cvote]').hidden = few;
+    if (few) { cv.querySelector('.list').textContent = ''; cv.querySelector('.wait').textContent = 'まだ一票がありません。一票を選ぶと、ここに割合が出ます。'; }
+    else fillList(cv.querySelector('.list'), rows, {mine: vote, mineLabel: '（あなたの一票）', badge: '一票1位'});
+  }
+}
+let crowdRaw = null;
+function jstTime(x) {   // シートのタイムスタンプ「2026/12/19 21:29:27」（日本時間）
+  const m = /^(\d{4})\/(\d{1,2})\/(\d{1,2}) (\d{1,2}):(\d{2}):(\d{2})/.exec((x || '').trim());
+  return m ? Date.UTC(+m[1], m[2] - 1, +m[3], m[4] - 9, +m[5], +m[6]) : NaN;
+}
+// シートの集計に、この端末でいま入れている値をその場で重ねる（シートに届いた分とは二重に数えない）
+function recount() {
+  if (!crowdRaw) return;
+  const {preds, sMap, vMap, pMap} = crowdRaw;
+  const pc = {}; let pn = 0;
+  preds.forEach(p => { pc[p.picks[0]] = (pc[p.picks[0]] || 0) + 1; pn++; });
+  const pl = store.get().polled;
+  if (pl && pl.picks && byId(pl.picks[0])) {
+    const same = p => p.picks.join() === pl.picks.join() && (isNaN(p.ts) || p.ts >= pl.at - 120000);
+    if (!preds.some(same) && Date.now() - pl.at < 15 * 60000) { pc[pl.picks[0]] = (pc[pl.picks[0]] || 0) + 1; pn++; }
+  }
+  const pOK = predSendOK(), pd = pOK ? devId() : '';
+  pMap.forEach((id, dv) => { if (dv !== pd) { pc[id] = (pc[id] || 0) + 1; pn++; } });
+  if (pOK && byId(picks[0])) { pc[picks[0]] = (pc[picks[0]] || 0) + 1; pn++; }
+  const mine = liveSendOK(), d = mine ? devId() : '';
+  const score = {}, add = (id, v) => { (score[id] = score[id] || {sum: 0, n: 0}); score[id].sum += v; score[id].n++; };
+  sMap.forEach((v, k) => { const [dv, id] = k.split('|'); if (dv !== d) add(id, v); });
+  if (mine) Object.keys(scores).filter(byId).forEach(id => add(id, scores[id].v));
+  const vc = {}; let vn = 0;
+  vMap.forEach((id, dv) => { if (dv !== d) { vc[id] = (vc[id] || 0) + 1; vn++; } });
+  if (mine && byId(vote)) { vc[vote] = (vc[vote] || 0) + 1; vn++; }
+  Object.assign(crowd, {pred: {counts: pc, n: pn}, score, vote: {counts: vc, n: vn}});
+}
+let pollAt = 0;
+function pollLoad(force) {
+  if (!POLL_CSV || Date.now() - pollAt < (force ? 15000 : 60000)) return;
+  pollAt = Date.now();
+  try {
+    fetch(POLL_CSV + '&t=' + Math.floor(Date.now() / 60000), {cache: 'no-store'}).then(r => r.ok ? r.text() : Promise.reject()).then(t => {
+      crowdParse(t);
+      try { localStorage.setItem(CSV_KEY, JSON.stringify({at: Date.now(), t})); } catch (e) {}
+    }).catch(() => { pollAt = 0; setTimeout(() => pollLoad(), 10000); });   // 読めなかったら10秒後にもう一度
+  } catch (e) {}
+}
+// 前回読めた集計をすぐ出す（シートの読み込みが遅い・失敗したときも消えないように）
+const CSV_KEY = 'manzai-saiten-csv';
+function crowdCached() {
+  try { const c = JSON.parse(localStorage.getItem(CSV_KEY) || 'null'); if (c && c.t && !crowdRaw) { crowdParse(c.t); crowd.at = c.at; pollRender(); } } catch (e) {}
+}
+function crowdParse(t) {
+  {
+      const preds = [];
+      const sMap = new Map(), vMap = new Map(), pMap = new Map();   // 端末ごとの最後の値
+      csvRows(t).slice(1).forEach(r => {
+        const a = (r[1] || '').trim(), b = (r[2] || '').trim(), c = (r[3] || '').trim();
+        if (a.startsWith('s:')) {
+          const id = a.slice(2);
+          if (!byId(id) || !/^[a-z0-9]{8}$/.test(c)) return;
+          const v = +b;
+          if (b !== '' && Number.isInteger(v) && v >= MIN && v <= MAX) sMap.set(c + '|' + id, v); else sMap.delete(c + '|' + id);
+        } else if (a.startsWith('p:')) {
+          const id = a.slice(2);
+          if (!/^[a-z0-9]{8}$/.test(c)) return;
+          if (byId(id)) pMap.set(c, id); else pMap.delete(c);
+        } else if (a.startsWith('v:')) {
+          const id = a.slice(2);
+          if (!/^[a-z0-9]{8}$/.test(c)) return;
+          if (byId(id) && inFinal(id)) vMap.set(c, id); else vMap.delete(c);   // 最終決戦の3組以外への票は数えない
+        } else {
+          // 優勝予想：10組のidとぴったり合い、3つとも別の組の回答だけ（テストやいたずらは捨てる）
+          if (!byId(a) || !byId(b) || !byId(c) || new Set([a, b, c]).size !== 3) return;
+          preds.push({ts: jstTime(r[0]), picks: [a, b, c]});
+        }
+      });
+      crowdRaw = {preds, sMap, vMap, pMap};
+      crowd = {at: Date.now()};
+      pollRender();
+  }
+}
+// 予想・採点タブを開いているあいだは、2分おきに読み直す
+setInterval(() => { if (!document.hidden && (!$('p-pre').hidden || !$('p-live').hidden)) pollLoad(); }, 120000);
+
 // ============ タブ ============
 const TABS = ['pre', 'live', 'post'];
 function openTab(name, focus) {
@@ -438,6 +763,7 @@ function openTab(name, focus) {
   });
   $('result').hidden = true;
   if (name === 'post') renderPost();
+  if (name === 'pre' || name === 'live') { crowdCached(); pollLoad(); }
   if (typeof renderRoad === 'function' && $('onAirNote')) try { renderRoad(); } catch (e) {}
   if (focus) $('t-' + name).focus();
 }
@@ -465,7 +791,8 @@ COMBIS.forEach((c, k) => {
   b.addEventListener('click', () => {
     const i = picks.indexOf(c.id);
     if (i >= 0) picks.splice(i, 1); else if (picks.length < 3) picks.push(c.id); else return;
-    renderPre();
+    store.patch('picks', picks.slice());   // 選んだ途中も覚えておく（再読み込みしても票が消えないように）
+    renderPre(); predQueue(); if (crowd) pollRender();
   });
   grid.appendChild(b);
 });
@@ -548,7 +875,7 @@ function setScore(id, v) {
   scores[id] = {v, t: prev ? prev.t : Date.now()};
   saveLive(); renderLive();
 }
-function saveLive() { const o = store.get(); o.scores = scores; o.vote = vote; store.set(o); }
+function saveLive() { const o = store.get(); o.scores = scores; o.vote = vote; store.set(o); crowdQueue(); if (crowd) pollRender(); }
 function order() { return Object.keys(scores).filter(byId).sort((a, b) => scores[a].t - scores[b].t); }
 function renderLive() {
   const ord = order();
@@ -574,7 +901,8 @@ function renderLive() {
   const vs = document.querySelector('[data-share=vote]'); if (vs) vs.disabled = !vote;
   $('makeSheet').textContent = n < 3 ? `わたしの採点表を作る（あと${3 - n}組）` : 'わたしの採点表を作る';
 }
-COMBIS.forEach(c => {
+const inFinal = id => !FINAL3.length || FINAL3.includes(id);
+COMBIS.filter(c => inFinal(c.id)).forEach(c => {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'chip'; b.textContent = c.name; b.dataset.id = c.id;
   b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false');
@@ -1010,6 +1338,35 @@ function drawVote() {
   return cv;
 }
 
+// ---- みんなの集計（人気順・平均点）のカード ----
+function drawRank(title, sub, rows, note) {
+  const [cv, ctx] = newCanvas();
+  frame(ctx, '非公式ファン企画 ・ 12/20 決勝', title);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+  fitText(ctx, sub, W / 2, 392, W - 220, 36, 900);
+  rows = rows.slice(0, 10);
+  const max = Math.max(...rows.map(r => r.frac), 1e-9), top = 430, rh = Math.min(140, Math.floor(720 / rows.length)), x = 110, w = W - 220, z = Math.min(1.5, rh / 72);   // 組が少ないときは行を大きく
+  rows.forEach((r, i) => {
+    const y = top + i * rh, h = rh - 12, mid = y + h / 2, first = r.rank === 1;
+    ctx.fillStyle = '#000'; rrect(ctx, x, y, w, h, 8); ctx.fill();
+    ctx.save(); rrect(ctx, x, y, w, h, 8); ctx.clip();
+    ctx.fillStyle = C.red; ctx.fillRect(x, y, w * r.frac / max, h); ctx.restore();
+    if (first) { ctx.strokeStyle = metal(ctx, y, y + h); ctx.lineWidth = 5; rrect(ctx, x, y, w, h, 8); ctx.stroke(); }
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center'; ctx.fillStyle = C.gold; setFont(ctx, Math.round(32 * z), 900, MONO);
+    ctx.fillText(first ? '👑' : String(r.rank), x + 48 * z, mid + 2);
+    ctx.textAlign = 'left'; ctx.fillStyle = '#fff';
+    fitText(ctx, r.c.name, x + 96 * z, mid + 2, w - 330 * z, Math.round((first ? 38 : 34) * z), 900);
+    ctx.textAlign = 'right'; ctx.fillStyle = C.gold; setFont(ctx, Math.round((first ? 42 : 36) * z), 900, MONO);
+    ctx.fillText(r.val, x + w - 28, mid + 2);
+    ctx.textBaseline = 'alphabetic';
+  });
+  ctx.textAlign = 'center'; ctx.fillStyle = C.sub;
+  fitText(ctx, note, W / 2, 1200, W - 220, 26, 700);
+  footerLine(ctx);
+  return cv;
+}
+
 // ---- 告知用カード（白紙の採点表） ----
 function drawBlank() {
   const [cv, ctx] = newCanvas();
@@ -1093,6 +1450,8 @@ $('make').addEventListener('click', () => {
   if (picks.length !== 3 || !reason) return;
   const p = {picks: picks.slice(), reason: cleanFree(reason), conf: +conf.value, at: Date.now()};
   store.patch('pred', p);
+  predFlush();
+  pollRender();
   const n = p.picks.map(id => byId(id).name);
   const text = `漫才採点表・優勝予想👑\n優勝：${n[0]}\n2位：${n[1]}\n3位：${n[2]}\n根拠は「${p.reason}」、自信度${p.conf}%。12/20の決勝、答え合わせが楽しみ。\n${TAGS}\n${SITE_URL}`;
   show(drawPrediction(p), `予想カード：優勝 ${n[0]}、2位 ${n[1]}、3位 ${n[2]}。根拠「${p.reason}」、自信度${p.conf}%`, text, '漫才採点表_優勝予想.png', '_pred');
@@ -1119,6 +1478,10 @@ $('makeSync').addEventListener('click', () => {
   track('make_sync', {sync: a.sync, demo: DEMO});
 });
 $('shareX').addEventListener('click', () => { if (last) shareImage(last); });
+$('pollReload').addEventListener('click', () => { $('pollAt').textContent = '読み込み中…'; pollLoad(true); });
+$('pollMore').addEventListener('click', () => { crowdOpen.pred = !crowdOpen.pred; pollRender(); });
+$('cScore').querySelector('.more').addEventListener('click', () => { crowdOpen.score = !crowdOpen.score; pollRender(); });
+['cScore', 'cVote'].forEach(k => $(k).querySelector('.reload').addEventListener('click', e => { $(k).querySelector('.at').textContent = '読み込み中…'; pollLoad(true); }));
 xLabel($('shareX'), 'Xでシェアする');
 // 各所のシェア：すべて画像つき
 const SHARE = {
@@ -1134,6 +1497,25 @@ const SHARE = {
     const champ = voteChamp(), nm = byId(vote).name;
     const tail = champ ? (champ === vote ? '。優勝的中！' : `。優勝は${byId(champ).name}でした`) : '！';
     return {cv: drawVote(), fname: `漫才採点表_最終決戦の一票_${nm}.png`, text: `最終決戦、わたしの一票は${nm}${tail}\n${TAGS}\n${SITE_URL}`};
+  },
+  poll: () => {
+    if (!crowd || crowd.pred.n < CROWD_MIN.pred) return SHARE.page();
+    const rows = predRows(), top3 = rows.slice(0, 3).map(r => `${r.rank}位 ${r.c.name} ${r.val}`).join('\n');
+    return {cv: drawRank('みんなの優勝予想', '優勝に選ばれた割合', rows, 'このサイトで作られた予想カードの集計（非公式・参考）'), fname: '漫才採点表_みんなの優勝予想.png',
+      text: `みんなの優勝予想\n${top3}\nあなたの予想は？\n${TAGS}\n${SITE_URL}`};
+  },
+  cscore: () => {
+    const rows = crowd ? scoreRows() : [];
+    if (!rows.length) return SHARE.page();
+    const top3 = rows.slice(0, 3).map(r => `${r.rank}位 ${r.c.name} ${r.val}`).join('\n');
+    return {cv: drawRank('みんなの採点', 'ファーストラウンド、みんなの平均点', rows, 'このサイトで採点した人の平均点（非公式・参考）'), fname: '漫才採点表_みんなの採点.png',
+      text: `みんなの採点（平均点）\n${top3}\nあなたの採点は？\n${TAGS}\n${SITE_URL}`};
+  },
+  cvote: () => {
+    if (!crowd || crowd.vote.n < CROWD_MIN.vote) return SHARE.page();
+    const rows = voteRows(), top3 = rows.slice(0, 3).map(r => `${r.rank}位 ${r.c.name}`).join('\n');
+    return {cv: drawRank('みんなの一票', '最終決戦、優勝にしたい1組', rows, 'このサイトで選ばれた一票の多い順（非公式・参考）'), fname: '漫才採点表_みんなの一票.png',
+      text: `最終決戦、みんなの一票\n${top3}\nあなたの一票は？\n${TAGS}\n${SITE_URL}`};
   },
   page: () => ({cv: drawBlank(), fname: '漫才採点表.png',
     text: `漫才日本一の決勝、自分で採点しながら見る「漫才採点表」\n放送前は優勝予想、放送中は採点、放送後は審査員とのシンクロ率が出る\n${TAGS}\n${SITE_URL}`}),
@@ -1154,7 +1536,7 @@ const SHARE = {
       text: `わたしの採点と審査員のシンクロ率は${a.sync}%！\n${syncSay(a.sync)}${a.best ? '\nいちばん近い審査員：' + a.best.name : ''}\n${TAGS}\n${SITE_URL}`};
   }
 };
-const SHARE_LABEL = {first: 'ファーストラウンドの採点をXでシェア', vote: '最終決戦の一票だけXでシェア', page: 'このページをXでシェア', live: 'いまの採点表をXでポスト', wait: '採点表をXでポスト', sync: 'シンクロ率をXでポスト'};
+const SHARE_LABEL = {first: 'ファーストラウンドの採点をXでシェア', vote: '最終決戦の一票だけXでシェア', poll: 'みんなの優勝予想をXでシェア', cscore: 'みんなの採点をXでシェア', cvote: 'みんなの一票をXでシェア', page: 'このページをXでシェア', live: 'いまの採点表をXでポスト', wait: '採点表をXでポスト', sync: 'シンクロ率をXでポスト'};
 document.querySelectorAll('[data-share]').forEach(b => {
   xLabel(b, SHARE_LABEL[b.dataset.share]);
   b.addEventListener('click', () => shareImage({...SHARE[b.dataset.share](), ev: '_' + b.dataset.share}));
@@ -1229,13 +1611,15 @@ if (p0) {
   else if (typeof p0.reason === 'string' && cleanFree(p0.reason)) { reason = cleanFree(p0.reason); $('freeReason').value = reason; syncFree(); }
   if (p0.conf >= 10 && p0.conf <= 100) { conf.value = p0.conf; $('confOut').textContent = p0.conf + '%'; }
 }
+if (!p0 && Array.isArray(st.picks)) picks = st.picks.filter(byId).filter((id, i, a) => a.indexOf(id) === i).slice(0, 3);
+predQueue();   // 予想を作ってあるのにまだ数えていない端末（集計を始める前に作った人）も数える
 if (st.scores && typeof st.scores === 'object') {
   Object.keys(st.scores).forEach(id => {
     const s = st.scores[id];
     if (byId(id) && s && s.v >= MIN && s.v <= MAX) scores[id] = {v: Math.round(s.v), t: +s.t || 0};
   });
 }
-if (byId(st.vote)) vote = st.vote;
+if (byId(st.vote)) { if (inFinal(st.vote)) vote = st.vote; else { vote = ''; try { saveLive(); } catch (e) {} } }   // 最終決戦の3組以外を選んでいたら外す
 renderPre(); renderLive(); refreshCheck(); renderRoad();
 // 開いたときのタブ：放送前→予想、放送中→採点、放送後（結果反映後）→シンクロ率。?tab=pre|live|post で指定も可
 const now = Date.now();
