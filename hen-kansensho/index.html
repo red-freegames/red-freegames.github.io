@@ -1812,6 +1812,9 @@ const FRAMES = [
 const RE_PERSON = /^(人|ひと|誰|だれ|みんな|全員|異性|あの子|あのこ|あいつ|自分|じぶん|自分自身|上司|先生|友達|ともだち|他人|たにん)$/;
 const RE_COND = /(を見ると|をみると|を見たら|をみたら|を聞くと|をきくと|を聴くと|に触ると|にさわると|と目が合うと|とめがあうと|に会うと|にあうと|がいると|がいたら|になると|になったら|になれば|すると|したら|するたびに|のたびに|たびに|のときに|のとき|の時|ときは|ときに|の日に|の日は|の夜に|の夜は|の朝に|の朝は|の前日に|の前の日に|の前に|のまえに|る前に|るまえに|の最中に|のさいちゅうに|の途中で|ると|たら|れば)/;
 const RE_MANNER = /^[ぁ-ゖ]{0,2}?(みたいに|みたいな|のように|のような|っぽく(?!な)|ふうに|風に|ながら|しながら|のまま)/;
+const RESULT_IDS = new Set(['shinu', 'taoreru']);
+// 「尊くて倒れる」「かわいすぎて死ぬ」はオタク的な強調。原因→結果にはしない
+const EMO_CAUSE = new Set(['oshi', 'kawaii', 'koi', 'ikemen', 'moteru', 'f_koisuru']);
 const ROLE_ORDER = { pred: 0, mod: 1, trig: 2, obj: 3 };
 // 役割ごとの効き方（きっかけや「好きな対象」は、症状そのものほど強く効かない）
 const ROLE_W = { pred: [1, 1], mod: [0.9, 0.8], trig: [0.7, 0.5], obj: [0.6, 0.25] };
@@ -1903,7 +1906,7 @@ function analyzeCore(raw) {
   // 「〇〇しか話せない」は無口ではなく「〇〇だけ」の意味
   for (let i = hits.length - 1; i >= 0; i--) if (hits[i].c.id === 'mukuchi' && /しか$/.test(t.slice(Math.max(0, hits[i].s - 2), hits[i].s))) hits.splice(i, 1);
   // 「死ぬほど」「死ぬ気で」などは強調の言い回し。症状としては数えない
-  const emph = []; { const re = /(すぎて死ぬ|すぎてしぬ|すぎて死にそう|すぎてしにそう|恐ろしい|おそろしい|最強の|さいきょうの|最凶の|最恐の|伝説の|でんせつの|究極の|きゅうきょくの|禁断の|きんだんの|恐怖の|きょうふの|地獄の|じごくの|謎の|なぞの|死ぬほど|しぬほど|死ぬくらい|しぬくらい|死ぬまで|しぬまで|死ぬ気で|しぬきで|死ぬかと|しぬかと|死にそうなくらい|死にそうなほど|死ぬ程)/g; let mm; while ((mm = re.exec(t))) emph.push([mm.index, mm.index + mm[0].length]); }
+  const emph = []; { const re = /((?<=(?:尊|とうと|かわい|可愛|面白|おもしろ|好き|すき|恥ずかし|はずかし|エモ|えも|愛し|いとし|楽し|たのし|嬉し|うれし|美し|うつくし|かっこよ|カッコよ|かっこい|カッコい|まぶし|眩し|萌え|もえ|推せ|おせ))すぎて(?:死ぬ|しぬ)|すぎて死にそう|すぎてしにそう|恐ろしい|おそろしい|最強の|さいきょうの|最凶の|最恐の|伝説の|でんせつの|究極の|きゅうきょくの|禁断の|きんだんの|恐怖の|きょうふの|地獄の|じごくの|謎の|なぞの|死ぬほど|しぬほど|死ぬくらい|しぬくらい|死ぬまで|しぬまで|死ぬ気で|しぬきで|死ぬかと|しぬかと|死にそうなくらい|死にそうなほど|死ぬ程)/g; let mm; while ((mm = re.exec(t))) emph.push([mm.index, mm.index + mm[0].length]); }
   if (emph.length) for (let i = hits.length - 1; i >= 0; i--) if (emph.some(([a, b]) => hits[i].s >= a && hits[i].e <= b)) hits.splice(i, 1);
   // 文法の枠（「Xが好き」など）を先に見つける
   const rawN = input.normalize('NFKC').replace(/[\s\u3000〜～~]+/g, '');
@@ -1975,6 +1978,19 @@ function analyzeCore(raw) {
       condText = rawT.slice(0, ce).replace(/^[、。\s]+/, '');
     }
   }
+  // 原因→結果（「くしゃみが出て死ぬ」「笑いすぎて倒れる」）：あとの結果のほうを主役にして、前は原因として文に残す
+  acc.forEach(m => {
+    if (m.role !== 'pred' || condText || EMO_CAUSE.has(m.c.id)) return;
+    const r = acc.find(x => x !== m && x.role === 'pred' && x.s >= m.e);
+    if (!r) return;
+    const mid = t.slice(m.e, r.s);
+    if (/[、。,]/.test(mid) || mid.length > 8) return;
+    const strong = /(すぎて|過ぎて|せいで|ので|あまり)$/.test(mid), te = /(て|で)$/.test(mid);
+    if (strong || te && RESULT_IDS.has(r.c.id)) {
+      acc.forEach(x => { if (x.role === 'pred' && x.e <= r.s) x.role = 'trig'; });
+      condText = rawT.slice(0, r.s).replace(/^[、。\s]+/, '');
+    }
+  });
   acc.forEach(m => {
     if (m.role === 'pred' && RE_MANNER.test(t.slice(m.e, m.e + 6)) && acc.some(x => x !== m && x.s > m.e && (x.role === 'pred'))) m.role = 'mod';
   });
@@ -2283,7 +2299,7 @@ function makeSim(an) {
   let inf, th, beta, gamma, ph;
   const bm = REG.map(() => 0.85 + 0.3 * R());
   const cu = cultureOf(an);
-  const S = { cu, closed: REG.map(() => false), half: REG.map(() => 0), day: 0, vac: 0, i: REG.map(r => (r.id === 'jp' ? 0.0004 : 0)), global: 0, done: null, log: [], marks: {}, quiet: 0, vacDay: null };
+  const S = { cu, closed: REG.map(() => false), half: REG.map(() => 0), day: 0, vac: 0, i: REG.map(r => (r.id === 'jp' ? 0.0004 : 0)), global: 0, done: null, log: [], marks: {}, quiet: 0, vacDay: null, capDay: null, end: null };
   S.now = S.i.slice(); S.global = calcGlobal(S.i);
   function setPhase(n) { S.ph = n; ph = PH[n]; inf = ph.inf / 100 * (ph.latent ? BAL.lf : 1); th = ph.th / 100; beta = BAL.b0 + BAL.b2 * Math.pow(inf, BAL.bp); beta *= (1 - 0.2 * th); gamma = (BAL.g0 + BAL.g1 * th) * (ph.latent ? BAL.lg : 1); }
   setPhase(0);
@@ -2300,7 +2316,7 @@ function makeSim(an) {
       setPhase(S.ph + 1);
       news(was ? '潜伏期間が終わった！ 感染していた人たちが一斉に、' + ph.st : '' + ph.from + '日目、症状が変わった！ 感染した人たちが、' + ph.st, true);
       // 最後の症状が出た時点で、ほぼ全員が感染していたら完全制覇
-      if (S.ph === PH.length - 1 && S.global >= CAP) { S.done = 'cap'; S.peak = Math.max(S.peak || 0, S.global); news('ついに世界のほぼ全員が、' + an.stShort, true); return S.log.slice(before); }
+      if (S.ph === PH.length - 1 && S.global >= CAP && !S.end) { S.end = 'cap'; S.capDay = S.day; S.peak = Math.max(S.peak || 0, S.global); news('ついに世界のほぼ全員が、' + an.stShort, true); }
     }
     if (S.day === 1 && ph.latent) news('謎の感染症が、ひっそり広がりはじめた。まだだれも気づいていない');
     // S.now：いま症状が出ている人（治って免疫ができる）／S.i：一度でも感染した人（減らない。画面とエンド判定はこちら）
@@ -2318,9 +2334,10 @@ function makeSim(an) {
       const bi = beta * bm[k] * ca * ENV[k].san;
       // 回復：慣れて治る人もいる（物騒な症状ほど、みんな本気で治そうとする。医療が整った地域ほど治りやすい）
       // うつるのは「まだ一度も感染していない人」だけ。治った人は免疫ができて、もうかからない
-      const nw = Math.min(1 - cum[k], (b * x + bi * imp * 0.05) * (1 - cum[k]));
+      // ワクチン完成後は新しくうつらず、症状が出ている人も早めに治っていく
+      const nw = S.vacDay ? 0 : Math.min(1 - cum[k], (b * x + bi * imp * 0.05) * (1 - cum[k]));
       cum[k] = Math.min(0.999, cum[k] + nw);
-      return Math.max(0, Math.min(cum[k], x + nw - gamma * ENV[k].heal * x));
+      return Math.max(0, Math.min(cum[k], x + nw - (gamma * ENV[k].heal + (S.vacDay ? 0.25 : 0)) * x));
     });
     S.i = cum;
     S.peak = Math.max(S.peak || 0, S.global);
@@ -2333,7 +2350,7 @@ function makeSim(an) {
     // 研究の力がある地域（医療が整った地域）で広がるほど、研究者も症状が出て開発が遅れる
     const lab = S.now.reduce((a, x, k) => a + x * RES[k], 0) / RES_SUM;
     const dv = BAL.v * Math.pow(th, BAL.vp) * aware * (1 - 0.35 * lab);
-    S.vac = Math.min(1, S.vac + dv);
+    if (!S.vacDay) S.vac = Math.min(1, S.vac + dv);
     // ニュース
     S.i.forEach((x, k) => {
       const r = REG[k];
@@ -2366,10 +2383,11 @@ function makeSim(an) {
       if (S.vac >= lv && !S.marks['v' + lv]) { S.marks['v' + lv] = 1; news(tx, true); }
     });
     if (S.log.length === before) { S.quiet++; if (S.quiet >= 4) news('' + pick(R, FILLER)); }
-    if (S.vac >= 1) { S.done = 'vac'; S.vacDay = S.day; news('ワクチン完成！ 世界は少しずつ「ふつう」に戻りはじめた', true); }
-    else if (S.global >= CAP && S.ph === PH.length - 1) { S.done = 'cap'; news('ついに世界のほぼ全員が、' + an.stShort, true); }
-    else if (S.day >= 30 && S.global >= 0.05 && S.g5 != null && Math.abs(S.global - S.g5) < 0.004 && S.ph === PH.length - 1) { S.done = 'limit'; news('流行が落ち着いた。世界はこの状態に慣れはじめた', true); }
-    else if (S.day >= MAX_DAY) { S.done = 'limit'; news('' + MAX_DAY + '日がたち、流行はひと段落した', true); }
+    // 終わり方は最初に起きたほうで決まる。シミュレーション自体は毎回100日目まで続ける
+    if (S.vac >= 1 && !S.vacDay) { S.vacDay = S.day; if (!S.end) S.end = 'vac'; news('ワクチン完成！ 世界は少しずつ「ふつう」に戻りはじめた', true); }
+    else if (S.global >= CAP && S.ph === PH.length - 1 && !S.end) { S.end = 'cap'; S.capDay = S.day; news('ついに世界のほぼ全員が、' + an.stShort, true); }
+    if (S.vacDay && S.day - S.vacDay === 10) news('ワクチン完成から10日。症状が出ている人は' + pctText(calcGlobal(S.now)) + 'まで減った', true);
+    if (S.day >= MAX_DAY) { S.done = S.end || 'limit'; news('' + MAX_DAY + '日がたった。' + (S.end === 'vac' ? '世界はすっかり「ふつう」に戻った' : '流行はひと段落した'), true); }
     return S.log.slice(before);
   };
   S.run = function () { while (!S.done) S.step(); return S; };
@@ -2413,7 +2431,7 @@ function makeTitle(an, S, id, R) {
   if (id === 'kanzen') { add('全人類の' + ((p0 && (TWORD[p0.id] || p0.n)) || '感染症') + '担当', 2); if (an.latent) add('潜伏の黒幕', 2); }
   if (id === 'kaimetsu' && an.p.th >= 80) add('ラスボス（ほぼ本物）', 2);
   if (id === 'oogiri' && an.p.weird >= 70) add('世界一の大喜利職人', 1.5);
-  if (id === 'soku') add(S.day + '日で撲滅された伝説', 2);
+  if (id === 'soku') add(S.vacDay + '日で撲滅された伝説', 2);
   if (!an.matched) add('前例のない感染症の生みの親', 2);
   const sum = c.reduce((a, x) => a + x[1], 0);
   let r = R() * sum;
@@ -2442,11 +2460,11 @@ function judge(an, S) {
   const g = S.done === 'vac' || S.done === 'cap' ? Math.max(S.global, S.peak || 0) : S.global, p = an.p, R = rng((an.hash ^ 0x51ed27) >>> 0);
   let id;
   if (S.done === 'cap' && p.th >= 50) id = 'kanzen';
-  else if (S.done === 'vac') id = (g < 0.2 && S.day <= 25) ? 'soku' : (g >= 0.6 && p.th >= 50) ? 'kaimetsu' : 'chuto';
+  else if (S.done === 'vac') id = (g < 0.2 && S.vacDay <= 25) ? 'soku' : (g >= 0.6 && p.th >= 50) ? 'kaimetsu' : 'chuto';
   else if (g >= BAL.spread) id = p.th >= 50 ? 'kaimetsu' : (p.th <= 2 ? 'heiwa' : 'oogiri');
   else if (g < 0.05) id = 'muhuu';
   else id = 'chuto';
-  const pc = pctText(g), wr = wariText(g), d = S.day;
+  const pc = pctText(g), wr = wariText(g), d = S.done === 'vac' ? S.vacDay : S.done === 'cap' ? S.capDay : S.day;
   let line, title, hint;
   const catT = pick(R, an.titles);
   if (id === 'kanzen') { line = '世界の' + wr + '（' + pc + '）が、気づかないうちに感染していた。そして' + d + '日目、全員がいっせいに' + (an.phases ? an.phases[an.phases.length - 1].st : an.st) + '。' + an.w + ' 地球はしばらく、ものすごく静かな星になった。様子を見に来た宇宙人は「今日は休みか」と帰っていった。'; title = '全人類を制覇した人'; hint = 'かくしエンド到達！ 気づかれないうちに全員に広げてから、物騒な症状に切り替える作戦が完璧に決まりました。'; }
@@ -2828,7 +2846,8 @@ function loop() {
   if (speed === 0) { const out = []; while (!SIM.done) out.push(...SIM.step()); pushNews(out.slice(-8)); drawSim(); return finish(); }
   pushNews(SIM.step()); drawSim(); mapEvents();
   if (SIM.done) { timer = setTimeout(finish, 900); return; }
-  timer = setTimeout(loop, speed);
+  // 結末が決まったあとの残りの日は、早送りで流す
+  timer = setTimeout(loop, SIM.end ? Math.min(speed, 220) : speed);
 }
 $('speed').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -2860,7 +2879,7 @@ function finish() {
       <p class="bigp">世界の <b>${esc(EN.pc)}</b> が感染</p>
       <p class="wline">${esc(EN.world)}</p>
       <canvas id="townCv" class="town" aria-label="感染後の街の一角"></canvas>
-      <p class="tcap">${EN.day}日目の、とある街の一角</p></div>
+      <p class="tcap">${SIM.day}日目の、とある街の一角</p></div>
     <div class="rblk"><p class="rlab">称号${isNew ? '<span class="newb">NEW</span>' : ''}</p>
       <p class="rttl">${esc(EN.title)}</p></div>`;
   SC = townScene(AN, SIM, EN);

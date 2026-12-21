@@ -10,7 +10,8 @@ const play = s => { const a = analyze(s); const S = makeSim(a).run(); return { a
 const A = JSON.stringify(analyze('笑いが止まらない').p), B = JSON.stringify(analyze('笑いが止まらない').p);
 ok(A === B, '同じ入力→同じパラメータ ' + A);
 ok(play('ぬか漬けが終わらない').S.global === play('ぬか漬けが終わらない').S.global, '同じ入力→同じ結果（未対応入力）');
-const mx = play('人類を滅亡させる爆発'); ok(mx.e.id === 'soku' && mx.S.day <= 15, '脅威MAX→早期撲滅 day' + mx.S.day + ' ' + (mx.S.global * 100).toFixed(2) + '%');
+for (const q of ['人類を滅亡させる爆発', '咳をすると死ぬ', 'ぬか漬けが終わらない', 'しいたけが止まらない']) { const r = play(q); ok(r.S.day === 100, '毎回100日目まで流す ' + q + ' day' + r.S.day); }
+const mx = play('人類を滅亡させる爆発'); ok(mx.e.id === 'soku' && mx.S.vacDay <= 15 && mx.S.day === 100, '脅威MAX→早期撲滅 vacDay' + mx.S.vacDay + ' ' + (mx.S.global * 100).toFixed(2) + '%');
 const pc = play('平和を愛するようになる'); ok(pc.e.id === 'heiwa', '平和系→平和エンド ' + (pc.S.global * 100).toFixed(1) + '%');
 ok(play('ゾンビっぽく笑いが止まらない').e.id === 'kaimetsu', '脅威高×感染高→壊滅エンドに届く');
 ok(play('ゾンビっぽくなる').e.id !== 'kaimetsu', '脅威高だけでは壊滅しない');
