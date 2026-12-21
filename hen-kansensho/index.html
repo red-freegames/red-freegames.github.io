@@ -297,6 +297,7 @@ textarea{width:100%;border:2.5px solid var(--line);border-radius:12px;padding:10
 .speed{display:flex;gap:6px;margin-top:10px}
 .speed button{flex:1;border:2px solid var(--line);border-radius:10px;padding:6px 0;font-size:13px;font-weight:900;background:#fff}
 .speed button.on{background:var(--yel)}
+.qshare{padding:10px 0;font-size:15px}
 .regions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
 .rg{position:relative;border:2px solid var(--line);border-radius:12px;padding:6px 9px;overflow:hidden;background:#fff3dc;transition:background .5s}
 .rg .rn{font-size:13px;font-weight:900;position:relative;display:flex;justify-content:space-between;gap:4px}
@@ -472,7 +473,7 @@ footer{text-align:center;font-size:11.5px;padding:22px 10px 0;line-height:1.8;co
         <div class="gbar"><i id="sVac" style="background:var(--blue)"></i></div>
       </div>
       <div class="speed" id="speed">
-        <button data-s="1000">ゆっくり</button><button data-s="650" class="on">ふつう</button><button data-s="300">はやい</button><button data-s="0">スキップ</button>
+        <button data-s="900">ゆっくり</button><button data-s="520" class="on">ふつう</button><button data-s="220">はやい</button><button data-s="0">スキップ</button>
       </div>
     </div>
     <div class="mapbox"><div id="mapBox"></div><div class="mapcap"><span class="maplg">感染 0%<i></i>100%</span><span><i class="arcLg"></i>新しい地域に上陸</span></div></div>
@@ -1782,6 +1783,8 @@ function fnv(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= 
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function pick(R, arr) { return arr[Math.floor(R() * arr.length) % arr.length]; }
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+// 感染症の名前をかぎかっこでくくる（すでに「」で始まる名前は、そのまま）
+function qname(n) { return /^「/.test(n) ? n : '「' + n + '」'; }
 function fill(s, v) { return String(s).replace(/\{(\w+)\}/g, (m, k) => (v[k] != null ? v[k] : m)); }
 
 const RE_INT = /(死ぬほど|しぬほど|死ぬくらい|死ぬまで|しぬまで|死ぬ気で|しぬきで|死にそうなくらい|ずにいられな|ずにはいられな|止まらな|とまらな|止まんな|とまんな|やめられな|やめれな|抑えられな|おさえられな|我慢できな|がまんできな|ずっと|一日中|いちにちじゅう|毎日|まいにち|常に|つねに|いつも)/;
@@ -1832,7 +1835,7 @@ const FRAMES = [
 ];
 // 「好き」の相手が人や自分なら、恋や自分好きとして読む（枠に入れない）
 const RE_PERSON = /^(人|ひと|誰|だれ|みんな|全員|異性|あの子|あのこ|あいつ|自分|じぶん|自分自身|上司|先生|友達|ともだち|他人|たにん)$/;
-const RE_COND = /((?<=[ぁ-ゖ一-龯])ないで(?!ください|くださ|ほしい|欲しい|いる|いられ|いれ)|(?<=[ぁ-ゖ])ずに(?!は|いられ|いれ|おれ)|てすぐに|てすぐ|てから|上がりに|あがりに|のかわりに|の代わりに|するかわりに|する代わりに|かわりに|代わりに|ている間に|ているあいだに|ている間は|ているあいだは|ている間だけ|ているあいだだけ|ている間|ているあいだ|てる間に|てる間|の間に|のあいだに|の間だけ|のあいだだけ|の前では|のまえでは|の前でだけ|のまえでだけ|の前だけ|寝言で|ねごとで|(?<=[日曜夜朝昼方末冬夏春秋月時中])だけ(?!で|ど|じゃ|の|しか|が|を)|(?<=[ぁ-ゖ一-龯])(?<!と)ても(?!ら)|(?<![っッ])(?<=[うくぐすつぬぶむい])と(?!言|い[うっわい]|叫|さけ|話|はな|答|こた|思|おも|感|一緒|いっしょ|呼|よ|な[るっり]|し|も|か|の|は|[、。])|を見ると|をみると|を見たら|をみたら|を聞くと|をきくと|を聴くと|に触ると|にさわると|と目が合うと|とめがあうと|に会うと|にあうと|がいると|がいたら|になると|になったら|になれば|すると|したら|するたびに|のたびに|たびに|のときに|のとき|の時|ときは|ときに|の日に|の日は|の夜に|の夜は|の朝に|の朝は|の前日に|の前の日に|の前に|のまえに|る前に|るまえに|の最中に|のさいちゅうに|の途中で|ると|たら|れば)/;
+const RE_COND = /((?<=[ぁ-ゖ一-龯])ないで(?!ください|くださ|ほしい|欲しい|いる|いられ|いれ)|(?<=[ぁ-ゖ])ずに(?!は|いられ|いれ|おれ)|てすぐに|てすぐ|てから|上がりに|あがりに|のかわりに|の代わりに|するかわりに|する代わりに|かわりに|代わりに|ている間に|ているあいだに|ている間は|ているあいだは|ている間だけ|ているあいだだけ|ている間|ているあいだ|てる間に|てる間|の間に|のあいだに|の間だけ|のあいだだけ|の前では|のまえでは|の前でだけ|のまえでだけ|の前だけ|寝言で|ねごとで|(?<=[日曜夜朝昼方末冬夏春秋月時中])だけ(?!で|ど|じゃ|の|しか|が|を)|(?<=[ぁ-ゖ一-龯])(?<!と)ても(?!ら)|(?<![っッ])(?<=[うくぐすつぬぶむい])と(?!言|い[うっわい]|叫|さけ|話|はな|答|こた|思|おも|感|一緒|いっしょ|呼|よ|な[るっり]|し[てたかまよ]|しな|も|か|の|は|[、。])|(?<=[一-龯])(?<![夢熱集途背])中に(?!な)|(?<=[一-龯])(?<![夢熱集途背])中は|の中で|のなかで|の匂いで|のにおいで|の臭いで|の音で|のおとで|(?<=電車|会議|職場|学校|教室|会社|駅|店|家|風呂|ふろ|といれ|図書館|映画館|人前|布団|ふとん|べっど|えれべーたー|こんびに|からおけ|葬式|結婚式|授業|試験|てすと|面接|現場|お寺|神社|病院|空港|機内|車内|夢|ゆめ)で(?!は?な[いく]|き|す|も|しか|ござ)|を見ると|をみると|を見たら|をみたら|を聞くと|をきくと|を聴くと|に触ると|にさわると|と目が合うと|とめがあうと|に会うと|にあうと|がいると|がいたら|になると|になったら|になれば|すると|したら|するたびに|のたびに|たびに|のときに|のとき|の時|ときは|ときに|の日に|の日は|の夜に|の夜は|の朝に|の朝は|の前日に|の前の日に|の前に|のまえに|る前に|るまえに|の最中に|のさいちゅうに|の途中で|ると|たら|れば)/;
 const RE_MANNER = /^[ぁ-ゖ]{0,2}?(みたいに|みたいな|のように|のような|っぽく(?!な)|ふうに|風に|ながら|しながら|のまま)/;
 const RESULT_IDS = new Set(['shinu', 'taoreru']);
 const RE_BODY_CHANGE = /(髪の毛|かみのけ|髪|かみ|肌|はだ|顔|かお|目|鼻|はな|耳|みみ|爪|つめ|舌|歯|眉毛|まゆげ|ひげ|ヒゲ|首|くび|腕|うで|足|あし|指|ゆび|全身|ぜんしん|体|からだ|頭|あたま|声|こえ|おでこ|ほっぺ|お腹|おなか|背中|せなか)(?:の色)?が(?![^ぁ-ゖ]*?(?:止まら|とまら))[^、。]{1,14}?(?:になる|くなる|伸びる|のびる|縮む|ちぢむ|光る|ひかる|増える|ふえる|消える|きえる|透ける|すける|膨らむ|ふくらむ|曲がる|まがる|回る|まわる|取れる|とれる|生え変わる|変わる|かわる)$/;
@@ -1872,7 +1875,7 @@ function nounBefore(raw, xe) {
 const DROP_IF_HIT = new Set('f_haeru f_kuchiguse'.split(' '));
 const RE_TARGET = /^(上司|じょうし|先生|せんせい|社長|しゃちょう|部長|ぶちょう|店員|てんいん|サラリーマン|さらりーまん)$/;
 const SEE_SELF = new Set('iro unko genkaku shiryoku yurei uchujin memai kawaii ikemen hare tokeru'.split(' '));
-const RE_NOT_BECOME = /よう$|ように$|^(気|病気|元気|げんき|静か|しずか|綺麗|きれい|幸せ|しあわせ|不安|ふあん|暇|ひま|夢中|素直|正直|無口|大事|心配|有名|自由|必死|本気|真剣|得意|苦手|好き|嫌い|上手|下手|楽|ラク|平気|ダメ|だめ|変|へん|大人|おとな|子供|子ども|こども|一緒|いっしょ|ひとり|一人|仲良し|なかよし|友達|ともだち|夜|朝|昼|夏|冬|春|秋|雨|晴れ|休み|週末|明日|あした|今日|きょう|大丈夫|大切|たいせつ|丁寧|ていねい|派手|はで|地味|じみ|健康|けんこう|やみつき|話題|わだい|迷子|まいご|裸|はだか|ゼロ|反対|逆|ぎゃく|気持ち|きもち|嫌|いや|赤|青|黄色|白|黒|ピンク|ぴんく|金色|銀色|満腹|まんぷく|空腹|くうふく|涙目|なみだめ|笑顔|えがお|真顔|まがお|ぼっち|一番|いちばん|最強|さいきょう|最後|さいご|最初|さいしょ|ため|こと|もの|よう|みたい|そう)$|^\d|^[一二三四五六七八九十百千]+|(歳|才|時|日|年|月|回|度|位|番|倍|%|円|分|秒|人|個|キロ|kg|cm|m)$/;
+const RE_NOT_BECOME = /よう$|ように$|^(気|病気|元気|げんき|静か|しずか|綺麗|きれい|幸せ|しあわせ|不安|ふあん|暇|ひま|夢中|素直|正直|無口|大事|心配|有名|自由|必死|本気|真剣|得意|苦手|好き|嫌い|上手|下手|楽|ラク|平気|ダメ|だめ|変|へん|大人|おとな|子供|子ども|こども|一緒|いっしょ|ひとり|一人|仲良し|なかよし|友達|ともだち|夜|朝|昼|夏|冬|春|秋|雨|晴れ|休み|週末|明日|あした|今日|きょう|大丈夫|大切|たいせつ|丁寧|ていねい|派手|はで|地味|じみ|健康|けんこう|やみつき|話題|わだい|迷子|まいご|裸|はだか|ゼロ|反対|逆|ぎゃく|気持ち|きもち|嫌|いや|赤|青|黄色|白|黒|ピンク|ぴんく|金色|銀色|満腹|まんぷく|空腹|くうふく|涙目|なみだめ|笑顔|えがお|真顔|まがお|ぼっち|パニック|ぱにっく|大パニック|汗だく|あせだく|ハイテンション|はいてんしょん|一番|いちばん|最強|さいきょう|最後|さいご|最初|さいしょ|ため|こと|もの|よう|みたい|そう)$|^\d|^[一二三四五六七八九十百千]+|(歳|才|時|日|年|月|回|度|位|番|倍|%|円|分|秒|人|個|キロ|kg|cm|m)$/;
 function findFrames(t, raw) {
   const out = [];
   FRAMES.forEach(f => {
@@ -1909,6 +1912,16 @@ function findFrames(t, raw) {
   return out.sort((a, b) => a.s - b.s);
 }
 
+// 「影が動く」→「影が動くようになった」、「地図が読めなくなる」→「地図が読めなくなった」
+function becameSt(k, cond) {
+  k = String(k || '').replace(/[。！!？?\s]+$/, '');
+  if (!cond && /(くなる|ようになる|ずになる)$/.test(k) || /ようになる$/.test(k)) return k.slice(0, -1) + 'った';
+  if (/ない$/.test(k)) return k.slice(0, -2) + 'なくなった';
+  if (/(た|だ)$/.test(k)) return k;
+  return k + 'ようになった';
+}
+// 文として読める入力か（動詞や「ない」で終わる）
+const RE_SENTENCE = /([うくぐすつぬぶむる]|ない|なくなる)$/;
 /* 入力 → 解釈。同じ入力からは必ず同じ結果（ハッシュで決める） */
 function analyzeCore(raw) {
   const input = String(raw || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 40);
@@ -1944,8 +1957,18 @@ function analyzeCore(raw) {
   const rawN = input.normalize('NFKC').replace(/[\s\u3000〜～~]+/g, '');
   const rawT = rawN.length === t.length ? rawN : t;
   // 「鬼ごっこ」「食中毒」のように、枠の言葉ごと1つの言葉になっているときは枠として読まない
-  const frames = findFrames(t, rawT).filter(fr => !hits.some(h => h.s <= fr.s && h.e >= fr.e && h.e - h.s > fr.e - fr.s))
-    .filter(fr => (fr.f.id !== 'become' && fr.f.id !== 'stop' && fr.f.id !== 'speak' && !(DROP_IF_HIT.has(fr.f.id) && !fr.quoted)) || !hits.some(h => h.s < Math.max(fr.xe, fr.s + 1) && fr.xs <= h.e && !(fr.f.id === 'become' && h.s >= fr.xs && h.e < fr.xe && /(士|官|師|医)$/.test(fr.x))));
+  const allFrames = findFrames(t, rawT);
+  // 「上司がカピバラに見える」「触ったものが金になる」：X の前の「〇〇が」（主語）を覚えておく
+  allFrames.forEach(fr => {
+    if (fr.f.id !== 'see' && fr.f.id !== 'become') return;
+    const pre = rawT.slice(0, fr.xs).replace(/[「『]$/, ''), sm = pre.match(/([^、。をにでとはが「」『』]{1,12})(が|は)$/);
+    if (!sm || /^(何もかも|なにもかも|何でも|なんでも|すべて|全て|全部|ぜんぶ)$/.test(sm[1])) return;
+    fr.subj = sm[1]; fr.subjP = sm[2]; fr.subjS = pre.length - sm[0].length;
+    // 自分や体の部分（「顔がじゃがいもになる」は体の変化）以外が「〇〇になる」なら、なりきりではなく、その文のまま
+    if (fr.f.id === 'become' && !/^(自分|じぶん|私|わたし|僕|ぼく|俺|おれ|あたし|うち|みんな|全員|人類|人間|誰か|だれか|みな)$/.test(sm[1]) && !/(語尾|ごび|口調|くちょう|口癖|くちぐせ|話し方|はなしかた|喋り方|しゃべりかた)$/.test(sm[1]) && !RE_BODY_CHANGE.test(t) && /^(になる|になっ|になり)/.test(t.slice(fr.s, fr.e)) && !/(て|で|ると|たら)$/.test(sm[1])) fr.other = true;
+  });
+  const frames = allFrames.filter(fr => !hits.some(h => h.s <= fr.s && h.e >= fr.e && h.e - h.s > fr.e - fr.s))
+    .filter(fr => fr.other || (fr.f.id !== 'become' && fr.f.id !== 'stop' && fr.f.id !== 'speak' && !(DROP_IF_HIT.has(fr.f.id) && !fr.quoted)) || !hits.some(h => h.s < Math.max(fr.xe, fr.s + 1) && fr.xs <= h.e && !(fr.f.id === 'become' && h.s >= fr.xs && h.e < fr.xe && /(士|官|師|医)$/.test(fr.x))));
   // 枠の言葉と重なるキーワード（「好きになる」→恋、「怖い」→怖がり など）は、枠の側を優先
   const hits2 = hits.filter(h => !frames.some(fr => h.s < fr.e && fr.s < h.e && !(h.s >= fr.xs && h.e <= fr.xe)));
   // 「魔貫光殺砲」のように、ほかの言葉と同じ漢字のかたまりにある物騒な1文字は、技名の一部として数えない
@@ -1993,10 +2016,18 @@ function analyzeCore(raw) {
     }
     inX.forEach(m => { m.role = 'obj'; });
     objSpans.push([fr.xs, fr.xe]);
+    if (fr.other) {
+      // 「触ったものが金になる」：主語の側のキーワードも対象として扱い、文のまま症状にする
+      acc.forEach(m => { if (m.e <= fr.xs && m.s >= fr.subjS) m.role = 'obj'; });
+      if (used.has('jiyuu')) return;
+      used.add('jiyuu');
+      acc.push({ c: CATS.find(x => x.id === 'jiyuu'), k: '', s: fr.s, e: fr.e, role: 'pred', frame: true, clause: true });
+      return;
+    }
     const c = CATS.find(x => x.id === fr.f.cat);
     if (!c || used.has(c.id)) return;
     used.add(c.id);
-    acc.push({ c, k: fr.x || (head ? head.k : ''), s: fr.s, e: fr.e, role: fr.rel ? 'mod' : 'pred', frame: true });
+    acc.push({ c, k: fr.x || (head ? head.k : ''), s: fr.s, e: fr.e, role: fr.rel ? 'mod' : 'pred', frame: true, subj: fr.f.id === 'see' ? fr.subj : '', subjP: fr.subjP });
   });
   acc.sort((a, b) => a.s - b.s);
   // 体の変化（「髪がピンクになる」「鼻がピノキオみたいに伸びる」）：体の部分＋が＋変化 を、文のまま症状にする
@@ -2019,7 +2050,17 @@ function analyzeCore(raw) {
   // 「〜と」は、カタカナ語の終わり（「マウスと」）のときは、きっかけにしない
   let cm = null;
   { const re = new RegExp(RE_COND.source, 'g'); let mm; while ((mm = re.exec(t))) { if (/^(と|ても)$/.test(mm[0]) && /[ァ-ヶー]/.test((rawT[mm.index - 1] || '') + rawT[mm.index])) continue; cm = mm; break; } }
+  // 「笑うとシャボン玉が〜」：「と」のすぐ後がカタカナ語なら、ひらがなに直した文では「とし」などに見えても、きっかけとして読む
+  { const re = /(?<![っッ])(?<=[うくぐすつぬぶむい])と(?=[ァ-ヶ])/g; let mm; while ((mm = re.exec(rawT))) { if (rawT.length !== t.length || (cm && cm.index <= mm.index)) break; if (/[ァ-ヶー]/.test(rawT[mm.index - 1] || '')) continue; cm = { index: mm.index, 0: 'と' }; break; } }
   let condText = '';
+  // 「怒ると湯気が出る」「嬉しいとしっぽが生える」：きっかけの後ろで「〇〇が出る・生える」なら、〇〇は出てくる物（症状の言葉にしない）
+  if (cm && !/(かわり|代わり)/.test(cm[0])) { const ce0 = cm.index + cm[0].length; acc.forEach(m => { if (m.s >= ce0 && m.role === 'pred' && !m.frame && /^[^、。をにでとはがも]{0,2}(が|も)(出[るてた]|でる|でて|でた|生え|はえ|噴き出|ふきだ|吹き出|ふきで|あふれ|溢れ|こぼれ|飛び出|とびで|とびだ)/.test(t.slice(m.e, m.e + 5))) m.role = 'obj'; }); }
+  // 「会議の資料をすべてポエムにする」：「AをBにする」の A は対象
+  acc.forEach(m => { if (m.role !== 'pred') return; const x = acc.find(o => o !== m && o.role === 'pred' && o.s >= m.e); if (!x) return; if (/^(の[^、。でに]{0,7})?を[^、。]{0,6}$/.test(t.slice(m.e, x.s)) && /^(に(する|し|変え|かえ|作りか|つくりか|書きか|かきか))/.test(t.slice(x.e, x.e + 5))) m.role = 'obj'; });
+  // 「猫にモテる」：モテる相手は対象として文に残す
+  acc.forEach(m => { if (m.role !== 'pred' || m.c.id === 'moteru') return; const x = acc.find(o => o.role === 'pred' && o.c.id === 'moteru' && o.s === m.e + 1); if (x && t[m.e] === 'に') { m.role = 'obj'; x.tgt = rawT.slice(m.s, m.e) + 'に'; } });
+  // 「鳩に尊敬される」：「〇〇に〜される」で、ほかに症状の言葉がなければ、〇〇は相手（文のまま読む）
+  acc.forEach(m => { if (m.role !== 'pred' || m.frame) return; const rest = t.slice(m.e); if (/^に[一-龯ァ-ヶ]{2,6}される$/.test(rest) && !hits.some(o => o.s >= m.e)) m.role = 'obj'; });
   // 「指を鳴らすと〜」「必殺技を叫ばないと〜」は、きっかけの側が症状そのもの
   if (cm && acc.some(m => m.role === 'pred' && m.e <= cm.index + cm[0].length && SELF_TRIG.has(m.c.id))) cm = null;
   if (cm) {
@@ -2041,6 +2082,8 @@ function analyzeCore(raw) {
       condText = rawT.slice(0, ce).replace(/^[、。\s]+/, '');
     }
   }
+  // 文のまま症状にするもの（「触ったものが金になる」）：きっかけの後ろから文末まで
+  acc.forEach(m => { if (m.clause) m.k = rawT.slice(cm && condText ? cm.index + cm[0].length : 0).replace(/^[、。\s]+/, '').replace(/[。！!？?\s]+$/, ''); });
   // 原因→結果（「くしゃみが出て死ぬ」「笑いすぎて倒れる」）：あとの結果のほうを主役にして、前は原因として文に残す
   acc.forEach(m => {
     if (m.role !== 'pred' || condText || EMO_CAUSE.has(m.c.id)) return;
@@ -2067,6 +2110,10 @@ function analyzeCore(raw) {
     m.neg = false;
     if (m.forceNeg) m.neg = true;
     else if (m.role === 'obj' || m.frame) m.neg = false;
+    // 「方向音痴が治る」は、その症状がなくなる
+    else if (/^(が|も|は)?(治[るりっら]|なお[るりっら]|完治|かんち)/.test(win)) m.neg = true;
+    // 「カタカナしか読めない」は「〇〇だけ」の意味
+    else if (/しか$/.test(t.slice(m.s, m.e))) m.neg = false;
     else if (!m.c.fixed && !stuck && !/(ずにいられな|ずにはいられな|止まらな|とまらな|止まんな|とまんな|やめられな|やめれな|抑えられな|おさえられな|我慢できな|がまんできな)/.test(win) && !/しか/.test(win) && !/^(から|へ|まで|より)/.test(win)) m.neg = RE_NEG.test(win.replace(/(ないと|なきゃ|なければ|なくちゃ)[^ない]*$/, ''));
   });
   // 症状の本体を先頭に（述語 → 様子 → きっかけ → 対象）
@@ -2081,14 +2128,18 @@ function analyzeCore(raw) {
     if (m.int) inf += 10;
     { const w = ROLE_W[m.role || 'pred']; inf *= w[0]; th *= w[1]; }
     const me = g && g.me ? g.me.split('|') : (m.neg ? [c.n + 'に関することが、まったくできなくなる。', 'そのかわり、ほかのことが少しだけ得意になる。'] : c.me);
+    let st = fill(g ? g.st : (m.neg ? c.n + 'とは無縁の体になった' : c.st), { k });
+    if (c.id === 'jiyuu') st = becameSt(k, m.s > 0 && !m.clause);
+    if (c.id === 'mieru' && m.subj) st = m.subj + 'が' + k + 'に見えるようになった';
+    if (m.tgt && !m.neg && !st.startsWith(m.tgt)) st = m.tgt + st;
     return {
-      id: c.id, e: c.e, n: c.n, k, neg: m.neg, int: m.int, inf, th, weird, role: m.role || 'pred',
-      st: fill(g ? g.st : (m.neg ? c.n + 'とは無縁の体になった' : c.st), { k }),
+      id: c.id, e: c.e, n: c.n, k, neg: m.neg, int: m.int, inf, th, weird, role: m.role || 'pred', st,
       me: me.map(s => fill(s, { k })),
       w: (g && g.w ? g.w.split('|') : (m.neg ? ['世界から' + c.n + 'が消え、みんなその穴を埋めるように、新しい趣味を探しはじめた。'] : c.w)).map(s => fill(s, { k })),
       nw: (m.neg ? ['{who}も、' + (g ? g.st : c.n + 'とは無縁の体になった'), '{r}で「' + c.n + '離れ」が進む'] : c.nw).map(s => fill(s, { k })),
       t: (m.neg ? [c.n + 'を消した人', '逆張りの名人'] : c.t).map(s => fill(s, { k })),
-      dn: (m.neg ? ['脱' + c.n + '症候群', c.n + '欠乏症'] : c.dn).map(s => fill(s, { k })),
+      // 文のまま症状にしたものは、病名では「〇〇が」の後ろだけ使う（「触ったものが金になる」→「金になる症候群」）
+      dn: (m.neg ? ['脱' + c.n + '症候群', c.n + '欠乏症'] : c.dn).map(s => fill(s, { k: c.id === 'jiyuu' && [...k].length > 8 && /が(.{3,})$/.test(k) ? k.match(/.*が(.{3,})$/)[1] : k })),
       anim: (g && g.anim) || c.anim, face: (g && g.face) || c.face,
       acc: (g && g.acc) || c.acc, fx: c.fx, hue: fnv(c.id) % 360,
     };
@@ -2138,10 +2189,11 @@ function analyzeCore(raw) {
     w = pick(R, tps[0].w) + (tps[1] ? 'さらに、' + pick(R, tps[1].w) : '');
     dnBase = pick(R, parts[0].dn);
   } else {
-    me = ['「' + input + '」状態になる。', pick(R, ['本人いわく「気づいたら、こうなっていた」。', '周りの人は最初おどろくが、3日で慣れる。', 'なぜか、少しだけ毎日が楽しくなる。', '医者も「前例がないですね」と首をかしげる。'])];
-    st = stShort = '「' + short + '」状態になった';
-    w = '世界中が「' + short + '」状態になり、それが新しい「ふつう」になった。';
-    nw = ['{who}も「' + short + '」状態に', '{r}で「' + short + '」が流行語大賞にノミネート', '{who}、「' + short + '」のまま記者会見'];
+    const clean = input.replace(/[。！!？?\s]+$/, ''), sent = RE_SENTENCE.test(clean) && [...clean].length >= 3 && [...clean].length <= 24 && !/[「」『』]/.test(clean);
+    me = [sent ? 'ある日とつぜん、' + becameSt(clean) + '。' : '「' + input + '」状態になる。', pick(R, ['本人いわく「気づいたら、こうなっていた」。', '周りの人は最初おどろくが、3日で慣れる。', 'なぜか、少しだけ毎日が楽しくなる。', '医者も「前例がないですね」と首をかしげる。'])];
+ st = stShort = sent ? becameSt(clean) : '「' + short + '」状態になった';
+    w = sent ? '世界中で「' + clean + '」人が続出し、それが新しい「ふつう」になった。' : '世界中が「' + short + '」状態になり、それが新しい「ふつう」になった。';
+    nw = [sent ? '{who}も「' + short + '」と告白' : '{who}も「' + short + '」状態に', '{r}で「' + short + '」が流行語大賞にノミネート', '{who}、「' + short + '」のまま記者会見'];
     titles = ['前例のない感染症の生みの親', '未知の感染症の名付け親'];
     dnBase = '「' + [...input].slice(0, 10).join('') + ([...input].length > 10 ? '…' : '') + '」症候群';
   }
@@ -2547,7 +2599,7 @@ function judge(an, S) {
   else if (id === 'kaimetsu') { line = '世界の' + wr + '（' + pc + '）が、' + an.st + '。' + an.w + ' 社会はしばらく、お休みすることになった。'; if (S.done === 'vac') line = line.replace(' 社会は', ' ' + d + '日目にワクチンができたが、もう遅かった。社会は'); title = pick(R, ['世界を止めた張本人', catT]); hint = '壊滅エンド到達！ さらに上を目指すなら、潜伏期間とうつりやすい症状を組み合わせて、気づかれる前に全員へ広げてみて。'; }
   else if (id === 'heiwa') { line = '世界の' + wr + '（' + pc + '）が、' + an.st + '。' + an.w + ' ニュース番組は、ほっこりした話題しかなくなった。'; title = pick(R, ['世界を平和にした設計者', catT]); hint = '平和な感染症は誰も止めようとしません。次は「物騒だけど広がる」壊滅エンドを狙ってみては？'; }
   else if (id === 'oogiri') { line = '世界の' + wr + '（' + pc + '）が、' + an.st + '。' + an.w; title = catT; hint = '変な感染症が世界に広がりました。平和系の言葉を足すと平和エンド、ちょっと物騒な言葉を足すと壊滅エンドに近づきます。'; }
-  else if (id === 'soku') { line = 'あまりに物騒すぎて、発生からたった' + d + '日でワクチンが完成。「' + an.name + '」は世界の' + pc + 'にしか広がらず、教科書のすみに「伝説の感染症」として載った。'; title = d + '日で撲滅された伝説'; hint = '脅威度が高すぎて、すぐワクチンができました。物騒な言葉を減らすか、「止まらない」などで感染力を上げてみて。'; }
+  else if (id === 'soku') { line = 'あまりに物騒すぎて、発生からたった' + d + '日でワクチンが完成。' + qname(an.name) + 'は世界の' + pc + 'にしか広がらず、教科書のすみに「伝説の感染症」として載った。'; title = d + '日で撲滅された伝説'; hint = '脅威度が高すぎて、すぐワクチンができました。物騒な言葉を減らすか、「止まらない」などで感染力を上げてみて。'; }
   else if (id === 'chuto') {
     line = S.done === 'vac'
       ? d + '日目にワクチンが完成。それまでに世界の' + wr + '（' + pc + '）が、' + an.st + '。治ったあとも、ときどき思い出してしまう人がいる。'
@@ -2788,7 +2840,7 @@ const reqTop = reqForm($('reqTop'));
 let reqRes = null;
 
 /* ---------- 確認 ---------- */
-let AN = null, SIM = null, timer = 0, speed = 650, EN = null, SC = null;
+let AN = null, SIM = null, timer = 0, speed = 520, EN = null, SC = null;
 function gauge(label, v, col, desc) {
   return `<div class="gauge"><div class="gh"><span>${label}</span><b>${v}</b></div><div class="gbar"><i style="background:${col}" data-w="${clamp(v, 0, 100)}"></i></div><div class="gd">${desc}</div></div>`;
 }
@@ -2878,7 +2930,7 @@ function startSim() {
   $('mapBox').innerHTML = mapSVG('sm');
   PREV = SIM.i.slice();
   $('news').innerHTML = '';
-  pushNews([{ day: 0, text: '「' + AN.name + '」が日本で見つかる。症状は「' + AN.input + '」', big: true }]);
+  pushNews([{ day: 0, text: qname(AN.name) + 'が日本で見つかる。症状は「' + AN.input + '」', big: true }]);
   drawSim();
   show('sSim');
   track('kb_start', { inf: AN.p.inf, th: AN.p.th });
@@ -2921,16 +2973,18 @@ function mapEvents() {
 function loop() {
   if (!SIM || SIM.done) return;
   if (speed === 0) { const out = []; while (!SIM.done) out.push(...SIM.step()); pushNews(out.slice(-8)); drawSim(); return finish(); }
-  pushNews(SIM.step()); drawSim(); mapEvents();
+  const g0 = SIM.global, news = SIM.step();
+  pushNews(news); drawSim(); mapEvents();
   if (SIM.done) { timer = setTimeout(finish, 900); return; }
-  // 結末が決まったあとの残りの日は、早送りで流す
-  timer = setTimeout(loop, SIM.end ? Math.min(speed, 220) : speed);
+  // 結末が決まったあとの残りの日と、ほとんど何も変わらない日は、早送りで流す
+  const quiet = SIM.day > 8 && !news.length && Math.abs(SIM.global - g0) < 0.003;
+  timer = setTimeout(loop, SIM.end ? Math.min(speed, 220) : quiet ? Math.min(speed, 300) : speed);
 }
 $('speed').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   speed = +b.dataset.s;
   [...$('speed').children].forEach(x => x.classList.toggle('on', x === b && speed !== 0));
-  if (speed === 0) { clearTimeout(timer); loop(); speed = 650; }
+  if (speed === 0) { clearTimeout(timer); loop(); speed = 520; }
 };
 
 /* ---------- 結果 ---------- */
@@ -2958,11 +3012,13 @@ function finish() {
       <canvas id="townCv" class="town" aria-label="感染後の街の一角"></canvas>
       <p class="tcap">${SIM.day}日目の、とある街の一角</p></div>
     <div class="rblk"><p class="rlab">称号${isNew ? '<span class="newb">NEW</span>' : ''}</p>
-      <p class="rttl">${esc(EN.title)}</p></div>`;
+      <p class="rttl">${esc(EN.title)}</p>
+      <button class="btn x mt qshare" id="rX2">𝕏 でこの結果をシェア</button></div>`;
   SC = townScene(AN, SIM, EN);
   mountTown($('townCv'), SC);
   const txt = shareText(AN, EN), url = shareUrl(AN.input);
   makeShareCard(txt + '\n' + url);
+  $('rX2').onclick = shareX;
   reqRes = reqForm($('reqRes'), AN.matched ? '' : AN.input);
   show('sRes');
   track('kb_end', { end: EN.id, pct: Math.round(SIM.global * 100), day: SIM.day, matched: AN.matched ? 1 : 0 });
@@ -3007,7 +3063,17 @@ function townScene(an, S, en) {
   const say = TOWN_SAY[en.id] || TOWN_SAY.oogiri;
   // ひとことは症状が出ていない人から。全員に症状が出ていたら、横になっていない人から（いなければ出さない）
   const sayer = people.find(p => !p.inf) || (v.anim === 'sleep' && !latent ? null : people[0]);
-  return { v, ids, latent, people, end: en.id, vacDone: S.done === 'vac', text: say[Math.floor(R() * say.length)], sayer, st: an.stShort, name: an.name, day: S.day, hue: v.hue || 330 };
+  // 症状が出ている人も、ひとこと（書いた症状をそのまま口にする）。横になっている人・潜伏中は話さない
+  let sick = null, sickText = '';
+  if (!latent && v.anim !== 'sleep' && en.id !== 'soku') {
+    const cand = people.filter(p => p.inf && p !== sayer);
+    if (cand.length) {
+      sick = cand.reduce((a, b) => (Math.abs(b.x - (sayer ? sayer.x : 300)) > Math.abs(a.x - (sayer ? sayer.x : 300)) ? b : a));
+      const raw = String(an.input || '').replace(/[。！!？?\s]+$/, ''), ch = [...raw];
+      sickText = ch.length > 13 ? ch.slice(0, 12).join('') + '…' : raw + '…！';
+    }
+  }
+  return { v, ids, latent, people, end: en.id, vacDone: S.done === 'vac', text: say[Math.floor(R() * say.length)], sayer, sick, sickText, st: an.stShort, name: an.name, day: S.day, hue: v.hue || 330 };
 }
 function drawTown(ctx, sc, t) {
   const W = TOWN_W, H = TOWN_H, F = '"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif';
@@ -3046,10 +3112,11 @@ function drawTown(ctx, sc, t) {
   const head = sc.end === 'soku' || sc.vacDone ? 'ワクチン完成' : sc.end === 'muhuu' ? '本日のニュース' : '流行中';
   ctx.fillText(head, 198, 56);
   ctx.fillStyle = '#fff'; ctx.font = `800 13px ${F}`;
-  const tick = '「' + sc.name + '」 ' + (sc.end === 'soku' ? 'すでに撲滅' : sc.st) + '　';
+  const tick = qname(sc.name) + ' ' + (sc.end === 'soku' ? 'すでに撲滅' : sc.st) + '　';
   const tw = ctx.measureText(tick).width;
-  const off = (t * 40) % tw;
-  ctx.fillText(tick + tick + tick, 198 - off, 78);
+  // 流れる文字：1周ごとに文頭で少し止める（静止画でも頭から読める）
+  const cyc = tw / 40 + 1.6, off = Math.max(0, (t % cyc) - 1.6) * 40;
+  ctx.fillText(tick + tick, 198 - off, 78);
   ctx.fillStyle = '#ff8fb0'; ctx.font = `800 11px ${F}`; ctx.fillText(sc.day + '日目', 198, 100);
   ctx.restore();
   // カフェ
@@ -3074,17 +3141,24 @@ function drawTown(ctx, sc, t) {
   // 人（奥の列→手前の列）
   const lying = p => p.inf && !sc.latent && sc.v.anim === 'sleep' ? 0 : 1;
   sc.people.slice().sort((a, b) => (b.back - a.back) || (lying(a) - lying(b))).forEach(p => drawPerson(ctx, sc, p, t));
-  // ひとこと
-  const sp = sc.sayer;
-  if (sp) {
-  ctx.font = `800 13px ${F}`; const bw = ctx.measureText(sc.text).width + 20;
-  const bx = clamp(sp.x, bw / 2 + 8, W - bw / 2 - 8), by = sp.back ? 150 : 162;
-  ctx.fillStyle = '#fff'; ctx.strokeStyle = ink; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx - bw / 2, by - 30, bw, 26, 10) : ctx.rect(bx - bw / 2, by - 30, bw, 26); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(bx - 6, by - 5); ctx.lineTo(bx, by + 4); ctx.lineTo(bx + 6, by - 5); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#fff'; ctx.fillRect(bx - 5, by - 7, 10, 3);
-  ctx.fillStyle = ink; ctx.textAlign = 'center'; ctx.fillText(sc.text, bx, by - 12);
-  }
+  // ひとこと（症状が出ている人は症状そのもの、出ていない人は感想）
+  ctx.font = `800 13px ${F}`;
+  const bubbles = [];
+  if (sc.sick && sc.sickText) bubbles.push({ p: sc.sick, text: sc.sickText, fill: '#fff4b8' });
+  if (sc.sayer) bubbles.push({ p: sc.sayer, text: sc.text, fill: '#fff' });
+  bubbles.forEach((b, i) => {
+    b.w = ctx.measureText(b.text).width + 20;
+    b.x = clamp(b.p.x, b.w / 2 + 8, W - b.w / 2 - 8); b.y = b.p.back ? 150 : 162;
+    // 先に置いた吹き出しと重なるなら、上にずらす
+    const o = bubbles.slice(0, i).find(q => Math.abs(q.x - b.x) < (q.w + b.w) / 2 + 4 && Math.abs(q.y - b.y) < 30);
+    if (o) b.y = o.y - 34;
+    ctx.fillStyle = b.fill; ctx.strokeStyle = ink; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(b.x - b.w / 2, b.y - 30, b.w, 26, 10) : ctx.rect(b.x - b.w / 2, b.y - 30, b.w, 26); ctx.fill(); ctx.stroke();
+    const tx = clamp(b.p.x, b.x - b.w / 2 + 12, b.x + b.w / 2 - 12);
+    ctx.beginPath(); ctx.moveTo(tx - 6, b.y - 5); ctx.lineTo(tx, b.y + 4); ctx.lineTo(tx + 6, b.y - 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = b.fill; ctx.fillRect(tx - 5, b.y - 7, 10, 3);
+    ctx.fillStyle = ink; ctx.textAlign = 'center'; ctx.fillText(b.text, b.x, b.y - 12);
+  });
   ctx.restore();
   ctx.strokeStyle = ink; ctx.lineWidth = 4; ctx.strokeRect(2, 2, W - 4, H - 4);
   ctx.textAlign = 'left';
