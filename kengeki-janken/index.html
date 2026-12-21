@@ -284,6 +284,8 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<script src="lib/SkeletonUtils.js"></script>
 <script>
 'use strict';
 (function(){
@@ -321,7 +323,7 @@ function resolve(a,b){
 }
 
 /* ================= 剣士 ================= */
-const PLAYER={name:'あなた',sp:'紅蓮一閃',spType:'issen',style:'pony',band:1,pony:[7,.075,.05,.016],eye:0xc8283c,tsuba:0x2a2228,cloth:0xf4efe6,cloth2:0xc81e32,dark:0x2a2035,hair:0x1a1418,acc:0xd81e34,trail:0xff4a3a,glow:0xff5a3a,aura:0xff3a2a};
+const PLAYER={name:'あなた',vrm:'models/hero.vrm',prop:{UA:.1886,FA:.213,TH:.3807,SHN:.4364,shX:.1275,shY:.244,headY:.284,thX:.0733,thY:-.0375,ank:.1135},sp:'紅蓮一閃',spType:'issen',style:'pony',band:1,pony:[7,.075,.05,.016],eye:0xc8283c,tsuba:0x2a2228,cloth:0xf4efe6,cloth2:0xc81e32,dark:0x2a2035,hair:0x1a1418,acc:0xd81e34,trail:0xff4a3a,glow:0xff5a3a,aura:0xff3a2a};
 const OPP=[
   {name:'ハヤテ',title:'見習い剣士',hp:80,sp:'疾風連斬',spType:'issen',style:'spiky',band:1,scarf:1,face:{smile:1},eye:0x2fbf6a,w:[4,2,1.4,1],spw:.7,anti:0,read:0,honest:.8,
    cloth:0x9fd8b0,cloth2:0x2f7a4a,dark:0x24402e,hair:0x5a3a20,acc:0x2fae5a,trail:0x7dffb0,glow:0x7dffb0,aura:0x3cff8a,
@@ -861,9 +863,187 @@ class Chain{ // 髪束などの物理鎖
 const EXPR=['n','shout','hurt','blink'];
 const START=2.6;
 let clock=0;
+/* ================= VRMモデル（VRoid製） ================= */
+// 見えない骨組み（今までの剣士の体）を動かし、その動きをVRMの骨へ写す。手足はIKで、刀の握りと足の接地を合わせる。
+const VRM_L={dir:{value:V(0,0,1)},col:{value:new THREE.Color(.9,.86,.82)},amb:{value:new THREE.Color(.05,.04,.07)}};
+function updVRMLight(){const k=LIGHTS.key;if(!k)return;VRM_L.dir.value.copy(k.position).sub(k.target.position).normalize().transformDirection(camera.matrixWorldInverse);}
+const toSRGB=a=>new THREE.Color(...a.slice(0,3).map(v=>Math.pow(Math.max(0,v),1/2.2)));
+const MT_VS=`varying vec2 vUv;varying vec3 vN;varying vec3 vV;uniform float olW;
+#include <common>
+#include <morphtarget_pars_vertex>
+#include <skinning_pars_vertex>
+#include <fog_pars_vertex>
+void main(){vUv=uv;
+#include <beginnormal_vertex>
+#include <morphnormal_vertex>
+#include <skinbase_vertex>
+#include <skinnormal_vertex>
+#include <defaultnormal_vertex>
+#include <begin_vertex>
+#ifdef OUTLINE
+transformed+=normalize(objectNormal)*olW;
+#endif
+#include <morphtarget_vertex>
+#include <skinning_vertex>
+#include <project_vertex>
+#include <fog_vertex>
+vN=normalize(transformedNormal);vV=-mvPosition.xyz;}`;
+const MT_FS=`varying vec2 vUv;varying vec3 vN;varying vec3 vV;
+uniform sampler2D map,shadeMap;uniform float useMap,useShade,shift,toony,cutoff,rimPow,rimLift;uniform vec4 baseColor;
+uniform vec3 shadeColor,rimColor,emis,lDir,lCol,amb,uRim,olCol;
+#include <common>
+#include <fog_pars_fragment>
+void main(){vec4 b=baseColor;if(useMap>.5)b*=texture2D(map,vUv);
+#ifdef ALPHA_TEST
+if(b.a<cutoff)discard;
+#endif
+#ifdef OUTLINE
+gl_FragColor=vec4(olCol*mix(vec3(1.),b.rgb,.35),b.a);
+#else
+vec3 sh=shadeColor;if(useShade>.5)sh*=texture2D(shadeMap,vUv).rgb;
+vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;
+float d=dot(n,normalize(lDir))+shift;float t=clamp((d+1.-toony)/max(2.-2.*toony,1e-3),0.,1.);
+vec3 col=mix(sh,b.rgb,t)*lCol+b.rgb*amb;vec3 v=normalize(vV);
+col+=rimColor*pow(clamp(1.-dot(n,v)+rimLift,0.,1.),max(rimPow,1.));
+float rf=1.-abs(dot(n,v));col+=uRim*b.rgb*smoothstep(.62,.82,rf)*(.2+.8*clamp(n.y+.4,0.,1.))*.7;
+gl_FragColor=vec4(col+emis,b.a);
+#endif
+#include <fog_fragment>
+}`;
+function mtoonMat(src,ext,shadeTex,outline,o){
+  const pb=src,a=ext||{};
+  const u=THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{map:{value:null},shadeMap:{value:null},useMap:{value:0},useShade:{value:0},shift:{value:a.shadingShiftFactor||0},toony:{value:a.shadingToonyFactor==null?.9:a.shadingToonyFactor},
+    cutoff:{value:src.alphaTest||.5},rimPow:{value:a.parametricRimFresnelPowerFactor||5},rimLift:{value:a.parametricRimLiftFactor||0},baseColor:{value:new THREE.Vector4()},shadeColor:{value:a.shadeColorFactor?toSRGB(a.shadeColorFactor):new THREE.Color(.8,.8,.8)},
+    rimColor:{value:a.parametricRimColorFactor?toSRGB(a.parametricRimColorFactor):new THREE.Color(0)},emis:{value:new THREE.Color(0)},olCol:{value:a.outlineColorFactor?toSRGB(a.outlineColorFactor):new THREE.Color(0)},olW:{value:o.olW||0}}]);
+  u.lDir=VRM_L.dir;u.lCol=VRM_L.col;u.amb=VRM_L.amb;u.uRim=RIM;
+  if(pb.map){u.map.value=pb.map;u.useMap.value=1;}
+  if(shadeTex){u.shadeMap.value=shadeTex;u.useShade.value=1;}
+  const c=pb.color;u.baseColor.value.set(Math.pow(c.r,1/2.2),Math.pow(c.g,1/2.2),Math.pow(c.b,1/2.2),pb.opacity);
+  if(pb.emissive)u.emis.value.copy(pb.emissive);
+  const defs={};if(outline)defs.OUTLINE=1;if(pb.alphaTest>0)defs.ALPHA_TEST=1;
+  const m=new THREE.ShaderMaterial({uniforms:u,vertexShader:MT_VS,fragmentShader:MT_FS,defines:defs,fog:true,skinning:true,morphTargets:!!o.morph,
+    side:outline?THREE.BackSide:(pb.side===THREE.DoubleSide?THREE.DoubleSide:THREE.FrontSide),transparent:!outline&&pb.transparent,depthWrite:outline?true:(pb.transparent?!!a.transparentWithZWrite:true)});
+  return m;}
+async function loadVRM(url){
+  const g=await new THREE.GLTFLoader().loadAsync(url);const J=g.parser.json,vx=J.extensions.VRMC_vrm;
+  const nodes=await g.parser.getDependencies('node');const names=nodes.map((n,i)=>{if(!n.name)n.name='_n'+i;return n.name;});
+  const shade={};
+  // 素材をMToon風のトゥーンに置き換え、輪郭線を付ける
+  const meshes=[];g.scene.traverse(o=>{if(o.isMesh)meshes.push(o);});
+  for(const o of meshes){const src=o.material,as=g.parser.associations.get(src),mi=as?as.index:null,md=mi!=null?J.materials[mi]:{};const ext=(md.extensions||{}).VRMC_materials_mtoon||{};
+    let st=null;if(ext.shadeMultiplyTexture){const ti=ext.shadeMultiplyTexture.index;st=shade[ti]||(shade[ti]=await g.parser.getDependency('texture',ti));}
+    const morph=!!(o.geometry.morphAttributes&&o.geometry.morphAttributes.position);
+    o.material=mtoonMat(src,ext,st,false,{morph});o.renderOrder=(ext.renderQueueOffsetNumber||0)+(src.transparent?1:0);
+    const ow=ext.outlineWidthMode&&ext.outlineWidthMode!=='none'?(ext.outlineWidthFactor||0):0;
+    if(ow>0){const om=mtoonMat(src,ext,null,true,{morph,olW:Math.max(ow*2.2,.0028)});const ol=new THREE.SkinnedMesh(o.geometry,om);ol.bind(o.skeleton,o.bindMatrix);ol.frustumCulled=false;ol.userData.vrmOL=1;
+      if(morph){ol.morphTargetInfluences=o.morphTargetInfluences;ol.morphTargetDictionary=o.morphTargetDictionary;}o.add(ol);}
+    o.frustumCulled=false;o.castShadow=true;src.dispose();}
+  // 拳を握る（指を曲げる）
+  g.scene.updateMatrixWorld(true);const hb=vx.humanoid.humanBones,bn=k=>hb[k]?nodes[hb[k].node]:null;
+  const setW=(b,q)=>{const pq=b.parent.getWorldQuaternion(new THREE.Quaternion());b.quaternion.copy(pq.invert().multiply(q));b.updateMatrixWorld(true);};
+  for(const sd of ['right','left']){const sg=sd==='right'?1:-1;
+    for(const f of ['Index','Middle','Ring','Little']){let acc=0;for(const [seg,ang] of [['Proximal',1.25],['Intermediate',1.35],['Distal',.9]]){const b=bn(sd+f+seg);if(!b)continue;acc+=ang;
+      const q=new THREE.Quaternion().setFromAxisAngle(V(0,0,1),sg*ang).multiply(b.getWorldQuaternion(new THREE.Quaternion()));setW(b,q);}}
+    for(const [seg,ang] of [['ThumbMetacarpal',.5],['ThumbProximal',.45],['ThumbDistal',.5]]){const b=bn(sd+seg);if(!b)continue;const q=new THREE.Quaternion().setFromAxisAngle(V(1,0,0),ang).multiply(b.getWorldQuaternion(new THREE.Quaternion()));setW(b,q);}}
+  g.scene.updateMatrixWorld(true);
+  const P=k=>bn(k).getWorldPosition(V(0,0,0));
+  return {scene:g.scene,names,json:J,legLen:P('rightUpperLeg').distanceTo(P('rightLowerLeg'))+P('rightLowerLeg').distanceTo(P('rightFoot')),used:false};
+}
+const _rq=[0,1,2,3,4].map(()=>new THREE.Quaternion()),_rm=new THREE.Matrix4(),_rv=[0,1,2,3,4,5,6,7].map(()=>V(0,0,0));
+function basisQ(a,b,out){const x=_rv[6].copy(a).normalize(),y=_rv[7].copy(b).addScaledVector(x,-b.dot(x));if(y.lengthSq()<1e-8)y.set(0,1,0).addScaledVector(x,-x.y);y.normalize();const z=_rv[5].crossVectors(x,y);_rm.makeBasis(x,y,z);return out.setFromRotationMatrix(_rm);}
+class VRMRig{
+  constructor(tpl,f){
+    this.f=f;const sc=this.sc=tpl.used?THREE.SkeletonUtils.clone(tpl.scene):tpl.scene;tpl.used=true;
+    const by={};sc.traverse(o=>{if(o.name)by[o.name]=o;});const node=i=>by[tpl.names[i]];
+    const pr=f.pr;this.k=(pr.TH+pr.SHN)/tpl.legLen;sc.scale.setScalar(this.k);sc.position.set(0,0,0);
+    const vx=tpl.json.extensions.VRMC_vrm,hb=vx.humanoid.humanBones;const B=this.B={};for(const k in hb)B[k]=node(hb[k].node);
+    // 休止姿勢（sc空間）
+    sc.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(sc.matrixWorld).invert();this.rq={};this.rp={};
+    for(const k in B){const m=new THREE.Matrix4().multiplyMatrices(inv,B[k].matrixWorld);const p=V(0,0,0),q=new THREE.Quaternion(),s=V(0,0,0);m.decompose(p,q,s);this.rq[k]=q;this.rp[k]=p;}
+    const rp=this.rp,D=(a,b)=>V(0,0,0).subVectors(rp[b],rp[a]).normalize();
+    this.rest={};const mk=(bone,prim,side)=>{const n=V(0,0,0).crossVectors(prim,side).normalize();this.rest[bone]={q:basisQ(prim,n,new THREE.Quaternion()).invert()};};
+    for(const s of ['right','left']){const U=s+'UpperArm',L=s+'LowerArm',H=s+'Hand';mk(U,D(U,L),V(0,0,-1));mk(L,D(L,H),V(0,0,-1));
+      this.rest[H]={q:basisQ(D(H,s+'MiddleProximal'),V(0,0,0).subVectors(rp[s+'IndexProximal'],rp[s+'LittleProximal']),new THREE.Quaternion()).invert()};
+      this.len=this.len||{};this.len[s+'A']=[rp[U].distanceTo(rp[L]),rp[L].distanceTo(rp[H])];this.len[s+'palm']=rp[H].distanceTo(rp[s+'MiddleProximal'])*.55;
+      const UL=s+'UpperLeg',LL=s+'LowerLeg',FT=s+'Foot';mk(UL,D(UL,LL),V(0,0,1));mk(LL,D(LL,FT),V(0,0,1));this.len[s+'L']=[rp[UL].distanceTo(rp[LL]),rp[LL].distanceTo(rp[FT])];}
+    f.body.add(sc);
+    // 揺れもの
+    this.springs=[];const sb=tpl.json.extensions.VRMC_springBone;
+    if(sb){const cols=(sb.colliders||[]).map(c=>({n:node(c.node),s:c.shape}));
+      for(const sp of sb.springs||[]){const cl=[];(sp.colliderGroups||[]).forEach(gi=>sb.colliderGroups[gi].colliders.forEach(ci=>cl.push(cols[ci])));
+        const js=sp.joints.map(j=>({b:node(j.node),j}));const ch=[];
+        for(let i=0;i<js.length;i++){const b=js[i].b,c=i+1<js.length?js[i+1].b:(b.children.find(x=>x.isBone||x.type==='Object3D'||x.isObject3D));if(!c||!b)continue;
+          ch.push({b,c,j:js[i].j,rq:b.quaternion.clone(),ax:c.position.clone().normalize(),ln:c.position.length(),cur:null,prev:null});}
+        this.springs.push({ch,cl});}}
+    // 表情
+    this.ex={};const pre=vx.expressions.preset||{};
+    for(const k in pre){const binds=[];for(const bd of pre[k].morphTargetBinds||[]){const n=node(bd.node);if(!n)continue;n.traverse(o=>{if(o.isMesh&&!o.userData.vrmOL&&o.morphTargetInfluences)binds.push([o,bd.index,bd.weight]);});}this.ex[k]=binds;}
+    this.exW={};this.exT={};
+  }
+  setW(b,q){b.parent.getWorldQuaternion(_rq[4]);b.quaternion.copy(_rq[4].invert().multiply(q));b.updateWorldMatrix(false,false);}
+  copyRot(k,wq){if(!this.B[k])return;this.setW(this.B[k],_rq[3].copy(wq).multiply(this.rq[k]));}
+  aim(k,prim,sec){ // prim/secは世界座標の向き
+    const bq=_rq[0];this.sc.getWorldQuaternion(bq);const iq=_rq[1].copy(bq).invert();
+    const p=_rv[0].copy(prim).applyQuaternion(iq),s=_rv[1].copy(sec).applyQuaternion(iq);
+    const q=basisQ(p,s,_rq[2]).multiply(this.rest[k].q).multiply(this.rq[k]);this.setW(this.B[k],bq.multiply(q));}
+  ik(U,L,a,b,T,pole,hand){
+    const S=this.B[U].getWorldPosition(_rv[2]);const Dv=_rv[3].subVectors(T,S);let d=Dv.length();Dv.normalize();d=clamp(d,.02,(a+b)*.999);
+    const x=(a*a-b*b+d*d)/(2*d),h=Math.sqrt(Math.max(0,a*a-x*x));const pn=_rv[4].copy(pole).addScaledVector(Dv,-pole.dot(Dv));if(pn.lengthSq()<1e-8)pn.set(0,-1,0);pn.normalize();
+    const E=V(0,0,0).copy(S).addScaledVector(Dv,x).addScaledVector(pn,h),W=V(0,0,0).copy(S).addScaledVector(Dv,d);const n=V(0,0,0).crossVectors(Dv,pn).normalize();
+    this.aim(U,V(0,0,0).subVectors(E,S),n);this.aim(L,V(0,0,0).subVectors(W,E),n);}
+  update(dt){
+    const f=this.f,B=this.B,ws=this.sc.getWorldScale(_rv[0]).x,q=new THREE.Quaternion(),q2=new THREE.Quaternion();
+    // 胴体：骨組みの回転をそのまま写す
+    const hq=f.hips.getWorldQuaternion(new THREE.Quaternion()),cq=f.chest.getWorldQuaternion(new THREE.Quaternion()),dq=f.head.getWorldQuaternion(new THREE.Quaternion());
+    this.copyRot('hips',hq);
+    const mv=B.rightUpperLeg.getWorldPosition(V(0,0,0)).add(B.leftUpperLeg.getWorldPosition(V(0,0,0))).multiplyScalar(.5);
+    const md=f.FR.th.getWorldPosition(V(0,0,0)).add(f.FL.th.getWorldPosition(V(0,0,0))).multiplyScalar(.5);
+    const hw=B.hips.getWorldPosition(V(0,0,0)).add(md.sub(mv));B.hips.position.copy(B.hips.parent.worldToLocal(hw));B.hips.updateWorldMatrix(false,false);
+    this.copyRot('spine',q.copy(hq).slerp(cq,.45));this.copyRot('chest',q.copy(hq).slerp(cq,.8));this.copyRot('upperChest',cq);
+    this.copyRot('neck',q.copy(cq).slerp(dq,.45));this.copyRot('head',dq);
+    // 脚
+    for(const [s,FL] of [['right',f.FR],['left',f.FL]]){const ln=this.len[s+'L'];
+      const T=FL.ft.getWorldPosition(V(0,0,0)),pole=FL.sh.getWorldPosition(V(0,0,0)).sub(FL.th.getWorldPosition(V(0,0,0)));
+      this.ik(s+'UpperLeg',s+'LowerLeg',ln[0]*ws,ln[1]*ws,T,pole);this.copyRot(s+'Foot',FL.ft.getWorldQuaternion(q2));}
+    // 腕：刀の握りへ手首を合わせる
+    const bd=V(0,0,1).applyQuaternion(f.R.h.getWorldQuaternion(q2));const two=f.pose.two||0;
+    for(const [s,A] of [['right',f.R],['left',f.L]]){const ln=this.len[s+'A'];
+      const Wd=A.h.getWorldPosition(V(0,0,0)),Ed=A.fa.getWorldPosition(V(0,0,0)),Sd=A.ua.getWorldPosition(V(0,0,0));
+      let prim,sec;
+      if(s==='right'){prim=V(0,-1,0).applyQuaternion(q2);sec=bd.clone();}
+      else{prim=V(0,0,0).subVectors(Wd,Ed).normalize();sec=V(0,0,1).applyQuaternion(A.h.getWorldQuaternion(q)).lerp(bd,two).normalize();}
+      const T=Wd.clone().addScaledVector(prim,-this.len[s+'palm']*ws);
+      this.ik(s+'UpperArm',s+'LowerArm',ln[0]*ws,ln[1]*ws,T,Ed.sub(Sd));this.aim(s+'Hand',prim,sec);}
+    if(dt>0)this.spring(Math.min(dt,1/30),ws);
+    // 表情をなめらかに
+    const k=Math.min(1,dt*18||1);for(const n in this.ex){const t=this.exT[n]||0,w=this.exW[n]=lerp(this.exW[n]||0,t,k);for(const [m,i,wt] of this.ex[n])m.morphTargetInfluences[i]=0;}
+    for(const n in this.ex){const w=this.exW[n];if(w>.001)for(const [m,i,wt] of this.ex[n])m.morphTargetInfluences[i]=Math.min(1,m.morphTargetInfluences[i]+w*wt);}
+  }
+  expr(e){const T={n:{},blink:{blink:1},shout:{angry:.85,aa:.55},hurt:{sad:.7,blink:.45,ih:.35}}[e]||{};for(const n in this.ex)this.exT[n]=T[n]||0;}
+  spring(dt,ws){
+    const pq=new THREE.Quaternion(),wp=V(0,0,0),nx=V(0,0,0),tmp=V(0,0,0),cc=V(0,0,0),ct=V(0,0,0);
+    for(const sp of this.springs){for(const c of sp.ch){const j=c.j;c.b.getWorldPosition(wp);const len=c.ln*ws;
+      if(!c.cur){c.cur=c.c.getWorldPosition(V(0,0,0));c.prev=c.cur.clone();}
+      c.b.parent.getWorldQuaternion(pq);
+      const inr=tmp.subVectors(c.cur,c.prev).multiplyScalar(1-(j.dragForce==null?.4:j.dragForce));if(inr.length()>len*2)inr.setLength(len*2);
+      nx.copy(c.cur).add(inr).addScaledVector(c.ax.clone().applyQuaternion(pq.clone().multiply(c.rq)),(j.stiffness==null?1:j.stiffness)*dt);
+      if(j.gravityPower)nx.addScaledVector(V(...(j.gravityDir||[0,-1,0])),j.gravityPower*dt);
+      nx.sub(wp).setLength(len).add(wp);
+      const hr=(j.hitRadius||0)*ws;
+      for(const cl of sp.cl){const s=cl.s;if(s.sphere){cc.set(...(s.sphere.offset||[0,0,0]));cl.n.localToWorld(cc);const r=(s.sphere.radius||0)*ws+hr;const dv=tmp.subVectors(nx,cc);const dl=dv.length();if(dl<r&&dl>1e-6)nx.copy(cc).addScaledVector(dv,r/dl);}
+        else if(s.capsule){cc.set(...(s.capsule.offset||[0,0,0]));ct.set(...(s.capsule.tail||[0,0,0]));cl.n.localToWorld(cc);cl.n.localToWorld(ct);const ab=V(0,0,0).subVectors(ct,cc);const t=clamp(tmp.subVectors(nx,cc).dot(ab)/Math.max(1e-8,ab.lengthSq()),0,1);const cp=cc.clone().addScaledVector(ab,t);
+          const r=(s.capsule.radius||0)*ws+hr;const dv=tmp.subVectors(nx,cp);const dl=dv.length();if(dl<r&&dl>1e-6)nx.copy(cp).addScaledVector(dv,r/dl);}}
+      nx.sub(wp).setLength(len).add(wp);
+      c.prev.copy(c.cur);c.cur.copy(nx);
+      const to=tmp.subVectors(nx,wp).normalize().applyQuaternion(pq.clone().multiply(c.rq).invert());
+      c.b.quaternion.copy(c.rq).multiply(new THREE.Quaternion().setFromUnitVectors(c.ax,to));c.b.updateWorldMatrix(false,true);}}
+  }
+  reset(){for(const sp of this.springs)for(const c of sp.ch)c.cur=null;}
+}
+const VRMS={};
 class Fighter{
-  constructor(cfg,side){
-    this.cfg=cfg;this.side=side;this.dir=-side;
+  constructor(cfg,side,probe){
+    this.cfg=cfg;this.probe=probe;this.pr=Object.assign({UA,FA,TH,SHN,shX:.205,shY:.43,headY:.5,thX:.1,thY:-.06,ank:.05},cfg.prop||{});this.side=side;this.dir=-side;
     this.root=new THREE.Group();scene.add(this.root);this.root.rotation.y=this.dir>0?Math.PI/2:-Math.PI/2;
     this.x=side*START;this.y=0;this.z=0;this.hp=100;this.maxhp=100;this.gauge=0;
     this.pose=P({});this.from=P({});this.clip=null;this.ct=0;this.tw=[];this.spinA=0;this.runPh=0;this.lastX=this.x;this.auraOn=0;this.downed=false;
@@ -886,7 +1066,7 @@ class Fighter{
     const obi=part(geo('obi',()=>new THREE.CylinderGeometry(.168,.172,.11,28)),acc,hips,0,.07,0);obi.scale.z=.76;
     const knot=part(geo('knot3',()=>{const g=new THREE.SphereGeometry(.05,14,10);g.scale(1.5,.75,.6);return g;}),acc,hips,0,.07,-.14);knot.rotation.z=.15;
     // 鞘（左腰）
-    const saya=new THREE.Group();saya.position.set(.17,.06,.1);saya.rotation.set(-.42,.12,0);hips.add(saya);
+    const saya=this.saya=new THREE.Group();saya.position.set(.17,.06,.1);saya.rotation.set(-.42,.12,0);hips.add(saya);
     part(geo('saya2',()=>{const g=new THREE.CylinderGeometry(.02,.019,.92,12);g.rotateX(Math.PI/2);g.scale(.85,1.2,1);g.translate(0,0,-.46);return g;}),lac,saya,0,0,0);
     part(geo('koi',()=>new THREE.BoxGeometry(.04,.054,.04)),gold,saya,0,0,0,false);
     part(geo('koj',()=>new THREE.BoxGeometry(.038,.05,.05)),gold,saya,0,0,-.9,false);
@@ -898,7 +1078,7 @@ class Fighter{
     for(const sd of [-1,1])part(geo('shp',()=>new THREE.SphereGeometry(.095,20,14)),cl,chest,sd*.2,.43,0);
     if(c.armor){for(const sd of [-1,1]){const a=part(geo('sode',()=>new THREE.BoxGeometry(.06,.2,.24)),dk,chest,sd*.27,.4,0);a.rotation.z=sd*.35;const t=part(geo('sodeT',()=>new THREE.BoxGeometry(.065,.03,.245)),acc,a,0,-.1,0,false);}}
     // 頭
-    const head=this.head=new THREE.Group();head.position.y=.5;chest.add(head);
+    const PR=this.pr;const head=this.head=new THREE.Group();head.position.y=PR.headY;chest.add(head);
     part(geo('neck',()=>new THREE.CylinderGeometry(.048,.056,.12,16)),skin,head,0,.03,0);
     part(geo('head2',()=>headDeform(new THREE.SphereGeometry(HR,36,28),HR)),skin,head,0,HC,0);
     for(const sd of [-1,1]){const e=part(geo('ear',()=>new THREE.SphereGeometry(.028,12,8)),skin,head,sd*.118,HC-.01,-.005,false);e.scale.set(.5,1,.8);}
@@ -925,16 +1105,16 @@ class Fighter{
       this.ribs.push({r:new Ribbon(8,.1*s,.075*s,c.cloth2,.15),a:ha,ref:chest,dir:[sd*.25,-1,-.35]});}}
     // 腕（広袖）
     const arm=(sd)=>{
-      const ua=new THREE.Group();ua.position.set(sd*.205,.43,0);chest.add(ua);
+      const ua=new THREE.Group();ua.position.set(sd*PR.shX,PR.shY,0);chest.add(ua);
       part(geo('ua',()=>new THREE.CylinderGeometry(.056,.05,UA,14)),skin,ua,0,-UA/2,0,false);
       part(geo('slv3',()=>pleatCyl(.085,.15,.3,32,5,.06)),clD,ua,0,-.13,0);
       part(geo('slvR',()=>new THREE.TorusGeometry(.146,.012,6,32)),cl2,ua,0,-.28,0,false).rotation.x=Math.PI/2;
       part(geo('elb',()=>new THREE.SphereGeometry(.05,14,10)),skin,ua,0,-UA,0,false);
-      const fa=new THREE.Group();fa.position.y=-UA;ua.add(fa);
+      const fa=new THREE.Group();fa.position.y=-PR.UA;ua.add(fa);
       part(geo('fa',()=>new THREE.CylinderGeometry(.05,.042,FA,14)),skin,fa,0,-FA/2,0);
       part(geo('tekko',()=>new THREE.CylinderGeometry(.056,.05,.16,14)),dk,fa,0,-.19,0,false);
       part(geo('tekkoR',()=>new THREE.TorusGeometry(.056,.009,6,24)),acc,fa,0,-.11,0,false).rotation.x=Math.PI/2;
-      const h=new THREE.Group();h.position.y=-FA;fa.add(h);
+      const h=new THREE.Group();h.position.y=-PR.FA;fa.add(h);
       const fist=part(geo('fist2',()=>new THREE.SphereGeometry(.05,16,12)),skin,h,0,-.01,0);fist.scale.set(.95,1.1,1.25);
       return {ua,fa,h};
     };
@@ -962,14 +1142,14 @@ class Fighter{
     this.bTip=new THREE.Object3D();this.bTip.position.set(0,SORI,.19+BL);sw.add(this.bTip);
     // 脚（袴）
     const leg=(sd)=>{
-      const th=new THREE.Group();th.position.set(sd*.1,-.06,0);hips.add(th);
+      const th=new THREE.Group();th.position.set(sd*PR.thX,PR.thY,0);hips.add(th);
       part(geo('th',()=>new THREE.CylinderGeometry(.09,.1,TH,14)),dk,th,0,-TH/2,0,false);
       part(geo('hkTh2',()=>pleatCyl(.13,.172,TH+.04,32,5,.07)),dkF,th,0,-TH/2,0);
       part(geo('knee',()=>new THREE.SphereGeometry(.15,18,12)),dkF,th,0,-TH,0,false);
-      const sh=new THREE.Group();sh.position.y=-TH;th.add(sh);
+      const sh=new THREE.Group();sh.position.y=-PR.TH;th.add(sh);
       part(geo('hkSh2',()=>pleatCyl(.168,.215,SHN*.84,36,5,.08)),dkF,sh,0,-SHN*.42,0);
       part(geo('ank',()=>new THREE.CylinderGeometry(.045,.05,.16,14)),tabi,sh,0,-SHN+.08,0,false);
-      const ft=new THREE.Group();ft.position.y=-SHN;sh.add(ft);
+      const ft=new THREE.Group();ft.position.y=-PR.SHN;sh.add(ft);
       part(geo('foot3',()=>{const g=new THREE.SphereGeometry(.05,16,10);g.scale(.85,.6,2.1);return g;}),tabi,ft,0,-.02,.05);
       part(geo('sole2',()=>{const g=new THREE.CylinderGeometry(.05,.05,.018,16);g.scale(.95,1,2.25);return g;}),sole,ft,0,-.05,.05,false);
       return {th,sh,ft};
@@ -977,7 +1157,12 @@ class Fighter{
     this.FR=leg(-1);this.FL=leg(1);
     this.auraL=new THREE.PointLight(c.aura,0,4,2);this.auraL.position.y=1.1;body.add(this.auraL);
   }
-  dispose(){scene.remove(this.root);scene.remove(this.trail.mesh);this.ribs.forEach(r=>{scene.remove(r.r.mesh);r.r.geo.dispose();});this.chains.forEach(c=>c.c.dispose());this.mats.forEach(m=>m.dispose());Object.values(this.faceT).forEach(t=>t.dispose());this.faceM.dispose();this.hairG.dispose();}
+  attachVRM(tpl){if(this.vrm||this.probe||!tpl)return;
+    const keep=new Set();this.sword.traverse(o=>keep.add(o));this.saya.traverse(o=>keep.add(o));
+    this.body.traverse(o=>{if(o.isMesh&&!keep.has(o))o.visible=false;});
+    this.ribs.forEach(r=>{scene.remove(r.r.mesh);r.r.geo.dispose();});this.ribs=[];this.chains.forEach(c=>c.c.dispose());this.chains=[];
+    this.vrm=new VRMRig(tpl,this);this.vrm.update(0);}
+  dispose(){if(this.vrm)this.body.remove(this.vrm.sc);scene.remove(this.root);scene.remove(this.trail.mesh);this.ribs.forEach(r=>{scene.remove(r.r.mesh);r.r.geo.dispose();});this.chains.forEach(c=>c.c.dispose());this.mats.forEach(m=>m.dispose());Object.values(this.faceT).forEach(t=>t.dispose());this.faceM.dispose();this.hairG.dispose();}
   play(name,speed=1){copyPose(this.from,this.pose);this.clip=CLIPS[name];this.ct=0;this.cs=speed;this.clipName=name;}
   d(){return this.x*this.side;}
   endD(){const t=this.tw.find(t=>t.k==='x');return t?t.b*this.side:this.d();}
@@ -989,13 +1174,13 @@ class Fighter{
   aura(on){this.auraOn=on?1:0;}
   jolt(x,y=0,z=0){this.j[1]+=x;this.j[3]+=y;this.j[5]+=z;}
   ghost(t){this.ghostT=Math.max(this.ghostT,t);this.ghostAcc=1;}
-  reset(){this.tw=[];this.x=this.side*START;this.y=0;this.z=0;this.spinA=0;this.downed=false;this.aura(0);this.play('stance');this.ct=10;this.lastTip=null;this.trail.s.length=0;this.j.fill(0);this.ghostT=0;}
+  reset(){this.tw=[];this.x=this.side*START;this.y=0;this.z=0;this.spinA=0;this.downed=false;this.aura(0);this.play('stance');this.ct=10;this.lastTip=null;this.trail.s.length=0;this.j.fill(0);this.ghostT=0;if(this.vrm)this.vrm.reset();}
   wp(x,y,z){return this.root.localToWorld(V(x,y,z));}
   chestW(){return this.chest.getWorldPosition(V(0,0,0)).add(V(0,.25*(this.cfg.scale||1),0));}
   headW(){return this.head.getWorldPosition(V(0,0,0)).add(V(0,.25,0));}
   tipW(){return this.bTip.getWorldPosition(V(0,0,0));}
   midW(){return this.bMid.getWorldPosition(V(0,0,0));}
-  hurt(){const s=this.cfg.scale||1;return [this.hips.getWorldPosition(V(0,0,0)).add(V(0,.02*s,0)),this.head.getWorldPosition(V(0,0,0)).add(V(0,HC*s,0)),.19*s];}
+  hurt(){const s=this.cfg.scale||1;return [this.hips.getWorldPosition(V(0,0,0)).add(V(0,-.28*s,0)),this.head.getWorldPosition(V(0,0,0)).add(V(0,HC*s,0)),.19*s];}
   update(dt){
     for(let i=this.tw.length-1;i>=0;i--){const t=this.tw[i];t.t+=dt;const k=Math.min(1,t.t/t.dur);
       if(t.k==='x')this.x=lerp(t.a,t.b,EZ[t.e](k));else if(t.k==='z')this.z=lerp(t.a,t.b,EZ[t.e](k));else if(t.k==='y')this.y=t.h*4*k*(1-k);else if(t.k==='s')this.spinA=EZ.io(k)*Math.PI*2*-1;
@@ -1009,13 +1194,13 @@ class Fighter{
     const spd=dt>0?Math.abs(this.x-this.lastX)/dt:0;this.lastX=this.x;
     const run=spd>2.2&&this.y===0&&!this.downed?Math.min(1,(spd-2.2)/3):0;
     if(dt>0)this.runPh+=dt*Math.min(spd,12)*2.4;
-    this.apply(run,dt);
+    this.apply(run,dt);if(this.vrm)this.vrm.update(dt);
     // 表情
     let ex='n';const cn=this.clipName||'';
     if(/^(hit|hitBig|down|getup|deflect)$/.test(cn)||(this.downed))ex='hurt';
     else if(/Thrust|Flurry|Swing|Strike|counterAct|riposte|issen|charge|lock|dash|parry/.test(cn))ex='shout';
     else{this.blinkT-=dt;if(this.blinkT<0){ex='blink';if(this.blinkT<-.11)this.blinkT=rnd(1.8,4.2);}}
-    if(ex!==this.ex){this.ex=ex;this.faceM.map=this.faceT[ex];}
+    if(ex!==this.ex){this.ex=ex;this.faceM.map=this.faceT[ex];}if(this.vrm)this.vrm.expr(ex);
     // 気
     const al=this.auraL;al.intensity=lerp(al.intensity,this.auraOn?2.4+Math.sin(clock*30)*.6:0,Math.min(1,dt*10));
     this.edgeMat.opacity=lerp(this.edgeMat.opacity,this.auraOn?1:.35,Math.min(1,dt*8));
@@ -1048,14 +1233,16 @@ class Fighter{
     const s=this.cfg.scale||1;
     const sr=Math.sin(this.runPh),fr=V(p.fr[0],p.fr[1]+Math.max(0,sr)*.18*run,p.fr[2]+sr*.32*run),fl=V(p.fl[0],p.fl[1]+Math.max(0,-sr)*.18*run,p.fl[2]-sr*.32*run);
     this.legIK(this.FR,fr,bq,-1,s);this.legIK(this.FL,fl,bq,1,s);
-    const rh=this.body.localToWorld(V(...p.rh)),bd=V(...p.bd).normalize().applyQuaternion(bq);
+    let rh=this.body.localToWorld(V(...p.rh));const bd=V(...p.bd).normalize().applyQuaternion(bq);const ak=(this.pr.UA+this.pr.FA)/(UA+FA);
+    const remap=(t,sd,arm)=>{if(ak===1&&this.pr.shY===.43)return t;const d0=this.chest.localToWorld(V(sd*.205,.43,0));return arm.ua.getWorldPosition(V(0,0,0)).add(t.sub(d0).multiplyScalar(ak));};
+    rh=remap(rh,-1,this.R);
     this.armIK(this.R,rh,V(-.7,-.6,-.4).applyQuaternion(bq),bd,s);
-    let lh=this.body.localToWorld(V(...p.lh));
+    let lh=remap(this.body.localToWorld(V(...p.lh)),1,this.L);
     if(p.two>0){const grip=this.R.h.getWorldPosition(V(0,0,0)).addScaledVector(bd,-.11*s);lh.lerp(grip,p.two);}
     this.armIK(this.L,lh,V(.7,-.6,-.4).applyQuaternion(bq),null,s);
   }
   armIK(A,T,pole,bd,s){
-    const S=A.ua.getWorldPosition(_v1);const a=UA*s,b=FA*s;
+    const S=A.ua.getWorldPosition(_v1);const a=this.pr.UA*s,b=this.pr.FA*s;
     const D=_v2.subVectors(T,S);let d=D.length();D.normalize();d=clamp(d,.05,a+b-.002);
     const x=(a*a-b*b+d*d)/(2*d),h=Math.sqrt(Math.max(0,a*a-x*x));
     const pn=pole.clone().addScaledVector(D,-pole.dot(D));if(pn.lengthSq()<1e-6)pn.set(0,-1,0);pn.normalize();
@@ -1067,8 +1254,8 @@ class Fighter{
     A.h.updateMatrixWorld(true);
   }
   legIK(L,foot,bq,side,s){
-    const fp=this.body.localToWorld(V(foot.x,foot.y+.05,foot.z));
-    const S=L.th.getWorldPosition(_v1).clone();const a=TH*s,b=SHN*s;
+    const fp=this.body.localToWorld(V(foot.x,foot.y+this.pr.ank,foot.z));
+    const S=L.th.getWorldPosition(_v1).clone();const a=this.pr.TH*s,b=this.pr.SHN*s;
     const D=_v2.subVectors(fp,S);let d=D.length();D.normalize();d=clamp(d,.05,a+b-.002);
     const x=(a*a-b*b+d*d)/(2*d),h=Math.sqrt(Math.max(0,a*a-x*x));
     const pole=V(side*.15,0,1).applyQuaternion(bq);const pn=pole.addScaledVector(D,-pole.dot(D));if(pn.lengthSq()<1e-6)pn.set(0,0,1);pn.normalize();
@@ -1192,19 +1379,20 @@ function clashAt(A,B,max=.3,min=0){let best=9,bp=null;return until(()=>{const c=
     if(d<best-.002){best=d;bp=_c1.clone().lerp(_c2,.5);}else if(best<.6&&d>best+.03)return {p:bp,v:V(0,1,0)};return null;},max,min,()=>{DBG.miss.push('clash:'+A.clipName+'@'+A.ct.toFixed(2));segSeg(A.cB,A.cT,B.cB,B.cT,_c1,_c2);return {p:_c1.clone().lerp(_c2,.5),v:V(0,1,0),miss:1};});}
 function passed(A,D,max=.4){return until(()=>(A.x-D.x)*A.dir>-.15?{p:D.chestW(),v:V(A.dir,-.25,0).normalize()}:null,max,0,()=>({p:D.chestW(),v:V(A.dir,0,0)}));}
 function updChecks(gdt){if(gdt<=0)return;for(let i=CHECKS.length-1;i>=0;i--){const s=CHECKS[i];s.t+=gdt;if(s.t<s.min)continue;const c=s.chk();if(c||s.t>=s.max){CHECKS.splice(i,1);s.res(c||s.fb());}}}
-const REACH={};
-const gapOf=(A,k)=>(REACH[k]>0?REACH[k]:1.5)*(A.cfg.scale||1);
+const CALS={};
+// 体格（prop）ごとに間合いを測ってキャッシュする
+function calFor(cfg){const key=cfg.prop?'p'+JSON.stringify(cfg.prop):'d';if(!CALS[key])CALS[key]=calibrate(Object.assign({},PLAYER,{prop:cfg.prop,scale:1}));return CALS[key];}
+const gapOf=(A,k)=>{const R=calFor(A.cfg).REACH;return (R[k]>0?R[k]:1.5)*(A.cfg.scale||1);};
 function closeIn(A,D,k,dur=.2,e='io',extra=0){const s=(A.cfg.scale||1)/(D.cfg.scale||1);A.go(gapOf(A,k)+extra-Math.max(0,s-1)*1.6-D.endD(),dur,e);}
 function traceClip(pre,cn,end,dt=1/60){const f=new Fighter(PLAYER,-1);f.x=0;f.play(pre);for(let i=0;i<40;i++)f.update(1/60);f.play(cn);const out=[];let t=0;
   while(t<end){f.update(dt);t+=dt;const b=f.root.worldToLocal(f.cB.clone()),tp=f.root.worldToLocal(f.cT.clone()),hp=f.root.worldToLocal(f.R.h.getWorldPosition(V(0,0,0)));out.push([+t.toFixed(3),...[b,tp,hp].map(v=>[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)])]);}f.dispose();return out;}
-const LOCKL={};
 // 鍔迫り合いで刀身が鍔元で十字に交わる間合い
-function lockGap(A,B,s=.3){const sa=A.cfg.scale||1,sb=B.cfg.scale||1,b=LOCKL.b,t=LOCKL.t;
-  const za=(b.z+(t.z-b.z)*s)*sa,ya=(b.y+(t.y-b.y)*s)*sa;const yb0=b.y*sb,yb1=t.y*sb,zb0=b.z*sb,zb1=t.z*sb;const zb=zb0+(ya-yb0)/(yb1-yb0)*(zb1-zb0);return za+zb;}
+function lockGap(A,B,s=.3){const sa=A.cfg.scale||1,sb=B.cfg.scale||1,La=calFor(A.cfg).LOCKL,Lb=calFor(B.cfg).LOCKL,b=La.b,t=La.t;
+  const za=(b.z+(t.z-b.z)*s)*sa,ya=(b.y+(t.y-b.y)*s)*sa;const yb0=Lb.b.y*sb,yb1=Lb.t.y*sb,zb0=Lb.b.z*sb,zb1=Lb.t.z*sb;const zb=zb0+(ya-yb0)/(yb1-yb0)*(zb1-zb0);return za+zb;}
 function lockTo(A,B,dur=.1){const G=lockGap(A,B),m=(A.x+B.x)/2;for(const f of [A,B])f.go((m+f.side*G/2)*f.side,dur);}
 function crossPt(){segSeg(PL.cB,PL.cT,EN.cB,EN.cT,_c1,_c2);return _c1.clone().add(_c2).multiplyScalar(.5);}
-function calibrate(){ // 各技が体の芯まで届く間合いを、実際のポーズを動かして測る
-  const f=new Fighter(PLAYER,-1);f.x=0;const ax0=V(0,0,0),ax1=V(0,0,0),q0=V(0,0,0),q1=V(0,0,0);
+function calibrate(cfg){ // 各技が体の芯まで届く間合いを、実際のポーズを動かして測る
+  const REACH={},LOCKL={};const f=new Fighter(cfg,-1,true);f.x=0;const ax0=V(0,0,0),ax1=V(0,0,0),q0=V(0,0,0),q1=V(0,0,0);
   const R=(pre,cn,wins)=>{f.play(pre);for(let i=0;i<40;i++)f.update(1/60);f.play(cn);let t=0;const segs=wins.map(()=>[]);const end=wins[wins.length-1][2];
     while(t<end){f.update(1/240);t+=1/240;const b=f.root.worldToLocal(f.cB.clone()),tp=f.root.worldToLocal(f.cT.clone());wins.forEach((w,i)=>{if(t>=w[1]&&t<=w[2])segs[i].push([b,tp]);});}
     wins.forEach((w,i)=>{let lo=9,hi=-9;
@@ -1217,13 +1405,13 @@ function calibrate(){ // 各技が体の芯まで届く間合いを、実際の�
   R('ctrStance','counterAct',[['ctr',.3,.5]]);
   R('parryOnly','riposte',[['rip',.08,.28]]);
   f.play('lock');for(let i=0;i<40;i++)f.update(1/60);LOCKL.b=f.root.worldToLocal(f.cB.clone());LOCKL.t=f.root.worldToLocal(f.cT.clone());
-  f.dispose();
+  f.dispose();return {REACH,LOCKL};
 }
 
 /* ================= 演出部品 ================= */
 function ghostFx(f){const mat=new THREE.MeshBasicMaterial({color:f.cfg.trail,transparent:true,opacity:.42,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});mat.userData.noglow=1;
   const g=new THREE.Group();f.body.updateMatrixWorld(true);
-  f.body.traverse(o=>{if(o.isMesh&&o.material!==outlineMat&&o!==f.face&&o.geometry.attributes.position.count>30){const m=new THREE.Mesh(o.geometry,mat);o.matrixWorld.decompose(m.position,m.quaternion,m.scale);g.add(m);}});
+  f.body.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&o.material!==outlineMat&&o!==f.face&&o.geometry.attributes.position.count>30){const m=new THREE.Mesh(o.geometry,mat);o.matrixWorld.decompose(m.position,m.quaternion,m.scale);g.add(m);}});
   addFx(g,.3,k=>{mat.opacity=.42*(1-k)*(1-k);},()=>mat.dispose());}
 function cutMark(p,v,col,len,pw=1){ // 体に走る斬撃線
   const cd=V(0,0,0).subVectors(camera.position,p).normalize();
@@ -1412,7 +1600,7 @@ async function sTradeJabCtr(J,C,dJ,dC){
 }
 async function sTradeHM(H,M,dH,dM){
   cut(SH.wide());H.play('heavyWind');M.play('midWind');await wait(.45);
-  M.play('dash');M.go(.9,.28);closeIn(H,M,'heavy',.42,'io',-.1);H.jump(.6,.44);M.ghost(.2);SFX.dash();dustAt(M);cut(SH.lowSide(3.6,.45));await wait(.2);
+  M.play('dash');{const G=Math.min(gapOf(M,'mid'),gapOf(H,'heavy')-.1);M.go(G/2,.24);H.go(G/2,.24);}H.jump(.6,.44);M.ghost(.2);SFX.dash();dustAt(M);cut(SH.lowSide(3.6,.45));await wait(.2);
   let h=strike(M,H,.35);M.play('midSwing');await wait(.04);H.play('heavyStrike');SFX.swishBig();
   let c=await h;impact(M,H,c,{pw:1,dmg:dH,ono:'ズバッ'});
   h=strike(H,M,.35);c=await h;
@@ -1693,20 +1881,21 @@ function frame(rdt,now){
   lanterns.forEach(l=>{const f=.85+Math.sin(now/90+l.ph)*.08+Math.sin(now/37+l.ph)*.05;l.pl.intensity=.9*f;l.gl.scale.setScalar(1.6*f);});
   updCam(rdt,gdt);
   if(G.phase==='choose'){G.timer-=rdt;$('timerI').style.transform=`scaleX(${Math.max(0,G.timer/12)})`;if(G.timer<=0){const c=['jab','mid','heavy','counter'];choose(c[Math.floor(Math.random()*4)]);}}
-  if(!MAN.on)POST.sample(rdt);POST.render();
+  if(!MAN.on)POST.sample(rdt);camera.updateMatrixWorld();updVRMLight();POST.render();
 }
 
 /* ================= 起動 ================= */
 buildEnv();glowify(scene);POST.init();
 streaks=new Streaks(260);sparks=new PSys(700,{g:-9,drag:2.2});glows=new PSys(400,{g:.6,drag:1.2});dust=new PSys(220,{add:false,g:-.3,drag:3});
 buildPetals();
-calibrate();console.log('reach',JSON.stringify(REACH));
+const REACH=calFor(PLAYER).REACH;console.log('reach',JSON.stringify(REACH));
 PL=new Fighter(PLAYER,-1);makeEnemy(0);
 buildMoves();
-$('loading').style.display='none';
+{const done=()=>{$('loading').style.display='none';};const to=setTimeout(done,15000);
+  if(PLAYER.vrm)loadVRM(PLAYER.vrm).then(t=>{VRMS[PLAYER.vrm]=t;PL.attachVRM(t);}).catch(e=>console.warn('VRM',e)).finally(()=>{clearTimeout(to);done();});else{clearTimeout(to);done();}}
 toTitle();
 requestAnimationFrame(loop);
-window.__kj={scene,camera,POST,traceClip,DBG,REACH,MAN,frame,tick:(n=1,dt=1/60)=>{for(let i=0;i<n;i++)frame(dt,performance.now());},G,T,clashFx,contact,burst,bigText,get PL(){return PL},get EN(){return EN},choose,startMatch,openIntro,cut,SH,CLIPS,resolve,setEnemyMove:m=>{G.eMove=m;}};
+window.__kj={VRMS,scene,camera,POST,traceClip,DBG,REACH,MAN,frame,tick:(n=1,dt=1/60)=>{for(let i=0;i<n;i++)frame(dt,performance.now());},G,T,clashFx,contact,burst,bigText,get PL(){return PL},get EN(){return EN},choose,startMatch,openIntro,cut,SH,CLIPS,resolve,setEnemyMove:m=>{G.eMove=m;}};
 })();
 </script>
 </body>
