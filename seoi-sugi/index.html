@@ -894,7 +894,7 @@ function summarize(fin){
     carried:[...G.stack].sort((a,b)=>b.w-a.w).map(b=>({n:b.n,c:b.c,w:b.w})),fin:fin&&{n:fin.n,c:fin.c},got:G.rec.filter(r=>r.got!==null).length,title:null,maxLoad:G.maxLoad,maxRatio:G.maxRatio,score:Math.round(G.score),forks:G.forks,dear};
 }
 function result(fin){
-  const R=summarize(fin);R.title=titleOf(R.top,R.got);lastRes=R;
+  const R=summarize(fin);R.title=titleOf(R.top,R.got);lastRes=R;const AV=advice(R);
   R.blob=null;R.prep=new Promise(ok=>setTimeout(ok,300)).then(()=>drawCard(R)).then(b=>(R.blob=b)).catch(()=>null);
   const best=store.get();best.plays=(best.plays||0)+1;best.maxAge=Math.max(best.maxAge||0,R.age);best.best=Math.max(best.best||0,R.score);store.set(best);
   track('seoi_end',{age:R.age,faint:R.faint?1:0,top:R.top,score:R.score});
@@ -903,7 +903,7 @@ function result(fin){
   $('resultIn').innerHTML=`
   <div class="res-top">
     <div class="fate">${R.faint?`${R.age}歳まで、がんばった`:'80歳まで、歩ききった'}</div>
-    <p class="praise">${R.faint?`${R.age}歳まで、${R.got}個のものを背負ってきました。<br>倒れたのは、弱いからじゃない。大事なものが、多すぎただけ。`:`${R.got}個のものを背負って、80年を歩いてきました。<br>それだけで、じゅうぶんすごいことです。`}</p>
+    <p class="praise">${AV.praise}</p>
     <div class="k" style="margin-top:10px">あなたの大事なもの</div>
     <div class="big" style="color:${C.col}">${C.n}</div>
     <div class="ttl"><span class="tk">称号</span><b style="color:${C.col}">${esc(R.title.t)}</b><span class="tg">${'★'.repeat(R.title.g)}<i>${'★'.repeat(4-R.title.g)}</i></span>
@@ -924,13 +924,60 @@ function result(fin){
   <div class="res-sec"><h3>受け取らなかったもの（${R.missed.length}つ）</h3><div class="chips">${R.missed.map(x=>chip(x,'miss')).join('')||'<span class="note">なし</span>'}</div></div>
   ${rates.length?`<div class="res-sec"><h3>長く背負い続けた順</h3><div class="rates">${rates.map((x,k)=>`<div class="rate"><span style="color:${CAT[x.c].col}">${CAT[x.c].n}</span><span class="rb"><i style="width:${Math.max(4,Math.round(x.r/rmax*100))}%;background:${CAT[x.c].col}"></i></span><span>${k+1}位</span></div>`).join('')}</div>
     <p class="note">その分類のものを、どれだけ長く背負い続けたかで並べています（プレッシャーは数えません）。</p></div>`:''}
-  <div class="res-sec bye"><p>背負いすぎないで。<br>大事だと感じないものは、下ろしてもいいんだよ。</p><small>あなたが背負ってきたものは、ちゃんと、あなたの人生の深みになっています。</small></div>
+  <div class="res-sec bye"><p>${AV.bye}</p><small>${AV.sub}</small></div>
   <div style="margin-top:16px"><button class="btn" id="shareBtn">結果をXでシェア</button><button class="btn sub" id="againBtn">もう一度、6歳から</button><button class="btn sub" id="titleBtn">タイトルへ</button></div>
   <footer>実況・配信・動画投稿・収益化OK<br><a href="https://red-freegames.github.io/">RED FREE GAMES</a> の他のゲームで遊ぶ</footer>`;
   show('result');$('result').scrollTop=0;
   $('shareBtn').onclick=share;$('againBtn').onclick=start;$('titleBtn').onclick=()=>{running=false;clearWorld();demo();show('title');bestLine()};
 }
 
+/* ===== 結果のやさしいことば：倒れた年齢・最後にいちばん重かったもの・余裕の度合いで変わる ===== */
+const pickOne=a=>a[Math.floor(Math.random()*a.length)];
+const AGE_WORDS=[ // 倒れた年齢ごと
+  [13,['まだ小さいのに、たくさん背負おうとしたね。','子どものうちは、もっと身軽でいいんだよ。']],
+  [20,['勉強も部活も、全部がんばろうとしたんだね。','10代は、全部を持たなくても大丈夫。']],
+  [30,['社会に出て、なんでも引き受けてきたんだね。','断ることも、大事な仕事のひとつだよ。']],
+  [45,['仕事も家のことも、いちばん重い時期を走ってきたね。','ひとりで抱えこまなくていい。']],
+  [60,['たくさんの人を、ずっと支えてきたね。','そろそろ、あなたが支えてもらう番。']],
+  [81,['長い道のりを、ここまでがんばってきたね。','もう、荷物を下ろしてもいい年だよ。']]
+];
+const HEAVY_WORDS={ // 倒れたとき、背中でいちばん重かったもの
+  press: ['プレッシャーは、全部受け止めなくていい。','よけるのも、自分を守る立派な選択です。'],
+  fam:   ['家族のために、がんばりすぎたね。','あなたが倒れたら、家族も悲しい。たまには頼っていいんだよ。'],
+  work:  ['仕事を、ひとりで背負いすぎたね。','仕事の代わりはいても、あなたの代わりはいない。'],
+  dream: ['夢を、いくつも抱えすぎたかも。','夢は、ひとつずつで大丈夫。'],
+  friend:['みんなの誘いに、全部こたえようとしたね。','本当の友だちは、断っても離れていかない。'],
+  money: ['お金のことを、ずっと抱えていたね。','足りなくても、笑える日はちゃんとある。'],
+  seken: ['人の目を、ずっと背負っていたね。','あなたの価値は、だれかの評価では決まらない。'],
+  love:  ['大切な人のために、ひとりでがんばりすぎたね。','重さは、ふたりで分けて持っていい。'],
+  self:  ['自分のための予定も、詰めこみすぎたかも。','何もしない日も、ちゃんと大事な一日です。']
+};
+function advice(R){
+  const got=R.got;
+  if(R.faint){
+    const aw=(AGE_WORDS.find(x=>R.age<x[0])||AGE_WORDS[AGE_WORDS.length-1])[1];
+    // 背中で、いちばん重かった分類
+    const sum={};for(const b of R.carried)sum[b.c]=(sum[b.c]||0)+b.w;
+    const heavy=Object.keys(sum).sort((a,b)=>sum[b]-sum[a])[0]||'press';
+    const hw=HEAVY_WORDS[heavy]||HEAVY_WORDS.press;
+    const lead=pickOne(['倒れたのは、弱いからじゃない。大事なものが、多すぎただけ。','それだけ、まじめに生きてきたということ。','がんばりすぎるくらい、やさしい人なんだと思う。']);
+    return {praise:`${R.age}歳まで、${got}個のものを背負ってきました。<br>${aw[0]}<br>${lead}`,
+      bye:`${hw[0]}<br>${hw[1]}`,
+      sub:`${aw[1]}<br>背負いすぎないで。大事だと感じないものは、下ろしてもいいんだよ。`};
+  }
+  // 80歳まで歩ききった：いちばん重かった日の余裕で変える
+  const r=R.maxRatio;
+  const praise=r<0.7?'ずっと余裕をもって歩いてこられたね。<br>自分にとって何が大事か、ちゃんとわかっていた人。'
+    :r<0.95?'重い日もあったけど、ちゃんと下ろしながら歩いてきたね。<br>それが、いちばんむずかしいことです。'
+    :'何度も限界ぎりぎりで、それでも歩ききったね。<br>本当に、よくがんばりました。';
+  const few=got<25?'<br>たくさんは背負わなかったのは、ちゃんと選んでいたから。':got>=45?'<br>これだけのものを背負えたのは、あなたが強かったから。':'';
+  const dear=R.dear&&R.dear[0];
+  const bye=dear?`「${esc(dear.n)}」は、あなたのかけがえのないもの。<br>これからも、大事にしてね。`
+    :r>=0.95?'もう、肩の力を抜いていいよ。<br>大事だと感じないものは、下ろしてもいいんだよ。'
+    :'これからも、大事なものを大事に。<br>背負いすぎないでね。';
+  return {praise:`${got}個のものを背負って、80年を歩いてきました。<br>${praise}${few}`,bye,
+    sub:'あなたが背負ってきたものは、ちゃんと、あなたの人生の深みになっています。'};
+}
 /* ===== シェア ===== */
 function rrect(x,X,Y,W,H,r){x.beginPath();x.roundRect?x.roundRect(X,Y,W,H,r):x.rect(X,Y,W,H)}
 function fitText(x,t,maxW,size,weight,fam){let s=size;x.font=`${weight} ${s}px ${fam}`;while(x.measureText(t).width>maxW&&s>14){s-=2;x.font=`${weight} ${s}px ${fam}`}return s}
