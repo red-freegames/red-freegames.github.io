@@ -294,7 +294,7 @@ const store={get(){try{return JSON.parse(localStorage.getItem('kengeki-janken-v1
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const rnd=(a,b)=>a+Math.random()*(b-a);
-const EZ={lin:t=>t,io:t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,out:t=>1-Math.pow(1-t,3),in:t=>t*t*t,out2:t=>1-(1-t)*(1-t),back:t=>{const c=1.7;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2)}};
+const EZ={lin:t=>t,io:t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,out:t=>1-Math.pow(1-t,3),in:t=>t*t*t,out2:t=>1-(1-t)*(1-t),back:t=>{const c=1.7;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2)},snap:t=>{const c=1.15;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2)}};
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 
 /* ================= 技とルール ================= */
@@ -355,8 +355,9 @@ scene.fog=new THREE.Fog(0x4a2f5e,20,85);
 const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,400);
 function onResize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();POST.resize();}
 /* ===== ポストエフェクト（光るものだけにブルーム）と画質の自動調整 ===== */
-const GLOW_LAYER=1;
+const GLOW_LAYER=1,OCC_LAYER=2;
 function glowify(o){o.traverse(m=>{const mt=m.material;if(mt&&!mt.userData.noglow&&(mt.blending===THREE.AdditiveBlending||mt.userData.glow))m.layers.enable(GLOW_LAYER);});return o;}
+function occify(o){o.traverse(m=>{const mt=m.material;if(m.isMesh&&mt&&!mt.transparent&&!mt.isShaderMaterial)m.layers.enable(OCC_LAYER);});return o;}
 const POST=(()=>{
   const QL=[{pr:2,bloom:1,sh:2048},{pr:1.7,bloom:1,sh:2048},{pr:1.4,bloom:1,sh:1024},{pr:1.2,bloom:0,sh:1024},{pr:1,bloom:0,sh:1024}];
   const dpr=window.devicePixelRatio||1;let q=0,acc=0,n=0,warm=0;
@@ -366,7 +367,7 @@ const POST=(()=>{
   const comp=sm('uniform sampler2D g,b1,b2;uniform float str;varying vec2 vUv;void main(){vec3 b=texture2D(g,vUv).rgb*.12+texture2D(b1,vUv).rgb*.5+texture2D(b2,vUv).rgb*.65;gl_FragColor=vec4(b*str,1.);}',{g:{value:null},b1:{value:null},b2:{value:null},str:{value:1}},{transparent:true,blending:THREE.AdditiveBlending});
   const qs=new THREE.Scene(),qc=new THREE.OrthographicCamera(-1,1,1,-1,0,1),quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),comp);quad.frustumCulled=false;qs.add(quad);
   const rt=(w,h,d)=>new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:!!d});
-  let g=null,a1,a2,c1,c2;const blk=new THREE.Color(0);
+  let g=null,a1,a2,c1,c2;const blk=new THREE.Color(0),occM=new THREE.MeshBasicMaterial({colorWrite:false});
   function build(){[g,a1,a2,c1,c2].forEach(r=>r&&r.dispose());g=null;if(!QL[q].bloom)return;
     const v=renderer.getDrawingBufferSize(new THREE.Vector2()),w=Math.max(2,v.x>>1),h=Math.max(2,v.y>>1);
     g=rt(w,h,1);a1=rt(w>>1,h>>1);a2=rt(w>>1,h>>1);c1=rt(w>>2,h>>2);c2=rt(w>>2,h>>2);}
@@ -380,7 +381,8 @@ const POST=(()=>{
     resize(){build();},init(){apply();},
     render(){renderer.setRenderTarget(null);renderer.render(scene,camera);if(!g)return;
       const ac=renderer.autoClear,fog=scene.fog,sb=renderer.shadowMap.autoUpdate;renderer.autoClear=false;renderer.shadowMap.autoUpdate=false;
-      camera.layers.set(GLOW_LAYER);renderer.setRenderTarget(g);renderer.setClearColor(blk,1);renderer.clear();renderer.render(scene,camera);camera.layers.set(0);
+      renderer.setRenderTarget(g);renderer.setClearColor(blk,1);renderer.clear();camera.layers.set(OCC_LAYER);scene.overrideMaterial=occM;renderer.render(scene,camera);scene.overrideMaterial=null;
+      camera.layers.set(GLOW_LAYER);renderer.render(scene,camera);camera.layers.set(0);
       down(g,a1);bl(a1,a2);down(a1,c1);bl(c1,c2);
       comp.uniforms.g.value=g.texture;comp.uniforms.b1.value=a1.texture;comp.uniforms.b2.value=c1.texture;quad.material=comp;renderer.setRenderTarget(null);renderer.render(qs,qc);
       renderer.autoClear=ac;renderer.shadowMap.autoUpdate=sb;},
@@ -395,7 +397,54 @@ gradTex.minFilter=gradTex.magFilter=THREE.NearestFilter;gradTex.generateMipmaps=
 const gradSkin=new THREE.DataTexture(new Uint8Array([150,150,150,255,225,225,225,255]),2,1,THREE.RGBAFormat);gradSkin.minFilter=gradSkin.magFilter=THREE.NearestFilter;gradSkin.generateMipmaps=false;gradSkin.needsUpdate=true;
 const toon=(c,o={})=>new THREE.MeshToonMaterial(Object.assign({color:c,gradientMap:gradTex},o));
 const RIM={value:new THREE.Color(0xffc890)};
-const toonR=(c,o={})=>{const m=toon(c,o);m.onBeforeCompile=s=>{s.uniforms.uRim=RIM;s.fragmentShader='uniform vec3 uRim;\n'+s.fragmentShader.replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;','vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;\nfloat rimF=1.0-abs(dot(normal,normalize(vViewPosition)));outgoingLight+=uRim*diffuseColor.rgb*smoothstep(.6,.78,rimF)*(.25+.75*clamp(normal.y+.4,0.,1.));');};m.customProgramCacheKey=()=>'rim';return m;};
+// VRoid(MToon)風: 影色を色付きにして境目をくっきり、リム光、髪の天使の輪、色付きの細い輪郭線
+const MT_PARS=`varying vec3 vViewPosition;
+#ifndef FLAT_SHADED
+varying vec3 vNormal;
+#endif
+uniform vec3 uShadeK;uniform float uShift,uSoft,uLit,uAmbK,uHi;
+struct ToonMaterial{vec3 diffuseColor;};
+void RE_Direct_Toon(const in IncidentLight directLight,const in GeometricContext geometry,const in ToonMaterial material,inout ReflectedLight reflectedLight){
+  float d=dot(geometry.normal,directLight.direction);
+  float t=smoothstep(uShift-uSoft,uShift+uSoft,d);
+  float t2=smoothstep(uShift+.42,uShift+.5,d);
+  vec3 k=mix(uShadeK,vec3(1.0),t)*(1.0+uHi*t2);
+  reflectedLight.directDiffuse+=material.diffuseColor*k*directLight.color*uLit;
+}
+void RE_IndirectDiffuse_Toon(const in vec3 irradiance,const in GeometricContext geometry,const in ToonMaterial material,inout ReflectedLight reflectedLight){
+  reflectedLight.indirectDiffuse+=irradiance*material.diffuseColor*uAmbK*mix(uShadeK,vec3(1.0),.55)/PI;
+}
+#define RE_Direct RE_Direct_Toon
+#define RE_IndirectDiffuse RE_IndirectDiffuse_Toon
+#define Material_LightProbeLOD(material) (0)
+uniform vec3 uRim;uniform float uRing;`;
+const MT_OUT=`vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;
+vec3 vv=normalize(vViewPosition);float nv=clamp(dot(normal,vv),0.,1.);float rimF=1.0-nv;
+outgoingLight+=uRim*diffuseColor.rgb*smoothstep(.62,.74,rimF)*(.2+.8*clamp(normal.y+.4,0.,1.))*.9;
+outgoingLight+=diffuseColor.rgb*vec3(.55,.5,.8)*smoothstep(.55,.9,rimF)*.18;
+if(uRing>0.){float ny=normal.y;float ring=smoothstep(.3,.42,ny)*(1.0-smoothstep(.55,.7,ny))*smoothstep(.35,.7,nv);
+ outgoingLight+=uRing*mix(diffuseColor.rgb*1.6+vec3(.12,.1,.14),vec3(.55,.5,.6),.45)*ring;}`;
+function shadeOf(hex,kind){const c=new THREE.Color(hex),h={};c.getHSL(h);
+  let hh=h.h,ss=h.s,ll=h.l;
+  if(kind==='skin'){hh=hh-.025;ss=Math.min(1,ss*1.25+.08);ll=ll*.78;}
+  else{const tv=.74;let dh=tv-hh;if(dh>.5)dh-=1;if(dh<-.5)dh+=1;hh=(hh+dh*(ss<.08?1:.18)+1)%1;ss=Math.min(1,Math.max(ss*1.1,.22));ll=ll*(ll>.7?.74:.62);}
+  const sc=new THREE.Color().setHSL(hh,ss,ll);
+  return {col:sc,k:new THREE.Vector3(Math.min(1.2,sc.r/Math.max(c.r,.02)),Math.min(1.2,sc.g/Math.max(c.g,.02)),Math.min(1.2,sc.b/Math.max(c.b,.02)))};}
+const toonR=(c,o={})=>{const kind=o.kind;delete o.kind;const ring=o.ring||0;delete o.ring;const shift=o.shift;delete o.shift;delete o.gradientMap;
+  const m=new THREE.MeshToonMaterial(Object.assign({color:c},o));const sh=shadeOf(c,kind);m.userData.shade=sh.col;if(shift!==undefined&&shift<-.3)sh.k.lerp(V(1,1,1),.6);
+  const U={uShadeK:{value:sh.k},uShift:{value:shift!==undefined?shift:kind==='skin'?-.05:.02},uSoft:{value:shift!==undefined&&shift<-.3?.3:kind==='skin'?.07:.035},uLit:{value:.72},uHi:{value:kind==='skin'?0:.05},uAmbK:{value:.5},uRing:{value:ring}};
+  m.userData.mt=U;
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.uniforms.uRim=RIM;
+    s.fragmentShader=s.fragmentShader.replace('#include <lights_toon_pars_fragment>',MT_PARS).replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',MT_OUT);};
+  m.customProgramCacheKey=()=>'mtoon';return m;};
+const OLM=new Map();
+function olFor(mat){if(!mat||!mat.userData||!mat.userData.shade)return outlineMat;
+  const key=mat.userData.shade.getHex();if(OLM.has(key))return OLM.get(key);
+  const c=mat.userData.shade.clone();const h={};c.getHSL(h);c.setHSL(h.h,Math.min(1,h.s*1.1+.1),Math.min(.2,h.l*.42));
+  const m=new THREE.ShaderMaterial({uniforms:{c:{value:c},w:{value:.0075}},
+    vertexShader:'uniform float w;void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);vec3 n=normalize(normalMatrix*normal);mv.xyz+=n*w*clamp(-mv.z/2.6,.55,1.6);gl_Position=projectionMatrix*mv;}',
+    fragmentShader:'uniform vec3 c;void main(){gl_FragColor=vec4(c,1.0);}',side:THREE.BackSide});
+  OLM.set(key,m);return m;}
 const outlineMat=new THREE.ShaderMaterial({
   uniforms:{c:{value:new THREE.Color(0x0e0812)},w:{value:.014}},
   vertexShader:'uniform float w;void main(){vec3 p=position+normal*w;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}',
@@ -710,16 +759,16 @@ function clip(name,keys){CLIPS[name]={keys:keys.map(([t,o,e])=>({t,p:P(o),e:e||'
 clip('stance',[[.25,PZ.stance]]);
 clip('dash',[[.1,PZ.dash]]);
 clip('jabReady',[[.18,PZ.jabReady]]);
-clip('jabThrust',[[.06,PZ.jabThrust,'out'],[.32,PZ.jabThrust],[.55,PZ.jabReady]]);
-clip('jabFlurry',[[.06,PZ.jabThrust,'out'],[.13,PZ.jabRet],[.19,PZ.jabHi,'out'],[.27,PZ.jabRet],[.34,PZ.jabLow],[.42,PZ.jabRise,'out'],[.8,PZ.jabRise],[1.15,PZ.jabReady]]);
+clip('jabThrust',[[.06,PZ.jabThrust,'snap'],[.32,PZ.jabThrust],[.55,PZ.jabReady]]);
+clip('jabFlurry',[[.06,PZ.jabThrust,'out'],[.13,PZ.jabRet],[.19,PZ.jabHi,'out'],[.27,PZ.jabRet],[.34,PZ.jabLow],[.45,PZ.jabRise,'io'],[.8,PZ.jabRise],[1.15,PZ.jabReady]]);
 clip('midWind',[[.22,PZ.midWind]]);
-clip('midSwing',[[.07,PZ.midA,'in'],[.14,PZ.midB,'lin'],[.21,PZ.midC,'lin'],[.36,PZ.midD,'out'],[.85,PZ.midD],[1.15,PZ.stance]]);
+clip('midSwing',[[.07,PZ.midA,'in'],[.14,PZ.midB,'lin'],[.21,PZ.midC,'lin'],[.36,PZ.midD,'snap'],[.85,PZ.midD],[1.15,PZ.stance]]);
 clip('heavyWind',[[.3,PZ.heavyWind]]);
-clip('heavyStrike',[[.07,PZ.heavyA],[.12,PZ.heavyB,'in'],[.17,PZ.heavyC,'out'],[.8,PZ.heavyC],[1.1,PZ.stance]]);
+clip('heavyStrike',[[.07,PZ.heavyA],[.12,PZ.heavyB,'in'],[.17,PZ.heavyC,'snap'],[.8,PZ.heavyC],[1.1,PZ.stance]]);
 clip('ctrStance',[[.25,PZ.ctr]]);
-clip('counterAct',[[.07,PZ.parry,'out'],[.24,PZ.parry],[.31,PZ.ripWind],[.36,PZ.ripTop,'in'],[.44,PZ.ripStrike,'out'],[.85,PZ.ripStrike],[1.15,PZ.stance]]);
+clip('counterAct',[[.07,PZ.parry,'out'],[.24,PZ.parry],[.31,PZ.ripWind],[.36,PZ.ripTop,'in'],[.44,PZ.ripStrike,'snap'],[.85,PZ.ripStrike],[1.15,PZ.stance]]);
 clip('parryOnly',[[.06,PZ.parry,'out'],[.5,PZ.parry]]);
-clip('riposte',[[.08,PZ.ripWind],[.13,PZ.ripTop,'in'],[.21,PZ.ripStrike,'out'],[.7,PZ.ripStrike],[1.0,PZ.stance]]);
+clip('riposte',[[.08,PZ.ripWind],[.13,PZ.ripTop,'in'],[.21,PZ.ripStrike,'snap'],[.7,PZ.ripStrike],[1.0,PZ.stance]]);
 clip('hit',[[.05,PZ.hit,'out'],[.45,PZ.stance]]);
 clip('hitBig',[[.06,PZ.hitBig,'out'],[.45,PZ.slump],[.9,PZ.stance]]);
 clip('down',[[.06,PZ.hitBig,'out'],[.25,PZ.air],[.55,PZ.down,'in'],[.8,PZ.down]]);
@@ -729,7 +778,7 @@ clip('lock',[[.1,PZ.lock]]);
 clip('charge',[[.3,PZ.charge]]);
 PZ.issenMid={...PZ.issen,hp:[0,.62,.25],hr:[.3,.1,0],cr:[.12,0,0],rh:[.05,1.12,.6],bd:[.15,.05,1]};
 PZ.issenEnd={...PZ.issen,hr:[.35,.45,0],cr:[.15,.35,0],rh:[-.5,1.14,.38],bd:[-1,.1,.15],lh:[.35,1.0,-.2]};
-clip('issenCut',[[.03,PZ.issenMid,'in'],[.08,PZ.issenEnd,'out'],[1.0,PZ.issenEnd]]);
+clip('issenCut',[[.03,PZ.issenMid,'in'],[.08,PZ.issenEnd,'snap'],[1.0,PZ.issenEnd]]);
 clip('issen',[[.05,PZ.issen,'out'],[1.0,PZ.issen]]);
 clip('sheath',[[.45,PZ.sheath]]);
 clip('victory',[[.5,PZ.victory]]);
@@ -744,7 +793,7 @@ const geo=(k,f)=>GEO[k]||(GEO[k]=f());
 function pleatCyl(rt,rb,h,seg=36,pl=8,dep=.07){const g=new THREE.CylinderGeometry(rt,rb,h,seg,5,true);const p=g.attributes.position;
   for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),t=.5-p.getY(i)/h,a=Math.atan2(z,x);const tri=Math.abs(((a*pl/Math.PI)%2+2)%2-1)*2-1;const w=1+dep*(.25+t*.75)*tri;p.setX(i,x*w);p.setZ(i,z*w);}
   g.computeVertexNormals();return g;}
-function part(g,mat,parent,x,y,z,ol=true){const m=new THREE.Mesh(g,mat);m.position.set(x,y,z);m.castShadow=true;parent.add(m);if(ol){const o=new THREE.Mesh(g,outlineMat);o.userData.ol=1;m.add(o);}return m;}
+function part(g,mat,parent,x,y,z,ol=true){const m=new THREE.Mesh(g,mat);m.position.set(x,y,z);m.castShadow=true;parent.add(m);if(ol){const o=new THREE.Mesh(g,olFor(mat));o.userData.ol=1;m.add(o);}return m;}
 function mergeGeos(list){ // list:[{g,m:Matrix4}] → 1つの非インデックスジオメトリ
   let n=0;const gs=list.map(o=>{const g=o.g.index?o.g.toNonIndexed():o.g.clone();g.applyMatrix4(o.m);n+=g.attributes.position.count;return g;});
   const P=new Float32Array(n*3),N=new Float32Array(n*3);let off=0;
@@ -753,18 +802,24 @@ function mergeGeos(list){ // list:[{g,m:Matrix4}] → 1つの非インデック�
 const HR=.125,HC=.17; // 頭の半径と中心
 function headDeform(g,r){const p=g.attributes.position;
   for(let i=0;i<p.count;i++){let x=p.getX(i)/r,y=p.getY(i)/r,z=p.getZ(i)/r;
-    if(y<0){const k=Math.pow(-y,1.25);x*=1-.4*k;if(z>0){z*=1-.06*k;}else z*=1-.25*k;y*=1.17;}
+    if(y<0){const k=Math.pow(-y,1.5);x*=1-.34*k;if(z>0){z*=1-.08*k;}else z*=1-.25*k;y*=1.1;}
     if(z<0&&y>-.3)z*=1.07;if(y>0)x*=1.02;
     p.setXYZ(i,x*r,y*r,z*r);}
   g.computeVertexNormals();return g;}
 const sph=(az,el,r)=>V(Math.sin(el)*Math.sin(az)*r,Math.cos(el)*r+HC,Math.sin(el)*Math.cos(az)*r);
 // 髪の房（根元→毛先の円錐）
-function strand(list,az,el0,el1,k1,rad,daz=0,dy=0,flat=1){
-  const a=sph(az,el0,HR*.86),b=sph(az+daz,el1,HR*k1);b.y+=dy;const len=a.distanceTo(b);
-  const g=new THREE.ConeGeometry(rad,len,5,1);if(flat!==1)g.scale(flat,1,.5);g.translate(0,len/2,0);
-  const dir=b.clone().sub(a).normalize(),out=a.clone().sub(V(0,HC,0)).normalize();const zx=out.clone().addScaledVector(dir,-out.dot(dir)).normalize(),xx=V(0,0,0).crossVectors(dir,zx);
-  const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(xx,dir,zx));
-  list.push({g,m:new THREE.Matrix4().compose(a,q,V(1,1,1))});
+function strand(list,az,el0,el1,k1,rad,daz=0,dy=0,flat=1){ // 頭の丸みに沿って曲がる平たい房
+  const N=9,M=10,pos=[],idx=[],r0=HR*.88,r1=HR*k1;
+  const W=rad*(flat!==1?flat*.75:1.3),TK=rad*.5;
+  const at=u=>{const e=lerp(el0,el1,u),z=az+daz*u,r=lerp(r0,r1,Math.pow(u,1.6));const p=sph(z,e,r);p.y+=dy*u;return p;};
+  for(let i=0;i<=N;i++){const u=i/N,p=at(u),pn=at(Math.min(1,u+.02)),pp=at(Math.max(0,u-.02));
+    const T=pn.sub(pp).normalize(),O=p.clone().sub(V(0,HC,0)).normalize();const B=V(0,0,0).crossVectors(T,O).normalize();const Nn=V(0,0,0).crossVectors(B,T).normalize();
+    const w=u<.22?lerp(.72,1,u/.22):Math.pow(Math.max(0,1-(u-.22)/.78),1.25);
+    for(let j=0;j<M;j++){const t=j/M*Math.PI*2,cx=Math.cos(t),cy=Math.sin(t);
+      const q=p.clone().addScaledVector(B,cx*W*w).addScaledVector(Nn,cy*TK*w*(cy>0?1.15:.7));pos.push(q.x,q.y,q.z);}}
+  for(let i=0;i<N;i++)for(let j=0;j<M;j++){const a=i*M+j,b2=i*M+(j+1)%M,c=a+M,d=b2+M;idx.push(a,c,b2,b2,c,d);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+  list.push({g,m:new THREE.Matrix4()});
 }
 function hairStyle(st,L){
   const S=(...a)=>strand(L,...a);
@@ -803,7 +858,7 @@ function drawFace(g,c,ex){
   const f=c.face||{},ec=new THREE.Color(c.eye||c.acc);
   const hx=k=>'#'+k.getHexString();
   const eDark=hx(ec.clone().multiplyScalar(.3)),eMid=hx(ec),eLt=hx(ec.clone().lerp(new THREE.Color(1,1,1),.5));
-  const ink='#1b0f16',EY=f.ey||130,EX=f.ex||41;
+  const ink='#1b0f16',EY=f.ey||132,EX=f.ex||45;
   g.lineCap='round';g.lineJoin='round';
   for(const s of [-1,1]){
     g.save();g.translate(128+s*EX,EY);g.scale(s,1);
@@ -812,23 +867,39 @@ function drawFace(g,c,ex){
     if(ex==='hurt'){g.strokeStyle=ink;g.lineWidth=5.5;g.beginPath();g.moveTo(17,-11);g.lineTo(-10,1);g.lineTo(17,12);g.stroke();}
     else if(ex==='blink'){g.strokeStyle=ink;g.lineWidth=5.5;g.beginPath();g.moveTo(-17,3);g.quadraticCurveTo(2,11,21,0);g.stroke();}
     else{
-      const sh=ex==='shout',top=sh?-3:(f.calm?-4:-13),ir=sh?9:12.5,iy=sh?6:5;
-      g.beginPath();g.moveTo(-17,1);g.quadraticCurveTo(-2,top-7,20,top-1);g.quadraticCurveTo(22,13,6,19);g.quadraticCurveTo(-12,20,-17,1);g.closePath();
-      g.fillStyle='#fff';g.fill();g.save();g.clip();
-      const gr=g.createLinearGradient(0,iy-ir*1.3,0,iy+ir*1.3);gr.addColorStop(0,eDark);gr.addColorStop(.5,eMid);gr.addColorStop(1,eLt);
-      g.fillStyle=gr;g.beginPath();g.ellipse(2,iy,ir,ir*1.32,0,0,7);g.fill();
-      g.fillStyle=ink;g.beginPath();g.ellipse(2,iy+1,ir*.42,ir*.66,0,0,7);g.fill();
-      g.fillStyle='rgba(40,10,30,.3)';g.beginPath();g.ellipse(2,top-4,26,9,0,0,7);g.fill();
-      g.fillStyle='#fff';g.beginPath();g.arc(-3,iy-6,sh?3:4.8,0,7);g.fill();g.beginPath();g.arc(7,iy+8,sh?1.5:2.2,0,7);g.fill();
+      const sh=ex==='shout',top=sh?-4:(f.calm?-6:-13),ir=sh?8.5:11.5,iy=sh?5:4,fem=f.fem;
+      g.save();g.translate(0,4);g.scale(1.3,1.28);
+      const lid=()=>{g.moveTo(-17,2);g.bezierCurveTo(-12,top-4,8,top-8,20,top);};
+      g.beginPath();lid();g.quadraticCurveTo(21,10,10,16);g.quadraticCurveTo(-6,19,-17,2);g.closePath();
+      g.fillStyle='#fffafa';g.fill();g.save();g.clip();
+      g.fillStyle='rgba(120,90,140,.28)';g.beginPath();g.ellipse(2,top-2,26,10,0,0,7);g.fill();
+      const gr=g.createLinearGradient(0,iy-ir*1.35,0,iy+ir*1.35);gr.addColorStop(0,eDark);gr.addColorStop(.42,eMid);gr.addColorStop(.85,eLt);gr.addColorStop(1,eMid);
+      g.fillStyle=gr;g.beginPath();g.ellipse(2,iy,ir,ir*1.3,0,0,7);g.fill();
+      g.strokeStyle=eDark;g.lineWidth=1.6;g.stroke();
+      const rg=g.createRadialGradient(2,iy+ir*.6,0,2,iy+ir*.6,ir*.9);rg.addColorStop(0,'rgba(255,255,255,.55)');rg.addColorStop(1,'rgba(255,255,255,0)');
+      g.fillStyle=rg;g.beginPath();g.ellipse(2,iy+ir*.55,ir*.8,ir*.6,0,0,7);g.fill();
+      g.fillStyle=eDark;g.beginPath();g.ellipse(2,iy+.5,ir*.42,ir*.62,0,0,7);g.fill();
+      g.fillStyle='rgba(15,5,20,.35)';g.beginPath();g.ellipse(2,top+1,24,7,0,0,7);g.fill();
+      g.fillStyle='#fff';g.beginPath();g.ellipse(-3.5,iy-5,sh?2.6:4.2,sh?3.2:5.2,-.3,0,7);g.fill();
+      g.beginPath();g.arc(7,iy+7.5,sh?1.4:2.1,0,7);g.fill();
+      g.globalAlpha=.8;g.beginPath();g.arc(-1,iy+9,1.2,0,7);g.fill();g.globalAlpha=1;
       g.restore();
-      g.fillStyle=ink;g.beginPath();g.moveTo(-20,3);g.quadraticCurveTo(-3,top-12,21,top-4);g.lineTo(25,top+6);g.quadraticCurveTo(4,top-5,-19,6);g.closePath();g.fill();
-      if(f.fem){g.beginPath();g.moveTo(19,top-3);g.lineTo(31,top-6);g.lineTo(23,top+4);g.fill();}
-      g.strokeStyle=ink;g.lineWidth=2;g.beginPath();g.moveTo(1,20);g.lineTo(13,17);g.stroke();
-    }}
+      // 上まぶたの太いライン＋目尻の跳ね
+      g.fillStyle=ink;g.beginPath();g.moveTo(-18,3);g.bezierCurveTo(-13,top-7,8,top-11,21,top-3);
+      g.lineTo(fem?30:25,top+(fem?-6:-2));g.lineTo(22,top+3);g.bezierCurveTo(9,top-3,-11,top-1,-16,5);g.closePath();g.fill();
+      if(fem){g.beginPath();g.moveTo(17,top-3);g.lineTo(27,top-11);g.lineTo(20,top);g.fill();}
+      // 下まつ毛・目尻
+      g.strokeStyle='rgba(60,25,35,.85)';g.lineWidth=1.8;g.beginPath();g.moveTo(3,17.5);g.quadraticCurveTo(13,16,19,8);g.stroke();
+      // 二重線
+      g.strokeStyle='rgba(70,30,40,.55)';g.lineWidth=1.3;g.beginPath();g.moveTo(-8,top-8);g.quadraticCurveTo(6,top-14,18,top-8);g.stroke();
+      g.restore();
+        }}
     g.strokeStyle=f.brow||ink;g.lineWidth=f.thick?7.5:4.5;g.beginPath();
     if(ex==='shout'){g.moveTo(-14,-14);g.lineTo(21,-29);}else if(ex==='hurt'){g.moveTo(-13,-30);g.lineTo(19,-22);}else{g.moveTo(-15,-22);g.quadraticCurveTo(3,-31-(f.fem?2:0),21,-25);}
     g.stroke();g.restore();
   }
+  for(const sx of [128-48,128+48]){const bg=g.createRadialGradient(sx,166,0,sx,166,22);bg.addColorStop(0,f.fem?'rgba(255,110,130,.42)':'rgba(240,120,120,.22)');bg.addColorStop(1,'rgba(255,120,130,0)');g.fillStyle=bg;g.beginPath();g.ellipse(sx,166,24,13,0,0,7);g.fill();
+    if(f.fem){g.strokeStyle='rgba(230,90,110,.45)';g.lineWidth=1.4;for(let i=0;i<3;i++){g.beginPath();g.moveTo(sx-9+i*7,162);g.lineTo(sx-12+i*7,169);g.stroke();}}}
   if(f.scar){g.strokeStyle='rgba(160,50,60,.85)';g.lineWidth=3;g.beginPath();g.moveTo(150,104);g.lineTo(184,162);g.stroke();}
   g.strokeStyle='rgba(150,80,70,.75)';g.lineWidth=2.5;g.beginPath();g.moveTo(129,176);g.lineTo(126,186);g.lineTo(131,187);g.stroke();
   const MY=f.my||214;
@@ -838,11 +909,22 @@ function drawFace(g,c,ex){
   else{g.strokeStyle=ink;g.lineWidth=2.6;g.beginPath();g.moveTo(119,MY);g.quadraticCurveTo(128,MY+(f.smile?5:1.5),138,MY-1);g.stroke();}
 }
 const FACE_G=geo=>headDeform(geo,HR*1.012);
+class Sway{ // 袖・袴のゆれ：重力で垂れ、動きに遅れて付いてきて、少し行き過ぎて戻る
+  constructor(g,par,w,k,lim,tipY){this.g=g;this.par=par;this.w=w;this.k=k;this.lim=lim;this.tip=V(0,tipY,0);this.prev=null;this.r=[0,0];this.v=[0,0];}
+  update(dt){const q=this.par.getWorldQuaternion(_qS).invert();const tp=this.par.localToWorld(_vS.copy(this.tip));
+    const d=V(0,-1,0).applyQuaternion(q).multiplyScalar(this.w).add(V(0,-(1-this.w),0));
+    if(this.prev){const vel=tp.clone().sub(this.prev).divideScalar(dt);if(vel.lengthSq()<400)d.addScaledVector(vel.applyQuaternion(q),-this.k);}else this.prev=V(0,0,0);
+    this.prev.copy(tp);d.normalize();
+    const T=[clamp(Math.atan2(-d.z,-d.y),-this.lim,this.lim),clamp(Math.atan2(d.x,-d.y),-this.lim,this.lim)];
+    const h=Math.min(dt,1/30);for(let i=0;i<2;i++){const a=170*(T[i]-this.r[i])-11*this.v[i];this.v[i]+=a*h;this.r[i]+=this.v[i]*h;}
+    this.g.rotation.set(this.r[0],0,this.r[1]);}
+}
+const _qS=new THREE.Quaternion(),_vS=new THREE.Vector3();
 class Chain{ // 髪束などの物理鎖
   constructor(n,seg,r0,r1,mat){this.n=n;this.seg=seg;this.p=[];this.o=[];this.ms=[];
     for(let i=0;i<n;i++){this.p.push(V(0,0,0));this.o.push(V(0,0,0));}
     for(let i=0;i<n-1;i++){const ra=lerp(r0,r1,i/(n-1)),rb=lerp(r0,r1,(i+1)/(n-1));const g=new THREE.CylinderGeometry(rb,ra,seg*1.15,7);g.translate(0,seg*.5,0);
-      const m=new THREE.Mesh(g,mat);m.castShadow=true;const o=new THREE.Mesh(g,outlineMat);m.add(o);scene.add(m);this.ms.push(m);}
+      const m=new THREE.Mesh(g,mat);m.castShadow=true;m.layers.enable(OCC_LAYER);const o=new THREE.Mesh(g,olFor(mat));m.add(o);scene.add(m);this.ms.push(m);}
     this.init=false;}
   update(anchor,rest,dt,cols){
     if(!this.init){for(let i=0;i<this.n;i++){this.p[i].copy(anchor).addScaledVector(rest,i*this.seg);this.o[i].copy(this.p[i]);}this.init=true;}
@@ -869,15 +951,16 @@ class Fighter{
     this.pose=P({});this.from=P({});this.clip=null;this.ct=0;this.tw=[];this.spinA=0;this.runPh=0;this.lastX=this.x;this.auraOn=0;this.downed=false;
     this.j=[0,0,0,0,0,0];this.ghostT=0;this.ghostAcc=0;this.blinkT=2;this.ex='n';
     this.cB=V(0,0,0);this.cT=V(0,0,0);this.pB=V(0,0,0);this.pT=V(0,0,0);
-    this.ribs=[];this.chains=[];
+    this.ribs=[];this.chains=[];this.cloth=[];
     this.build();this.trail=new Trail(cfg.trail);
-    this.lastTip=null;this.play('stance');this.ct=10;glowify(this.root);glowify(this.trail.mesh);
+    this.lastTip=null;this.play('stance');this.ct=10;glowify(this.root);occify(this.root);glowify(this.trail.mesh);
   }
   build(){
     const c=this.cfg,st=c.style||'pony',s=c.scale||1;
-    const skin=toonR(0xeab89a,{gradientMap:gradSkin}),cl=toonR(c.cloth),cl2=toonR(c.cloth2),dk=toonR(c.dark),dkF=toonR(c.dark,{side:THREE.DoubleSide}),
-      clD=toonR(c.cloth,{side:THREE.DoubleSide}),hairM=toonR(c.hair),acc=toonR(c.acc),inner=toonR(0x1c1620),gold=toonR(0xd8b050),tabi=toonR(0xf0ece4),sole=toonR(0x3a2a22),lac=toonR(0x1a1218);
-    this.mats=[skin,cl,cl2,dk,dkF,clD,hairM,acc,inner,gold,tabi,sole,lac];
+    const hkC=(()=>{const k=new THREE.Color(c.dark),h={};k.getHSL(h);return k.setHSL(h.h,Math.min(1,h.s*1.15+.05),Math.max(h.l*1.3,.16)).getHex();})();
+    const skin=toonR(0xf2c8ae,{kind:'skin'}),cl2D=toonR(c.cloth2,{side:THREE.DoubleSide}),skinF=toonR(0xf2c8ae,{kind:'skin',shift:-.4}),cl=toonR(c.cloth),cl2=toonR(c.cloth2),dk=toonR(hkC),dkF=toonR(hkC,{side:THREE.DoubleSide}),
+      clD=toonR(c.cloth,{side:THREE.DoubleSide}),hairM=toonR(c.hair,{ring:1}),acc=toonR(c.acc),inner=toonR(0x1c1620),gold=toonR(0xd8b050),tabi=toonR(0xf0ece4),sole=toonR(0x3a2a22),lac=toonR(0x1a1218);
+    this.mats=[skin,skinF,cl2D,cl,cl2,dk,dkF,clD,hairM,acc,inner,gold,tabi,sole,lac];
     const body=this.body=new THREE.Group();this.root.add(body);body.scale.setScalar(s);
     const hips=this.hips=new THREE.Group();body.add(hips);
     // 袴（腰）と帯
@@ -899,9 +982,9 @@ class Fighter{
     if(c.armor){for(const sd of [-1,1]){const a=part(geo('sode',()=>new THREE.BoxGeometry(.06,.2,.24)),dk,chest,sd*.27,.4,0);a.rotation.z=sd*.35;const t=part(geo('sodeT',()=>new THREE.BoxGeometry(.065,.03,.245)),acc,a,0,-.1,0,false);}}
     // 頭
     const PR=this.pr;const head=this.head=new THREE.Group();head.position.y=PR.headY;chest.add(head);
-    part(geo('neck',()=>new THREE.CylinderGeometry(.048,.056,.12,16)),skin,head,0,.03,0);
-    part(geo('head2',()=>headDeform(new THREE.SphereGeometry(HR,36,28),HR)),skin,head,0,HC,0);
-    for(const sd of [-1,1]){const e=part(geo('ear',()=>new THREE.SphereGeometry(.028,12,8)),skin,head,sd*.118,HC-.01,-.005,false);e.scale.set(.5,1,.8);}
+    part(geo('neck',()=>new THREE.CylinderGeometry(.038,.046,.12,16)),skin,head,0,.03,0);
+    part(geo('head2',()=>headDeform(new THREE.SphereGeometry(HR,36,28),HR)),skinF,head,0,HC,0);
+    for(const sd of [-1,1]){const e=part(geo('ear',()=>new THREE.SphereGeometry(.028,12,8)),skinF,head,sd*.118,HC-.01,-.005,false);e.scale.set(.5,1,.8);}
     this.faceT={};EXPR.forEach(k=>{this.faceT[k]=canvasTex(512,512,g=>{g.scale(2,2);drawFace(g,c,k);});});
     this.faceM=new THREE.MeshBasicMaterial({map:this.faceT.n,transparent:true,depthWrite:false});
     const face=new THREE.Mesh(geo('face',()=>FACE_G(new THREE.SphereGeometry(HR*1.012,40,30,Math.PI/2-.9,1.8,Math.PI*.28,Math.PI*.5))),this.faceM);face.position.y=HC;face.renderOrder=2;head.add(face);this.face=face;
@@ -927,8 +1010,10 @@ class Fighter{
     const arm=(sd)=>{
       const ua=new THREE.Group();ua.position.set(sd*PR.shX,PR.shY,0);chest.add(ua);
       part(geo('ua',()=>new THREE.CylinderGeometry(.056,.05,UA,14)),skin,ua,0,-UA/2,0,false);
-      part(geo('slv3',()=>pleatCyl(.085,.15,.3,32,5,.06)),clD,ua,0,-.13,0);
-      part(geo('slvR',()=>new THREE.TorusGeometry(.146,.012,6,32)),cl2,ua,0,-.28,0,false).rotation.x=Math.PI/2;
+      const slv=new THREE.Group();ua.add(slv);
+      part(geo('slv3',()=>pleatCyl(.085,.15,.3,32,5,.06)),clD,slv,0,-.13,0);
+      part(geo('slvB',()=>pleatCyl(.1505,.1525,.045,32,5,.06)),cl2D,slv,0,-.262,0,false);
+      this.cloth.push(new Sway(slv,ua,.38,.08,.5,-.26));
       part(geo('elb',()=>new THREE.SphereGeometry(.05,14,10)),skin,ua,0,-UA,0,false);
       const fa=new THREE.Group();fa.position.y=-PR.UA;ua.add(fa);
       part(geo('fa',()=>new THREE.CylinderGeometry(.05,.042,FA,14)),skin,fa,0,-FA/2,0);
@@ -944,7 +1029,7 @@ class Fighter{
     const tsTex=TEX.tsuka||(TEX.tsuka=canvasTex(32,128,g=>{g.fillStyle='#e8e0d0';g.fillRect(0,0,32,128);g.fillStyle='#1c1418';for(let y=-16;y<128;y+=16){g.beginPath();g.moveTo(0,y);g.lineTo(16,y+8);g.lineTo(32,y);g.lineTo(32,y+6);g.lineTo(16,y+14);g.lineTo(0,y+6);g.fill();g.beginPath();g.moveTo(0,y+10);g.lineTo(16,y+18);g.lineTo(0,y+26);g.fill();g.beginPath();g.moveTo(32,y+10);g.lineTo(16,y+18);g.lineTo(32,y+26);g.fill();}}));
     const grip=new THREE.Mesh(geo('grip',()=>{const g=new THREE.CylinderGeometry(.021,.023,.27,14);g.scale(1,1,1.25);return g;}),new THREE.MeshToonMaterial({map:tsTex,gradientMap:gradTex,color:0xffffff}));grip.rotation.x=Math.PI/2;grip.position.z=.02;sw.add(grip);this.mats.push(grip.material);
     const kas=new THREE.Mesh(geo('kas',()=>new THREE.CylinderGeometry(.025,.025,.025,14)),gold);kas.rotation.x=Math.PI/2;kas.position.z=-.115;sw.add(kas);
-    const tsuba=new THREE.Mesh(geo('tsuba3',()=>{const g=new THREE.CylinderGeometry(.062,.062,.016,28);g.scale(1,1,.88);return g;}),toonR(c.tsuba||0x2a2228));tsuba.rotation.x=Math.PI/2;tsuba.position.z=.155;sw.add(tsuba);tsuba.add(new THREE.Mesh(tsuba.geometry,outlineMat));this.mats.push(tsuba.material);
+    const tsuba=new THREE.Mesh(geo('tsuba3',()=>{const g=new THREE.CylinderGeometry(.062,.062,.016,28);g.scale(1,1,.88);return g;}),toonR(c.tsuba||0x2a2228));tsuba.rotation.x=Math.PI/2;tsuba.position.z=.155;sw.add(tsuba);tsuba.add(new THREE.Mesh(tsuba.geometry,olFor(tsuba.material)));this.mats.push(tsuba.material);
     const hab=new THREE.Mesh(geo('hab',()=>new THREE.BoxGeometry(.018,.042,.03)),gold);hab.position.z=.175;sw.add(hab);
     const SORI=.045,BL=.94;
     const bladeG=geo('blade2',()=>{const N=18,pos=[],idx=[];
@@ -967,7 +1052,9 @@ class Fighter{
       part(geo('hkTh2',()=>pleatCyl(.13,.172,TH+.04,32,5,.07)),dkF,th,0,-TH/2,0);
       part(geo('knee',()=>new THREE.SphereGeometry(.15,18,12)),dkF,th,0,-TH,0,false);
       const sh=new THREE.Group();sh.position.y=-PR.TH;th.add(sh);
-      part(geo('hkSh2',()=>pleatCyl(.168,.215,SHN*.84,36,5,.08)),dkF,sh,0,-SHN*.42,0);
+      const hks=new THREE.Group();sh.add(hks);
+      part(geo('hkSh2',()=>pleatCyl(.168,.215,SHN*.84,36,5,.08)),dkF,hks,0,-SHN*.42,0);
+      this.cloth.push(new Sway(hks,sh,.5,.06,.55,-SHN*.8));
       part(geo('ank',()=>new THREE.CylinderGeometry(.045,.05,.16,14)),tabi,sh,0,-SHN+.08,0,false);
       const ft=new THREE.Group();ft.position.y=-PR.SHN;sh.add(ft);
       part(geo('foot3',()=>{const g=new THREE.SphereGeometry(.05,16,10);g.scale(.85,.6,2.1);return g;}),tabi,ft,0,-.02,.05);
@@ -1010,6 +1097,7 @@ class Fighter{
     const run=spd>2.2&&this.y===0&&!this.downed?Math.min(1,(spd-2.2)/3):0;
     if(dt>0)this.runPh+=dt*Math.min(spd,12)*2.4;
     this.apply(run,dt);
+    if(dt>0)for(const c of this.cloth)c.update(dt);
     // 表情
     let ex='n';const cn=this.clipName||'';
     if(/^(hit|hitBig|down|getup|deflect)$/.test(cn)||(this.downed))ex='hurt';
@@ -1226,7 +1314,7 @@ function calibrate(cfg){ // 各技が体の芯まで届く間合いを、実際�
 /* ================= 演出部品 ================= */
 function ghostFx(f){const mat=new THREE.MeshBasicMaterial({color:f.cfg.trail,transparent:true,opacity:.42,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});mat.userData.noglow=1;
   const g=new THREE.Group();f.body.updateMatrixWorld(true);
-  f.body.traverse(o=>{if(o.isMesh&&o.material!==outlineMat&&o!==f.face&&o.geometry.attributes.position.count>30){const m=new THREE.Mesh(o.geometry,mat);o.matrixWorld.decompose(m.position,m.quaternion,m.scale);g.add(m);}});
+  f.body.traverse(o=>{if(o.isMesh&&!o.material.isShaderMaterial&&o!==f.face&&o.geometry.attributes.position.count>30){const m=new THREE.Mesh(o.geometry,mat);o.matrixWorld.decompose(m.position,m.quaternion,m.scale);g.add(m);}});
   addFx(g,.3,k=>{mat.opacity=.42*(1-k)*(1-k);},()=>mat.dispose());}
 function cutMark(p,v,col,len,pw=1){ // 体に走る斬撃線
   const cd=V(0,0,0).subVectors(camera.position,p).normalize();
@@ -1328,7 +1416,7 @@ async function sWinHeavy(A,D,mD,d){
   cut(SH.duel(D,.55,.4,.85,1.7));await wait(.3);
   D.play('parryOnly');const hc=clashAt(A,D,.25);A.play('heavyStrike');SFX.swishBig();
   const cc=await hc;clashImpact(cc.p,1.4,'ガキィン');hitstop(.14);{const q=cc.p.clone();cut(SH.clash(()=>q,{zoom:.95,h:-.2}));}D.play('deflect');D.jolt(-6,0,0);A.go(A.d()-.42,.1);D.go(D.d()-.05,.05);bigText('ガードブレイク','#ffa53a',1);
-  await wait(.05);cut(SH.duel(D,.55,.5,.85,1.5));const h=strike(A,D,.3);const c=await h;
+  await wait(.05);cut(SH.duel(D,.55,.5,.85,1.5));closeIn(A,D,'heavy',.12);A.play('heavyStrike',1.15);SFX.swishBig();const h=strike(A,D,.35);const c=await h;
   cut(SH.hit(c.p,A,3.0,.15,38,-.25));impact(A,D,c,{pw:1.9,dmg:d,big:1,react:3,knock:1.5,ono:'ドンッ'});slowmo(.25,.5);
   crackFx(A.x+A.dir*.9,2.6,A.cfg.trail);ringFx(A.wp(0,.05,.8),3.2,A.cfg.trail,.6);dustAt(A,24,1.4);SFX.boom();shake(.45);vib(80);
   await wait(.3);pan(SH.duel(A,.6,1.4,1.05),.45);await wait(.8);
@@ -1645,8 +1733,9 @@ async function titleDemo(){ // タイトル背景で自動で打ち合う
   while(G.phase==='title'&&my===titleDemo.id){
     await rwait(1600);if(G.phase!=='title'||my!==titleDemo.id)break;
     const seq=[['midSwing','midSwing'],['heavyStrike','parryOnly'],['jabThrust','midSwing']][Math.floor(Math.random()*3)];
-    PL.go(1.0,.3);EN.go(1.0,.3);PL.play('dash');EN.play('dash');await wait(.28);
-    PL.play(seq[0]);EN.play(seq[1]);await wait(.13);clashFx(contact(),.8);await wait(.6);
+    const on=()=>G.phase==='title'&&my===titleDemo.id; // 開始ボタン後は途中でも止める
+    PL.go(1.0,.3);EN.go(1.0,.3);PL.play('dash');EN.play('dash');await wait(.28);if(!on())break;
+    PL.play(seq[0]);EN.play(seq[1]);await wait(.13);if(!on())break;clashFx(contact(),.8);await wait(.6);if(!on())break;
     PL.go(START,.5);EN.go(START,.5);PL.play('stance');EN.play('stance');await wait(.6);
   }
 }
