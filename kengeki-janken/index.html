@@ -785,7 +785,7 @@ clip('victory',[[.5,PZ.victory]]);
 const WIND={jab:'jabReady',mid:'midWind',heavy:'heavyWind',counter:'ctrStance',special:'charge'};
 
 /* ================= 剣士の体 ================= */
-const UA=.3,FA=.28,TH=.44,SHN=.44;
+const UA=.3,FA=.28,TH=.505,SHN=.52,LEG0=.93; // LEG0=ポーズを作ったときの脚の長さ（腿+すね+足首）
 const _v1=V(0,0,0),_v2=V(0,0,0),_v3=V(0,0,0),_v4=V(0,0,0),_v5=V(0,0,0),_v6=V(0,0,0),_q2=new THREE.Quaternion(),_q3=new THREE.Quaternion(),_q4=new THREE.Quaternion(),DOWN=V(0,-1,0),UP=V(0,1,0);
 function aimBone(bone,from,to){_v4.subVectors(to,from).normalize();_q2.setFromUnitVectors(DOWN,_v4);bone.parent.getWorldQuaternion(_q3);bone.quaternion.copy(_q3.invert().multiply(_q2));bone.updateMatrixWorld(true);}
 const GEO={};
@@ -945,7 +945,7 @@ const START=2.6;
 let clock=0;
 class Fighter{
   constructor(cfg,side,probe){
-    this.cfg=cfg;this.probe=probe;this.pr=Object.assign({UA,FA,TH,SHN,shX:.205,shY:.43,headY:.5,thX:.1,thY:-.06,ank:.05},cfg.prop||{});this.side=side;this.dir=-side;
+    this.cfg=cfg;this.probe=probe;this.pr=Object.assign({UA,FA,TH,SHN,shX:.19,shY:.43,headY:.5,thX:.1,thY:-.06,ank:.05},cfg.prop||{});this.side=side;this.dir=-side;
     this.root=new THREE.Group();scene.add(this.root);this.root.rotation.y=this.dir>0?Math.PI/2:-Math.PI/2;
     this.x=side*START;this.y=0;this.z=0;this.hp=100;this.maxhp=100;this.gauge=0;
     this.pose=P({});this.from=P({});this.clip=null;this.ct=0;this.tw=[];this.spinA=0;this.runPh=0;this.lastX=this.x;this.auraOn=0;this.downed=false;
@@ -964,9 +964,9 @@ class Fighter{
     const body=this.body=new THREE.Group();this.root.add(body);body.scale.setScalar(s);
     const hips=this.hips=new THREE.Group();body.add(hips);
     // 袴（腰）と帯
-    const hk=part(geo('hkTop',()=>pleatCyl(.17,.24,.26,36,7,.05)),dkF,hips,0,-.07,0);hk.scale.z=.78;
+    const hk=part(geo('hkTop',()=>pleatCyl(.16,.225,.26,36,7,.05)),dkF,hips,0,-.07,0);hk.scale.z=.78;
     part(geo('pelv',()=>new THREE.BoxGeometry(.28,.14,.19)),dk,hips,0,-.03,0,false);
-    const obi=part(geo('obi',()=>new THREE.CylinderGeometry(.168,.172,.11,28)),acc,hips,0,.07,0);obi.scale.z=.76;
+    const obi=part(geo('obi',()=>new THREE.CylinderGeometry(.158,.162,.11,28)),acc,hips,0,.07,0);obi.scale.z=.76;
     const knot=part(geo('knot3',()=>{const g=new THREE.SphereGeometry(.05,14,10);g.scale(1.5,.75,.6);return g;}),acc,hips,0,.07,-.14);knot.rotation.z=.15;
     // 鞘（左腰）
     const saya=this.saya=new THREE.Group();saya.position.set(.17,.06,.1);saya.rotation.set(-.42,.12,0);hips.add(saya);
@@ -975,10 +975,10 @@ class Fighter{
     part(geo('koj',()=>new THREE.BoxGeometry(.038,.05,.05)),gold,saya,0,0,-.9,false);
     // 胴（着物）
     const chest=this.chest=new THREE.Group();chest.position.y=.1;hips.add(chest);
-    const torso=part(geo('torso2',()=>new THREE.LatheGeometry([V(.0,-.02,0),V(.158,-.02,0),V(.17,.08,0),V(.2,.24,0),V(.207,.34,0),V(.18,.43,0),V(.11,.48,0),V(.05,.5,0)].map(p=>new THREE.Vector2(p.x,p.y)),32)),cl,chest,0,0,0);torso.scale.z=.7;
+    const torso=part(geo('torso2',()=>new THREE.LatheGeometry([V(.0,-.02,0),V(.15,-.02,0),V(.152,.08,0),V(.178,.24,0),V(.19,.34,0),V(.168,.43,0),V(.1,.48,0),V(.05,.5,0)].map(p=>new THREE.Vector2(p.x,p.y)),32)),cl,chest,0,0,0);torso.scale.z=.7;
     const vneck=part(geo('vneck',()=>new THREE.BoxGeometry(.1,.14,.02)),inner,chest,0,.4,.115,false);vneck.rotation.x=-.25;
     for(const sd of [-1,1]){const l=part(geo('lap2',()=>new THREE.BoxGeometry(.05,.36,.022)),cl2,chest,sd*.045,.32,.138,false);l.rotation.set(-.12,0,sd*.38);}
-    for(const sd of [-1,1])part(geo('shp',()=>new THREE.SphereGeometry(.095,20,14)),cl,chest,sd*.2,.43,0);
+    for(const sd of [-1,1])part(geo('shp',()=>new THREE.SphereGeometry(.088,20,14)),cl,chest,sd*.185,.43,0);
     if(c.armor){for(const sd of [-1,1]){const a=part(geo('sode',()=>new THREE.BoxGeometry(.06,.2,.24)),dk,chest,sd*.27,.4,0);a.rotation.z=sd*.35;const t=part(geo('sodeT',()=>new THREE.BoxGeometry(.065,.03,.245)),acc,a,0,-.1,0,false);}}
     // 頭
     const PR=this.pr;const head=this.head=new THREE.Group();head.position.y=PR.headY;chest.add(head);
@@ -1049,11 +1049,11 @@ class Fighter{
     const leg=(sd)=>{
       const th=new THREE.Group();th.position.set(sd*PR.thX,PR.thY,0);hips.add(th);
       part(geo('th',()=>new THREE.CylinderGeometry(.09,.1,TH,14)),dk,th,0,-TH/2,0,false);
-      part(geo('hkTh2',()=>pleatCyl(.13,.172,TH+.04,32,5,.07)),dkF,th,0,-TH/2,0);
-      part(geo('knee',()=>new THREE.SphereGeometry(.15,18,12)),dkF,th,0,-TH,0,false);
+      part(geo('hkTh2',()=>pleatCyl(.12,.16,TH+.04,32,5,.07)),dkF,th,0,-TH/2,0);
+      part(geo('knee',()=>new THREE.SphereGeometry(.138,18,12)),dkF,th,0,-TH,0,false);
       const sh=new THREE.Group();sh.position.y=-PR.TH;th.add(sh);
       const hks=new THREE.Group();sh.add(hks);
-      part(geo('hkSh2',()=>pleatCyl(.168,.215,SHN*.84,36,5,.08)),dkF,hks,0,-SHN*.42,0);
+      part(geo('hkSh2',()=>pleatCyl(.152,.198,SHN*.84,36,5,.08)),dkF,hks,0,-SHN*.42,0);
       this.cloth.push(new Sway(hks,sh,.5,.06,.55,-SHN*.8));
       part(geo('ank',()=>new THREE.CylinderGeometry(.045,.05,.16,14)),tabi,sh,0,-SHN+.08,0,false);
       const ft=new THREE.Group();ft.position.y=-PR.SHN;sh.add(ft);
@@ -1127,7 +1127,7 @@ class Fighter{
     const p=this.pose,br=Math.sin(clock*2.4+this.side)*.012,j=this.j;
     this.root.position.set(this.x,this.y,this.z);
     this.body.rotation.y=this.spinA;
-    this.hips.position.set(p.hp[0],p.hp[1]+br-run*.06,p.hp[2]);
+    const LK=(this.pr.TH+this.pr.SHN+this.pr.ank)/LEG0,dY=p.hp[1]*(LK-1);this.hips.position.set(p.hp[0],p.hp[1]+dY+br-run*.06,p.hp[2]);
     this.hips.rotation.set(p.hr[0]+run*.3+j[0]*.5,p.hr[1]+j[2]*.4,p.hr[2]+j[4]*.5);
     this.chest.rotation.set(p.cr[0]+br*1.5+j[0]*.8,p.cr[1]+j[2],p.cr[2]+j[4]);
     this.head.rotation.set(p.nr[0]-(p.hr[0]+p.cr[0]+run*.3)*.6+j[0]*.7,p.nr[1]-(p.hr[1]+p.cr[1]),p.nr[2]+j[4]*.5);
@@ -1136,11 +1136,11 @@ class Fighter{
     const s=this.cfg.scale||1;
     const sr=Math.sin(this.runPh),fr=V(p.fr[0],p.fr[1]+Math.max(0,sr)*.18*run,p.fr[2]+sr*.32*run),fl=V(p.fl[0],p.fl[1]+Math.max(0,-sr)*.18*run,p.fl[2]-sr*.32*run);
     this.legIK(this.FR,fr,bq,-1,s);this.legIK(this.FL,fl,bq,1,s);
-    let rh=this.body.localToWorld(V(...p.rh));const bd=V(...p.bd).normalize().applyQuaternion(bq);const ak=(this.pr.UA+this.pr.FA)/(UA+FA);
+    let rh=this.body.localToWorld(V(p.rh[0],p.rh[1]+dY,p.rh[2]));const bd=V(...p.bd).normalize().applyQuaternion(bq);const ak=(this.pr.UA+this.pr.FA)/(UA+FA);
     const remap=(t,sd,arm)=>{if(ak===1&&this.pr.shY===.43)return t;const d0=this.chest.localToWorld(V(sd*.205,.43,0));return arm.ua.getWorldPosition(V(0,0,0)).add(t.sub(d0).multiplyScalar(ak));};
     rh=remap(rh,-1,this.R);
     this.armIK(this.R,rh,V(-.7,-.6,-.4).applyQuaternion(bq),bd,s);
-    let lh=remap(this.body.localToWorld(V(...p.lh)),1,this.L);
+    let lh=remap(this.body.localToWorld(V(p.lh[0],p.lh[1]+dY,p.lh[2])),1,this.L);
     if(p.two>0){const grip=this.R.h.getWorldPosition(V(0,0,0)).addScaledVector(bd,-.11*s);lh.lerp(grip,p.two);}
     this.armIK(this.L,lh,V(.7,-.6,-.4).applyQuaternion(bq),null,s);
   }
