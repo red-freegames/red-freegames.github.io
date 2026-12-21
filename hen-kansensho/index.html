@@ -342,6 +342,8 @@ textarea{width:100%;border:2.5px solid var(--line);border-radius:12px;padding:10
 .bigp{font-size:15px;font-weight:900;margin-top:8px}
 .bigp b{font-size:44px;color:var(--pink);font-variant-numeric:tabular-nums;line-height:1}
 .wline{font-size:15px;font-weight:800;margin-top:6px}
+.town{display:block;width:100%;aspect-ratio:600/320;margin-top:10px;border-radius:10px}
+.tcap{font-size:12px;color:#8b7480;font-weight:800;text-align:center;margin-top:4px}
 .ttl{margin-top:10px;border-top:2px dashed #e5d6de;padding-top:8px;font-size:13px;font-weight:900;color:var(--sub)}
 .ttl b{display:block;font-size:24px;line-height:1.35;color:var(--ink);margin-top:2px}
 .desc{font-size:13.5px;white-space:pre-wrap;background:#fffaf0;border-radius:10px;padding:8px 10px;margin-top:8px}
@@ -2691,7 +2693,7 @@ const reqTop = reqForm($('reqTop'));
 let reqRes = null;
 
 /* ---------- 確認 ---------- */
-let AN = null, SIM = null, timer = 0, speed = 650, EN = null;
+let AN = null, SIM = null, timer = 0, speed = 650, EN = null, SC = null;
 function gauge(label, v, col, desc) {
   return `<div class="gauge"><div class="gh"><span>${label}</span><b>${v}</b></div><div class="gbar"><i style="background:${col}" data-w="${clamp(v, 0, 100)}"></i></div><div class="gd">${desc}</div></div>`;
 }
@@ -2856,9 +2858,13 @@ function finish() {
       <p class="rsym">${esc(AN.stShort)}</p></div>
     <div class="rblk"><p class="rlab">感染結果 <span class="endb">${esc(EN.n)}</span></p>
       <p class="bigp">世界の <b>${esc(EN.pc)}</b> が感染</p>
-      <p class="wline">${esc(EN.world)}</p></div>
+      <p class="wline">${esc(EN.world)}</p>
+      <canvas id="townCv" class="town" aria-label="感染後の街の一角"></canvas>
+      <p class="tcap">${EN.day}日目の、とある街の一角</p></div>
     <div class="rblk"><p class="rlab">称号${isNew ? '<span class="newb">NEW</span>' : ''}</p>
       <p class="rttl">${esc(EN.title)}</p></div>`;
+  SC = townScene(AN, SIM, EN);
+  mountTown($('townCv'), SC);
   const txt = shareText(AN, EN), url = shareUrl(AN.input);
   makeShareCard(txt + '\n' + url);
   reqRes = reqForm($('reqRes'), AN.matched ? '' : AN.input);
@@ -2869,10 +2875,280 @@ $('againBtn').onclick = () => { stopStages(); startSim(); };
 $('newBtn').onclick = () => { stopStages(); $('symIn').value = ''; renderEnds(); show('sTop'); try { history.replaceState(null, '', location.pathname); } catch (e) {} $('symIn').focus(); };
 $('startBtn').onclick = startSim;
 
+/* ---------- 街の一角（感染後の世界を、街の人たちで見せる） ---------- */
+// 600×320 の座標で描く。t は秒（結果画面では動かす、シェア画像では 0.6 で止める）
+const TOWN_W = 600, TOWN_H = 320;
+const TOWN_SAY = {
+  kanzen: ['これが、ふつう', 'みんな同じだね'],
+  kaimetsu: ['うそでしょ…', '街がお休みしてる'],
+  heiwa: ['いい街になったね', 'なんだか平和'],
+  oogiri: ['もう慣れた', 'これが今のふつう'],
+  chuto: ['最近よく見るね', '自分は大丈夫かな'],
+  soku: ['ワクチン打ってきた', 'もう終わったんだって'],
+  muhuu: ['…いま何かいた？', '気のせいかな'],
+};
+function townScene(an, S, en) {
+  // 最後にいた段階の見た目（潜伏中なら、感染者もふつうに見える）
+  const ph = an.phases && an.phases[S.ph || 0];
+  const latent = !!(ph && ph.latent);
+  const v = ph && !latent && ph.a && ph.a.vis3d ? ph.a.vis3d : an.vis3d;
+  const ids = (ph && ph.a && ph.a.parts ? ph.a.parts : an.parts || []).map(p => p.id);
+  const g = en.id === 'soku' || en.id === 'chuto' && S.done === 'vac' ? Math.max(S.global, S.peak || 0) : S.global;
+  const R = rng((an.hash ^ 0x7a3c11) >>> 0), N = 8;
+  // 何人が症状を出しているか（ワクチンで治ったあとは、少しだけ残す）
+  let n = Math.round(g * N);
+  if (S.done === 'vac') n = Math.min(n, en.id === 'soku' ? 0 : 2);
+  if (g > 0.0005 && n === 0 && en.id !== 'soku') n = 1;
+  n = clamp(n, 0, N);
+  const order = Array.from({ length: N }, (_, i) => i).sort(() => R() - 0.5);
+  const inf = new Set(order.slice(0, n));
+  const people = Array.from({ length: N }, (_, i) => ({
+    x: 46 + i * 72 + (R() - 0.5) * 18, back: i % 2 === 1, inf: inf.has(i),
+    hue: Math.floor(R() * 360), skin: ['#ffd9b8', '#f3c49a', '#e0a87c', '#c98d62'][Math.floor(R() * 4)],
+    hair: ['#3a2a33', '#6b4a2f', '#1f1a1d', '#b07a3a', '#8a8a8a'][Math.floor(R() * 5)], ph: R() * 6.28, dir: R() < 0.5 ? -1 : 1,
+  }));
+  const say = TOWN_SAY[en.id] || TOWN_SAY.oogiri;
+  const sayer = people.find(p => !p.inf) || people[0];
+  return { v, ids, latent, people, end: en.id, vacDone: S.done === 'vac', text: say[Math.floor(R() * say.length)], sayer, st: an.stShort, name: an.name, day: S.day, hue: v.hue || 330 };
+}
+function drawTown(ctx, sc, t) {
+  const W = TOWN_W, H = TOWN_H, F = '"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif';
+  const ink = '#3a2a33', dark = sc.end === 'kaimetsu' || sc.end === 'kanzen';
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+  // 空
+  const sky = ctx.createLinearGradient(0, 0, 0, 200);
+  if (dark) { sky.addColorStop(0, '#5b4a7a'); sky.addColorStop(1, '#f0a37a'); }
+  else if (sc.end === 'heiwa') { sky.addColorStop(0, '#9fdcff'); sky.addColorStop(1, '#fff0f6'); }
+  else if (sc.end === 'muhuu' || sc.end === 'soku') { sky.addColorStop(0, '#b8e4ff'); sky.addColorStop(1, '#eef9ff'); }
+  else { sky.addColorStop(0, '#ffd8a8'); sky.addColorStop(1, '#fff6e9'); }
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  // 雲（ゆっくり流れる）
+  ctx.fillStyle = 'rgba(255,255,255,.75)';
+  [[80, 34, 1], [330, 22, .8], [520, 46, .9]].forEach(([x, y, s]) => {
+    const cx = ((x + t * 6 * s) % (W + 120)) - 60;
+    ctx.beginPath(); ctx.ellipse(cx, y, 34 * s, 11 * s, 0, 0, 7); ctx.ellipse(cx + 18 * s, y - 7 * s, 20 * s, 10 * s, 0, 0, 7); ctx.fill();
+  });
+  // 建物：左から 店・ビル（電光掲示板）・カフェ・家
+  const bld = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.strokeRect(x, y, w, h); };
+  const win = (x, y, w, h, lit) => { ctx.fillStyle = lit ? '#fff2a8' : '#cdeaf7'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h); };
+  const closed = dark;
+  // 店（パン屋）
+  bld(14, 96, 150, 120, '#ffe7c2');
+  for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? '#fff' : '#ff8fa8'; ctx.beginPath(); ctx.moveTo(14 + i * 25, 120); ctx.lineTo(39 + i * 25, 120); ctx.lineTo(39 + i * 25, 134); ctx.arc(26.5 + i * 25, 134, 12.5, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.stroke(); }
+  ctx.fillStyle = ink; ctx.font = `900 15px ${F}`; ctx.textAlign = 'center'; ctx.fillText('パン', 89, 114);
+  if (closed) { ctx.fillStyle = '#b9b3c2'; ctx.fillRect(24, 150, 130, 66); ctx.strokeStyle = ink; ctx.lineWidth = 2; for (let y = 156; y < 216; y += 8) { ctx.beginPath(); ctx.moveTo(24, y); ctx.lineTo(154, y); ctx.stroke(); } ctx.fillStyle = '#fff'; ctx.fillRect(40, 166, 98, 30); ctx.strokeRect(40, 166, 98, 30); ctx.fillStyle = ink; ctx.font = `800 11px ${F}`; ctx.fillText('しばらく', 89, 179); ctx.fillText('お休みします', 89, 192); }
+  else { win(28, 152, 56, 46, false); win(96, 152, 56, 64, false); }
+  // ビル＋電光掲示板
+  bld(176, 22, 166, 194, '#e3e6f2');
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) win(190 + c * 38, 132 + r * 40, 26, 28, dark && (r + c) % 2 === 0);
+  ctx.fillStyle = '#2b1d27'; ctx.fillRect(188, 36, 142, 78); ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.strokeRect(188, 36, 142, 78);
+  ctx.save(); ctx.beginPath(); ctx.rect(192, 40, 134, 70); ctx.clip();
+  ctx.fillStyle = '#ffd24a'; ctx.font = `900 12px ${F}`; ctx.textAlign = 'left';
+  const head = sc.end === 'soku' || sc.vacDone ? 'ワクチン完成' : sc.end === 'muhuu' ? '本日のニュース' : '流行中';
+  ctx.fillText(head, 198, 56);
+  ctx.fillStyle = '#fff'; ctx.font = `800 13px ${F}`;
+  const tick = '「' + sc.name + '」 ' + (sc.end === 'soku' ? 'すでに撲滅' : sc.st) + '　';
+  const tw = ctx.measureText(tick).width;
+  const off = (t * 40) % tw;
+  ctx.fillText(tick + tick + tick, 198 - off, 78);
+  ctx.fillStyle = '#ff8fb0'; ctx.font = `800 11px ${F}`; ctx.fillText(sc.day + '日目', 198, 100);
+  ctx.restore();
+  // カフェ
+  bld(354, 74, 130, 142, '#d9f2e2');
+  ctx.fillStyle = '#5fbf8a'; ctx.fillRect(348, 120, 142, 16); ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.strokeRect(348, 120, 142, 16);
+  ctx.fillStyle = ink; ctx.font = `900 14px ${F}`; ctx.textAlign = 'center'; ctx.fillText('喫茶', 419, 104);
+  if (closed) { ctx.fillStyle = '#fff'; ctx.fillRect(374, 150, 90, 22); ctx.strokeRect(374, 150, 90, 22); ctx.fillStyle = ink; ctx.font = `800 11px ${F}`; ctx.fillText('臨時休業', 419, 166); win(376, 178, 86, 30, false); }
+  else { win(366, 148, 50, 40, true); win(426, 148, 46, 68, false); }
+  // 家
+  bld(496, 128, 96, 88, '#ffe0ea');
+  ctx.fillStyle = '#e0607e'; ctx.beginPath(); ctx.moveTo(488, 130); ctx.lineTo(544, 92); ctx.lineTo(600, 130); ctx.closePath(); ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.stroke();
+  win(512, 146, 30, 26, dark); win(552, 146, 30, 26, false);
+  // 平和なら花、ワクチンなら案内板
+  if (sc.end === 'heiwa') for (let i = 0; i < 9; i++) { const x = 20 + i * 68, y = 214; ctx.fillStyle = `hsl(${(i * 47) % 360},85%,72%)`; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(x + Math.cos(k * 1.256) * 5, y + Math.sin(k * 1.256) * 5, 4, 0, 7); ctx.fill(); } ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill(); }
+  if (sc.end === 'soku' || sc.vacDone) { ctx.fillStyle = '#fff'; ctx.fillRect(500, 178, 84, 30); ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.strokeRect(500, 178, 84, 30); ctx.fillStyle = '#2b6fd6'; ctx.font = `900 11px ${F}`; ctx.textAlign = 'center'; ctx.fillText('ワクチン', 542, 191); ctx.fillText('接種会場', 542, 204); }
+  // 歩道と車道
+  ctx.fillStyle = '#e8ddd2'; ctx.fillRect(0, 216, W, 70);
+  ctx.strokeStyle = '#cbbcae'; ctx.lineWidth = 2; for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 216); ctx.lineTo(x - 10, 286); ctx.stroke(); }
+  ctx.fillStyle = '#8f8a96'; ctx.fillRect(0, 286, W, 34);
+  ctx.fillStyle = '#fff'; for (let x = 10; x < W; x += 60) ctx.fillRect(x, 300, 30, 5);
+  ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 216); ctx.lineTo(W, 216); ctx.moveTo(0, 286); ctx.lineTo(W, 286); ctx.stroke();
+  // 人（奥の列→手前の列）
+  const lying = p => p.inf && !sc.latent && sc.v.anim === 'sleep' ? 0 : 1;
+  sc.people.slice().sort((a, b) => (b.back - a.back) || (lying(a) - lying(b))).forEach(p => drawPerson(ctx, sc, p, t));
+  // ひとこと
+  const sp = sc.sayer, bx = clamp(sp.x, 70, W - 70), by = sp.back ? 150 : 162;
+  ctx.font = `800 13px ${F}`; const bw = ctx.measureText(sc.text).width + 20;
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = ink; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx - bw / 2, by - 30, bw, 26, 10) : ctx.rect(bx - bw / 2, by - 30, bw, 26); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(bx - 6, by - 5); ctx.lineTo(bx, by + 4); ctx.lineTo(bx + 6, by - 5); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.fillRect(bx - 5, by - 7, 10, 3);
+  ctx.fillStyle = ink; ctx.textAlign = 'center'; ctx.fillText(sc.text, bx, by - 12);
+  ctx.restore();
+  ctx.strokeStyle = ink; ctx.lineWidth = 4; ctx.strokeRect(2, 2, W - 4, H - 4);
+  ctx.textAlign = 'left';
+}
+function drawPerson(ctx, sc, p, t) {
+  const ink = '#3a2a33', v = sc.v, sick = p.inf && !sc.latent;
+  const anim = sick ? v.anim : 'walk', face = sick ? v.face : (sc.end === 'kaimetsu' && !p.inf ? 'shock' : sc.end === 'muhuu' ? 'think' : 'smile');
+  const acc = sick ? v.acc || [] : [], has = a => acc.includes(a);
+  const ph = t * 4 + p.ph, s = (p.back ? 0.78 : 1) * (sick && (anim === 'small' || anim === 'tiny') ? 0.6 : 1);
+  let gy = p.back ? 238 : 274, x = p.x, dy = 0, tilt = 0, dir = p.dir;
+  let aL = 20, aR = -20, lg = Math.sin(ph) * 18;
+  const skinA = acc.find(a => a.startsWith('skin:'));
+  const skin = skinA ? skinA.slice(5) : p.skin, shirt = sick ? `hsl(${(sc.hue + 20) % 360},70%,64%)` : `hsl(${p.hue},45%,72%)`;
+  switch (sick ? anim : 'walk') {
+    case 'walk': x += Math.sin(t * 0.8 + p.ph) * 6; dy = -Math.abs(Math.sin(ph)) * 2; aL = 20 + Math.sin(ph) * 25; aR = -20 + Math.sin(ph) * 25; break;
+    case 'dance': dy = -Math.abs(Math.sin(ph)) * 10; aL = 150 + Math.sin(ph) * 30; aR = -150 + Math.sin(ph) * 30; tilt = Math.sin(ph) * 0.15; lg = Math.sin(ph * 2) * 22; break;
+    case 'jump': dy = -Math.abs(Math.sin(ph * 0.8)) * 24; aL = 150; aR = -150; lg = 0; break;
+    case 'wave': aR = -150 + Math.sin(ph * 2) * 20; lg = 0; break;
+    case 'flex': aL = 110; aR = -110; dy = -Math.abs(Math.sin(ph)) * 3; lg = 8; break;
+    case 'spin': dir = Math.sin(ph) > 0 ? 1 : -1; aL = 90; aR = -90; lg = 0; break;
+    case 'float': dy = -22 - Math.sin(ph * 0.6) * 6; aL = 70; aR = -70; lg = 12; break;
+    case 'shake': case 'shiver': case 'wobble': x += Math.sin(ph * 5) * 2.5; tilt = anim === 'wobble' ? Math.sin(ph) * 0.2 : 0; lg = 0; aL = 30; aR = -30; break;
+    case 'robot': case 'zombie': aL = 90 * dir; aR = 90 * dir; lg = Math.sin(ph * 0.5) * 10; tilt = anim === 'zombie' ? 0.12 * dir : 0; x += Math.sin(t * 0.6 + p.ph) * 4; break;
+    case 'bow': tilt = 0.45 * dir; aL = 5; aR = -5; lg = 0; break;
+    case 'old': tilt = 0.25 * dir; aL = 30; aR = -30; lg = Math.sin(ph * 0.5) * 8; break;
+    case 'think': aR = -160; lg = 0; break;
+    case 'phone': case 'eat': aR = -165; lg = 0; break;
+    case 'sing': aR = -100; aL = 40; lg = 0; dy = -Math.abs(Math.sin(ph)) * 2; break;
+    case 'angry': aL = 160 + Math.sin(ph * 3) * 10; aR = -160 - Math.sin(ph * 3) * 10; dy = -Math.abs(Math.sin(ph * 2)) * 4; lg = 0; break;
+    case 'cry': aL = 165; aR = -165; lg = 0; break;
+    case 'hide': case 'sit': gy += 12; lg = 30; aL = 40; aR = -40; break;
+    case 'sneeze': tilt = Math.sin(ph) > 0.7 ? 0.25 * dir : -0.05 * dir; lg = 0; break;
+    case 'sleep': x = clamp(x, 100, 500); dir = x < 300 ? -1 : 1; break;
+    default: dy = -Math.abs(Math.sin(ph)) * 3; lg = 0;
+  }
+  ctx.save();
+  ctx.translate(x, gy);
+  ctx.scale(s, s);
+  // 影
+  ctx.fillStyle = 'rgba(58,42,51,.18)'; ctx.beginPath(); if (anim === 'sleep' && sick) ctx.ellipse(-dir * 40, 0, 46, 5, 0, 0, 7); else ctx.ellipse(0, 0, 15, 4, 0, 0, 7); ctx.fill();
+  // 症状のオーラ（色の粒が上へ）
+  if (sick) for (let k = 0; k < 4; k++) {
+    const q = (t * 0.5 + k / 4 + p.ph) % 1;
+    ctx.globalAlpha = 1 - q; ctx.fillStyle = `hsl(${(sc.hue + k * 40) % 360},85%,66%)`;
+    ctx.beginPath(); ctx.arc(Math.sin(k * 2.1 + p.ph) * 18 - (anim === 'sleep' ? dir * 40 : 0), (anim === 'sleep' ? -20 : -60) - q * 50 + dy, 3.5, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  if (sick && anim === 'sleep') {
+    // 横になる（眠る・ばったり・ぽっくり）。頭は街の内側に向ける
+    ctx.translate(0, -8); ctx.rotate(-Math.PI / 2 * dir);
+    body(0); ctx.restore();
+    const hx = x - 80 * dir * s, hy = gy - 8 * s;
+    ctx.fillStyle = ink; ctx.font = `900 ${Math.round(13 * s)}px sans-serif`; ctx.textAlign = 'center';
+    if (sc.ids.includes('shinu')) { ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(hx, hy - 24 - Math.sin(t * 2) * 3, 10, 3.5, 0, 0, 7); ctx.stroke(); }
+    else if (face === 'dizzy') { ctx.strokeStyle = '#ff5f8f'; ctx.lineWidth = 2; for (let k = 0; k < 3; k++) { const a = t * 3 + k * 2.1; ctx.beginPath(); ctx.arc(hx + Math.cos(a) * 12, hy - 18 + Math.sin(a) * 4, 3, 0, 7); ctx.stroke(); } }
+    else { const z = (t * 0.7 + p.ph) % 1; ctx.globalAlpha = 1 - z; ctx.fillText('Z', hx + 8 + z * 8, hy - 14 - z * 18); ctx.globalAlpha = 1; }
+    ctx.textAlign = 'left';
+    return;
+  }
+  body(dy);
+  ctx.restore();
+
+  function body(dy) {
+    ctx.save(); ctx.translate(0, dy);
+    ctx.lineCap = 'round'; ctx.strokeStyle = ink;
+    // 足
+    [[-6, lg], [6, -lg]].forEach(([lx, a]) => { ctx.save(); ctx.translate(lx, -30); ctx.rotate(a * Math.PI / 180); ctx.lineWidth = 9; ctx.strokeStyle = ink; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 26); ctx.stroke(); ctx.lineWidth = 6; ctx.strokeStyle = '#5a6a8a'; ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(0, 23); ctx.stroke(); ctx.restore(); });
+    ctx.save(); ctx.translate(0, -30); ctx.rotate(tilt);
+    if (has('cape')) { ctx.fillStyle = '#e0333f'; ctx.beginPath(); ctx.moveTo(-12, -32); ctx.lineTo(12, -32); ctx.lineTo(18 - dir * 6, 6); ctx.lineTo(-18 - dir * 6, 6); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    if (has('tail')) { ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-dir * 10, -4); ctx.quadraticCurveTo(-dir * 26, -8 + Math.sin(t * 6) * 6, -dir * 22, -24); ctx.stroke(); }
+    if (has('wings')) { ctx.fillStyle = '#fff'; ctx.lineWidth = 2; [-1, 1].forEach(sd => { ctx.beginPath(); ctx.ellipse(sd * 18, -22, 12, 7, sd * (0.5 + Math.sin(t * 8) * 0.3), 0, 7); ctx.fill(); ctx.stroke(); }); }
+    // 胴
+    ctx.fillStyle = shirt; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-12, -34, 24, 36, 7) : ctx.rect(-12, -34, 24, 36); ctx.fill(); ctx.stroke();
+    if (has('tie')) { ctx.fillStyle = '#e0333f'; ctx.beginPath(); ctx.moveTo(0, -32); ctx.lineTo(4, -20); ctx.lineTo(0, -12); ctx.lineTo(-4, -20); ctx.closePath(); ctx.fill(); }
+    if (has('belly')) { ctx.fillStyle = shirt; ctx.beginPath(); ctx.arc(0, -10, 14, 0, 7); ctx.fill(); ctx.stroke(); }
+    // 腕
+    [[-12, aL], [12, aR]].forEach(([ax, a], i) => {
+      ctx.save(); ctx.translate(ax, -28); ctx.rotate(a * Math.PI / 180);
+      ctx.lineWidth = 8; ctx.strokeStyle = ink; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 22); ctx.stroke();
+      ctx.lineWidth = 5; ctx.strokeStyle = shirt; ctx.beginPath(); ctx.moveTo(0, 1); ctx.lineTo(0, 16); ctx.stroke();
+      ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(0, 23, 4.5, 0, 7); ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.stroke();
+      if (i === 1 && sick) {
+        const held = acc.find(a => a.startsWith('h'));
+        if (has('mic') || anim === 'sing') { ctx.fillStyle = '#555'; ctx.fillRect(-2, 24, 4, 10); ctx.fillStyle = '#bbb'; ctx.beginPath(); ctx.arc(0, 36, 4.5, 0, 7); ctx.fill(); ctx.stroke(); }
+        else if (anim === 'phone') { ctx.fillStyle = '#333'; ctx.fillRect(-4, 20, 8, 14); }
+        else if (has('stick')) { ctx.fillStyle = '#ff8fd0'; ctx.fillRect(-2, 24, 4, 18); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 44, 5, 0, 7); ctx.fill(); ctx.stroke(); }
+        else if (held) { ctx.fillStyle = `hsl(${(sc.hue + 60) % 360},70%,62%)`; ctx.fillRect(-7, 24, 14, 14); ctx.strokeRect(-7, 24, 14, 14); }
+      }
+      if (i === 0 && has('cane')) { ctx.strokeStyle = '#8a5a3a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 22); ctx.lineTo(0, 52); ctx.stroke(); }
+      ctx.restore();
+    });
+    // 頭
+    ctx.translate(0, -50);
+    if (has('afro')) { ctx.fillStyle = '#2b1d27'; ctx.beginPath(); ctx.arc(0, -4, 22, 0, 7); ctx.fill(); }
+    if (has('ears') || has('dogears')) { ctx.fillStyle = skin; ctx.lineWidth = 2.5; ctx.strokeStyle = ink; [-1, 1].forEach(sd => { ctx.beginPath(); if (has('dogears')) ctx.ellipse(sd * 14, -6, 5, 10, sd * 0.4, 0, 7); else { ctx.moveTo(sd * 6, -14); ctx.lineTo(sd * 16, -26); ctx.lineTo(sd * 16, -8); ctx.closePath(); } ctx.fill(); ctx.stroke(); }); }
+    ctx.lineWidth = 3; ctx.strokeStyle = ink;
+    ctx.beginPath(); ctx.arc(0, 0, 15, 0, 7); ctx.fillStyle = skin; ctx.fill(); ctx.stroke();
+    // 髪
+    if (!has('afro') && !has('hood')) { ctx.fillStyle = has('gray') ? '#c9c9c9' : p.hair; ctx.beginPath(); ctx.arc(0, -2, 15, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); ctx.fill(); }
+    // 顔
+    const ex = dir * 3;
+    ctx.strokeStyle = ink; ctx.fillStyle = ink; ctx.lineWidth = 2;
+    const eye = (sx) => {
+      const cx = ex + sx * 5, cy = 1;
+      if (face === 'sleep' || face === 'zen' || face === 'laugh' || face === 'smile') { ctx.beginPath(); ctx.arc(cx, cy + (face === 'laugh' || face === 'smile' ? 1 : 0), 2.5, face === 'laugh' || face === 'smile' ? Math.PI * 1.1 : 0.1, face === 'laugh' || face === 'smile' ? Math.PI * 1.9 : Math.PI - 0.1); ctx.stroke(); }
+      else if (face === 'dizzy') { ctx.beginPath(); ctx.moveTo(cx - 2.5, cy - 2.5); ctx.lineTo(cx + 2.5, cy + 2.5); ctx.moveTo(cx + 2.5, cy - 2.5); ctx.lineTo(cx - 2.5, cy + 2.5); ctx.stroke(); }
+      else if (face === 'wink' && sx > 0) { ctx.beginPath(); ctx.moveTo(cx - 2.5, cy); ctx.lineTo(cx + 2.5, cy); ctx.stroke(); }
+      else if (face === 'love') { ctx.fillStyle = '#ff5f8f'; ctx.beginPath(); ctx.arc(cx - 1.2, cy - 1, 1.6, 0, 7); ctx.arc(cx + 1.2, cy - 1, 1.6, 0, 7); ctx.moveTo(cx - 2.8, cy - 0.5); ctx.lineTo(cx, cy + 2.6); ctx.lineTo(cx + 2.8, cy - 0.5); ctx.fill(); ctx.fillStyle = ink; }
+      else if (face === 'flat') { ctx.fillRect(cx - 2.5, cy - 1, 5, 2); }
+      else { ctx.beginPath(); ctx.arc(cx, cy, face === 'shock' ? 2.6 : 2, 0, 7); ctx.fill(); }
+      if (face === 'angry') { ctx.beginPath(); ctx.moveTo(cx - 3, cy - 6 + sx * 1.5); ctx.lineTo(cx + 3, cy - 6 - sx * 1.5); ctx.stroke(); }
+    };
+    eye(-1); eye(1);
+    ctx.beginPath();
+    if (face === 'shock') { ctx.arc(ex, 8, 2.8, 0, 7); ctx.stroke(); }
+    else if (face === 'laugh') { ctx.fillStyle = '#c0394f'; ctx.arc(ex, 6.5, 4, 0, Math.PI); ctx.fill(); }
+    else if (face === 'cry') { ctx.arc(ex, 10, 3, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); ctx.fillStyle = '#6cc4ff'; const d = (t * 1.5 + p.ph) % 1; ctx.beginPath(); ctx.arc(ex - 5, 5 + d * 10, 1.8, 0, 7); ctx.arc(ex + 5, 5 + d * 10, 1.8, 0, 7); ctx.fill(); }
+    else if (face === 'angry' || face === 'flat' || face === 'think' || face === 'zen') { ctx.moveTo(ex - 3, 8); ctx.lineTo(ex + 3, 8); ctx.stroke(); }
+    else { ctx.arc(ex, 6, 3.5, 0.2, Math.PI - 0.2); ctx.stroke(); }
+    if (has('blush') || face === 'love') { ctx.fillStyle = 'rgba(255,120,150,.5)'; ctx.beginPath(); ctx.arc(ex - 8, 5, 3, 0, 7); ctx.arc(ex + 8, 5, 3, 0, 7); ctx.fill(); }
+    if (has('fangs')) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(ex - 3, 8); ctx.lineTo(ex - 2, 12); ctx.lineTo(ex - 1, 8); ctx.moveTo(ex + 1, 8); ctx.lineTo(ex + 2, 12); ctx.lineTo(ex + 3, 8); ctx.fill(); }
+    // 頭の小物
+    ctx.lineWidth = 2.5; ctx.strokeStyle = ink;
+    if (has('glasses') || has('shades')) { ctx.fillStyle = has('shades') ? '#2b1d27' : 'rgba(255,255,255,.35)'; [-1, 1].forEach(sd => { ctx.beginPath(); ctx.arc(ex + sd * 5.5, 1, 4.5, 0, 7); ctx.fill(); ctx.stroke(); }); }
+    if (has('mask')) { ctx.fillStyle = '#fff'; ctx.fillRect(ex - 8, 3, 16, 9); ctx.strokeRect(ex - 8, 3, 16, 9); }
+    if (has('band')) { ctx.fillStyle = '#e0333f'; ctx.fillRect(-15, -10, 30, 5); }
+    if (has('crown')) { ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.moveTo(-10, -12); ctx.lineTo(-10, -24); ctx.lineTo(-5, -18); ctx.lineTo(0, -26); ctx.lineTo(5, -18); ctx.lineTo(10, -24); ctx.lineTo(10, -12); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    if (has('cap') || has('chef') || has('tophat') || has('nightcap')) {
+      ctx.fillStyle = has('chef') ? '#fff' : has('tophat') ? '#2b1d27' : has('nightcap') ? '#7aa7ff' : `hsl(${(sc.hue + 180) % 360},60%,55%)`;
+      ctx.beginPath();
+      if (has('chef')) { ctx.arc(-6, -20, 8, 0, 7); ctx.arc(6, -20, 8, 0, 7); ctx.rect(-9, -16, 18, 6); }
+      else if (has('tophat')) { ctx.rect(-10, -34, 20, 22); ctx.rect(-15, -14, 30, 4); }
+      else if (has('nightcap')) { ctx.moveTo(-14, -8); ctx.quadraticCurveTo(0, -30, 20, -14); ctx.lineTo(14, -6); ctx.closePath(); }
+      else { ctx.arc(0, -6, 15, Math.PI, 0); ctx.rect(dir > 0 ? 0 : -24, -8, 24, 4); }
+      ctx.fill(); ctx.stroke();
+    }
+    if (has('hood')) { ctx.fillStyle = `hsl(${(sc.hue + 200) % 360},40%,50%)`; ctx.beginPath(); ctx.arc(0, 0, 18, Math.PI * 0.85, Math.PI * 2.15); ctx.lineTo(10, 6); ctx.arc(0, 0, 13, Math.PI * 0.15, Math.PI * 0.85, true); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    if (has('antenna')) { ctx.beginPath(); ctx.moveTo(-5, -14); ctx.lineTo(-9, -28); ctx.moveTo(5, -14); ctx.lineTo(9, -28); ctx.stroke(); ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.arc(-9, -29, 3, 0, 7); ctx.arc(9, -29, 3, 0, 7); ctx.fill(); }
+    if (has('halo')) { ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, -24 - Math.sin(t * 2) * 2, 11, 3.5, 0, 0, 7); ctx.stroke(); }
+    if (has('ribbon')) { ctx.fillStyle = '#ff5f8f'; ctx.beginPath(); ctx.moveTo(8, -14); ctx.lineTo(18, -20); ctx.lineTo(18, -8); ctx.closePath(); ctx.moveTo(8, -14); ctx.lineTo(-2, -20); ctx.lineTo(-2, -8); ctx.closePath(); ctx.fill(); }
+    if (face === 'think' || anim === 'think') { ctx.fillStyle = '#fff'; ctx.strokeStyle = ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(dir * 20, -20, 3, 0, 7); ctx.fill(); ctx.stroke(); }
+    ctx.restore(); ctx.restore();
+  }
+}
+let TOWN = null;
+function mountTown(cv, sc) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = TOWN_W * dpr; cv.height = TOWN_H * dpr;
+  const ctx = cv.getContext('2d');
+  let still = false; try { still = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  const t0 = performance.now(), me = TOWN = {};
+  const frame = now => {
+    if (TOWN !== me || !cv.isConnected) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawTown(ctx, sc, still ? 0.6 : (now - t0) / 1000);
+    if (!still && !$('sRes').classList.contains('hidden')) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
 /* ---------- 結果画像（1200×630） ---------- */
 function wrapLines(ctx, text, maxW, maxLines) {
   const out = []; let line = '';
-  for (const ch of [...text]) { if (ch === '\n') { out.push(line); line = ''; continue; } if (ctx.measureText(line + ch).width > maxW) { out.push(line); line = ch; } else line += ch; }
+  for (const ch of [...text]) { if (ch === '\n') { out.push(line); line = ''; continue; } if (ctx.measureText(line + ch).width > maxW && !/[。、」』）！？]/.test(ch)) { out.push(line); line = ch; } else line += ch; }
   if (line) out.push(line);
   if (out.length > maxLines) { out.length = maxLines; out[maxLines - 1] = out[maxLines - 1].slice(0, -1) + '…'; }
   return out;
@@ -2896,20 +3172,19 @@ function drawShare(cv) {
   wrapLines(ctx, 'が、' + AN.stShort, 560, 2).forEach((l, i) => ctx.fillText(l, 60, 375 + i * 42));
   ctx.font = `700 22px ${F}`; ctx.fillStyle = '#5a4550';
   wrapLines(ctx, AN.w, 560, 2).forEach((l, i) => ctx.fillText(l, 60, 470 + i * 32));
-  ctx.fillStyle = '#3a2a33'; ctx.font = `900 30px ${F}`; ctx.fillText('称号：' + wrapLines(ctx, EN.title, 700, 1)[0], 60, 560);
-  // 右：最終日の世界地図
-  const mx = 650, my = 250, ms = 0.5;
+  ctx.fillStyle = '#3a2a33'; ctx.font = `900 30px ${F}`; ctx.fillText('称号：' + wrapLines(ctx, EN.title, 470, 1)[0], 60, 560);
+  // 右：感染後の街の一角＋小さな世界地図
+  const tx = 640, ty = 232, ts = 500 / TOWN_W;
+  ctx.save(); ctx.translate(tx, ty); ctx.scale(ts, ts); drawTown(ctx, SC, 0); ctx.restore();
+  const mx = tx + 500 - 158, my = ty + 8, ms = 0.15;
+  ctx.fillStyle = '#fff'; ctx.fillRect(mx - 4, my - 4, MAP.w * ms + 8, MAP.h * ms + 8);
   ctx.save(); ctx.translate(mx, my); ctx.scale(ms, ms);
   ctx.fillStyle = '#cfeeff'; ctx.fillRect(0, 0, MAP.w, MAP.h);
-  REG.forEach((r, k) => {
-    const path = new Path2D(MAP.r[r.id]);
-    ctx.fillStyle = regionColor(SIM.i[k]); ctx.fill(path);
-    ctx.strokeStyle = '#3a2a33'; ctx.lineWidth = 1.2; ctx.stroke(path);
-  });
+  REG.forEach((r, k) => { const path = new Path2D(MAP.r[r.id]); ctx.fillStyle = regionColor(SIM.i[k]); ctx.fill(path); ctx.strokeStyle = '#3a2a33'; ctx.lineWidth = 3; ctx.stroke(path); });
   ctx.restore();
-  ctx.strokeStyle = '#3a2a33'; ctx.lineWidth = 4; ctx.strokeRect(mx, my, MAP.w * ms, MAP.h * ms);
-  ctx.textAlign = 'center'; ctx.font = `800 22px ${F}`; ctx.fillStyle = '#8b7480'; ctx.fillText(SIM.day + '日目の世界', mx + MAP.w * ms / 2, my + MAP.h * ms + 34);
-  ctx.fillText('red-freegames.github.io/hen-kansensho', 960, 580); ctx.textAlign = 'left';
+  ctx.strokeStyle = '#3a2a33'; ctx.lineWidth = 3; ctx.strokeRect(mx - 4, my - 4, MAP.w * ms + 8, MAP.h * ms + 8);
+  ctx.textAlign = 'center'; ctx.font = `800 22px ${F}`; ctx.fillStyle = '#8b7480'; ctx.fillText(SIM.day + '日目の、とある街の一角', tx + 250, ty + TOWN_H * ts + 30);
+  ctx.font = `700 18px ${F}`; ctx.fillText('red-freegames.github.io/hen-kansensho', 890, 590); ctx.textAlign = 'left';
 }
 /* ---------- 画像シェア（スマホ：共有シートに画像を添付／PC：X投稿画面＋画像を保存・コピー） ---------- */
 let shareCtx = null; // { blob, url, text, name }
