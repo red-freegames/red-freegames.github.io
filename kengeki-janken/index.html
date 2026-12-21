@@ -99,7 +99,7 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
 @keyframes pop{from{transform:scale(2.2);opacity:0}}
 
 /* 必殺カットイン */
-#cutin{position:fixed;left:0;right:0;top:50%;height:170px;margin-top:-85px;z-index:9;pointer-events:none;display:none;overflow:hidden}
+#cutin{position:fixed;left:0;right:0;top:62%;height:170px;margin-top:-85px;z-index:9;pointer-events:none;display:none;overflow:hidden}
 #cutin .band{position:absolute;inset:18px -10%;transform:skewY(-6deg);background:linear-gradient(90deg,#000 0%,var(--c) 30%,var(--c2) 70%,#000);box-shadow:0 0 40px var(--c)}
 #cutin .lines{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.0) 0 18px,rgba(255,255,255,.18) 18px 20px);animation:lines .25s linear infinite;mix-blend-mode:overlay;transform:skewY(-6deg)}
 @keyframes lines{to{background-position:-40px 0}}
@@ -112,6 +112,19 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
 #cutin.out .band,#cutin.out .txt{transition:transform .2s,opacity .2s;opacity:0}
 @keyframes bandIn{from{transform:skewY(-6deg) translateX(110%)}}
 @keyframes txtIn{from{transform:translateY(-50%) skewY(-6deg) translateX(-60%);opacity:0}}
+#cutin .wz span{display:inline-block;animation:chIn .3s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(var(--i)*80ms + .16s)}
+@keyframes chIn{from{transform:scale(2.8) rotate(-8deg);opacity:0;filter:blur(6px)}}
+#glint{position:fixed;left:0;top:0;width:150px;height:150px;margin:-75px 0 0 -75px;z-index:8;pointer-events:none;opacity:0;
+  background:radial-gradient(circle,#fff 0 5%,rgba(255,255,255,.5) 9%,transparent 26%),linear-gradient(90deg,transparent 0 48%,#fff 49.4% 50.6%,transparent 52%),linear-gradient(0deg,transparent 0 47.5%,#fff 49.3% 50.7%,transparent 52.5%);
+  -webkit-mask:radial-gradient(circle,#000 18%,transparent 70%);mask:radial-gradient(circle,#000 18%,transparent 70%);filter:drop-shadow(0 0 10px var(--c,#fff))}
+#glint.on{animation:glintA .75s ease-out forwards}
+@keyframes glintA{0%{transform:scale(0) rotate(-40deg);opacity:1}25%{transform:scale(1.5) rotate(0deg);opacity:1}100%{transform:scale(.8) rotate(25deg);opacity:0}}
+#slash{position:fixed;left:-25%;right:-25%;top:50%;height:7px;margin-top:-3px;z-index:7;pointer-events:none;opacity:0;background:linear-gradient(90deg,transparent,#fff 18%,#fff 82%,transparent);box-shadow:0 0 22px var(--c,#fff),0 0 70px var(--c,#fff);transform:rotate(var(--r,-18deg)) scaleX(0)}
+#slash.on{animation:slashA .55s cubic-bezier(.1,.9,.3,1) forwards}
+@keyframes slashA{0%{transform:rotate(var(--r,-18deg)) scaleX(0);opacity:1}22%{transform:rotate(var(--r,-18deg)) scaleX(1) scaleY(1.4);opacity:1}100%{transform:rotate(var(--r,-18deg)) scaleX(1.05) scaleY(.15);opacity:0}}
+#spName{position:fixed;left:0;right:0;top:62%;text-align:center;z-index:8;pointer-events:none;opacity:0;font-family:var(--min);font-weight:900;font-size:clamp(44px,13vw,96px);letter-spacing:.14em;color:#fff;text-shadow:0 0 24px var(--c),0 0 4px var(--c),0 5px 0 #000}
+#spName.on{animation:spN 1.5s ease-out forwards}
+@keyframes spN{0%{transform:scale(1.9);opacity:0;filter:blur(8px)}12%{transform:scale(1);opacity:1;filter:none}75%{opacity:1}100%{transform:scale(1.04);opacity:0}}
 
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:7}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:7;transition:opacity .15s}
@@ -221,6 +234,7 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
 <div id="rvRes"></div>
 <div id="cutin"><div class="band"></div><div class="lines"></div><div class="txt"><div class="who" id="ciWho"></div><div class="wz" id="ciWz"></div></div></div>
 <div id="bigText"></div>
+<div id="glint"></div><div id="slash"></div><div id="spName"></div>
 <div id="dmgLayer"></div>
 <div id="flash"></div>
 <div id="fade"></div>
@@ -364,7 +378,7 @@ const POST=(()=>{
   const VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
   const sm=(fs,u,o={})=>new THREE.ShaderMaterial(Object.assign({uniforms:u,vertexShader:VS,fragmentShader:fs,depthTest:false,depthWrite:false},o));
   const blur=sm('uniform sampler2D t;uniform vec2 d;varying vec2 vUv;void main(){vec3 c=texture2D(t,vUv).rgb*.227;c+=(texture2D(t,vUv+d*1.385).rgb+texture2D(t,vUv-d*1.385).rgb)*.316;c+=(texture2D(t,vUv+d*3.231).rgb+texture2D(t,vUv-d*3.231).rgb)*.07;gl_FragColor=vec4(c,1.);}',{t:{value:null},d:{value:new THREE.Vector2()}});
-  const comp=sm('uniform sampler2D g,b1,b2;uniform float str;varying vec2 vUv;void main(){vec3 b=texture2D(g,vUv).rgb*.12+texture2D(b1,vUv).rgb*.5+texture2D(b2,vUv).rgb*.65;gl_FragColor=vec4(b*str,1.);}',{g:{value:null},b1:{value:null},b2:{value:null},str:{value:1}},{transparent:true,blending:THREE.AdditiveBlending});
+  const comp=sm('uniform sampler2D g,b1,b2;uniform float str;varying vec2 vUv;void main(){vec3 b=texture2D(g,vUv).rgb*.08+texture2D(b1,vUv).rgb*.36+texture2D(b2,vUv).rgb*.46;gl_FragColor=vec4(b*str,1.);}',{g:{value:null},b1:{value:null},b2:{value:null},str:{value:1}},{transparent:true,blending:THREE.AdditiveBlending});
   const qs=new THREE.Scene(),qc=new THREE.OrthographicCamera(-1,1,1,-1,0,1),quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),comp);quad.frustumCulled=false;qs.add(quad);
   const rt=(w,h,d)=>new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:!!d});
   let g=null,a1,a2,c1,c2;const blk=new THREE.Color(0),occM=new THREE.MeshBasicMaterial({colorWrite:false});
@@ -646,8 +660,8 @@ const FX=[];
 function addFx(o,dur,upd,onEnd){glowify(o);scene.add(o);FX.push({o,t:0,dur,upd,onEnd});}
 function updFx(dt){for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.t+=dt;const k=Math.min(1,f.t/f.dur);f.upd(k,dt);if(k>=1){scene.remove(f.o);if(f.o.material)f.o.material.dispose();if(f.o.geometry&&f.o.geometry.userData.tmp)f.o.geometry.dispose();if(f.onEnd)f.onEnd();FX.splice(i,1);}}}
 function flashFx(p,scale,col,dur=.2){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:TEX.glow,color:col,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));s.position.copy(p);
-  addFx(s,dur,k=>{s.scale.setScalar(scale*(.5+k*1.1));s.material.opacity=1-k*k;});}
-function impLight(p,col,int=6,dur=.25){int=Math.min(int*.5,2.8);const L=LIGHTS.imp;L.position.copy(p);L.color.set(col);L.intensity=int;L.userData.t=dur;L.userData.d=dur;L.userData.i=int;}
+  scale=Math.min(scale*.7,1.6);addFx(s,dur,k=>{s.scale.setScalar(scale*(.5+k*1.1));s.material.opacity=(1-k*k)*.55;});}
+function impLight(p,col,int=6,dur=.25){int=Math.min(int*.3,1.5);const L=LIGHTS.imp;L.position.copy(p);L.color.set(col);L.intensity=int;L.userData.t=dur;L.userData.d=dur;L.userData.i=int;}
 function ringFx(p,r,col,dur=.5,vertical=null){
   const m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({map:TEX.ring,color:col,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
   m.position.copy(p);if(vertical)m.quaternion.copy(vertical);else m.rotation.x=-Math.PI/2;
@@ -1140,11 +1154,12 @@ class Fighter{
     if(/^(hit|hitBig|down|getup|deflect)$/.test(cn)||(this.downed))ex='hurt';
     else if(/Thrust|Flurry|Swing|Strike|counterAct|riposte|issen|charge|lock|dash|parry/.test(cn))ex='shout';
     else{this.blinkT-=dt;if(this.blinkT<0){ex='blink';if(this.blinkT<-.11)this.blinkT=rnd(1.8,4.2);}}
+    if(this.exLock)ex=this.exLock;
     if(ex!==this.ex){this.ex=ex;this.faceM.map=this.faceT[ex];}
     // 気
-    const al=this.auraL;al.intensity=lerp(al.intensity,this.auraOn?2.4+Math.sin(clock*30)*.6:0,Math.min(1,dt*10));
+    const al=this.auraL;al.intensity=lerp(al.intensity,this.auraOn?1.1+Math.sin(clock*30)*.3:0,Math.min(1,dt*10));
     this.edgeMat.opacity=lerp(this.edgeMat.opacity,this.auraOn?1:.35,Math.min(1,dt*8));
-    if(this.auraOn&&dt>0){const c=_c.set(this.cfg.aura);for(let i=0;i<3;i++){const a=Math.random()*6.28,r=rnd(.25,.6);glows.emit(V(this.x+Math.cos(a)*r,rnd(0,.4),Math.sin(a)*r),V(0,rnd(1.5,3.2),0),rnd(.4,.8),c,rnd(.25,.45));}
+    if(this.auraOn&&dt>0){const c=_c.set(this.cfg.aura);{const a=Math.random()*6.28,r=rnd(.35,.7);glows.emit(V(this.x+Math.cos(a)*r,rnd(0,.3),Math.sin(a)*r),V(0,rnd(1.5,3.2),0),rnd(.4,.7),c,rnd(.12,.2));}
       if(Math.random()<.5)sparks.emit(this.tipW(),V(rnd(-.5,.5),rnd(.5,1.5),rnd(-.5,.5)),.4,c,.08);}
     // 刀の軌跡・当たり判定用の位置
     const tip=this.tipW(),base=this.bBase.getWorldPosition(V(0,0,0));
@@ -1213,7 +1228,8 @@ const dm=()=>{const a=aspect();return a>=1.25?1:Math.pow(1.25/a,.62);};
 const mid=()=>(PL.x+EN.x)/2;
 const SH={
   duel:(f,ang=.5,h=1.2,tight=1,ly=1.1)=>()=>{const m=mid(),span=Math.abs(PL.x-EN.x)/2+.95;const fov=aspect()<1?60:46;const hf=Math.atan(Math.tan(fov*Math.PI/360)*aspect());
-    const d=(span*Math.cos(ang)/Math.tan(hf)+span*Math.sin(ang)*.9)*tight+.4;return {p:V(m-f.dir*Math.sin(ang)*d,h,Math.cos(ang)*d),l:V(m,ly-(aspect()<1?.3:0),0),fov};},
+    let a=ang;if(aspect()<1)a=lerp(ang,Math.max(ang,1.3),clamp((span-2.3)/1.6,0,1)); // 縦画面で二人が離れたら肩越しに奥行きで撮る
+    let d=(span*Math.cos(a)/Math.tan(hf)+span*Math.sin(a)*.9)*tight+.4;if(aspect()<1)d=Math.min(d,7);return {p:V(m-f.dir*Math.sin(a)*d,h,Math.cos(a)*d),l:V(m,ly-(aspect()<1?.3:0),0),fov};},
   wide:(h=1.9)=>()=>{if(aspect()<.8)return SH.duel(PL,.88,1.55,1,1.05)();const m=mid();const half=Math.max(2.6,Math.abs(PL.x-EN.x)/2+1.1);const fov=aspect()<1?54:40;const hf=Math.atan(Math.tan(fov*Math.PI/360)*aspect());const d=Math.max(5.5,half/Math.tan(hf)+.6);return {p:V(m,h+d*.05,d),l:V(m,1.0-(aspect()<1?.35:0),0),fov};},
   choose:()=>()=>{if(aspect()<.9)return {p:V(PL.x-2.3,2.05,1.25),l:V(EN.x,.72,0),fov:58};const k=dm();return {p:V(PL.x-1.7*k,1.65+.2*k,2.4*k),l:V(lerp(PL.x,EN.x,.62),1.0-(aspect()<1?.55:.1),0),fov:aspect()<1?60:44};},
   three:(f,back=1.9,h=1.7,off=1.5)=>()=>{const k=dm();return {p:V(f.x-f.dir*back*k,h,off*k),l:V(f.opp.x,1.15,0),fov:aspect()<1?58:44};},
@@ -1277,7 +1293,7 @@ const SFX={
 const vib=ms=>{try{navigator.vibrate&&navigator.vibrate(ms);}catch(e){}};
 
 /* ================= 画面演出 ================= */
-function screenFlash(op=.8,dur=180,col='#fff'){const f=$('flash');f.style.background=col;f.style.transition='none';f.style.opacity=op;void f.offsetWidth;f.style.transition=`opacity ${dur/T.ff}ms`;f.style.opacity=0;}
+function screenFlash(op=.8,dur=180,col='#fff'){op=Math.min(op*.45,.32);dur=Math.min(dur,220);const f=$('flash');f.style.background=col;f.style.transition='none';f.style.opacity=op;void f.offsetWidth;f.style.transition=`opacity ${dur/T.ff}ms`;f.style.opacity=0;}
 function bigText(t,col='#ff3d55',dur=1.1){const e=$('bigText');e.textContent=t;e.style.setProperty('--c',col);e.style.setProperty('--d',(dur/T.ff)+'s');e.classList.remove('on');void e.offsetWidth;e.classList.add('on');}
 function speedLines(on){$('speed').classList.toggle('on',!!on);}
 function vign(on){$('vign').style.opacity=on?1:0;}
@@ -1289,11 +1305,11 @@ function dmgText(f,n,big){const p=f.headW().project(camera);const e=document.cre
 function hitFx(f,pw=1,col,at){
   const p=at||f.chestW();const c=col||f.opp.cfg.trail;
   burst(p,Math.round(16*pw),6*pw+2,0xfff0c0,{dir:V(-f.dir,.2,0),spread:1.2,size:.08,life:.4});
-  burst(p,Math.round(10*pw),3*pw+2,c,{dir:V(-f.dir,.3,0),spread:1,size:.16,life:.5,sys:glows});
+  burst(p,Math.round(7*pw),3*pw+2,c,{dir:V(-f.dir,.3,0),spread:1,size:.11,life:.45,sys:glows});
   flashFx(p,1.2*pw,c,.22);flashFx(p,.7*pw,0xffffff,.12);impLight(p,c,5*pw);
   shake(.06*pw);SFX.hit(Math.min(1.4,pw));if(f===PL)vib(Math.round(40*pw));
 }
-function clashFx(p,pw=1){burst(p,Math.round(18*pw),6*pw,0xffe7a0,{size:.07,life:.45});sparkJet(p,Math.round(26*pw),9+3*pw,0xffd890,{life:.38,w:.011+.004*pw});starFx(p,.7+.35*Math.min(pw,2));burst(p,Math.round(8*pw),2,0xffffff,{size:.25,life:.3,sys:glows});
+function clashFx(p,pw=1){burst(p,Math.round(18*pw),6*pw,0xffe7a0,{size:.07,life:.45});sparkJet(p,Math.round(26*pw),9+3*pw,0xffd890,{life:.38,w:.011+.004*pw});starFx(p,.7+.35*Math.min(pw,2));burst(p,Math.round(5*pw),2,0xffffff,{size:.16,life:.28,sys:glows});
   const fs=Math.min(pw,1.4);flashFx(p,1.1*fs,0xfff2c0,.18);flashFx(p,.55*fs,0xffffff,.1);impLight(p,0xffe0a0,7*pw);shake(.08*pw);SFX.clang(Math.min(1.3,pw));vib(25);}
 function contact(){return PL.midW().add(EN.midW()).multiplyScalar(.5);}
 /* ================= 当たり判定（刀身 × 体） ================= */
@@ -1362,8 +1378,8 @@ function cutMark(p,v,col,len,pw=1){ // 体に走る斬撃線
   addFx(g,.45,k=>{const a=EZ.out(Math.min(1,k*7));g.children.forEach(m=>{m.scale.set(len*a*(1+k*.3),m.userData.w*(1-k*.8)+.003,1);m.material.opacity=k<.35?1:1-(k-.35)/.65;});},()=>g.children.forEach(m=>m.material.dispose()));}
 let ifT=0;
 function impactFrame(n=1){if(DBG.nofx)return;const el=renderer.domElement;clearTimeout(ifT);
-  el.style.filter='invert(1) grayscale(1) contrast(5)';
-  ifT=setTimeout(()=>{el.style.filter=n>1?'grayscale(1) contrast(3.5)':'contrast(1.6) saturate(1.8)';ifT=setTimeout(()=>{el.style.filter='';},60/T.ff);},60/T.ff);}
+  el.style.filter=n>1?'brightness(.7) contrast(1.6) saturate(1.3)':'brightness(.8) contrast(1.4) saturate(1.3)';
+  ifT=setTimeout(()=>{el.style.filter='';},70/T.ff);}
 function scr(p){const s=p.clone().project(camera);return [(s.x+1)/2*innerWidth,(1-s.y)/2*innerHeight];}
 function focusLines(p){const [x,y]=scr(p);const e=$('focus');e.style.setProperty('--x',x+'px');e.style.setProperty('--y',y+'px');e.classList.remove('on');void e.offsetWidth;e.classList.add('on');}
 function onoma(p,t,col,pw=1){const [x,y]=scr(p);const e=document.createElement('div');e.className='ono';e.textContent=t;
@@ -1406,12 +1422,26 @@ function react(f,lvl,knock=0){
 
 /* ================= 必殺カットイン ================= */
 async function cutin(f){
-  const c=f.cfg,el=$('cutin');el.style.setProperty('--c','#'+new THREE.Color(c.aura).getHexString());el.style.setProperty('--c2','#'+new THREE.Color(c.cloth2).getHexString());
-  $('ciWho').textContent=(f===PL?'あなた':c.name)+'の必殺技';$('ciWz').textContent=c.sp;
+  const c=f.cfg,el=$('cutin'),ac='#'+new THREE.Color(c.aura).getHexString();el.style.setProperty('--c',ac);el.style.setProperty('--c2','#'+new THREE.Color(c.cloth2).getHexString());
+  $('ciWho').textContent=(f===PL?'あなた':c.name)+'の必殺技';$('ciWz').innerHTML=[...c.sp].map((ch,i)=>`<span style="--i:${i}">${ch}</span>`).join('');
   f.play('charge');f.aura(1);cut(SH.on(f,2.1,1.2,.5));SFX.charge();vign(1);
-  T.pause=true;el.classList.remove('out');el.classList.add('on');screenFlash(.5,200);
-  await rwait(950);el.classList.add('out');await rwait(220);el.classList.remove('on','out');T.pause=false;vign(0);
+  await wait(.14); // 溜めの構えに入ってから止める
+  T.pause=true;f.exLock='n';f.faceM.map=f.faceT.n;cut(faceShot(f));screenFlash(.5,140);
+  await rwait(60); // 目元の超アップ → 瞳がキラッと光る
+  const gl=$('glint'),fo=$('focus'),e=eyeW(f).project(camera),gx=(e.x+1)/2*innerWidth,gy=(1-e.y)/2*innerHeight;
+  gl.style.setProperty('--c',ac);gl.style.left=gx+'px';gl.style.top=gy+'px';gl.classList.remove('on');void gl.offsetWidth;gl.classList.add('on');SFX.tsuba();
+  fo.style.setProperty('--x',gx+'px');fo.style.setProperty('--y',gy+'px');fo.classList.remove('on');void fo.offsetWidth;fo.classList.add('on');
+  await rwait(420);
+  el.classList.remove('out');el.classList.add('on');screenFlash(.4,160);
+  await rwait(1050);el.classList.add('out');await rwait(220);el.classList.remove('on','out');gl.classList.remove('on');fo.classList.remove('on');
+  cut(SH.on(f,2.1,1.2,.5));f.exLock=null;T.pause=false;vign(0);
 }
+function faceC(f){return f.head.localToWorld(V(0,HC,0));}
+function eyeW(f){const a=f.head.localToWorld(V(.045,HC-.005,HR*.92)),b=f.head.localToWorld(V(-.045,HC-.005,HR*.92));return a.distanceTo(camera.position)<b.distanceTo(camera.position)?a:b;}
+function faceShot(f){return ()=>{const s=f.cfg.scale||1,fc=faceC(f),q=f.head.getWorldQuaternion(new THREE.Quaternion()),fw=V(0,0,1).applyQuaternion(q),sd=V(0,1,0).cross(fw).normalize();if(f.R.h.getWorldPosition(V(0,0,0)).sub(fc).dot(sd)>0)sd.negate(); // 刀を持つ手と反対側から
+  return {p:fc.clone().addScaledVector(fw,.68*s).addScaledVector(sd,.12*s).add(V(0,-.02*s,0)),l:fc.clone().add(V(0,-.13*s,0)),fov:aspect()<1?36:26};};}
+function slashLine(col,rot=-18){const e=$('slash');e.style.setProperty('--c',col);e.style.setProperty('--r',rot+'deg');e.classList.remove('on');void e.offsetWidth;e.classList.add('on');}
+function spNameStamp(f){const e=$('spName');e.textContent=f.cfg.sp;e.style.setProperty('--c','#'+new THREE.Color(f.cfg.aura).getHexString());e.classList.remove('on');void e.offsetWidth;e.classList.add('on');}
 
 /* ================= 立ち回り（演出スクリプト） ================= */
 // どの斬撃も、刀身が実際に体へ届いた瞬間（strike）に当たりを発生させる
@@ -1502,14 +1532,14 @@ async function sWinSpecial(A,D,mD,d){
   await specialAttack(A,D,async(c)=>{
     if(A.cfg.spType==='issen'){
       slowmo(.15,.8);cut(SH.wide(1.3));await wait(.3);A.play('sheath');SFX.tsuba();A.goZ(0,.4);await wait(.22);
-      xCutFx(D.chestW(),A.cfg.trail);await wait(.1);
-      cut(SH.hit(D.chestW(),D,3.0,-.2,40));
+      xCutFx(D.chestW(),A.cfg.trail);slashLine('#'+new THREE.Color(A.cfg.trail).getHexString(),A.dir>0?-18:18);await wait(.1);
+      cut(SH.on(D,3.0,1.25,.95));
     }
-    const p=D.chestW();burst(p,70,10,0xfff0c0,{size:.09,life:.6});burst(p,26,4,A.cfg.aura,{size:.35,life:.7,sys:glows});ringFx(p,4,A.cfg.aura,.6,new THREE.Quaternion().setFromAxisAngle(V(0,1,0),Math.PI/2));
-    flashFx(p,4,A.cfg.aura,.4);screenFlash(.6,350);
+    const p=D.chestW();burst(p,40,10,0xfff0c0,{size:.07,life:.55});burst(p,12,4,A.cfg.aura,{size:.2,life:.6,sys:glows});ringFx(p,4,A.cfg.aura,.6,new THREE.Quaternion().setFromAxisAngle(V(0,1,0),Math.PI/2));
+    flashFx(p,1.8,A.cfg.aura,.3);screenFlash(.5,200);
     impact(A,D,{p,v:V(A.dir,.6,0).normalize()},{pw:2.2,dmg:d,big:1,react:3,knock:1.6,stop:.18,ono:A.cfg.spType==='issen'?'斬ッ':'ゴォッ'});
-    SFX.boom();shake(.6);vib(120);A.aura(0);
-    await wait(.35);pan(SH.wide(),.5);await wait(.9);
+    SFX.boom();shake(.6);vib(120);A.aura(0);spNameStamp(A);
+    await wait(.35);pan(SH.wide(),.5);await wait(1.1);
   });
 }
 async function sCtrSpecial(A,D,d){ // A=カウンター側
@@ -1604,7 +1634,7 @@ async function sTie(m,d){
     speedLines(1);A.play('issenCut');B.play('issenCut');A.go(.45,.12,'in');B.go(.45,.12,'in');A.ghost(.2);B.ghost(.2);SFX.dash();dustAt(A,20);dustAt(B,20);await wait(.12);speedLines(0);
     const p=V(mid(),1.15,0);clashImpact(p,2.5,'ドォォン');screenFlash(.8,600);hitstop(.25);
     burst(p,90,12,0xfff0c0,{size:.1,life:.7});burst(p,30,5,PL.cfg.aura,{size:.4,life:.8,sys:glows});burst(p,30,5,EN.cfg.aura,{size:.4,life:.8,sys:glows});
-    ringFx(V(p.x,.05,0),5,0xffffff,.8);ringFx(p,4,0xffe0a0,.7,new THREE.Quaternion().setFromAxisAngle(V(0,1,0),Math.PI/2));flashFx(p,6,0xffffff,.5);crackFx(mid(),3.6,0xffffff);
+    ringFx(V(p.x,.05,0),5,0xffffff,.8);ringFx(p,4,0xffe0a0,.7,new THREE.Quaternion().setFromAxisAngle(V(0,1,0),Math.PI/2));flashFx(p,2.2,0xffffff,.35);crackFx(mid(),3.6,0xffffff);
     SFX.boom();shake(.8);vib(150);bigText('大激突！','#ff3d55',1.1);
     await wait(.05);dealt(A,d,true);dealt(B,d,true);react(A,3,2.2);react(B,3,2.2);A.jolt(-9,4,0);B.jolt(-9,-4,0);cut(SH.wide());
     await wait(1.3);
