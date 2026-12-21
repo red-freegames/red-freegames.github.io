@@ -1840,6 +1840,7 @@ function nounBefore(raw, xe) {
   return xs;
 }
 const DROP_IF_HIT = new Set('f_haeru f_kuchiguse'.split(' '));
+const RE_TARGET = /^(上司|じょうし|先生|せんせい|社長|しゃちょう|部長|ぶちょう|店員|てんいん|サラリーマン|さらりーまん)$/;
 const SEE_SELF = new Set('iro unko genkaku shiryoku yurei uchujin memai kawaii ikemen hare tokeru'.split(' '));
 const RE_NOT_BECOME = /よう$|ように$|^(気|病気|元気|げんき|静か|しずか|綺麗|きれい|幸せ|しあわせ|不安|ふあん|暇|ひま|夢中|素直|正直|無口|大事|心配|有名|自由|必死|本気|真剣|得意|苦手|好き|嫌い|上手|下手|楽|ラク|平気|ダメ|だめ|変|へん|大人|おとな|子供|子ども|こども|一緒|いっしょ|ひとり|一人|仲良し|なかよし|友達|ともだち|夜|朝|昼|夏|冬|春|秋|雨|晴れ|休み|週末|明日|あした|今日|きょう|大丈夫|大切|たいせつ|丁寧|ていねい|派手|はで|地味|じみ|健康|けんこう|やみつき|話題|わだい|迷子|まいご|裸|はだか|ゼロ|反対|逆|ぎゃく|気持ち|きもち|嫌|いや|赤|青|黄色|白|黒|ピンク|ぴんく|金色|銀色|満腹|まんぷく|空腹|くうふく|涙目|なみだめ|笑顔|えがお|真顔|まがお|ぼっち|一番|いちばん|最強|さいきょう|最後|さいご|最初|さいしょ|ため|こと|もの|よう|みたい|そう)$|^\d|^[一二三四五六七八九十百千]+|(歳|才|時|日|年|月|回|度|位|番|倍|%|円|分|秒|人|個|キロ|kg|cm|m)$/;
 function findFrames(t, raw) {
@@ -1907,7 +1908,7 @@ function analyzeCore(raw) {
   const rawT = rawN.length === t.length ? rawN : t;
   // 「鬼ごっこ」「食中毒」のように、枠の言葉ごと1つの言葉になっているときは枠として読まない
   const frames = findFrames(t, rawT).filter(fr => !hits.some(h => h.s <= fr.s && h.e >= fr.e && h.e - h.s > fr.e - fr.s))
-    .filter(fr => (fr.f.id !== 'become' && fr.f.id !== 'stop' && fr.f.id !== 'speak' && !(DROP_IF_HIT.has(fr.f.id) && !fr.quoted)) || !hits.some(h => h.s < Math.max(fr.xe, fr.s + 1) && fr.xs <= h.e));
+    .filter(fr => (fr.f.id !== 'become' && fr.f.id !== 'stop' && fr.f.id !== 'speak' && !(DROP_IF_HIT.has(fr.f.id) && !fr.quoted)) || !hits.some(h => h.s < Math.max(fr.xe, fr.s + 1) && fr.xs <= h.e && !(fr.f.id === 'become' && h.s >= fr.xs && h.e < fr.xe && /(士|官|師|医)$/.test(fr.x))));
   // 枠の言葉と重なるキーワード（「好きになる」→恋、「怖い」→怖がり など）は、枠の側を優先
   const hits2 = hits.filter(h => !frames.some(fr => h.s < fr.e && fr.s < h.e && !(h.s >= fr.xs && h.e <= fr.xe)));
   // 「魔貫光殺砲」のように、ほかの言葉と同じ漢字のかたまりにある物騒な1文字は、技名の一部として数えない
@@ -1928,6 +1929,7 @@ function analyzeCore(raw) {
     used.add(m.c.id); acc.push(m);
   }
   acc.forEach(m => { m.role = 'pred'; });
+  acc.forEach(m => { if (RE_TARGET.test(t.slice(m.s, m.e)) && /^(に|へ|と|を|の前で|のまえで|には|から)/.test(t.slice(m.e, m.e + 4)) && acc.some(x => x !== m && x.s >= m.e)) m.role = 'obj'; });
   // 枠ごとに、X の中のキーワードを調べる
   const objSpans = [];
   frames.forEach(fr => {
