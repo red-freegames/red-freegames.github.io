@@ -3101,7 +3101,92 @@ function townScene(an, S, en) {
       sickText = ch.length > 13 ? ch.slice(0, 12).join('') + '…' : raw + '…！';
     }
   }
-  return { v, ids, latent, people, end: en.id, vacDone: S.done === 'vac', text: say[Math.floor(R() * say.length)], sayer, sick, sickText, st: an.stShort, name: an.name, day: S.day, hue: v.hue || 330 };
+  const nSick = latent ? 0 : people.filter(p => p.inf).length;
+  const props = nSick ? townProps(ids) : [];
+  return { v, ids, latent, people, nSick, props, sign: latent ? '' : townSign(an, ph && ph.a && ph.a.parts ? ph.a.parts : an.parts, en), end: en.id, vacDone: S.done === 'vac', text: say[Math.floor(R() * say.length)], sayer, sick, sickText, st: an.stShort, name: an.name, day: S.day, hue: v.hue || 330 };
+}
+/* ---------- 街の小物：症状のカテゴリごとに、空・歩道・頭の上に描くもの ---------- */
+const PROP_GROUPS = {
+  note: 'odoru utau karaoke shakkuri rap gakki nodo kinyo',
+  heart: 'koi oshi moteru yasashii kawaii koisuru suki tsundere kansha homeru haitacchi hanaji',
+  food: 'shokuyoku zoryo sweets ryori ramen taberu takoyaki gekikara chomi diet sake coffee outdoor',
+  cat: 'neko', dog: 'inu animal aruki', bird: 'hato sora monomane kusuguri',
+  ghost: 'yurei genkaku', ufo: 'uchujin telepathy yochi isekai', bat: 'vampire zombie chuni oni',
+  rain: 'negative unwarui tenki naku namida kumo motenai', sun: 'atsugari positive netsu ase heiwa',
+  snow: 'samugari dajare mahi', sparkle: 'ikemen doya fashion gal jidori wakagaeri hero pose karada iro kami hada nugu otona jozu art',
+  coin: 'chokin sanzai kaimono gamble unyoi kanemochi', book: 'benkyo dokusho kioku poem kotoba yabai eigo',
+  paper: 'shigoto teiji keigo ronpa kazoeru kubaru', phone: 'sns meme game botan ai taipa anime retro ouchi eiga',
+  ball: 'kodomo sports kintore makezu sumo puroresu nekketsu nageru batsu', bubble: 'souji onsen seki kushami hanamizu hare tokeru',
+  puff: 'onara kusai okoru iki kaze hankou nioi kaori', flower: 'shokubutsu haeru sodateru nonbiri gehin wa sanpo',
+  zap: 'busso beam kakusei ougi nenriki kyodai patchin hero fukkatsu gattai', car: 'tetsu ryoko chikoku unten sekkachi',
+  swirl: 'memai kuse jiyuu saimin henka keiren ougi', question: 'wasure hoko uso mimi kininaru shiryoku tomei sagasu mieru',
+  talk: 'hogen oshaberi gobi koe kaiwa hanashikakeru sakebu kuchiguse hanasu kataru shojiki ronpa rap',
+  sweat: 'kincho kowagari fukutsu zutsu kayui darui outo ayamaru heta chiisai', zzz: 'nemuru akubi mendo yume darui',
+  clock: 'jikan taipa sekkachi teiji chikoku', shuriken: 'ninja samurai',
+  unko: 'unko oshiri', haha: 'warai manzai henkao kusuguri dajare gehin oshiri', gear: 'robot diy tokitome', star: 'uranai mahou cosplay santa shogatsu kawaii oshi',
+};
+const PROP_OF = {};
+for (const k in PROP_GROUPS) PROP_GROUPS[k].split(' ').forEach(id => { (PROP_OF[id] = PROP_OF[id] || []).push(k); });
+const PROP_LAYER = { bird: 'sky', ghost: 'sky', ufo: 'sky', bat: 'sky', rain: 'sky', sun: 'sky', snow: 'sky', food: 'ground', cat: 'ground', dog: 'ground', coin: 'ground', book: 'ground', flower: 'ground', unko: 'ground', ball: 'ground', car: 'road' };
+function townProps(ids) {
+  const out = [];
+  ids.slice(0, 2).forEach(id => (PROP_OF[id] || []).forEach(k => { if (!out.includes(k)) out.push(k); }));
+  return out.slice(0, 3);
+}
+function townSign(an, parts, en) {
+  if (en.id === 'soku') return '撲滅ずみ';
+  const p0 = (parts || []).find(p => p.role !== 'trig') || (parts || [])[0];
+  if (!p0 || p0.id === 'jiyuu' || p0.id === 'henka') return '新しい症状に注意';
+  const k = String(p0.k || '').replace(/^「|」$/g, '');
+  const x = /〇〇/.test(p0.n) && k && [...k].length <= 6 ? k : !/〇〇/.test(p0.n) && [...p0.n].length <= 6 ? p0.n : '';
+  return x ? x + '注意報' : '新しい症状に注意';
+}
+function drawProp(ctx, type, x, y, s, t, ph) {
+  const ink = '#3a2a33';
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.lineWidth = 2; ctx.strokeStyle = ink; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const circ = (cx, cy, r, f) => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); if (f) { ctx.fillStyle = f; ctx.fill(); } ctx.stroke(); };
+  const bob = Math.sin(t * 3 + ph);
+  switch (type) {
+    case 'note': ctx.translate(0, bob * 3); ctx.fillStyle = ink; ctx.beginPath(); ctx.ellipse(-4, 6, 5, 3.5, -0.4, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(0, 5); ctx.lineTo(0, -10); ctx.lineTo(7, -6); ctx.stroke(); break;
+    case 'heart': { const k = 1 + Math.sin(t * 5 + ph) * 0.12; ctx.scale(k, k); ctx.fillStyle = '#ff6f9c'; ctx.beginPath(); ctx.moveTo(0, 7); ctx.bezierCurveTo(-12, -2, -6, -12, 0, -5); ctx.bezierCurveTo(6, -12, 12, -2, 0, 7); ctx.fill(); ctx.stroke(); break; }
+    case 'bubble': ctx.globalAlpha = 0.85; circ(0, bob * 3, 6, 'rgba(190,235,255,.6)'); circ(9, -6 + bob * 2, 3.5, 'rgba(190,235,255,.6)'); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-2, -2 + bob * 3, 1.6, 0, 7); ctx.fill(); break;
+    case 'puff': { const q = (t * 0.6 + ph) % 1; ctx.globalAlpha = 1 - q * 0.8; ctx.translate(0, -q * 10); ctx.fillStyle = '#e9e4ee'; [[-6, 0, 6], [2, -3, 7], [9, 1, 5]].forEach(([a, b, r]) => circ(a, b, r * (0.8 + q * 0.4), '#e9e4ee')); break; }
+    case 'sparkle': { const k = 0.7 + Math.abs(Math.sin(t * 4 + ph)) * 0.5; ctx.scale(k, k); ctx.fillStyle = '#ffd24a'; ctx.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 3 : 10, a = i * Math.PI / 4; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.stroke(); break; }
+    case 'star': ctx.rotate(t * 0.8 + ph); ctx.fillStyle = '#ffe066'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 4 : 9, a = i * Math.PI / 5 - Math.PI / 2; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.stroke(); break;
+    case 'zap': ctx.fillStyle = '#ffd24a'; ctx.translate(bob * 2, 0); ctx.beginPath(); ctx.moveTo(2, -12); ctx.lineTo(-6, 1); ctx.lineTo(0, 1); ctx.lineTo(-3, 12); ctx.lineTo(7, -3); ctx.lineTo(1, -3); ctx.closePath(); ctx.fill(); ctx.stroke(); break;
+    case 'swirl': ctx.rotate(t * 3 + ph); ctx.strokeStyle = '#8a6cff'; ctx.lineWidth = 2.5; ctx.beginPath(); for (let a = 0; a < 12; a += 0.3) ctx.lineTo(Math.cos(a) * a * 0.8, Math.sin(a) * a * 0.8); ctx.stroke(); break;
+    case 'talk': ctx.strokeStyle = '#ff6f6f'; ctx.lineWidth = 2.5; for (let i = 0; i < 3; i++) { const r = 5 + i * 5 + ((t * 12 + ph) % 5); ctx.globalAlpha = 1 - i * 0.28; ctx.beginPath(); ctx.arc(-6, 0, r, -0.6, 0.6); ctx.stroke(); } break;
+    case 'sweat': { const q = (t * 1.2 + ph) % 1; ctx.translate(0, q * 12); ctx.globalAlpha = 1 - q * 0.6; ctx.fillStyle = '#7cc7ff'; ctx.beginPath(); ctx.moveTo(0, -9); ctx.quadraticCurveTo(7, 0, 0, 5); ctx.quadraticCurveTo(-7, 0, 0, -9); ctx.fill(); ctx.stroke(); break; }
+    case 'zzz': { ctx.fillStyle = '#6a5acd'; ctx.font = '900 14px sans-serif'; ctx.textAlign = 'center'; for (let i = 0; i < 2; i++) { const q = (t * 0.6 + ph + i / 2) % 1; ctx.globalAlpha = 1 - q; ctx.fillText('Z', q * 10 + i * 4, -q * 18 + 4); } break; }
+    case 'clock': ctx.translate(0, bob * 2); circ(0, 0, 10, '#fff'); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(t * 6) * 7, Math.sin(t * 6) * 7); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(t * 0.5) * 4, Math.sin(t * 0.5) * 4); ctx.stroke(); break;
+    case 'shuriken': ctx.rotate(t * 8 + ph); ctx.fillStyle = '#8a8fa0'; ctx.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 3 : 10, a = i * Math.PI / 4; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.stroke(); circ(0, 0, 1.6, '#fff'); break;
+    case 'haha': ctx.translate(0, bob * 3); ctx.rotate(-0.15); ctx.font = '900 15px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.strokeText('ハハ', 0, 5); ctx.fillStyle = '#ff6f9c'; ctx.fillText('ハハ', 0, 5); break;
+    case 'question': ctx.translate(0, bob * 2); ctx.fillStyle = '#5b8def'; ctx.font = '900 20px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.strokeText('?', 0, 7); ctx.fillText('?', 0, 7); break;
+    case 'phone': ctx.rotate(Math.sin(t * 2 + ph) * 0.2); ctx.fillStyle = '#3a3a4a'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-6, -10, 12, 20, 3) : ctx.rect(-6, -10, 12, 20); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#8fd3ff'; ctx.fillRect(-4, -7, 8, 13); break;
+    case 'paper': { const q = (t * 0.5 + ph) % 1; ctx.translate(Math.sin(q * 6) * 6, q * 10); ctx.rotate(Math.sin(t * 2 + ph) * 0.5); ctx.fillStyle = '#fff'; ctx.fillRect(-7, -9, 14, 18); ctx.strokeRect(-7, -9, 14, 18); ctx.beginPath(); for (let i = 0; i < 3; i++) { ctx.moveTo(-4, -4 + i * 5); ctx.lineTo(4, -4 + i * 5); } ctx.lineWidth = 1.2; ctx.stroke(); break; }
+    case 'gear': ctx.rotate(t * 1.5 + ph); ctx.fillStyle = '#b8c0cc'; ctx.beginPath(); for (let i = 0; i < 16; i++) { const r = i % 2 ? 7 : 10, a = i * Math.PI / 8; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.stroke(); circ(0, 0, 3, '#fff'); break;
+    // 空
+    case 'bird': { const f = Math.sin(t * 9 + ph) * 5; ctx.translate(((t * 22 + ph * 90 + x + 80) % 760) - 80 - x, bob * 4); ctx.fillStyle = '#f4f4f8'; ctx.beginPath(); ctx.ellipse(0, 0, 9, 6, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-2, -2); ctx.lineTo(-6, -10 - f); ctx.lineTo(4, -3); ctx.fillStyle = '#e2e2ea'; ctx.fill(); ctx.stroke(); circ(7, -3, 4, '#f4f4f8'); ctx.fillStyle = '#ffb02e'; ctx.beginPath(); ctx.moveTo(11, -3); ctx.lineTo(15, -2); ctx.lineTo(11, -1); ctx.fill(); break; }
+    case 'ghost': ctx.translate(Math.sin(t * 0.7 + ph) * 14, bob * 5); ctx.globalAlpha = 0.9; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -4, 12, Math.PI, 0); ctx.lineTo(12, 12); for (let i = 0; i < 4; i++) ctx.lineTo(9 - i * 6, i % 2 ? 12 : 8); ctx.lineTo(-12, 12); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = ink; circ(-4, -4, 1.8, ink); circ(4, -4, 1.8, ink); break;
+    case 'ufo': ctx.translate(Math.sin(t * 0.9 + ph) * 22, bob * 3); ctx.globalAlpha = 0.25; ctx.fillStyle = '#b6ff7a'; ctx.beginPath(); ctx.moveTo(-6, 4); ctx.lineTo(6, 4); ctx.lineTo(16, 40); ctx.lineTo(-16, 40); ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = '#bde7ff'; ctx.beginPath(); ctx.arc(0, -2, 7, Math.PI, 0); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#9aa4b8'; ctx.beginPath(); ctx.ellipse(0, 2, 18, 5, 0, 0, 7); ctx.fill(); ctx.stroke(); [-9, 0, 9].forEach((a, i) => { ctx.fillStyle = Math.floor(t * 4 + i) % 2 ? '#ffd24a' : '#ff8fb0'; ctx.beginPath(); ctx.arc(a, 2, 1.8, 0, 7); ctx.fill(); }); break;
+    case 'bat': { const f = Math.sin(t * 10 + ph) * 6; ctx.translate(Math.sin(t * 1.1 + ph) * 26, bob * 6); ctx.fillStyle = '#4a3a5a'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-8, -8 - f, -16, -2); ctx.quadraticCurveTo(-10, 0, -8, 4); ctx.quadraticCurveTo(-4, 2, 0, 4); ctx.quadraticCurveTo(4, 2, 8, 4); ctx.quadraticCurveTo(10, 0, 16, -2); ctx.quadraticCurveTo(8, -8 - f, 0, 0); ctx.fill(); circ(0, 0, 4, '#4a3a5a'); break; }
+    case 'rain': ctx.fillStyle = '#9aa3b5'; [[-14, 0, 10], [0, -6, 13], [14, 0, 10]].forEach(([a, b, r]) => circ(a, b, r, '#9aa3b5')); ctx.fillStyle = '#9aa3b5'; ctx.fillRect(-22, 0, 44, 8); ctx.strokeStyle = '#6fa8ff'; ctx.lineWidth = 2; for (let i = 0; i < 6; i++) { const q = (t * 1.6 + i / 6) % 1; ctx.beginPath(); ctx.moveTo(-18 + i * 7, 14 + q * 40); ctx.lineTo(-20 + i * 7, 20 + q * 40); ctx.stroke(); } break;
+    case 'sun': ctx.rotate(t * 0.4); ctx.strokeStyle = '#ffb02e'; ctx.lineWidth = 3; for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 16, Math.sin(a) * 16); ctx.lineTo(Math.cos(a) * 22, Math.sin(a) * 22); ctx.stroke(); } ctx.strokeStyle = ink; ctx.lineWidth = 2; circ(0, 0, 12, '#ffd24a'); break;
+    case 'snow': ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; for (let i = 0; i < 7; i++) { const q = (t * 0.25 + i / 7 + ph) % 1, sx = Math.sin(i * 2.3) * 60 + Math.sin(t + i) * 6, sy = -20 + q * 170; ctx.globalAlpha = 1 - q * 0.6; for (let a = 0; a < 3; a++) { ctx.beginPath(); ctx.moveTo(sx - Math.cos(a) * 4, sy - Math.sin(a) * 4); ctx.lineTo(sx + Math.cos(a) * 4, sy + Math.sin(a) * 4); ctx.stroke(); } } break;
+    // 歩道
+    case 'food': ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(0, 2, 18, 4, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(-6, -12); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#2b3a2b'; ctx.fillRect(-9, -4, 6, 4); ctx.fillStyle = '#ffe3b8'; ctx.fillRect(2, -10, 12, 10); ctx.strokeRect(2, -10, 12, 10); ctx.fillStyle = '#ff8fa8'; ctx.fillRect(2, -12, 12, 3); circ(8, -14, 2.2, '#e0333f'); break;
+    case 'cat': { const w = Math.sin(t * 4 + ph) * 0.4; ctx.fillStyle = '#f2a35c'; ctx.beginPath(); ctx.ellipse(0, -6, 11, 7, 0, 0, 7); ctx.fill(); ctx.stroke(); circ(10, -14, 6, '#f2a35c'); ctx.beginPath(); ctx.moveTo(6, -18); ctx.lineTo(7, -24); ctx.lineTo(10, -19); ctx.moveTo(11, -19); ctx.lineTo(15, -23); ctx.lineTo(15, -16); ctx.fill(); ctx.stroke(); ctx.save(); ctx.translate(-10, -8); ctx.rotate(-1 + w); ctx.lineWidth = 3; ctx.strokeStyle = '#f2a35c'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-4, -10, 2, -14); ctx.stroke(); ctx.restore(); circ(9, -14, 0.8, ink); circ(13, -14, 0.8, ink); break; }
+    case 'dog': { const w = Math.sin(t * 8 + ph) * 0.5; ctx.fillStyle = '#d9b48a'; ctx.beginPath(); ctx.ellipse(0, -7, 12, 7, 0, 0, 7); ctx.fill(); ctx.stroke(); [[-7], [6]].forEach(([a]) => { ctx.beginPath(); ctx.moveTo(a, -2); ctx.lineTo(a, 2); ctx.lineWidth = 3; ctx.stroke(); }); ctx.lineWidth = 2; circ(12, -14, 6.5, '#d9b48a'); ctx.fillStyle = '#a5794e'; ctx.beginPath(); ctx.ellipse(9, -15, 2.5, 5, 0.4, 0, 7); ctx.fill(); ctx.save(); ctx.translate(-12, -9); ctx.rotate(-0.8 + w); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-6, -6); ctx.stroke(); ctx.restore(); circ(14, -15, 0.9, ink); circ(18, -13, 1.6, ink); break; }
+    case 'coin': ctx.fillStyle = '#ffd24a'; [[-8, 0], [0, -2], [8, 0], [-2, -8], [6, -8]].forEach(([a, b], i) => { ctx.beginPath(); ctx.ellipse(a, b, 6, 3, 0, 0, 7); ctx.fillStyle = i % 2 ? '#ffe27a' : '#ffd24a'; ctx.fill(); ctx.stroke(); }); break;
+    case 'book': [['#5b8def', 0], ['#ff8fa8', -6], ['#5fbf8a', -12]].forEach(([c, b], i) => { ctx.fillStyle = c; ctx.fillRect(-12 + i * 2, b - 6, 22, 6); ctx.strokeRect(-12 + i * 2, b - 6, 22, 6); }); break;
+    case 'flower': ctx.fillStyle = '#c97b4a'; ctx.beginPath(); ctx.moveTo(-9, -10); ctx.lineTo(9, -10); ctx.lineTo(6, 0); ctx.lineTo(-6, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.strokeStyle = '#3d9a5a'; ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(0, -22); ctx.stroke(); ctx.save(); ctx.translate(0, -26); ctx.rotate(Math.sin(t * 2 + ph) * 0.2); for (let k = 0; k < 5; k++) { ctx.fillStyle = '#ff8fb0'; ctx.beginPath(); ctx.arc(Math.cos(k * 1.256) * 5, Math.sin(k * 1.256) * 5, 4, 0, 7); ctx.fill(); } ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.arc(0, 0, 3, 0, 7); ctx.fill(); ctx.restore(); break;
+    case 'unko': ctx.fillStyle = '#a0683c'; [[0, -2, 11, 5], [0, -8, 8, 4], [0, -13, 5, 3.5]].forEach(([a, b, rx, ry]) => { ctx.beginPath(); ctx.ellipse(a, b, rx, ry, 0, 0, 7); ctx.fill(); ctx.stroke(); }); circ(-3, -3, 1, ink); circ(3, -3, 1, ink); break;
+    case 'ball': { const h = Math.abs(Math.sin(t * 3 + ph)) * 22; ctx.translate(0, -h); ctx.rotate(t * 4); circ(0, -7, 7, '#fff'); ctx.fillStyle = ink; ctx.beginPath(); for (let i = 0; i < 5; i++) { const a = i * 1.256 - 1.57; ctx.lineTo(Math.cos(a) * 3, -7 + Math.sin(a) * 3); } ctx.fill(); break; }
+    // 車道
+    case 'car': { ctx.translate(((t * 50 + ph * 100 + 410) % 760) - 80 - x, 0); ctx.fillStyle = '#ff6f6f'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-24, -16, 48, 14, 4) : ctx.rect(-24, -16, 48, 14); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#ff6f6f'; ctx.beginPath(); ctx.moveTo(-12, -16); ctx.lineTo(-6, -26); ctx.lineTo(10, -26); ctx.lineTo(16, -16); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#cdeaf7'; ctx.fillRect(-4, -24, 12, 7); circ(-13, -2, 5, '#3a2a33'); circ(13, -2, 5, '#3a2a33'); break; }
+  }
+  ctx.restore();
 }
 function drawTown(ctx, sc, t) {
   const W = TOWN_W, H = TOWN_H, F = '"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif';
@@ -3160,15 +3245,32 @@ function drawTown(ctx, sc, t) {
   // 平和なら花、ワクチンなら案内板
   if (sc.end === 'heiwa') for (let i = 0; i < 9; i++) { const x = 20 + i * 68, y = 214; ctx.fillStyle = `hsl(${(i * 47) % 360},85%,72%)`; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(x + Math.cos(k * 1.256) * 5, y + Math.sin(k * 1.256) * 5, 4, 0, 7); ctx.fill(); } ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill(); }
   if (sc.end === 'soku' || sc.vacDone) { ctx.fillStyle = '#fff'; ctx.fillRect(500, 178, 84, 30); ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.strokeRect(500, 178, 84, 30); ctx.fillStyle = '#2b6fd6'; ctx.font = `900 11px ${F}`; ctx.textAlign = 'center'; ctx.fillText('ワクチン', 542, 191); ctx.fillText('接種会場', 542, 204); }
+  // 空の小物（鳥・おばけ・UFO・雨雲など）
+  const SKY = [[44, 30], [420, 42], [548, 58]];
+  sc.props.filter(k => PROP_LAYER[k] === 'sky').forEach((k, i) => { const n = k === 'snow' || k === 'rain' ? 1 : 1 + (sc.nSick >= 4 ? 1 : 0); for (let j = 0; j < n; j++) { const [sx, sy] = SKY[(i + j * 2) % 3]; drawProp(ctx, k, sx, sy, 1, t, i + j * 1.7); } });
   // 歩道と車道
   ctx.fillStyle = '#e8ddd2'; ctx.fillRect(0, 216, W, 70);
   ctx.strokeStyle = '#cbbcae'; ctx.lineWidth = 2; for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 216); ctx.lineTo(x - 10, 286); ctx.stroke(); }
   ctx.fillStyle = '#8f8a96'; ctx.fillRect(0, 286, W, 34);
   ctx.fillStyle = '#fff'; for (let x = 10; x < W; x += 60) ctx.fillRect(x, 300, 30, 5);
   ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 216); ctx.lineTo(W, 216); ctx.moveTo(0, 286); ctx.lineTo(W, 286); ctx.stroke();
+  // 立て看板（症状にちなんだ注意報）
+  if (sc.sign) {
+    ctx.font = `900 13px ${F}`; const sw = Math.min(146, ctx.measureText(sc.sign).width + 16), sx = 89, sy = 66;
+    ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(sx - sw / 2 + 12, sy + 24); ctx.lineTo(sx - sw / 2 + 12, 96); ctx.moveTo(sx + sw / 2 - 12, sy + 24); ctx.lineTo(sx + sw / 2 - 12, 96); ctx.stroke();
+    ctx.fillStyle = sc.end === 'soku' ? '#e6efff' : '#fff6c8'; ctx.lineWidth = 2.5; ctx.fillRect(sx - sw / 2, sy, sw, 24); ctx.strokeRect(sx - sw / 2, sy, sw, 24);
+    ctx.fillStyle = sc.end === 'soku' ? '#2b6fd6' : '#d0482f'; ctx.textAlign = 'center'; ctx.fillText(sc.sign, sx, sy + 17, sw - 10);
+  }
+  // 歩道・車道の小物（症状が出ている人が多いほど増える）
+  { const GX = [154, 442, 298, 514, 82], cnt = clamp(Math.round(sc.nSick / 2), 1, 3);
+    sc.props.filter(k => PROP_LAYER[k] === 'ground').forEach((k, i) => { for (let j = 0; j < cnt; j++) drawProp(ctx, k, GX[(i * 2 + j) % GX.length], 240, 1.2, t, i + j * 1.3); });
+    if (sc.props.includes('car')) drawProp(ctx, 'car', 0, 314, 0.9, t, 0); }
   // 人（奥の列→手前の列）
   const lying = p => p.inf && !sc.latent && sc.v.anim === 'sleep' ? 0 : 1;
   sc.people.slice().sort((a, b) => (b.back - a.back) || (lying(a) - lying(b))).forEach(p => drawPerson(ctx, sc, p, t));
+  // 症状が出ている人の頭の上の小物（音符・ハート・泡など）
+  { const fl = sc.props.filter(k => !PROP_LAYER[k]);
+    if (fl.length) sc.people.forEach(p => { if (!p.inf || sc.latent || sc.v.anim === 'sleep') return; const s = p.back ? 0.78 : 1, gy = p.back ? 238 : 274; fl.slice(0, 2).forEach((k, i) => drawProp(ctx, k, p.x + (i ? -1 : 1) * 20 * s, gy - 114 * s - i * 8, 1.15 * s, t, p.ph + i)); }); }
   // ひとこと（症状が出ている人は症状そのもの、出ていない人は感想）
   ctx.font = `800 13px ${F}`;
   const bubbles = [];
