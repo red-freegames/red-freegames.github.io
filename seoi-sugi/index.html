@@ -69,6 +69,19 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ttl .tg{color:#e0a000;font-size:15px;letter-spacing:2px}.ttl .tg i{font-style:normal;color:#ddd2c4}
 .ttl small{font-size:11px;color:var(--sub);font-weight:700}
 .motto{margin:14px auto 12px;font-size:clamp(24px,7.4vw,34px);font-weight:900;line-height:1.35;text-align:center;color:var(--ink,#2b211c);text-shadow:0 3px 0 #fff,0 0 14px rgba(255,250,243,.9);letter-spacing:.02em}
+/* スマホ向け：主人公の下に左右ボタン */
+#pad{display:none;position:fixed;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));padding:0 12px;gap:12px;justify-content:space-between;max-width:560px;margin:0 auto;z-index:5}
+#pad button{flex:1;height:72px;border:3px solid var(--line);border-radius:18px;background:rgba(255,250,243,.86);color:var(--ink);font-size:28px;font-weight:900;box-shadow:0 4px 0 var(--line);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#pad button.on{transform:translateY(3px);box-shadow:0 1px 0 var(--line);background:#ffe9c9}
+@media (hover:none),(pointer:coarse){#pad{display:flex}#play #feed{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 84px)}}
+/* 一時停止 */
+#pauseBtn{position:fixed;left:10px;top:calc(var(--hudH,92px) + 8px);z-index:6;width:44px;height:44px;border-radius:50%;border:3px solid var(--line);background:rgba(255,250,243,.92);display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 3px 0 var(--line);-webkit-tap-highlight-color:transparent}
+#pauseBtn i{display:block;width:5px;height:15px;border-radius:2px;background:var(--ink)}
+#pause{position:fixed;inset:0;z-index:50;background:rgba(30,22,18,.6);display:flex;align-items:center;justify-content:center;padding:20px}
+#pause.hidden{display:none}
+#pause .pb{width:100%;max-width:340px;background:var(--paper);border:3px solid var(--line);border-radius:18px;padding:18px 16px;box-shadow:0 5px 0 var(--line);text-align:center}
+#pause .pt{font-size:20px;font-weight:900;margin-bottom:12px}
+#pause .btn{margin-top:10px}
 /* スマホ向け */
 .ctl .pc{display:none}
 @media (hover:hover) and (pointer:fine){.ctl .pc{display:inline}.ctl .sp{display:none}}
@@ -158,6 +171,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .note{font-size:11.5px;color:var(--sub);margin-top:6px}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:13px;font-weight:800;border-radius:12px;padding:9px 14px;max-width:92vw;opacity:0;transition:opacity .3s;pointer-events:none;z-index:60}
 #toast.on{opacity:1}
+#sheet{position:fixed;inset:0;z-index:60;background:rgba(30,22,18,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+#sheet .sb{width:100%;max-width:460px;max-height:100%;overflow:auto;background:#fffaf3;border-radius:16px;padding:16px;text-align:center}
+#sheet .st{font-weight:900;font-size:16px;margin-bottom:10px}
+#sheet img{width:100%;border-radius:8px;border:1px solid #d8cbbb;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+#sheet ol{text-align:left;font-size:13px;line-height:1.7;margin:10px 0 12px 1.4em}
+#sheet .go{display:block;background:#000;color:#fff;text-decoration:none;font-weight:900;border-radius:12px;padding:12px}
+#sheet .cl{display:block;width:100%;margin-top:8px;padding:10px;font-weight:800;color:#7b6a60;background:none;border:0}
 footer{text-align:center;font-size:11.5px;color:var(--ink);padding:22px 10px 0;line-height:1.8}
 footer a{color:var(--ink)}
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;background:#cfe8f5}
@@ -197,6 +217,9 @@ footer a{color:var(--ink)}
   <div id="banner"><small id="bAge"></small><b id="bTxt"></b></div>
   <div id="warnTxt" class="hidden">背負いすぎ！ ムリしないで</div>
   <div id="feed"></div>
+  <button id="pauseBtn" aria-label="一時停止"><i></i><i></i></button>
+  <div id="pause" class="hidden"><div class="pb"><p class="pt">一時停止中</p><button class="btn" id="resumeBtn">つづける</button><button class="btn sub" id="retryBtn">6歳からやり直す</button><button class="btn sub" id="homeBtn">タイトルへ</button></div></div>
+  <div id="pad"><button id="padL" aria-label="左へ">◀</button><button id="padR" aria-label="右へ">▶</button></div>
 </div>
 
 <section id="title" class="panel">
@@ -213,7 +236,7 @@ footer a{color:var(--ink)}
         <li><strong>分かれ道</strong>では、3つのうちひとつだけ選べる。</li>
         <li>赤い「！」の<strong>プレッシャー</strong>は追いかけてくる。</li>
       </ul>
-      <p style="margin-top:8px" class="ctl"><span class="sp">操作：画面を左右にドラッグ</span><span class="pc">操作：<span class="k">←</span><span class="k">→</span> キー（ドラッグでもOK）</span></p>
+      <p style="margin-top:8px" class="ctl"><span class="sp">操作：下の ◀ ▶ ボタンで移動</span><span class="pc">操作：<span class="k">←</span><span class="k">→</span> キー（ドラッグでもOK）</span></p>
     </div>
     <button class="btn" id="startBtn">6歳から歩きはじめる</button>
     <p class="best" id="bestLine"></p>
@@ -540,7 +563,7 @@ function label(text,col,kind){
 }
 
 /* ===== ゲームの状態 ===== */
-let G=null,running=false,lastT=0,lastRes=null;
+let G=null,running=false,paused=false,lastT=0,lastRes=null;
 const keys={l:0,r:0};let dragX=null;
 function itemDef(id){return ITEMS[id]}
 function newItem(id,def){def=def||ITEMS[id];return {id,n:def.n,c:def.c,w:def.w,w0:Math.abs(def.w),g:def.g||0,gm:def.gm||0,x:def.x||0,life:def.life||0,xm:def.xm||'',tn:def.tn||null,rg:def.rg||null,q:def.q||'',d:def.d||'',hm:!!def.hm,sup:def.w<0}}
@@ -574,10 +597,10 @@ function schedule(){
   // ずれすぎて、その年ごろのものではなくなったものは降らせない（固定のものと分かれ道は残す）
   return list.filter(e=>{if(e.fork!==undefined||!e.id)return true;const d=ITEMS[e.id];if(d.only)return true;return e.age<=d.a[1]+3&&(d.hm||!inBlock(e.age))});
 }
-function start(){
+function start(){keys.l=keys.r=0;
   clearWorld();
   G={t:0,age:6,px:0,vx:0,stack:[],falling:[],sched:schedule(),rec:[],score:0,maxLoad:0,maxRatio:0,over:0,overT:0,strain:0,step:-1,lastYear:6,uid:0,cap:capAt(6),forks:[]};
-  running=true;show('play');track('seoi_start');
+  running=true;setPause(false);show('play');fitPauseBtn();track('seoi_start');
   feed('6歳。歩きはじめた。','');
 }
 function clearWorld(){
@@ -777,9 +800,9 @@ function resize(){
   const half=FIELD+1.2,tanV=Math.tan(cam.fov*Math.PI/360),dist=Math.max(13,half/(tanV*cam.aspect));
   cam.position.set(0,5+dist*0.3,dist);
   const v=new THREE.Vector3(),proj=y=>{v.set(0,y,0.45).project(cam);return v.y};
-  // 縦長（スマホ）では、主人公の足もとを画面の下から約40%に（Xのアプリ内ブラウザでも下のバーに隠れない）
+  // 縦長（スマホ）では、主人公の足もとを画面の下から約30%に（Xのアプリ内ブラウザでも下のバーに隠れない）
   let ly=4.4;
-  if(cam.aspect<0.8){const feet=-1+2*0.40;for(ly=4.4;ly>-4;ly-=0.1){cam.lookAt(0,ly,0);cam.updateMatrixWorld();if(proj(0)>=feet)break}}
+  if(cam.aspect<0.8){const feet=-1+2*0.30;for(ly=4.4;ly>-4;ly-=0.1){cam.lookAt(0,ly,0);cam.updateMatrixWorld();if(proj(0)>=feet)break}}
   cam.lookAt(0,ly,0);cam.updateMatrixWorld();cam.updateProjectionMatrix();
   // 降りはじめる高さ：上の表示（約110px）のすぐ下に見える高さ。高すぎると落ちてくるまでが長い
   const top=1-2*(Math.min(120,h*0.16)/h);let lo=5,hi=15;
@@ -790,9 +813,9 @@ addEventListener('resize',resize);resize();
 
 function loop(t){
   const dt=Math.min(0.05,(t-lastT)/1000||0)*(window.__seoiSpeed||1);lastT=t;
-  if(running&&G&&!G.over){tick(dt)}
+  if(running&&!paused&&G&&!G.over){tick(dt)}
   const age=G?G.age:40,L=G?load():0;
-  visuals(dt,age,L,running);
+  visuals(paused?0:dt,age,L,running);
   R.render(scene,cam);
   requestAnimationFrame(loop);
 }
@@ -805,7 +828,18 @@ $('loading').remove();
 requestAnimationFrame(loop);
 
 /* ===== 入力 ===== */
-addEventListener('keydown',e=>{if(!running)return;
+/* 一時停止：つづける／6歳からやり直す／タイトルへ */
+function fitPauseBtn(){const h=$('hud').getBoundingClientRect().bottom;if(h>0)document.documentElement.style.setProperty('--hudH',Math.round(h)+'px')}
+addEventListener('resize',()=>setTimeout(fitPauseBtn,50));
+function setPause(on){paused=!!on&&running;$('pause').classList.toggle('hidden',!paused);keys.l=keys.r=0;dragX=null;
+  for(const id of ['padL','padR'])$(id).classList.remove('on')}
+$('pauseBtn').onclick=e=>{e.stopPropagation();if(running&&G&&!G.over){setPause(true);track('seoi_pause',{age:Math.floor(G.age)})}};
+$('resumeBtn').onclick=()=>setPause(false);
+$('retryBtn').onclick=()=>{setPause(false);running=false;start()};
+$('homeBtn').onclick=()=>{setPause(false);running=false;clearWorld();demo();show('title');bestLine()};
+addEventListener('visibilitychange',()=>{if(document.hidden&&running&&G&&!G.over)setPause(true)});
+addEventListener('keydown',e=>{if((e.key==='Escape'||e.key==='p'||e.key==='P')&&running&&G&&!G.over){setPause(!paused);return}});
+addEventListener('keydown',e=>{if(!running||paused)return;
   if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')keys.l=1;
   else if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')keys.r=1;
   else return;
@@ -815,8 +849,13 @@ function toWorldX(cx){ // 画面のx → 主人公のいる高さでのワール
   const ndc=(cx/innerWidth)*2-1,v=new THREE.Vector3(ndc,0,0.5).unproject(cam),dir=v.sub(cam.position).normalize();
   const tt=(1.6-cam.position.y)/dir.y,p=cam.position.clone().addScaledVector(dir,tt);return Math.max(-FIELD,Math.min(FIELD,p.x));
 }
-cv.addEventListener('pointerdown',e=>{if(running)dragX=toWorldX(e.clientX)});
+cv.addEventListener('pointerdown',e=>{if(running&&!paused)dragX=toWorldX(e.clientX)});
 addEventListener('pointermove',e=>{if(running&&dragX!==null)dragX=toWorldX(e.clientX)});
+for(const [id,k] of [['padL','l'],['padR','r']]){const b=$(id);
+  const on=e=>{e.preventDefault();e.stopPropagation();if(!running||paused)return;keys[k]=1;dragX=null;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}};
+  const off=e=>{keys[k]=0;b.classList.remove('on')};
+  b.addEventListener('pointerdown',on);for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,off);
+  b.addEventListener('contextmenu',e=>e.preventDefault())}
 addEventListener('pointerup',()=>{dragX=null});addEventListener('pointercancel',()=>{dragX=null});
 $('startBtn').onclick=start;
 
@@ -855,7 +894,8 @@ function summarize(fin){
     carried:[...G.stack].sort((a,b)=>b.w-a.w).map(b=>({n:b.n,c:b.c,w:b.w})),fin:fin&&{n:fin.n,c:fin.c},got:G.rec.filter(r=>r.got!==null).length,title:null,maxLoad:G.maxLoad,maxRatio:G.maxRatio,score:Math.round(G.score),forks:G.forks,dear};
 }
 function result(fin){
-  const R=summarize(fin);R.title=titleOf(R.top,R.got);lastRes=R;
+  const R=summarize(fin);R.title=titleOf(R.top,R.got);lastRes=R;const AV=advice(R);
+  R.blob=null;R.prep=new Promise(ok=>setTimeout(ok,300)).then(()=>drawCard(R)).then(b=>(R.blob=b)).catch(()=>null);
   const best=store.get();best.plays=(best.plays||0)+1;best.maxAge=Math.max(best.maxAge||0,R.age);best.best=Math.max(best.best||0,R.score);store.set(best);
   track('seoi_end',{age:R.age,faint:R.faint?1:0,top:R.top,score:R.score});
   const C=CAT[R.top],chip=(x,cls)=>`<span class="chip ${cls||''}" style="border-color:${CAT[x.c].col};color:${CAT[x.c].col}">${esc(x.n)}</span>`;
@@ -863,7 +903,7 @@ function result(fin){
   $('resultIn').innerHTML=`
   <div class="res-top">
     <div class="fate">${R.faint?`${R.age}歳まで、がんばった`:'80歳まで、歩ききった'}</div>
-    <p class="praise">${R.faint?`${R.age}歳まで、${R.got}個のものを背負ってきました。<br>倒れたのは、弱いからじゃない。大事なものが、多すぎただけ。`:`${R.got}個のものを背負って、80年を歩いてきました。<br>それだけで、じゅうぶんすごいことです。`}</p>
+    <p class="praise">${AV.praise}</p>
     <div class="k" style="margin-top:10px">あなたの大事なもの</div>
     <div class="big" style="color:${C.col}">${C.n}</div>
     <div class="ttl"><span class="tk">称号</span><b style="color:${C.col}">${esc(R.title.t)}</b><span class="tg">${'★'.repeat(R.title.g)}<i>${'★'.repeat(4-R.title.g)}</i></span>
@@ -884,13 +924,60 @@ function result(fin){
   <div class="res-sec"><h3>受け取らなかったもの（${R.missed.length}つ）</h3><div class="chips">${R.missed.map(x=>chip(x,'miss')).join('')||'<span class="note">なし</span>'}</div></div>
   ${rates.length?`<div class="res-sec"><h3>長く背負い続けた順</h3><div class="rates">${rates.map((x,k)=>`<div class="rate"><span style="color:${CAT[x.c].col}">${CAT[x.c].n}</span><span class="rb"><i style="width:${Math.max(4,Math.round(x.r/rmax*100))}%;background:${CAT[x.c].col}"></i></span><span>${k+1}位</span></div>`).join('')}</div>
     <p class="note">その分類のものを、どれだけ長く背負い続けたかで並べています（プレッシャーは数えません）。</p></div>`:''}
-  <div class="res-sec bye"><p>背負いすぎないで。<br>大事だと感じないものは、下ろしてもいいんだよ。</p><small>あなたが背負ってきたものは、ちゃんと、あなたの人生の深みになっています。</small></div>
+  <div class="res-sec bye"><p>${AV.bye}</p><small>${AV.sub}</small></div>
   <div style="margin-top:16px"><button class="btn" id="shareBtn">結果をXでシェア</button><button class="btn sub" id="againBtn">もう一度、6歳から</button><button class="btn sub" id="titleBtn">タイトルへ</button></div>
   <footer>実況・配信・動画投稿・収益化OK<br><a href="https://red-freegames.github.io/">RED FREE GAMES</a> の他のゲームで遊ぶ</footer>`;
   show('result');$('result').scrollTop=0;
   $('shareBtn').onclick=share;$('againBtn').onclick=start;$('titleBtn').onclick=()=>{running=false;clearWorld();demo();show('title');bestLine()};
 }
 
+/* ===== 結果のやさしいことば：倒れた年齢・最後にいちばん重かったもの・余裕の度合いで変わる ===== */
+const pickOne=a=>a[Math.floor(Math.random()*a.length)];
+const AGE_WORDS=[ // 倒れた年齢ごと
+  [13,['まだ小さいのに、たくさん背負おうとしたね。','子どものうちは、もっと身軽でいいんだよ。']],
+  [20,['勉強も部活も、全部がんばろうとしたんだね。','10代は、全部を持たなくても大丈夫。']],
+  [30,['社会に出て、なんでも引き受けてきたんだね。','断ることも、大事な仕事のひとつだよ。']],
+  [45,['仕事も家のことも、いちばん重い時期を走ってきたね。','ひとりで抱えこまなくていい。']],
+  [60,['たくさんの人を、ずっと支えてきたね。','そろそろ、あなたが支えてもらう番。']],
+  [81,['長い道のりを、ここまでがんばってきたね。','もう、荷物を下ろしてもいい年だよ。']]
+];
+const HEAVY_WORDS={ // 倒れたとき、背中でいちばん重かったもの
+  press: ['プレッシャーは、全部受け止めなくていい。','よけるのも、自分を守る立派な選択です。'],
+  fam:   ['家族のために、がんばりすぎたね。','あなたが倒れたら、家族も悲しい。たまには頼っていいんだよ。'],
+  work:  ['仕事を、ひとりで背負いすぎたね。','仕事の代わりはいても、あなたの代わりはいない。'],
+  dream: ['夢を、いくつも抱えすぎたかも。','夢は、ひとつずつで大丈夫。'],
+  friend:['みんなの誘いに、全部こたえようとしたね。','本当の友だちは、断っても離れていかない。'],
+  money: ['お金のことを、ずっと抱えていたね。','足りなくても、笑える日はちゃんとある。'],
+  seken: ['人の目を、ずっと背負っていたね。','あなたの価値は、だれかの評価では決まらない。'],
+  love:  ['大切な人のために、ひとりでがんばりすぎたね。','重さは、ふたりで分けて持っていい。'],
+  self:  ['自分のための予定も、詰めこみすぎたかも。','何もしない日も、ちゃんと大事な一日です。']
+};
+function advice(R){
+  const got=R.got;
+  if(R.faint){
+    const aw=(AGE_WORDS.find(x=>R.age<x[0])||AGE_WORDS[AGE_WORDS.length-1])[1];
+    // 背中で、いちばん重かった分類
+    const sum={};for(const b of R.carried)sum[b.c]=(sum[b.c]||0)+b.w;
+    const heavy=Object.keys(sum).sort((a,b)=>sum[b]-sum[a])[0]||'press';
+    const hw=HEAVY_WORDS[heavy]||HEAVY_WORDS.press;
+    const lead=pickOne(['倒れたのは、弱いからじゃない。大事なものが、多すぎただけ。','それだけ、まじめに生きてきたということ。','がんばりすぎるくらい、やさしい人なんだと思う。']);
+    return {praise:`${R.age}歳まで、${got}個のものを背負ってきました。<br>${aw[0]}<br>${lead}`,
+      bye:`${hw[0]}<br>${hw[1]}`,
+      sub:`${aw[1]}<br>背負いすぎないで。大事だと感じないものは、下ろしてもいいんだよ。`};
+  }
+  // 80歳まで歩ききった：いちばん重かった日の余裕で変える
+  const r=R.maxRatio;
+  const praise=r<0.7?'ずっと余裕をもって歩いてこられたね。<br>自分にとって何が大事か、ちゃんとわかっていた人。'
+    :r<0.95?'重い日もあったけど、ちゃんと下ろしながら歩いてきたね。<br>それが、いちばんむずかしいことです。'
+    :'何度も限界ぎりぎりで、それでも歩ききったね。<br>本当に、よくがんばりました。';
+  const few=got<25?'<br>たくさんは背負わなかったのは、ちゃんと選んでいたから。':got>=45?'<br>これだけのものを背負えたのは、あなたが強かったから。':'';
+  const dear=R.dear&&R.dear[0];
+  const bye=dear?`「${esc(dear.n)}」は、あなたのかけがえのないもの。<br>これからも、大事にしてね。`
+    :r>=0.95?'もう、肩の力を抜いていいよ。<br>大事だと感じないものは、下ろしてもいいんだよ。'
+    :'これからも、大事なものを大事に。<br>背負いすぎないでね。';
+  return {praise:`${got}個のものを背負って、80年を歩いてきました。<br>${praise}${few}`,bye,
+    sub:'あなたが背負ってきたものは、ちゃんと、あなたの人生の深みになっています。'};
+}
 /* ===== シェア ===== */
 function rrect(x,X,Y,W,H,r){x.beginPath();x.roundRect?x.roundRect(X,Y,W,H,r):x.rect(X,Y,W,H)}
 function fitText(x,t,maxW,size,weight,fam){let s=size;x.font=`${weight} ${s}px ${fam}`;while(x.measureText(t).width>maxW&&s>14){s-=2;x.font=`${weight} ${s}px ${fam}`}return s}
@@ -931,17 +1018,34 @@ async function share(){
   const R=lastRes;if(!R)return;
   const text=`降ってくるものを背負って人生を歩いたら、わたしの大事なものは「${CAT[R.top].n}」でした。\n称号「${R.title.t}」${'★'.repeat(R.title.g)}\n#背負いすぎ\n${SITE}`;
   const intent='https://x.com/intent/post?text='+encodeURIComponent(text);
-  let blob=null;try{blob=await drawCard(R)}catch(e){}
-  const fname=`背負いすぎ_${CAT[R.top].n}.png`,params={top:R.top,age:R.age};
-  if(matchMedia('(pointer:coarse)').matches&&blob&&navigator.canShare){
+  const isTouch=matchMedia('(pointer:coarse)').matches;
+  // 画像がまだなら待つ（スマホでは待つと共有シートや別タブが開けなくなるので、そのときは保存用の画面を出す）
+  let waited=false;if(!R.blob){const b=$('shareBtn');if(b){b.disabled=true;b.textContent='画像を準備中…'}await R.prep;waited=true;if(b){b.disabled=false;b.textContent='結果をXでシェア'}}
+  const blob=R.blob,fname=`背負いすぎ_${CAT[R.top].n}.png`,params={top:R.top,age:R.age};
+  if(isTouch&&blob&&navigator.canShare&&!waited){
     const file=new File([blob],fname,{type:'image/png'});let can=false;try{can=navigator.canShare({files:[file]})}catch(e){}
-    if(can){try{await navigator.share({files:[file],text});track('share_native',params)}catch(err){if(err&&err.name!=='AbortError')openInNewTab(intent)}return}
+    if(can){try{await navigator.share({files:[file],text});track('share_native',params)}catch(err){if(err&&err.name!=='AbortError')shareSheet(blob,intent,params)}return}
   }
-  openInNewTab(intent);
+  // Xのアプリ内ブラウザなど、共有シートで画像を渡せず、別タブも保存もできないスマホでは、画像を見せて長押しで保存してもらう
+  if(isTouch){shareSheet(blob,intent,params);return}
+  const opened=openInNewTab(intent);
   let copied=false;
   if(blob){try{if(navigator.clipboard&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);copied=true}}catch(e){}try{downloadBlob(blob,fname)}catch(e){}}
   track('share_x',{...params,copied:copied?1:0});
+  if(!opened){shareSheet(blob,intent,params);return}
   toast(!blob?'Xの投稿画面を開きました':copied?'画像を保存＆コピーしました。投稿画面で貼り付け（Ctrl+V）か、保存した画像を添付してください':'画像を保存しました。投稿画面で画像を添付してください');
+}
+function shareSheet(blob,intent,params){
+  track('share_sheet',params);
+  const show=src=>{let d=$('sheet');if(!d){d=document.createElement('div');d.id='sheet';document.body.appendChild(d)}
+    d.innerHTML=`<div class="sb"><p class="st">画像をつけてXに投稿する</p>
+      ${src?`<img src="${src}" alt="シェア画像"><ol><li>上の画像を<b>長押し</b>して「写真に保存」（「画像を保存」）</li><li>下のボタンで投稿画面を開き、保存した画像を添付</li></ol>`:''}
+      <a class="go" href="${intent}" target="_blank" rel="noopener">𝕏 投稿画面を開く</a>
+      <button class="cl" type="button">閉じる</button></div>`;
+    d.querySelector('.go').onclick=()=>track('share_x',{...params,via:'sheet'});
+    d.querySelector('.cl').onclick=()=>d.remove();d.onclick=e=>{if(e.target===d)d.remove()}};
+  if(!blob){show('');return}
+  const fr=new FileReader();fr.onload=()=>show(fr.result);fr.onerror=()=>show('');fr.readAsDataURL(blob);
 }
 function bestLine(){const b=store.get();if(b.plays)$('bestLine').textContent=`これまで${b.plays}回の人生／いちばん長く歩けたのは${b.maxAge}歳／最高の人生の深み ${(b.best||0).toLocaleString()}`}
 bestLine();

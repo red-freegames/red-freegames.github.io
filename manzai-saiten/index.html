@@ -338,7 +338,7 @@ footer .copy{margin-top:16px}
       <ol class="list"></ol>
       <p class="wait" hidden></p>
       <button class="xbtn wide" type="button" data-share="cvote" hidden></button>
-      <p class="meta">このサイトで最終決戦の一票を選んだ人の割合です（非公式・参考）。数分おきに更新。</p>
+      <p class="meta">このサイトで最終決戦の一票が多い順です（非公式・参考）。数分おきに更新。</p>
     </div>
   </section>
   <button class="make" id="makeSheet" type="button" disabled>わたしの採点表を作る</button>
@@ -407,14 +407,32 @@ footer .copy{margin-top:16px}
 //  ここだけ書き換えれば更新できる（詳しくは HANDOVER.md）
 // ============================================================
 // 敗者復活の勝者が決まったら実名を入れる（例: 'コンビ名'）。空なら「敗者復活の勝者」
-const REVIVAL_WINNER = '';
+const REVIVAL_WINNER = 'ちゃんぴおんず';
+// 最終決戦に残った3組（決まったら id を入れる。空なら10組すべてから選べる）
+const FINAL3 = ['shinku', 'gokai', 'revival'];
 
 // 放送後に審査員の点数を入れると「シンクロ率」が公開される。null の間は「放送終了後に公開」と出る
 // judges: 審査員の名前（表示用、並び順は scores と同じ）
 // scores: 1stラウンドの審査員ごとの点（組の id → 点数の配列）。全10組ぶん
 // rank:   最終順位の1〜3位（組の id）。答え合わせに自動で入る
 // source: 出典（フッターに出る）
-const RESULT = null;
+const RESULT = {
+  judges: ['博多大吉', '駒場孝', '塙宣之', '山内健司', '後藤輝基', '哲夫', '柴田英嗣', '海原ともこ', '中川礼二'],
+  scores: {
+    kuzen:    [90, 93, 90, 93, 93, 93, 93, 95, 93],
+    shinmi:   [91, 92, 89, 89, 91, 90, 89, 91, 91],
+    shinku:   [96, 94, 95, 97, 96, 96, 98, 95, 95],
+    einstein: [94, 94, 93, 94, 95, 93, 96, 95, 95],
+    jockrock: [91, 93, 91, 90, 92, 91, 90, 92, 92],
+    miki:     [95, 94, 94, 95, 92, 90, 92, 94, 94],
+    gokai:    [93, 97, 95, 97, 94, 97, 95, 97, 93],
+    danbira:  [92, 95, 92, 90, 92, 89, 91, 92, 94],
+    yarens:   [95, 93, 93, 92, 93, 92, 93, 95, 95],
+    revival:  [97, 96, 98, 96, 98, 93, 97, 96, 96]
+  },
+  rank: ['gokai', 'shinku', 'revival'],
+  source: '2026年12月20日の放送（QJWeb・お笑いナタリーの記事で確認）'
+};
 /* 例:
 const RESULT = {
   judges: ['審査員A', '審査員B', '審査員C', '審査員D', '審査員E', '審査員F', '審査員G', '審査員H', '審査員I'],
@@ -585,7 +603,7 @@ function scoreRows() {
 function voteRows() {
   const v = crowd.vote;
   return rankRows(COMBIS.filter(c => v.counts[c.id]).map(c => ({c, k: v.counts[c.id]})))
-    .map(r => ({...r, val: Math.round(r.k / v.n * 1000) / 10 + '%', sub: '', frac: r.k}));   // 票数は出さない
+    .map(r => ({...r, val: '', sub: '', frac: r.k}));   // 票数も割合も出さない（オーナーの希望）
 }
 function fillList(list, rows, opt) {
   list.textContent = '';
@@ -692,6 +710,18 @@ function pollLoad(force) {
   pollAt = Date.now();
   try {
     fetch(POLL_CSV + '&t=' + Math.floor(Date.now() / 60000), {cache: 'no-store'}).then(r => r.ok ? r.text() : Promise.reject()).then(t => {
+      crowdParse(t);
+      try { localStorage.setItem(CSV_KEY, JSON.stringify({at: Date.now(), t})); } catch (e) {}
+    }).catch(() => { pollAt = 0; setTimeout(() => pollLoad(), 10000); });   // 読めなかったら10秒後にもう一度
+  } catch (e) {}
+}
+// 前回読めた集計をすぐ出す（シートの読み込みが遅い・失敗したときも消えないように）
+const CSV_KEY = 'manzai-saiten-csv';
+function crowdCached() {
+  try { const c = JSON.parse(localStorage.getItem(CSV_KEY) || 'null'); if (c && c.t && !crowdRaw) { crowdParse(c.t); crowd.at = c.at; pollRender(); } } catch (e) {}
+}
+function crowdParse(t) {
+  {
       const preds = [];
       const sMap = new Map(), vMap = new Map(), pMap = new Map();   // 端末ごとの最後の値
       csvRows(t).slice(1).forEach(r => {
@@ -708,7 +738,7 @@ function pollLoad(force) {
         } else if (a.startsWith('v:')) {
           const id = a.slice(2);
           if (!/^[a-z0-9]{8}$/.test(c)) return;
-          if (byId(id)) vMap.set(c, id); else vMap.delete(c);
+          if (byId(id) && inFinal(id)) vMap.set(c, id); else vMap.delete(c);   // 最終決戦の3組以外への票は数えない
         } else {
           // 優勝予想：10組のidとぴったり合い、3つとも別の組の回答だけ（テストやいたずらは捨てる）
           if (!byId(a) || !byId(b) || !byId(c) || new Set([a, b, c]).size !== 3) return;
@@ -718,8 +748,7 @@ function pollLoad(force) {
       crowdRaw = {preds, sMap, vMap, pMap};
       crowd = {at: Date.now()};
       pollRender();
-    }).catch(() => {});
-  } catch (e) {}
+  }
 }
 // 予想・採点タブを開いているあいだは、2分おきに読み直す
 setInterval(() => { if (!document.hidden && (!$('p-pre').hidden || !$('p-live').hidden)) pollLoad(); }, 120000);
@@ -734,7 +763,7 @@ function openTab(name, focus) {
   });
   $('result').hidden = true;
   if (name === 'post') renderPost();
-  if (name === 'pre' || name === 'live') pollLoad();
+  if (name === 'pre' || name === 'live') { crowdCached(); pollLoad(); }
   if (typeof renderRoad === 'function' && $('onAirNote')) try { renderRoad(); } catch (e) {}
   if (focus) $('t-' + name).focus();
 }
@@ -872,7 +901,8 @@ function renderLive() {
   const vs = document.querySelector('[data-share=vote]'); if (vs) vs.disabled = !vote;
   $('makeSheet').textContent = n < 3 ? `わたしの採点表を作る（あと${3 - n}組）` : 'わたしの採点表を作る';
 }
-COMBIS.forEach(c => {
+const inFinal = id => !FINAL3.length || FINAL3.includes(id);
+COMBIS.filter(c => inFinal(c.id)).forEach(c => {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'chip'; b.textContent = c.name; b.dataset.id = c.id;
   b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false');
@@ -1483,8 +1513,8 @@ const SHARE = {
   },
   cvote: () => {
     if (!crowd || crowd.vote.n < CROWD_MIN.vote) return SHARE.page();
-    const rows = voteRows(), top3 = rows.slice(0, 3).map(r => `${r.rank}位 ${r.c.name} ${r.val}`).join('\n');
-    return {cv: drawRank('みんなの一票', '最終決戦、優勝にしたい1組', rows, 'このサイトで一票を選んだ人の割合（非公式・参考）'), fname: '漫才採点表_みんなの一票.png',
+    const rows = voteRows(), top3 = rows.slice(0, 3).map(r => `${r.rank}位 ${r.c.name}`).join('\n');
+    return {cv: drawRank('みんなの一票', '最終決戦、優勝にしたい1組', rows, 'このサイトで選ばれた一票の多い順（非公式・参考）'), fname: '漫才採点表_みんなの一票.png',
       text: `最終決戦、みんなの一票\n${top3}\nあなたの一票は？\n${TAGS}\n${SITE_URL}`};
   },
   page: () => ({cv: drawBlank(), fname: '漫才採点表.png',
@@ -1589,7 +1619,7 @@ if (st.scores && typeof st.scores === 'object') {
     if (byId(id) && s && s.v >= MIN && s.v <= MAX) scores[id] = {v: Math.round(s.v), t: +s.t || 0};
   });
 }
-if (byId(st.vote)) vote = st.vote;
+if (byId(st.vote)) { if (inFinal(st.vote)) vote = st.vote; else { vote = ''; try { saveLive(); } catch (e) {} } }   // 最終決戦の3組以外を選んでいたら外す
 renderPre(); renderLive(); refreshCheck(); renderRoad();
 // 開いたときのタブ：放送前→予想、放送中→採点、放送後（結果反映後）→シンクロ率。?tab=pre|live|post で指定も可
 const now = Date.now();
