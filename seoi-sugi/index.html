@@ -74,17 +74,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 #pad button{flex:1;height:72px;border:3px solid var(--line);border-radius:18px;background:rgba(255,250,243,.86);color:var(--ink);font-size:28px;font-weight:900;box-shadow:0 4px 0 var(--line);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #pad button.on{transform:translateY(3px);box-shadow:0 1px 0 var(--line);background:#ffe9c9}
 @media (hover:none),(pointer:coarse){#pad{display:flex}#play #feed{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 84px)}}
-/* はじめに大事なものを選ぶ */
-.pick h2{font-size:22px;font-weight:900;text-align:center;line-height:1.5;margin-top:24px}
-.pick .lead{text-align:center;color:var(--sub);font-weight:700;font-size:13px;margin:6px 0 14px}
-.pick .cats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.pick .cats button{padding:14px 8px;border:3px solid var(--c);border-radius:14px;background:var(--paper);color:var(--c);font-size:18px;font-weight:900;box-shadow:0 4px 0 var(--line)}
-.pick .cats button.on{background:var(--c);color:#fff}
-.pick .btn:disabled{opacity:.4}
-.decl .row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px dashed #e3d6c6;font-weight:800}
-.decl .row:last-of-type{border-bottom:0}
-.decl .rk{font-size:13px;color:var(--sub)}
-.decl .msg{margin-top:10px;font-weight:900;line-height:1.7;text-align:center}
 /* スマホ向け */
 .ctl .pc{display:none}
 @media (hover:hover) and (pointer:fine){.ctl .pc{display:inline}.ctl .sp{display:none}}
@@ -600,7 +589,7 @@ function schedule(){
 }
 function start(){keys.l=keys.r=0;
   clearWorld();
-  G={decl:[...declared],t:0,age:6,px:0,vx:0,stack:[],falling:[],sched:schedule(),rec:[],score:0,maxLoad:0,maxRatio:0,over:0,overT:0,strain:0,step:-1,lastYear:6,uid:0,cap:capAt(6),forks:[]};
+  G={t:0,age:6,px:0,vx:0,stack:[],falling:[],sched:schedule(),rec:[],score:0,maxLoad:0,maxRatio:0,over:0,overT:0,strain:0,step:-1,lastYear:6,uid:0,cap:capAt(6),forks:[]};
   running=true;show('play');track('seoi_start');
   feed('6歳。歩きはじめた。','');
 }
@@ -847,20 +836,7 @@ for(const [id,k] of [['padL','l'],['padR','r']]){const b=$(id);
   b.addEventListener('pointerdown',on);for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,off);
   b.addEventListener('contextmenu',e=>e.preventDefault())}
 addEventListener('pointerup',()=>{dragX=null});addEventListener('pointercancel',()=>{dragX=null});
-/* はじめに「大事だと思うもの」を2つ選ぶ。最後に、実際に背負い続けたものと答え合わせする */
-let declared=[];
-function pick(){
-  const cats=Object.keys(CAT).filter(c=>c!=='press');let sel=declared.filter(c=>cats.includes(c));
-  $('lastIn').innerHTML=`<div class="pick"><h2>あなたが<br>大事だと思うものは？</h2><p class="lead">2つ選んでください。最後に、答え合わせをします。</p>
-    <div class="cats">${cats.map(c=>`<button data-c="${c}" style="--c:${CAT[c].col}">${CAT[c].n}</button>`).join('')}</div>
-    <button class="btn" id="pickGo" style="margin-top:18px">6歳から歩きはじめる</button></div>`;
-  const go=$('pickGo'),bs=[...$('lastIn').querySelectorAll('.cats button')];
-  const paint=()=>{bs.forEach(b=>b.classList.toggle('on',sel.includes(b.dataset.c)));go.disabled=sel.length!==2};
-  bs.forEach(b=>b.onclick=()=>{const c=b.dataset.c;if(sel.includes(c))sel=sel.filter(x=>x!==c);else{sel.push(c);if(sel.length>2)sel.shift()}paint()});
-  go.onclick=()=>{if(sel.length!==2)return;declared=[...sel];track('seoi_declare',{a:sel[0],b:sel[1]});start()};
-  paint();show('last');$('last').scrollTop=0;
-}
-$('startBtn').onclick=pick;
+$('startBtn').onclick=start;
 
 /* ===== 倒れる・歩ききる ===== */
 function faint(){
@@ -914,7 +890,6 @@ function result(fin){
     <p class="body">${esc(RES[R.top].b)}</p>
     <p class="sc">人生の深み <b>${R.score.toLocaleString()}</b>${best.best===R.score&&best.plays>1?'（自己ベスト！）':''}</p>
   </div>
-  ${declBox(R)}
   <div class="res-sec"><h3>あなたの人生</h3><dl class="kv">
     ${R.longest?`<dt>いちばん長く背負った</dt><dd>${esc(R.longest.n)}（${R.longest.got}〜${R.longest.end}歳・${R.longest.end-R.longest.got}年）</dd>`:''}
     ${R.first?`<dt>最初に受け取らなかった</dt><dd>${esc(R.first.n)}（${R.first.end}歳）</dd>`:''}
@@ -932,23 +907,9 @@ function result(fin){
   <div style="margin-top:16px"><button class="btn" id="shareBtn">結果をXでシェア</button><button class="btn sub" id="againBtn">もう一度、6歳から</button><button class="btn sub" id="titleBtn">タイトルへ</button></div>
   <footer>実況・配信・動画投稿・収益化OK<br><a href="https://red-freegames.github.io/">RED FREE GAMES</a> の他のゲームで遊ぶ</footer>`;
   show('result');$('result').scrollTop=0;
-  $('shareBtn').onclick=share;$('againBtn').onclick=pick;$('titleBtn').onclick=()=>{running=false;clearWorld();demo();show('title');bestLine()};
+  $('shareBtn').onclick=share;$('againBtn').onclick=start;$('titleBtn').onclick=()=>{running=false;clearWorld();demo();show('title');bestLine()};
 }
 
-/* はじめに選んだ「大事だと思うもの」と、実際に長く背負い続けたものの答え合わせ */
-function declBox(R){
-  const d=G.decl||[];if(d.length!==2)return '';
-  const order=R.rates.filter(x=>x.r!==null).sort((a,b)=>b.r-a.r).map(x=>x.c);
-  const rank=c=>{const i=order.indexOf(c);return i<0?null:i+1};
-  const top2=order.slice(0,2),hit=d.filter(c=>top2.includes(c));
-  const nm=c=>`<b style="color:${CAT[c].col}">「${CAT[c].n}」</b>`;
-  const msg=hit.length===2?'思っていたとおり。<br>ちゃんと、大事にできたね。'
-    :hit.length===1?`${nm(hit[0])}は、ちゃんと大事にできた。<br>${nm(d.find(c=>!hit.includes(c)))}は、思っていたより早く手放していたみたい。`
-    :`本当に大事だったのは、<br>${nm(R.top)}だったのかもしれない。`;
-  return `<div class="res-sec decl"><h3>答え合わせ：あなたが大事だと思っていたもの</h3>
-    ${d.map(c=>`<div class="row"><span style="color:${CAT[c].col}">${CAT[c].n}</span><span class="rk">${rank(c)?`長く背負った順 ${rank(c)}位 / ${order.length}`:'ほとんど背負わなかった'}</span></div>`).join('')}
-    <p class="msg">${msg}</p></div>`;
-}
 /* ===== シェア ===== */
 function rrect(x,X,Y,W,H,r){x.beginPath();x.roundRect?x.roundRect(X,Y,W,H,r):x.rect(X,Y,W,H)}
 function fitText(x,t,maxW,size,weight,fam){let s=size;x.font=`${weight} ${s}px ${fam}`;while(x.measureText(t).width>maxW&&s>14){s-=2;x.font=`${weight} ${s}px ${fam}`}return s}
