@@ -76,10 +76,15 @@ a{color:inherit}
 .chip{border:2px solid var(--line);border-radius:99px;padding:4px 11px;font-size:13px;font-weight:800;background:var(--yelbg)}
 .chip:active{background:var(--yel)}
 .howto li{margin-left:18px;font-size:13.5px}
-.ends{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
-.ends div{border:2px dashed #d6c6cf;border-radius:12px;padding:6px 4px;text-align:center;font-size:11px;font-weight:800;color:#bba9b3}
+.ends{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}
+.ends div.eh{font-size:12px;font-weight:700;color:var(--sub);margin-top:2px}
+.zkbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:var(--ink);cursor:pointer}
+.zkbtn .zkt{flex:1;display:flex;flex-direction:column;gap:2px}.zkbtn b{font-size:17px}#zkSum{font-size:13px;font-weight:800;color:var(--sub)}
+.zkhead{font-size:22px;font-weight:900;margin:4px 4px 12px}.zkbtn i{font-style:normal;font-size:26px;font-weight:900;color:var(--sub)}
+.zkres{margin:14px 0 12px}
+.ends>div{border:2px dashed #d6c6cf;border-radius:12px;padding:8px 12px;text-align:left;font-size:14px;font-weight:900;color:#bba9b3}
 .ends div.got{border-style:solid;border-color:var(--line);color:var(--ink);background:var(--mintbg)}
-.ends div b{display:block;font-size:20px}
+.ends>div b{float:right;font-size:13px}
 
 /* 確認画面 */
 .lead{font-size:13px;font-weight:900;color:var(--pink);letter-spacing:.06em}
@@ -421,14 +426,7 @@ footer{text-align:center;font-size:11.5px;padding:22px 10px 0;line-height:1.8;co
         <li>世界の何割があなたの感染症にかかったか、シェアしよう。</li>
       </ul>
     </div>
-    <div class="card">
-      <h2>エンディング <span id="endCount" class="note"></span></h2>
-      <div class="ends" id="endList"></div>
-    </div>
-    <div class="card">
-      <h2>集めた称号 <span id="ttlCount" class="note"></span></h2>
-      <div class="ttls" id="ttlList"></div>
-    </div>
+    <button class="card zkbtn" id="zkOpen"><span class="zkt"><b>称号・エンディング図鑑</b><span id="zkSum"></span></span><i>›</i></button>
     <div class="card" id="reqTop"></div>
     <footer>実況・配信・動画投稿・収益化OK<br><a href="https://red-freegames.github.io/">RED FREE GAMES</a> の他のゲームで遊ぶ<br>登場する感染症・人物・ニュースはすべて架空です。</footer>
   </section>
@@ -483,6 +481,18 @@ footer{text-align:center;font-size:11.5px;padding:22px 10px 0;line-height:1.8;co
   </section>
 
   <!-- ④ 結果 -->
+  <section id="sZukan" class="hidden">
+    <h1 class="zkhead">称号・エンディング図鑑</h1>
+    <div class="card">
+      <h2>エンディング <span id="endCount" class="note"></span></h2>
+      <div class="ends" id="endList"></div>
+    </div>
+    <div class="card">
+      <h2>集めた称号 <span id="ttlCount" class="note"></span></h2>
+      <div class="ttls" id="ttlList"></div>
+    </div>
+    <button class="btn sub" id="zkBack">もどる</button>
+  </section>
   <section id="sRes" class="hidden">
     <div class="card rcard" id="rCard"></div>
     <div class="card">
@@ -493,6 +503,7 @@ footer{text-align:center;font-size:11.5px;padding:22px 10px 0;line-height:1.8;co
       <p class="note mt" id="rNote"></p>
       <div class="rsep" id="reqRes"></div>
     </div>
+    <button class="btn sub zkres" id="zkOpen2">称号・エンディング図鑑を見る</button>
     <div class="row2">
       <button class="btn sub" id="againBtn">もう一回見る</button>
       <button class="btn" id="newBtn">別の感染症で</button>
@@ -2618,7 +2629,8 @@ function judge(an, S) {
 }
 
 const SITE_URL = 'https://red-freegames.github.io/hen-kansensho/';
-function shareUrl(input) { return SITE_URL + '?q=' + encodeURIComponent(input); }
+// シェア文にはゲームのURLだけを入れる（症状入りの長いURLにしない）
+function shareUrl() { return SITE_URL; }
 function shareText(an, en) {
   return '【変な感染症】「' + an.input + '」\n' + en.n + '：世界の' + en.wr + '（' + en.pc + '）が、' + an.stShort + '\n称号：' + en.title + '\n#変な感染症';
 }
@@ -2644,7 +2656,7 @@ async function copyText(t) {
   try { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch (e) { return false; }
 }
 function xIntent(text, url) { return 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) + (url ? '&url=' + encodeURIComponent(url) : ''); }
-function show(id) { ['sTop', 'sConf', 'sSim', 'sRes'].forEach(s => $(s).classList.toggle('hidden', s !== id)); window.scrollTo(0, 0); }
+function show(id) { ['sTop', 'sConf', 'sSim', 'sRes', 'sZukan'].forEach(s => $(s).classList.toggle('hidden', s !== id)); window.scrollTo(0, 0); }
 
 /* ---------- 3D の人（CSS 3D。ライブラリなし） ---------- */
 function face6(w, h, d, col, inner) {
@@ -2801,8 +2813,24 @@ function renderEnds() {
   const tt = store.get(KEY_TTL, []) || [];
   $('ttlCount').textContent = tt.length + '個';
   $('ttlList').innerHTML = tt.length ? tt.slice().reverse().map(x => `<span class="ttlc e-${esc(x.e)}">${esc(x.t)}</span>`).join('') : '<p class="note">感染症を世界に広げると、結果に応じた称号がもらえます。</p>';
-  $('endList').innerHTML = END_ORDER.map(k => `<div class="${got[k] ? 'got' : ''}"><b>${got[k] ? got[k] + '回' : '？'}</b>${got[k] ? esc(ENDINGS[k].n) : '？？？'}</div>`).join('');
+  $('endList').innerHTML = END_ORDER.map(k => `<div class="${got[k] ? 'got' : ''}"><b>${got[k] ? got[k] + '回' : '未発見'}</b>${got[k] ? esc(ENDINGS[k].n) : '？？？エンド'}<div class="eh">${got[k] ? esc(ENDINGS[k].head) : 'ヒント：' + esc(END_HINT[k])}</div></div>`).join('');
+  $('zkSum').textContent = `エンディング ${n}/${END_ORDER.length}・称号 ${tt.length}個`;
 }
+// まだ見ていないエンディングのヒント
+const END_HINT = {
+  kanzen: '物騒な症状で、ほぼ全員に広がると…',
+  kaimetsu: '物騒さと感染力、どちらも高いと…',
+  heiwa: 'まったく物騒じゃない、やさしい症状が世界に広がると…',
+  oogiri: '変な症状が、世界の大半に広がると…',
+  soku: '物騒すぎる症状は、すぐにワクチンが…',
+  chuto: '広がったけれど、世界の大半には届かないと…',
+  muhuu: 'ほとんど誰にもうつらないと…',
+};
+let zkFrom = 'sTop';
+function openZukan(from) { zkFrom = from; renderEnds(); show('sZukan'); track('zukan_open', { from }); }
+$('zkOpen').onclick = () => openZukan('sTop');
+$('zkOpen2').onclick = () => openZukan('sRes');
+$('zkBack').onclick = () => { if (zkFrom === 'sTop') renderEnds(); show(zkFrom); };
 
 /* ---------- 追加希望フォーム ---------- */
 function reqForm(el, pre) {
@@ -3016,7 +3044,7 @@ function finish() {
       <button class="btn x mt qshare" id="rX2">𝕏 でこの結果をシェア</button></div>`;
   SC = townScene(AN, SIM, EN);
   mountTown($('townCv'), SC);
-  const txt = shareText(AN, EN), url = shareUrl(AN.input);
+  const txt = shareText(AN, EN), url = shareUrl();
   makeShareCard(txt + '\n' + url);
   $('rX2').onclick = shareX;
   reqRes = reqForm($('reqRes'), AN.matched ? '' : AN.input);
