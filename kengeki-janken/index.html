@@ -156,7 +156,10 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #6d0814}
 .btn.sub2{background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4);font-size:14px}
 a.btn{text-decoration:none;box-sizing:border-box}
+.btn.xbtn{background:#000;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55),0 5px 0 #222;font-size:15px}
 .topnav{position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:2}
+.topnav{display:flex;gap:8px}
+#bTitleX{background:#000}
 .topnav a{display:inline-block;font-size:12px;font-weight:800;color:#fff;text-decoration:none;background:rgba(10,6,18,.6);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:7px 13px}
 .foot{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:0;right:0;font-size:11px;opacity:.7}
 .foot a{color:#fff}
@@ -246,7 +249,7 @@ a.btn{text-decoration:none;box-sizing:border-box}
 
 <!-- タイトル -->
 <div id="title" class="scr hidden">
-  <nav class="topnav"><a href="https://red-freegames.github.io/">🎮 他のゲームを見る</a></nav>
+  <nav class="topnav"><a id="bTitleX" target="_blank" rel="noopener">𝕏 シェア</a><a href="https://red-freegames.github.io/">🎮 他のゲームを見る</a></nav>
   <div class="logo">剣戟<span>じゃんけん</span></div>
   <div class="sub">5つの剣技から1つ選んで、同時に出す。<br>読み勝てば、斬り伏せる。</div>
   <button class="btn" id="bStart">勝負する</button>
@@ -297,6 +300,7 @@ a.btn{text-decoration:none;box-sizing:border-box}
   <div class="big" id="resBig"></div>
   <div class="msg" id="resMsg"></div>
   <button class="btn" id="bResNext"></button>
+  <a class="btn xbtn" id="bResX" target="_blank" rel="noopener">𝕏 結果をポスト</a>
   <button class="btn sub2" id="bResRetry">もう一度</button>
   <button class="btn sub2" id="bResSel">相手を選ぶ</button>
   <a class="btn sub2" href="https://red-freegames.github.io/">🎮 他のゲームを見る</a>
@@ -1791,10 +1795,16 @@ async function endMatch(){
   const nb=$('bResNext');if(win&&!last){nb.style.display='block';nb.textContent='次の相手へ';nb.onclick=()=>{SFX.ui();openIntro(G.stage+1);};}
   else if(win&&last){nb.style.display='block';nb.textContent='タイトルへ';nb.onclick=()=>{SFX.ui();toTitle();};}
   else nb.style.display='none';
+  {const st=`${G.stage+1}人目`,tx=win?(last?`剣聖${o.name}を${G.turn}合で破り、天下無双になった！`:`${st}の剣士、${o.title} ${o.name}に${G.turn}合で勝った！`)
+      :draw?`${st}の剣士、${o.name}と相討ちになった……`:`${st}の剣士、${o.name}に敗れた……「${['まだまだ遅いな！','力が足りん。','……読めていましたよ。','言ったはずだ。お前の手は見えている。','よい剣だった。また来なさい。'][G.stage]}」`;
+   $('bResX').href='https://x.com/intent/post?text='+encodeURIComponent(`『剣戟じゃんけん』${tx}\n#剣戟じゃんけん #REDFREEGAMES`)+'&url='+encodeURIComponent('https://red-freegames.github.io/kengeki-janken/');
+   $('bResX').onclick=()=>{SFX.ui();track('kengeki_share',{stage:G.stage+1,win:win?1:0});};}
   $('hud').classList.add('hidden');$('ffBtn').style.display='none';
   show('result');
 }
 function toTitle(){
+  {const c=(store.get().clear||0),tx=c>=OPP.length?'5人の剣士を全員倒して、天下無双になった！':c>0?`${c}人目の剣士まで倒した！`:'5つの剣技で読み合う“剣のじゃんけん”。';
+   $('bTitleX').href='https://x.com/intent/post?text='+encodeURIComponent(`『剣戟じゃんけん』${tx}\n#剣戟じゃんけん #REDFREEGAMES`)+'&url='+encodeURIComponent('https://red-freegames.github.io/kengeki-janken/');}
   G.phase='title';hideAll();show('title');$('hud').classList.add('hidden');$('ffBtn').style.display='none';$('sndBtn').style.display='block';
   if(!EN||EN.cfg!==OPP[0]){makeEnemy(0);}PL.reset();EN.reset();
   pan(SH.orbit(()=>V(0,1.75,0),7.6,1.25,.5,.1,40),.8);
@@ -1826,6 +1836,7 @@ $('ffBtn').onclick=e=>{e.stopPropagation();T.ff=T.ff>1?1:2.6;$('ffBtn').classLis
 renderer.domElement.addEventListener('pointerdown',()=>{if(G.phase==='action'){T.ff=T.ff>1?1:2.6;$('ffBtn').classList.toggle('on',T.ff>1);}});
 $('sndBtn').onclick=()=>{audioInit();soundOn=!soundOn;if(master)master.gain.value=soundOn?.7:0;const sv=store.get();sv.snd=soundOn?1:0;store.set(sv);$('sndBtn').textContent=soundOn?'🔊 音あり':'🔇 音なし';};
 $('sndBtn').textContent=soundOn?'🔊 音あり':'🔇 音なし';
+$('bTitleX').onclick=()=>{track('kengeki_share',{stage:0,title:1});};
 addEventListener('keydown',e=>{if(G.phase!=='choose')return;const k={'1':'jab','2':'mid','3':'heavy','4':'counter','5':'special'}[e.key];if(k)choose(k);});
 
 /* ================= 花びら ================= */
@@ -1870,7 +1881,7 @@ buildMoves();
 $('loading').style.display='none';
 toTitle();
 requestAnimationFrame(loop);
-window.__kj={scene,camera,POST,traceClip,DBG,REACH,MAN,frame,tick:(n=1,dt=1/60)=>{for(let i=0;i<n;i++)frame(dt,performance.now());},G,T,clashFx,contact,burst,bigText,get PL(){return PL},get EN(){return EN},choose,startMatch,openIntro,cut,SH,CLIPS,resolve,setEnemyMove:m=>{G.eMove=m;}};
+window.__kj={scene,camera,POST,traceClip,DBG,REACH,MAN,frame,tick:(n=1,dt=1/60)=>{for(let i=0;i<n;i++)frame(dt,performance.now());},G,T,clashFx,contact,burst,bigText,get PL(){return PL},get EN(){return EN},choose,startMatch,openIntro,cut,SH,CLIPS,resolve,setEnemyMove:m=>{G.eMove=m;},endMatch};
 })();
 </script>
 </body>
