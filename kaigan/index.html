@@ -780,10 +780,10 @@ function buildTools() {
   document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => tool(b.dataset.tool));
 }
 function lidLayer() { const g = $('cLid').getContext('2d'); g.clearRect(0, 0, W, H); drawLids(g); if (D.sym !== 1) { g.strokeStyle = 'rgba(36,88,230,.35)'; g.lineWidth = 2; g.setLineDash([8, 10]); g.beginPath(); if (D.sym === -1) { g.moveTo(EC.x, 60); g.lineTo(EC.x, 840); } else for (let i = 0; i < D.sym; i++) { const a = i * TAU / D.sym - Math.PI / 2; g.moveTo(EC.x + Math.cos(a) * 14, EC.y + Math.sin(a) * 14); g.lineTo(EC.x + Math.cos(a) * 190, EC.y + Math.sin(a) * 190); } g.stroke(); g.setLineDash([]); disc(g, EC.x, EC.y, 6, 'rgba(36,88,230,.6)'); } }
-const btns = () => { $('undo').disabled = !D.ops.length; $('clear').disabled = !D.ops.length; $('go').disabled = !D.ops.length; };
+const btns = () => { $('undo').disabled = !D.ops.length && !D.wiped; $('clear').disabled = !D.ops.length; $('go').disabled = !D.ops.length; };
 const snap = () => { D.snaps.push(gA.getImageData(0, 0, W, H)); if (D.snaps.length > 14) D.snaps.shift(); };
 function redraw() { gA.clearRect(0, 0, W, H); for (const o of D.ops) applyOp(gA, o); }
-function commit(op) { D.ops.push(op); btns(); }
+function commit(op) { D.wiped = null; D.ops.push(op); btns(); }
 function pos(e) { const r = $('pad').getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; }
 function padInit() {
   const pad = $('pad');
@@ -807,10 +807,10 @@ function padInit() {
     commit(op);
   };
   pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
-  $('undo').onclick = () => { if (D.live || !D.ops.length) return; D.ops.pop(); const s = D.snaps.pop(); if (s) gA.putImageData(s, 0, 0); else redraw(); btns(); };
-  $('clear').onclick = () => { if (!D.ops.length || !confirm('描いた眼を、ぜんぶ消しますか？')) return; reset(); };
+  $('undo').onclick = () => { if (D.live) return; if (!D.ops.length) { if (D.wiped) { D.ops = D.wiped; D.wiped = null; redraw(); btns(); } return; } D.ops.pop(); const s = D.snaps.pop(); if (s) gA.putImageData(s, 0, 0); else redraw(); btns(); };
+  $('clear').onclick = () => { if (D.live || !D.ops.length) return; const o = D.ops; reset(); D.wiped = o; btns(); toast('ぜんぶ消しました。「戻す」で元に戻せます'); };
 }
-function reset() { D.ops = []; D.snaps = []; gA.clearRect(0, 0, W, H); btns(); }
+function reset() { D.wiped = null; D.ops = []; D.snaps = []; gA.clearRect(0, 0, W, H); btns(); }
 let hintI = 0; function hint() { const u = ORDER.filter(k => !found[k]), p = u.length ? u : ORDER; if (!hintI) hintI = Math.random() * p.length | 0; $('hint').textContent = p.length ? 'こんな眼はどう？　' + AB[p[hintI++ % p.length]].hint : ''; $('hint').classList.remove('hidden'); $('hintB').textContent = '別のヒント'; }
 
 /* ---- 読み取り ---- */
