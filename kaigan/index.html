@@ -657,7 +657,9 @@ function floodFill(g, op) {
   } else f = flood(b, op, own);
   if (!f) return false;
   const put = mk(W, H), pg = put.getContext('2d'), pim = pg.createImageData(W, H), px = new Uint32Array(pim.data.buffer), d = f.done, c = hex(op.color), v = (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0;
-  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) if (d[i]) { px[i] = v; if (f.clear && x > 1 && y > 1 && x < W - 2 && y < H - 2 && !(d[i - 1] && d[i + 1] && d[i - W] && d[i + W])) for (let Y = -2; Y <= 2; Y++) for (let X = -2; X <= 2; X++) px[i + Y * W + X] = v; }   // 線の下まで少し広げて、白いすき間を消す
+  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) if (d[i]) { px[i] = v; if (f.clear && x > 1 && y > 1 && x < W - 2 && y < H - 2 && !(d[i - 1] && d[i + 1] && d[i - W] && d[i + W])) for (let Y = -2; Y <= 2; Y++) for (let X = -2; X <= 2; X++) px[i + Y * W + X] = v;
+    // 色の上から塗ったときは、輪郭線のにじみ（隣と色が違う画素）だけを塗りつぶす
+    if (!f.clear && x > 2 && y > 2 && x < W - 3 && y < H - 3) for (const e of [1, -1, W, -W]) for (let k = 1; k < 3; k++) { const q = i + e * k, r = q + e; if (d[q] || Math.abs(b[q * 4] - b[r * 4]) + Math.abs(b[q * 4 + 1] - b[r * 4 + 1]) + Math.abs(b[q * 4 + 2] - b[r * 4 + 2]) < 24) break; px[q] = v; } }   // 線の下まで少し広げて、白いすき間を消す
   pg.putImageData(pim, 0, 0); g.globalCompositeOperation = f.clear ? 'destination-over' : 'source-over'; g.drawImage(put, 0, 0); g.globalCompositeOperation = 'source-over'; return true;
 }
 const newLayers = () => { const o = { inn: mk(W, H), out: mk(W, H) }; o.gi = o.inn.getContext('2d', { willReadFrequently: true }); o.go = o.out.getContext('2d', { willReadFrequently: true }); return o; };
