@@ -1,0 +1,11 @@
+/* 見本の眼を揺らして何度も描き、ねらった能力に目覚めるかを数える。 node accuracy.js [回数] */
+const { chromium } = require('playwright'), path = require('path'), samples = require('./samples.js');
+(async () => {
+  const N = +process.argv[2] || 6, b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', e => { console.log('ERR', e.message); process.exitCode = 1; });
+  await p.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
+  await p.goto('file://' + path.join(__dirname, '../index.html'), { waitUntil: 'domcontentloaded' });
+  const res = await p.evaluate(([src, N]) => { const S = eval('(' + src + ')'), k = __kg, o = []; for (let s = 1; s <= N; s++) S(k, s).forEach(([want, ops], i) => { const c = k.mk(k.W, k.H), g = c.getContext('2d', { willReadFrequently: true }); ops.forEach(q => k.applyOp(g, q)); const t = performance.now(), r = k.analyze(c, ops); o.push({ i, want, got: r.main, ms: performance.now() - t, ev: r.ev.map(e => e.t).join('／'), rank: r.rank.slice(0, 3).map(a => a[0] + a[1].toFixed(1)).join(' '), stage: r.stage, dbg: JSON.stringify(r.f.dbg), rs: [r.f.rot, r.f.rotScore.toFixed(2), r.f.rings, r.f.sat, r.f.pupils, r.f.pv.toFixed(2), r.f.ph.toFixed(2)].join() }); }); return o; }, [samples.toString().replace(/^module.exports = /, ''), N]);
+  const ok = res.filter(r => r.want === r.got).length, seen = new Set(res.filter(r => r.want === r.got).map(r => r.want));
+  for (const r of res) if (r.want !== r.got) console.log(`✗ #${r.i} ${r.want} → ${r.got} | ${r.ev} | ${r.rank}` + (process.env.V ? `\n   ${r.rs} ${r.dbg}` : ''));
+  console.log(`正解 ${ok}/${res.length}（${(ok / res.length * 100).toFixed(1)}%） 到達できた能力 ${seen.size}/40  解析 最大${Math.max(...res.map(r => r.ms)).toFixed(0)}ms`); if (ok / res.length < .95 || seen.size < 40) process.exitCode = 1; await b.close();
+})();
