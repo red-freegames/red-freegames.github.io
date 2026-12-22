@@ -58,6 +58,13 @@ footer{text-align:center;font-size:11.5px;color:#8f889b;padding:18px 16px 26px;l
 .dHead h2{font-family:var(--min);font-weight:800;font-size:21px;line-height:1.35}
 #hintB{font-size:12.5px;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;padding:8px 4px}
 #hint{font-size:13px;background:#fff;border-left:3px solid var(--ink);padding:8px 12px;margin-bottom:8px}
+#shapes{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));border:1.5px solid var(--ink);border-radius:3px;background:#fff;overflow:hidden}
+#shapes button{min-height:48px;padding:3px 0;border-right:1px solid var(--line);font-size:10.5px;font-weight:700;line-height:1.3}
+#shapes button:last-child{border:0}#shapes svg{display:block;height:25px;margin:0 auto}
+#shapes button[aria-pressed=true]{background:var(--ink);color:#fff}
+.adj{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:4px 2px}
+.adj label{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;white-space:nowrap}
+.adj input{flex:1;min-width:0;width:100%;height:36px;accent-color:var(--ink)}
 #pad{position:relative;width:100%;aspect-ratio:1;background:#fffefb;border:1.5px solid var(--ink);touch-action:none;cursor:crosshair;overflow:hidden;user-select:none;-webkit-user-select:none}
 #pad canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .tools{display:grid;grid-template-columns:repeat(4,1fr) 1fr 1fr;border:1.5px solid var(--ink);border-top:0;background:#fff}
@@ -79,7 +86,7 @@ footer{text-align:center;font-size:11.5px;color:#8f889b;padding:18px 16px 26px;l
 .seg i{display:block;border-radius:50%;background:currentColor}
 #go{margin-top:14px;font-family:var(--min);font-size:20px;font-weight:800;letter-spacing:.1em}
 @media(min-width:900px){
-  .dWrap{max-width:1060px;display:grid;grid-template-columns:minmax(0,min(620px,calc(100vh - 150px))) 340px;column-gap:34px;justify-content:center;align-items:start}
+  .dWrap{max-width:1060px;display:grid;grid-template-columns:minmax(0,min(620px,calc(100vh - 215px))) 340px;column-gap:34px;justify-content:center;align-items:start}
   .dHead,#hint{grid-column:1/-1}.dSide{padding-top:0}.dSide .pal{margin-top:0}
 }
 
@@ -179,6 +186,8 @@ footer{text-align:center;font-size:11.5px;color:#8f889b;padding:18px 16px 26px;l
     <div class="dHead"><h2>瞳の中も、目のまわりも、<br>自由に描いてください</h2><button id="hintB">ヒントを見る</button></div>
     <p id="hint" class="hidden" aria-live="polite"></p>
     <div class="dMain">
+      <div id="shapes" role="group" aria-label="眼の形"></div>
+      <div class="adj"><label>開き具合<input type="range" id="sOpen" min="55" max="130" value="100"></label><label>傾き<input type="range" id="sTilt" min="-16" max="16" value="0"></label></div>
       <div id="pad" role="img" aria-label="目を描くキャンバス"><canvas id="cArt" width="900" height="900"></canvas><canvas id="cLid" width="900" height="900"></canvas></div>
       <div class="tools"><button data-tool="pen" aria-pressed="true">ペン</button><button data-tool="fill" aria-pressed="false">ぬる</button><button data-tool="circle" aria-pressed="false">円</button><button data-tool="erase" aria-pressed="false">消す</button><button id="undo" disabled>戻す</button><button id="clear" disabled>全消し</button></div>
     </div>
@@ -239,16 +248,30 @@ footer{text-align:center;font-size:11.5px;color:#8f889b;padding:18px 16px 26px;l
    1. 目の形と、絵の読み取りエンジン（DOM を触らない）
    ============================================================ */
 const W = 900, H = 900;                       // 描くキャンバスの大きさ（論理座標）
-const LID = {                                 // まぶたの線2本（3次ベジェ）。右が目尻
-  u: [[128, 500], [225, 258], [560, 196], [786, 442]],
-  l: [[196, 588], [330, 700], [604, 690], [738, 548]]
-};
+/* まぶたの線2本（3次ベジェ）。右が目尻。[id, 名前, 上まぶた, 下まぶた] */
+const SHAPES = [
+  ['std', '基本', [[128, 500], [225, 258], [560, 196], [786, 442]], [[196, 588], [330, 700], [604, 690], [738, 548]]],
+  ['maru', 'まる目', [[150, 510], [190, 190], [690, 160], [762, 470]], [[196, 580], [300, 760], [630, 750], [724, 558]]],
+  ['kire', '切れ長', [[90, 496], [240, 340], [580, 300], [826, 424]], [[170, 560], [330, 640], [620, 630], [770, 500]]],
+  ['tsuri', 'つり目', [[128, 560], [250, 330], [560, 200], [800, 330]], [[190, 632], [340, 700], [640, 650], [760, 450]]],
+  ['tare', 'たれ目', [[128, 430], [250, 190], [600, 210], [790, 540]], [[180, 520], [300, 680], [600, 740], [740, 640]]],
+  ['neko', '猫目', [[110, 600], [230, 250], [520, 150], [800, 300]], [[170, 650], [330, 760], [680, 700], [764, 420]]],
+  ['jito', 'ジト目', [[120, 420], [300, 372], [600, 366], [796, 420]], [[190, 560], [330, 716], [604, 710], [736, 540]]],
+  ['ikari', '怒り目', [[124, 520], [330, 440], [580, 330], [800, 290]], [[190, 596], [330, 730], [640, 700], [756, 440]]]
+];
 const EC = { x: 456, y: 474 };                // 目の中心（くり返しペンの中心）
 const bz = (p, t) => { const s = 1 - t, a = s * s * s, b = 3 * s * s * t, c = 3 * s * t * t, d = t * t * t; return [a * p[0][0] + b * p[1][0] + c * p[2][0] + d * p[3][0], a * p[0][1] + b * p[1][1] + c * p[2][1] + d * p[3][1]]; };
 const lidTable = p => { const o = new Float32Array(W); let k = 0; const N = 400; const q = []; for (let i = 0; i <= N; i++) q.push(bz(p, i / N)); for (let x = 0; x < W; x++) { while (k < N && q[k][0] < x) k++; o[x] = q[k][1]; } return o; };
-const UY = lidTable(LID.u), LY = lidTable(LID.l);
-/* 目の中かどうか。線の端どうしは直線でつないで閉じる */
-const POLY = (() => { const a = []; for (let i = 0; i <= 60; i++) a.push(bz(LID.u, i / 60)); for (let i = 60; i >= 0; i--) a.push(bz(LID.l, i / 60)); return a; })();
+/* 今つかっている形。makeShape で表を作り、useShape で切り替える */
+let SH, LID, UY, LY, POLY, INS, INS_N;
+function makeShape(id, open = 1, tilt = 0) {
+  const b = SHAPES.find(s => s[0] === id) || SHAPES[0], a = tilt * Math.PI / 180, mv = p => p.map(([x, y]) => { const X = x - EC.x, Y = (y - EC.y - 14) * open; return [EC.x + X * Math.cos(a) + Y * Math.sin(a), EC.y + 14 - X * Math.sin(a) + Y * Math.cos(a)]; });
+  const s = { id: b[0], name: b[1], open, tilt, LID: { u: mv(b[2]), l: mv(b[3]) } }; s.UY = lidTable(s.LID.u); s.LY = lidTable(s.LID.l);
+  s.POLY = []; for (let i = 0; i <= 60; i++) s.POLY.push(bz(s.LID.u, i / 60)); for (let i = 60; i >= 0; i--) s.POLY.push(bz(s.LID.l, i / 60)); return s;   // 線の端どうしは直線でつないで閉じる
+}
+function useShape(s) { const old = SH; SH = s; ({ LID, UY, LY, POLY } = s); return old; }
+function gridMask() { if (!SH.INS) { const m = SH.INS = new Uint8Array(G * G); SH.INS_N = 0; for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) if (inEye((x + .5) * GS, (y + .5) * GS)) { m[y * G + x] = 1; SH.INS_N++; } } INS = SH.INS; INS_N = SH.INS_N; }
+useShape(makeShape('std'));
 function inEye(x, y) { let c = false; for (let i = 0, j = POLY.length - 1; i < POLY.length; j = i++) { const a = POLY[i], b = POLY[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
 const dUpper = (x, y) => { let m = 1e9; for (let i = 0; i <= 60; i++) m = Math.min(m, Math.hypot(POLY[i][0] - x, POLY[i][1] - y)); return m; };
 const dLower = (x, y) => { let m = 1e9; for (let i = 61; i < POLY.length; i++) m = Math.min(m, Math.hypot(POLY[i][0] - x, POLY[i][1] - y)); return m; };
@@ -274,8 +297,6 @@ function classify(r, g, b, a) {
 
 /* ---- 縮小グリッド ---- */
 const G = 300, GS = W / G;
-const INS = new Uint8Array(G * G); let INS_N = 0;
-for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) if (inEye((x + .5) * GS, (y + .5) * GS)) { INS[y * G + x] = 1; INS_N++; }
 
 /* 同じ色のつながり（目の中と外は別のものとして数える） */
 function components(cls) {
@@ -373,18 +394,22 @@ function strokeInfo(s) {
    2. 絵 → 特徴。rgba は G×G に縮小した絵、strokes は残っている線
    ============================================================ */
 const JP = { black: '黒', gray: '灰色', white: '白', red: '赤', orange: '橙', yellow: '金', green: '緑', cyan: '水色', blue: '青', purple: '紫', pink: '桃色', brown: '茶色' };
+const lerp0 = (a, b, t) => a + (b - a) * t;
 function features(rgba, strokes) {
-  const cls = new Uint8Array(G * G), cin = new Array(13).fill(0), cout = new Array(13).fill(0); let nout = 0;
+  gridMask(); const xL = LID.u[0][0], xR = LID.u[3][0]; const cls = new Uint8Array(G * G), cin = new Array(13).fill(0), cout = new Array(13).fill(0); let nout = 0;
   for (let i = 0; i < G * G; i++) { const c = cls[i] = classify(rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2], rgba[i * 4 + 3]); if (INS[i]) cin[c]++; else { cout[c]++; nout++; } }
   const f = { cin: 1 - cin[0] / INS_N, cout: 1 - cout[0] / nout, shapes: {}, tags: {} };
   const { lab, comps } = components(cls); const big = comps.filter(c => c.n >= 22);
   // 白目ぜんぶを塗った色（あれば）は瞳から除く
-  const scl = big.filter(c => c.ins && c.edge > 260 && c.w > 165).sort((a, b) => b.n - a.n)[0];
+  const scl = big.filter(c => c.ins && c.edge > 260 && c.w > (xR - xL) / GS * .75).sort((a, b) => b.n - a.n)[0];
   f.sclera = scl && scl.c ? CLS[scl.c] : null; f.scleraShare = scl && scl.c ? scl.n / INS_N : 0;
   const inn = big.filter(c => c.ins && c.c && c !== scl); f.nin = inn.length;
   // 瞳の中心と半径
   let cx = EC.x / GS, cy = EC.y / GS, R = 52;
-  const core = inn.slice().sort((a, b) => b.w * b.h - a.w * a.h)[0];
+  let core = inn.slice().sort((a, b) => b.w * b.h - a.w * a.h)[0];
+  if (core && core.edge > 6) {   // まぶたで瞳が左右などに分かれたら、合わせて一つの瞳とみる
+    const m = inn.filter(c => c.w * c.h > core.w * core.h * .2 && c.h > 14); if (m.length > 1) { const x0 = Math.min(...m.map(c => c.x0)), x1 = Math.max(...m.map(c => c.x1)), y0 = Math.min(...m.map(c => c.y0)), y1 = Math.max(...m.map(c => c.y1)); if (x1 - x0 < 190 && x1 - x0 > core.w * 1.25) core = { x0, x1, y0, y1, w: x1 - x0 + 1, h: y1 - y0 + 1, edge: 0, id: -9 }; }
+  }
   if (core && core.w * core.h > 700) {
     R = core.w / 2; cx = (core.x0 + core.x1) / 2; cy = (core.y0 + core.y1) / 2;
     if (core.edge > 6 && core.w > core.h * 1.12) { let a = 0, b = 0, n = 0, m = 0; for (let y = core.y0; y <= core.y1; y++) { for (let k = 0; k < 3; k++) { if (lab[y * G + core.x0 + k] === core.id) { a += y; n++; } if (lab[y * G + core.x1 - k] === core.id) { b += y; m++; } } } cy = (a / (n || 1) + b / (m || 1)) / 2; }
@@ -420,7 +445,7 @@ function features(rgba, strokes) {
   { const c0 = at(cx, cy); const run = (dx, dy) => { let n = 0; for (const s of [1, -1]) for (let r = 1; r < 110; r++) { if (at(cx + dx * r * s, cy + dy * r * s) !== c0) break; n++; } return n + 1; }; const v = run(0, 1), h = run(1, 0); f.pv = v / R; f.ph = h / R; f.pupil = c0 > 0 ? CLS[c0] : null; if (c0 >= 0 && core && !(f.rot >= 3 && f.rotPen) && !(c0 > 1 && CLS[c0] === f.main)) { if (v / h > 2.3 && v > R * .55 && h < R * .62) f.slit = 1; else if (h / v > 2.1 && h > R * .5 && v < R * .55) f.hslit = 1; } }
 
   // 線ごとの情報（消された線は数えない）
-  const live = []; for (const s of strokes) { if (s.tool === 'fill' || s.tool === 'erase' || !s.pts.length) continue; let ok = 0, n = 0; const step = Math.max(1, s.pts.length >> 5); for (let i = 0; i < s.pts.length; i += step) { const x = (s.pts[i][0] / GS) | 0, y = (s.pts[i][1] / GS) | 0; if (x < 0 || y < 0 || x >= G || y >= G) continue; n++; if (cls[y * G + x]) ok++; } if (n && ok / n > .6) live.push(strokeInfo(s)); }
+  const live = []; for (const s of strokes) { if (s.tool === 'fill' || s.tool === 'erase' || !s.pts.length) continue; let ok = 0, n = 0; const step = Math.max(1, s.pts.length >> 5); for (let i = 0; i < s.pts.length; i += step) { const x = (s.pts[i][0] / GS) | 0, y = (s.pts[i][1] / GS) | 0; if (x < 0 || y < 0 || x >= G || y >= G || (s.inn && !INS[y * G + x])) continue; n++; if (cls[y * G + x]) ok++; } if (n && ok / n > .6) { const o = strokeInfo(s); if (s.inn) o.ins = 1; live.push(o); } }
   f.nst = live.length; f.ink = live.reduce((a, s) => a + s.L * (s.s.sym > 1 ? s.s.sym : 1), 0);
 
   // 形（色ごとのかたまりの輪郭＋一筆書き）
@@ -439,31 +464,33 @@ function features(rgba, strokes) {
   if (f.shapes.spiral) { delete f.shapes.inf; f.slit = f.hslit = 0; f.rings = Math.min(f.rings, 1); f.rot = f.rotPen ? f.rot : 0; }
 
   // 衛星（瞳のまわりに並ぶ小さな粒）と、複数の瞳
-  const sat = {}; for (const c of inn) { const d = Math.hypot(c.cx - cx, c.cy - cy); if (d > R * .25 && d < R * 1.05 && c.n > 22 && Math.max(c.w, c.h) < R * .8 && Math.max(c.w, c.h) >= 6) (sat[c.c] = sat[c.c] || []).push(c); }
+  const sat = {}; for (const c of inn) { if (c.edge > 3) continue; const d = Math.hypot(c.cx - cx, c.cy - cy); if (d > R * .25 && d < R * 1.05 && c.n > 22 && Math.max(c.w, c.h) < R * .8 && Math.max(c.w, c.h) >= 6) (sat[c.c] = sat[c.c] || []).push(c); }
   f.sat = 0; for (const a of Object.values(sat)) { a.sort((x, y) => x.n - y.n); const m = a[a.length >> 1].n, k = a.filter(c => c.n > m * .35 && c.n < m * 2.8).length; f.sat = Math.max(f.sat, k); }
   // 横に並んだ同じくらいの丸＝瞳が二つ以上。入れ子の丸は一つと数える
   { const o = rounds.filter(c => c.ins && c.c && c.w >= 18).sort((a, b) => b.w - a.w), top = []; for (const c of o) if (!top.some(t => Math.hypot(t.cx - c.cx, t.cy - c.cy) < t.w * .5 )) top.push(c); f.pupils = top.filter(c => c.w > (top[0] ? top[0].w : 0) * .5).length; f.tops = top; }
   f.dots = inn.filter(c => Math.max(c.w, c.h) < 22 && Math.max(c.w, c.h) >= 4 && Math.min(c.w, c.h) / Math.max(c.w, c.h) > .4).length;
 
   // 目のまわり
-  let lash = 0, vein = 0, bag = 0, brow = 0, tear = 0, scar = 0, tearC = {}; let crack = 0, dirs = new Set();
+  let lash = 0, vein = 0, bag = 0, brow = 0, tear = 0, scar = 0, tearC = {}; let vlash = 0, crack = 0, dirs = new Set();
   for (const s of live) {
     const up = s.a[1] < s.b[1] ? s.a : s.b, lo = s.a[1] < s.b[1] ? s.b : s.a, wd = s.s.size || 8;
-    if (s.h > 330 && s.w < s.h * .7 && up[1] < UY[Math.min(899, Math.max(0, up[0] | 0))] + 10 && lo[1] > LY[Math.min(899, Math.max(0, lo[0] | 0))] - 10 && s.straight > .7) { scar++; continue; }
+    if (s.h > Math.max(260, (LY[EC.x] - UY[EC.x]) * .9) && s.w < s.h * .7 && up[1] < UY[Math.min(899, Math.max(0, up[0] | 0))] + 10 && lo[1] > LY[Math.min(899, Math.max(0, lo[0] | 0))] - 10 && s.straight > .7) { scar++; continue; }
     if (s.ins > .55) { if (s.straight > .72 && s.sz > 70 && !(s.s.sym > 1)) { crack++; dirs.add(Math.round((Math.atan2(s.b[1] - s.a[1], s.b[0] - s.a[0]) + Math.PI) % Math.PI / Math.PI * 6) % 6); } continue; }
     const cl = CLS[classify(...hex(s.s.color), 255)];
     const midx = (s.x0 + s.x1) / 2, midy = (s.y0 + s.y1) / 2;
-    const below = midx > 150 && midx < 780 && midy > LY[midx | 0] - 6, above = midy < UY[Math.min(899, Math.max(0, midx | 0))];
-    if (below && s.h > 55 && s.h > s.w * 1.4 && dLower(up[0], up[1]) < 75) { tear++; tearC[cl] = (tearC[cl] || 0) + 1; continue; }
+    const below = midx > xL + 22 && midx < xR - 6 && midy > LY[midx | 0] - 6, above = midy < UY[Math.min(899, Math.max(0, midx | 0))];
+    if (below && s.h > 55 && s.h > s.w * 1.4 && dLower(up[0], up[1]) < 110) { tear++; tearC[cl] = (tearC[cl] || 0) + 1; continue; }
     if (below && s.w > 170 && s.h < s.w * .45 && midy - LY[midx | 0] < 170) { bag++; continue; }
     if (above && s.w > 230 && s.h < s.w * .55 && Math.min(dUpper(s.a[0], s.a[1]), dUpper(midx, s.y1)) > 32) { brow += 1 + (wd > 30 ? 2 : 0); continue; }
-    const da = dUpper(s.a[0], s.a[1]), db = dUpper(s.b[0], s.b[1]), side = Math.max(s.x0, 0) > 745 || s.x1 < 190;
-    if (side && s.w > s.h * .75 && s.sz > 60) { vein++; continue; }
+    const da = dUpper(s.a[0], s.a[1]), db = dUpper(s.b[0], s.b[1]), side = Math.max(s.x0, 0) > xR - 41 || s.x1 < xL + 62;
+    if (side && s.w > s.h * .75 && s.sz > 60) { vein++; if (Math.min(da, db) < 34) vlash++; continue; }
     if (s.L > 22 && s.L < 260 && s.straight > .6 && Math.min(da, db) < 48 && Math.max(da, db) > Math.min(da, db) + 16) lash += s.s.sym > 1 ? s.s.sym : 1;
   }
+  if (lash + vlash >= 4) { lash += vlash; vein -= vlash; }   // まつ毛が並んでいれば、目尻の線もまつ毛
   Object.assign(f, { lash, vein, bag, brow, tear, tearC, scar, crack: crack >= 5 && dirs.size >= 3 && !f.rotPen && f.rotScore < .55 ? crack : 0 });
   if (f.third && dLower(f.third.x, f.third.y) < 40) f.third = null;
-  if (f.cin < .004) { f.empty = 1; f.slit = f.hslit = 0; }
+  { const h = Math.max(...Array.from({ length: 9 }, (_, i) => { const x = lerp0(xL, xR, .2 + i * .075) | 0; return LY[x] - UY[x]; })), t = (LID.u[3][1] - LID.u[0][1]) / (xR - xL), q = h / (xR - xL); f.eye = SH.id === 'jito' || SH.id === 'ikari' || SH.id === 'neko' ? SH.id : t < -.24 ? 'tsuri' : t > .06 ? 'tare' : q > .66 ? 'maru' : q < .4 ? 'kire' : 'std'; }
+  if (f.cin < .004 || (inn.length && !scl && inn.every(c => c.edge > 3 && c.n < 130))) { f.empty = 1; f.slit = f.hslit = 0; }
   return f;
 }
 function hex(h) { h = h.replace('#', ''); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); }
@@ -474,7 +501,7 @@ function hex(h) { h = h.replace('#', ''); return [0, 2, 4].map(i => parseInt(h.s
 function infer(f) {
   const ev = [], add = (t, w, votes, sub) => ev.push({ t, w, votes, sub }), S = f.shapes, c = k => f.colors.includes(k), m = f.main;
   if (f.empty) add(f.cin > 0 ? '目の中に、ほとんど何も描かれていない' : '目の中に、何も描かれていない', 9, { shingan: 9 }, 'まぶたの裏で見る眼');
-  const COL = { red: { guren: 2, genwaku: 1.6, meirei: .8 }, orange: { guren: 3, kosen: 1.2 }, yellow: { kosen: 2.4, mirai: 1.6, ryui: 1.5, raigeki: 1 }, green: { inochi: 2.8, sekika: 1.4 }, cyan: { hyoketsu: 2.5, mugen: 2.1 }, blue: { mugen: 2.8, amagoi: 1, shisen: .8 }, purple: { juryoku: 2.6, meirei: 1.4, akuma: .8 }, pink: { miryo: 2.8, hana: 1.6 }, white: { toushi: 2.6 }, black: { futsu: 1.5, shinen: .8 }, brown: { futsu: 2.8 }, gray: { sekika: 1.8, jouhou: 1 } };
+  const COL = { red: { guren: 2.7, genwaku: 1.6, meirei: .8 }, orange: { guren: 3, kosen: 1.2 }, yellow: { kosen: 2.4, mirai: 1.6, ryui: 1.5, raigeki: 1 }, green: { inochi: 2.8, sekika: 1.4 }, cyan: { hyoketsu: 2.5, mugen: 2.1 }, blue: { mugen: 2.8, amagoi: 1, shisen: .8 }, purple: { juryoku: 2.6, meirei: 1.4, akuma: .8 }, pink: { miryo: 2.8, hana: 1.6 }, white: { toushi: 2.6 }, black: { futsu: 1.5, shinen: .8 }, brown: { futsu: 2.8 }, gray: { sekika: 1.8, jouhou: 1 } };
   const CT = { red: '血と炎、惑わしの色', orange: '燃えさかる色', yellow: '光と王者の色', green: '命と毒の色', cyan: '冷気と澄んだ空の色', blue: '果てのない空の色', purple: '高貴さと重さの色', pink: '人を惹きつける色', white: '見通す者の色', black: 'まだ何にも染まっていない色', brown: 'とても落ち着く色', gray: '石と機械の色' };
   if (!f.empty) add(`${JP[m]}の瞳`, 2, COL[m] || {}, CT[m]);
   if (f.hues.length >= 5) add(`${f.hues.length}色が混ざる瞳`, 5.5, { niji: 7 }, 'どの系統にも収まらない');
@@ -509,6 +536,8 @@ function infer(f) {
   if (f.third) add('もうひとつの眼', 4, { senri: 5.6 }, 'ここではない場所を見ている');
   if (f.cout > .3 && f.outMain) add(`眼をつつむ${JP[f.outMain]}の気`, 3, { red: { guren: 3.4 }, orange: { guren: 3.6 }, yellow: { kosen: 3.2 }, black: { shinen: 3.2 }, gray: { shinen: 1.5, sekika: 1.5 }, purple: { juryoku: 3 }, blue: { mugen: 2.5, amagoi: 1.6 }, cyan: { hyoketsu: 3 }, green: { inochi: 3 }, pink: { miryo: 2, hana: 3 }, white: { toushi: 2 }, brown: { sekika: 2 } }[f.outMain] || {}, '力が外まで漏れている');
   if (chaos) add('制御できていない筆の跡', 5, { bousou: 6.5 }, '描いた本人にも止められない');
+  const EY = { maru: ['まんまるに見開いた眼', { miryo: .9, star: .9, utsushi: .5 }, '驚きと好奇心の形'], kire: ['切れ長の眼', { genwaku: .9, hyoketsu: .8, shisen: .6 }, '静かに見抜く形'], tsuri: ['つり上がった眼', { guren: .8, meirei: .9, kokuen: .6 }, '気の強さが出ている'], tare: ['たれた眼', { iyashi: .9, amagoi: .8, nemuri: .8 }, 'やさしさが隠せない'], neko: ['猫のような眼', { ryui: .9, sekika: .7, raigeki: .5 }, '気まぐれな獣の形'], jito: ['じっとりした眼', { shinri: .9, tetsuya: .9, juryoku: .5 }, 'だいたい疑っている'], ikari: ['怒りをたたえた眼', { kokuen: .9, guren: .9, danzai: .7 }, '近づかないほうがいい'] }[f.eye];
+  if (EY) add(EY[0], 1, EY[1], EY[2]);
   const strong = ev.some(e => e.w >= 2.4);
   if (!strong && ['black', 'brown'].includes(m) && !f.empty) add('とくに変わったところのない形', 3, { futsu: 3.5 }, 'いい意味で');
   const sc = {}; for (const e of ev) for (const k in e.votes) sc[k] = (sc[k] || 0) + e.votes[k];
@@ -595,57 +624,76 @@ function segment(g, op, i) {        // i 番目の点までの一区間（中点
 function strokeAll(g, op) { for (let i = 0; i < op.pts.length; i++) segment(g, op, i); if (op.pts.length > 1) { const p = op.pts, a = p[p.length - 2], b = p[p.length - 1]; g.globalCompositeOperation = op.tool === 'erase' ? 'destination-out' : 'source-over'; eachSym(g, op.sym, () => { g.beginPath(); g.moveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); g.lineTo(b[0], b[1]); g.stroke(); }); g.globalCompositeOperation = 'source-over'; } }
 const circlePts = (x, y, r) => { const n = Math.max(24, r | 0), o = []; for (let i = 0; i <= n; i++) o.push([x + Math.cos(i / n * TAU) * r, y + Math.sin(i / n * TAU) * r]); return o; };
 
-let _mask = null;
 function eyePath(g, o = 1) { const [u, l] = lids(o); g.beginPath(); g.moveTo(...u[0]); g.bezierCurveTo(...u[1], ...u[2], ...u[3]); g.lineTo(...l[3]); g.bezierCurveTo(...l[2], ...l[1], ...l[0]); g.closePath(); }
-function fullMask() { if (_mask) return _mask; const c = mk(W, H), g = c.getContext('2d'); eyePath(g); g.fill(); const d = g.getImageData(0, 0, W, H).data; _mask = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) _mask[i] = d[i * 4 + 3] > 127 ? 1 : 0; return _mask; }
-/* 塗りつぶし。まぶたの線は見えない壁としてはたらく */
-function floodFill(g, op) {
-  const M = fullMask(), im = g.getImageData(0, 0, W, H), d = new Uint32Array(im.data.buffer), b = im.data, done = new Uint8Array(W * H), col = hex(op.color); let any = false;
-  const seeds = []; const [x0, y0] = op.pts[0]; if (op.sym === -1) seeds.push([x0, y0], [EC.x * 2 - x0, y0]); else for (let i = 0; i < op.sym; i++) { const a = i * TAU / op.sym, c = Math.cos(a), s = Math.sin(a), X = x0 - EC.x, Y = y0 - EC.y; seeds.push([EC.x + X * c - Y * s, EC.y + X * s + Y * c]); }
-  const put = mk(W, H), pg = put.getContext('2d'), pim = pg.createImageData(W, H), pd = pim.data, st = new Int32Array(W * H * 2);
-  for (const sd of seeds) {
-    const sx = Math.round(sd[0]), sy = Math.round(sd[1]); if (sx < 0 || sy < 0 || sx >= W || sy >= H) continue; const s = sy * W + sx; if (done[s]) continue;
-    const r = b[s * 4], gg = b[s * 4 + 1], bb = b[s * 4 + 2], a = b[s * 4 + 3], side = M[s], clear = a < 60;
-    const same = i => { const A = b[i * 4 + 3]; if (clear) return A < 60; return A >= 60 && Math.abs(b[i * 4] - r) + Math.abs(b[i * 4 + 1] - gg) + Math.abs(b[i * 4 + 2] - bb) < 70; };
-    let sp = 0; st[sp++] = s; done[s] = 1;
-    while (sp) { const p = st[--sp], x = p % W, y = (p / W) | 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const q = (Y * W + X) * 4; if (clear || same(q >> 2)) pd[q + 3] = 255; }
-      if (x > 0) { const q = p - 1; if (!done[q] && M[q] === side && same(q)) { done[q] = 1; st[sp++] = q; } } if (x < W - 1) { const q = p + 1; if (!done[q] && M[q] === side && same(q)) { done[q] = 1; st[sp++] = q; } }
-      if (y > 0) { const q = p - W; if (!done[q] && M[q] === side && same(q)) { done[q] = 1; st[sp++] = q; } } if (y < H - 1) { const q = p + W; if (!done[q] && M[q] === side && same(q)) { done[q] = 1; st[sp++] = q; } } }
-    any = true; op.over = !clear;
-  }
-  if (!any) return false; for (let i = 0; i < pd.length; i += 4) if (pd[i + 3]) { pd[i] = col[0]; pd[i + 1] = col[1]; pd[i + 2] = col[2]; }
-  pg.putImageData(pim, 0, 0); g.globalCompositeOperation = op.over ? 'source-over' : 'destination-over'; g.drawImage(put, 0, 0); g.globalCompositeOperation = 'source-over'; return true;
+function fullMask(sh) { if (sh.mask) return sh.mask; const old = useShape(sh), c = mk(W, H), g = c.getContext('2d'); eyePath(g); g.fill(); useShape(old); const d = g.getImageData(0, 0, W, H).data, m = sh.mask = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) m[i] = d[i * 4 + 3] > 127 ? 1 : 0; return m; }
+
+/* 絵は2枚に分ける。inn＝まぶたの奥（瞳。まぶたで隠れる）、out＝肌の上（まつ毛・涙・眉・傷）。
+   どちらに描くかは、描いた瞬間に一度だけ決めて op.inn に残す */
+function sideOf(op) {
+  if (op.inn != null || op.tool === 'erase') return; op.sh = SH; const p = op.pts;
+  if (op.tool === 'fill') { op.inn = inEye(...p[0]); return; }
+  let n = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of p) { if (inEye(q[0], q[1])) n++; x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+  const a = p[0], b = p[p.length - 1], r = n / p.length, loop = p.length > 8 && Math.hypot(a[0] - b[0], a[1] - b[1]) < Math.max(x1 - x0, y1 - y0) * .25;
+  op.inn = loop ? r > .35 && inEye((x0 + x1) / 2, (y0 + y1) / 2) : r > .7 && (inEye(a[0], a[1]) || inEye(b[0], b[1]));
 }
-const applyOp = (g, op) => op.tool === 'fill' ? floodFill(g, op) : (strokeAll(g, op), true);
+/* 塗りつぶし。まぶたの線は壁。ただし瞳の輪郭がまぶたの奥まで続いていて漏れないときは、隠れた部分まで塗る（あとで形を変えても抜けない） */
+function flood(b, op, wall) {
+  const M = wall, done = new Uint8Array(W * H), hit = [], seeds = [], st = new Int32Array(W * H); const [x0, y0] = op.pts[0]; let clear0 = true;
+  if (op.sym === -1) seeds.push([x0, y0], [EC.x * 2 - x0, y0]); else for (let i = 0; i < op.sym; i++) { const a = i * TAU / op.sym, c = Math.cos(a), s = Math.sin(a), X = x0 - EC.x, Y = y0 - EC.y; seeds.push([EC.x + X * c - Y * s, EC.y + X * s + Y * c]); }
+  for (const sd of seeds) {
+    const sx = Math.round(sd[0]), sy = Math.round(sd[1]); if (sx < 0 || sy < 0 || sx >= W || sy >= H) continue; const s = sy * W + sx; if (done[s] || (M && !M[s] === op.inn)) continue;
+    const r = b[s * 4], gg = b[s * 4 + 1], bb = b[s * 4 + 2], clear = b[s * 4 + 3] < 60, side = M ? M[s] : 0; if (!clear) clear0 = false;
+    const go = q => { if (done[q] || (M && M[q] !== side)) return false; const A = b[q * 4 + 3]; return clear ? A < 60 : A >= 60 && Math.abs(b[q * 4] - r) + Math.abs(b[q * 4 + 1] - gg) + Math.abs(b[q * 4 + 2] - bb) < 70; };
+    let h = 0, t = 0; st[t++] = s; done[s] = 1; while (h < t) { const p = st[h++], x = p % W; if (x > 0 && go(p - 1)) { done[p - 1] = 1; st[t++] = p - 1; } if (x < W - 1 && go(p + 1)) { done[p + 1] = 1; st[t++] = p + 1; } if (p >= W && go(p - W)) { done[p - W] = 1; st[t++] = p - W; } if (p < W * (H - 1) && go(p + W)) { done[p + W] = 1; st[t++] = p + W; } }
+    hit.push(1);
+  }
+  return hit.length ? { done, clear: clear0 } : null;
+}
+function floodFill(g, op) {
+  const im = g.getImageData(0, 0, W, H), b = im.data, own = fullMask(op.inn ? op.sh : SH); let f;
+  if (op.inn && op.free !== false) {
+    f = flood(b, op, null);
+    if (op.free == null) { const w = flood(b, op, own); let n = 0, m = 0; if (f && w) for (let i = 0; i < W * H; i++) if (own[i]) { n += f.done[i]; m += w.done[i]; } op.free = n <= m * 1.03 + 60; if (!op.free) f = w; }
+  } else f = flood(b, op, own);
+  if (!f) return false;
+  const put = mk(W, H), pg = put.getContext('2d'), pim = pg.createImageData(W, H), px = new Uint32Array(pim.data.buffer), d = f.done, c = hex(op.color), v = (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0;
+  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) if (d[i]) { px[i] = v; if (f.clear && x > 1 && y > 1 && x < W - 2 && y < H - 2 && !(d[i - 1] && d[i + 1] && d[i - W] && d[i + W])) for (let Y = -2; Y <= 2; Y++) for (let X = -2; X <= 2; X++) px[i + Y * W + X] = v; }   // 線の下まで少し広げて、白いすき間を消す
+  pg.putImageData(pim, 0, 0); g.globalCompositeOperation = f.clear ? 'destination-over' : 'source-over'; g.drawImage(put, 0, 0); g.globalCompositeOperation = 'source-over'; return true;
+}
+const newLayers = () => { const o = { inn: mk(W, H), out: mk(W, H) }; o.gi = o.inn.getContext('2d', { willReadFrequently: true }); o.go = o.out.getContext('2d', { willReadFrequently: true }); return o; };
+function applyOp(L, op) { sideOf(op); if (op.tool === 'erase') { strokeAll(L.gi, op); strokeAll(L.go, op); return true; } const g = op.inn ? L.gi : L.go; return op.tool === 'fill' ? floodFill(g, op) : (strokeAll(g, op), true); }
+function compose(g, L) { g.clearRect(0, 0, W, H); g.save(); eyePath(g); g.clip(); g.drawImage(L.inn, 0, 0); g.restore(); g.drawImage(L.out, 0, 0); }
+/* 描いた手順から絵を作る（見本・テスト用） */
+function render(ops) { const L = newLayers(); ops.forEach(o => applyOp(L, o)); L.c = mk(W, H); compose(L.c.getContext('2d', { willReadFrequently: true }), L); return L; }
 
 /* まぶた。o=0 で閉じ、1 で描いたときの開き */
-const SHUT = LID.l.map((q, i) => { const k = i % 3 ? .1 : .5; return [lerp(q[0], LID.u[i][0], k), lerp(q[1], LID.u[i][1], k)]; });
-const lids = o => [LID.u, LID.l].map(p => p.map((q, i) => [lerp(SHUT[i][0], q[0], o), lerp(SHUT[i][1], q[1], o)]));
+function lids(o) { const S = SH.shut || (SH.shut = LID.l.map((q, i) => { const k = i % 3 ? .1 : .5; return [lerp(q[0], LID.u[i][0], k), lerp(q[1], LID.u[i][1], k)]; })); return [LID.u, LID.l].map(p => p.map((q, i) => [lerp(S[i][0], q[0], o), lerp(S[i][1], q[1], o)])); }
 /* まわりの絵。目を閉じるときは、上まぶたに近い部分（まつ毛など）がまぶたについて下がる */
 function drawOut(g, im, o) {
   if (o > .97) return g.drawImage(im, 0, 0);
-  const y = lidTable(lids(o)[0]), S = 4, T = 230; for (let x = 0; x < W; x += S) { const u = UY[x + 2] || 0; if (x < 120 || x > 780 || !u) { g.drawImage(im, x, 0, S, H, x, 0, S, H); continue; } const t = Math.max(0, u - T), d = Math.max(u, y[x + 2] || u); g.drawImage(im, x, 0, S, t, x, 0, S, t); g.drawImage(im, x, t, S, u - t, x, t, S, d - t); const b = LY[x + 2] || u; g.drawImage(im, x, b, S, H - b, x, b, S, H - b); }
+  const y = lidTable(lids(o)[0]), S = 4, T = 230; for (let x = 0; x < W; x += S) { const u = UY[x + 2] || 0; if (x < LID.u[0][0] - 8 || x > LID.u[3][0] - 6 || !u) { g.drawImage(im, x, 0, S, H, x, 0, S, H); continue; } const t = Math.max(0, u - T), d = Math.max(u, y[x + 2] || u); g.drawImage(im, x, 0, S, t, x, 0, S, t); g.drawImage(im, x, t, S, u - t, x, t, S, d - t); const b = LY[x + 2] || u; g.drawImage(im, x, b, S, H - b, x, b, S, H - b); }
 }
 function lidLine(g, p, w) { const a = [], b = []; for (let i = 0; i <= 44; i++) { const t = i / 44, q = bz(p, t), r = bz(p, Math.min(1, t + .01)), s = bz(p, Math.max(0, t - .01)), l = Math.hypot(r[0] - s[0], r[1] - s[1]) || 1, nx = -(r[1] - s[1]) / l, ny = (r[0] - s[0]) / l, k = (t < .55 ? lerp(w[0], w[1], t / .55) : lerp(w[1], w[2], (t - .55) / .45)) / 2; a.push([q[0] + nx * k, q[1] + ny * k]); b.push([q[0] - nx * k, q[1] - ny * k]); } g.beginPath(); a.concat(b.reverse()).forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.closePath(); g.fill(); }
 function drawLids(g, o = 1, col = '#17141b') { const [u, l] = lids(o); g.fillStyle = col; lidLine(g, u, [7, 19, 13]); lidLine(g, l, [4, 9, 7]); }
 
 /* 描いた絵を「目の中」と「まわり」に分けて持つ */
-function makeArt(src, f, lit) {
-  const a = { inn: mk(W, H), out: mk(W, H), f };
-  let g = a.inn.getContext('2d'); g.save(); eyePath(g); g.clip(); g.drawImage(src, 0, 0); g.restore();
-  g = a.out.getContext('2d'); g.drawImage(src, 0, 0); g.globalCompositeOperation = 'destination-out'; eyePath(g); g.fill();
-  let m = 1e9; for (const p of POLY) m = Math.min(m, Math.hypot(p[0] - f.cx, p[1] - f.cy)); a.rr = Math.min(f.R + 6, m); const S = f.shapes; a.spin = !f.slit && !f.hslit && a.rr > f.R * .7 && (S.spiral || f.rotPen || (!['heart', 'wing', 'inf', 'bolt', 'crescent', 'triangle', 'square', 'cross'].some(k => S[k]) && (f.rot >= 3 || f.rings >= 2 || f.sat >= 3)));
+function makeArt(L, f, lit) {
+  const cp = c => { const o = mk(W, H); o.getContext('2d').drawImage(c, 0, 0); return o; }, a = { inn: cp(L.inn), mid: cp(L.out), out: cp(L.out), f, sh: SH };
+  let g = a.mid.getContext('2d'); g.globalCompositeOperation = 'destination-in'; eyePath(g); g.fill(); g = a.out.getContext('2d'); g.globalCompositeOperation = 'destination-out'; eyePath(g); g.fill();
+  a.rr = f.R + 6; const S = f.shapes; a.spin = !f.slit && !f.hslit && (S.spiral || f.rotPen || (!['heart', 'wing', 'inf', 'bolt', 'crescent', 'triangle', 'square', 'cross'].some(k => S[k]) && (f.rot >= 3 || f.rings >= 2 || f.sat >= 3)));
   a.lit = mk(W, H); g = a.lit.getContext('2d'); g.shadowColor = lit || '#fff'; g.shadowBlur = 16; for (let i = 0; i < 3; i++) g.drawImage(a.out, 0, 0);   // 暗い空でも見えるように縁を光らせたもの
   return a;
 }
 /* 目をひとつ描く（900×900 座標）。o: 開き, rot: 紋様の回転, out: まわりの濃さ */
-function drawEye(g, art, { o = 1, rot = 0, out = 1, lit = 0, sc = '#fffefb', lid = '#17141b', glow = 0, col = '#fff' } = {}) {
+function drawEye(g, art, opt) { const old = art ? useShape(art.sh) : SH; drawEye0(g, art, opt); useShape(old); }   // 描いたときの眼の形で描く
+function drawEye0(g, art, { o = 1, rot = 0, out = 1, lit = 0, sc = '#fffefb', lid = '#17141b', glow = 0, col = '#fff' } = {}) {
   if (art && out) { g.globalAlpha *= out; drawOut(g, lit ? art.lit : art.out, o); g.globalAlpha /= out; }
   if (o > .015) {
     g.save(); eyePath(g, o); g.clip(); if (sc) { g.fillStyle = sc; g.fillRect(0, 0, W, H); }
     if (art) {
       g.drawImage(art.inn, 0, 0);
       if (rot && art.spin) { g.save(); g.beginPath(); g.arc(art.f.cx, art.f.cy, art.rr, 0, TAU); g.clip(); if (sc) { g.fillStyle = sc; g.fillRect(0, 0, W, H); } g.translate(art.f.cx, art.f.cy); g.rotate(rot); g.translate(-art.f.cx, -art.f.cy); g.drawImage(art.inn, 0, 0); g.restore(); }
+      g.drawImage(art.mid, 0, 0);
       if (glow) { g.globalCompositeOperation = 'lighter'; const r = g.createRadialGradient(art.f.cx, art.f.cy, 0, art.f.cx, art.f.cy, art.f.R * 1.7); r.addColorStop(0, col); r.addColorStop(1, 'transparent'); g.globalAlpha *= glow; g.fillStyle = r; g.fillRect(0, 0, W, H); g.globalAlpha /= glow; g.globalCompositeOperation = 'source-over'; }
     }
     if (sc) { const s = g.createLinearGradient(0, 230, 0, 420); s.addColorStop(0, 'rgba(23,20,27,.34)'); s.addColorStop(1, 'rgba(23,20,27,0)'); g.fillStyle = s; g.fillRect(0, 0, W, H); }
@@ -780,9 +828,11 @@ function buildTools() {
   document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => tool(b.dataset.tool));
 }
 function lidLayer() { const g = $('cLid').getContext('2d'); g.clearRect(0, 0, W, H); drawLids(g); if (D.sym !== 1) { g.strokeStyle = 'rgba(36,88,230,.35)'; g.lineWidth = 2; g.setLineDash([8, 10]); g.beginPath(); if (D.sym === -1) { g.moveTo(EC.x, 60); g.lineTo(EC.x, 840); } else for (let i = 0; i < D.sym; i++) { const a = i * TAU / D.sym - Math.PI / 2; g.moveTo(EC.x + Math.cos(a) * 14, EC.y + Math.sin(a) * 14); g.lineTo(EC.x + Math.cos(a) * 190, EC.y + Math.sin(a) * 190); } g.stroke(); g.setLineDash([]); disc(g, EC.x, EC.y, 6, 'rgba(36,88,230,.6)'); } }
+const LY2 = newLayers(), recomp = () => compose(gA, LY2);
 const btns = () => { $('undo').disabled = !D.ops.length && !D.wiped; $('clear').disabled = !D.ops.length; $('go').disabled = !D.ops.length; };
-const snap = () => { D.snaps.push(gA.getImageData(0, 0, W, H)); if (D.snaps.length > 14) D.snaps.shift(); };
-function redraw() { gA.clearRect(0, 0, W, H); for (const o of D.ops) applyOp(gA, o); }
+const snap = () => { D.snaps.push([LY2.gi, LY2.go].map(g => g.getImageData(0, 0, W, H))); if (D.snaps.length > 8) D.snaps.shift(); };
+const wipe = () => { LY2.gi.clearRect(0, 0, W, H); LY2.go.clearRect(0, 0, W, H); };
+function redraw() { wipe(); for (const o of D.ops) applyOp(LY2, o); recomp(); }
 function commit(op) { D.wiped = null; D.ops.push(op); btns(); }
 function pos(e) { const r = $('pad').getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; }
 function padInit() {
@@ -791,27 +841,38 @@ function padInit() {
     if (D.live || (e.button && e.pointerType === 'mouse')) return; e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (_) {}
     const p = pos(e), op = { tool: D.tool, color: D.color, size: D.tool === 'erase' ? Math.max(24, D.size * 1.6) : D.size, sym: D.sym, pts: [p] };
     snap();
-    if (D.tool === 'fill') { if (floodFill(gA, op)) commit(op); else D.snaps.pop(); return; }
+    if (D.tool === 'fill') { if (applyOp(LY2, op)) { recomp(); commit(op); } else D.snaps.pop(); return; }
     if (D.tool === 'circle' && Math.hypot(p[0] - EC.x, p[1] - EC.y) < 46) op.o = [EC.x, EC.y]; else op.o = p;
     D.live = { op, id: e.pointerId, n: 0 }; if (D.tool !== 'circle') segment(gA, op, 0);
   });
   pad.addEventListener('pointermove', e => {
     const L = D.live; if (!L || L.id !== e.pointerId) return; e.preventDefault();
-    if (L.op.tool === 'circle') { const p = pos(e), r = Math.hypot(p[0] - L.op.o[0], p[1] - L.op.o[1]); gA.putImageData(D.snaps[D.snaps.length - 1], 0, 0); L.r = r; if (r > 6) { L.op.pts = circlePts(...L.op.o, r); strokeAll(gA, L.op); } return; }
+    if (L.op.tool === 'circle') { const p = pos(e), r = Math.hypot(p[0] - L.op.o[0], p[1] - L.op.o[1]); recomp(); L.r = r; if (r > 6) { L.op.pts = circlePts(...L.op.o, r); strokeAll(gA, L.op); } return; }
     const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; for (const q of ev.length ? ev : [e]) { const p = pos(q), l = L.op.pts[L.op.pts.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) < 2.5) continue; L.op.pts.push(p); segment(gA, L.op, L.op.pts.length - 1); }
   });
   const end = e => {
     const L = D.live; if (!L || L.id !== e.pointerId) return; D.live = null; const op = L.op;
-    if (op.tool === 'circle') { if (!(L.r > 6)) { op.tool = 'pen'; op.pts = [op.o]; segment(gA, op, 0); } }
-    else if (op.pts.length > 1) { gA.putImageData(D.snaps[D.snaps.length - 1], 0, 0); strokeAll(gA, op); }
-    commit(op);
+    if (op.tool === 'circle') { if (!(L.r > 6)) { op.tool = 'pen'; op.pts = [op.o]; } }
+    applyOp(LY2, op); recomp(); commit(op);
   };
   pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
-  $('undo').onclick = () => { if (D.live) return; if (!D.ops.length) { if (D.wiped) { D.ops = D.wiped; D.wiped = null; redraw(); btns(); } return; } D.ops.pop(); const s = D.snaps.pop(); if (s) gA.putImageData(s, 0, 0); else redraw(); btns(); };
+  $('undo').onclick = () => { if (D.live) return; if (!D.ops.length) { if (D.wiped) { D.ops = D.wiped; D.wiped = null; redraw(); btns(); } return; } D.ops.pop(); const s = D.snaps.pop(); if (s) { LY2.gi.putImageData(s[0], 0, 0); LY2.go.putImageData(s[1], 0, 0); recomp(); } else redraw(); btns(); };
   $('clear').onclick = () => { if (D.live || !D.ops.length) return; const o = D.ops; reset(); D.wiped = o; btns(); toast('ぜんぶ消しました。「戻す」で元に戻せます'); };
 }
-function reset() { D.wiped = null; D.ops = []; D.snaps = []; gA.clearRect(0, 0, W, H); btns(); }
+function reset() { D.wiped = null; D.ops = []; D.snaps = []; wipe(); recomp(); btns(); }
 let hintI = 0; function hint() { const u = ORDER.filter(k => !found[k]), p = u.length ? u : ORDER; if (!hintI) hintI = Math.random() * p.length | 0; $('hint').textContent = p.length ? 'こんな眼はどう？　' + AB[p[hintI++ % p.length]].hint : ''; $('hint').classList.remove('hidden'); $('hintB').textContent = '別のヒント'; }
+
+/* ---- 眼の形 ---- */
+const icon = s => { const p = c => c.map(q => q.map(v => v.toFixed(0)).join(' ')), u = p(s.LID.u), l = p(s.LID.l); return `<svg viewBox="70 150 780 640" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path stroke-width="46" d="M${u[0]}C${u[1]} ${u[2]} ${u[3]}"/><path stroke-width="26" d="M${l[0]}C${l[1]} ${l[2]} ${l[3]}"/></svg>`; };
+function shapeUI() {
+  $('shapes').innerHTML = SHAPES.map((s, i) => `<button data-e="${s[0]}" aria-pressed="${!i}">${icon(makeShape(s[0]))}<span>${s[1]}</span></button>`).join('');
+  let id = 'std';
+  const live = () => { useShape(makeShape(id, $('sOpen').value / 100, +$('sTilt').value)); lidLayer(); recomp(); };
+  // 瞳はまぶたの奥の絵なので、隠れ方が変わるだけ。まわりの塗りがあるときだけ描き直す
+  const fix = () => { live(); if (D.ops.some(o => o.tool === 'fill' && !o.inn)) { D.snaps = []; redraw(); } };
+  $('shapes').onclick = e => { const b = e.target.closest('button'); if (!b || D.live) return; id = b.dataset.e; $('sOpen').value = 100; $('sTilt').value = 0; $('shapes').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); fix(); };
+  for (const k of ['sOpen', 'sTilt']) { $(k).oninput = live; $(k).onchange = fix; }
+}
 
 /* ---- 読み取り ---- */
 function analyze(src, ops) { const c = mk(G, G), g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0, G, G); const f = features(g.getImageData(0, 0, G, G).data, ops), r = infer(f); r.f = f; return r; }
@@ -819,7 +880,7 @@ let R = null, ART = null, runId = 0, isNew = false;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function start() {
   const id = ++runId; audio(); $('go').disabled = true;
-  R = analyze(cArt, D.ops); ART = makeArt(cArt, R.f, CR[R.color][2]); setAc(R.color); track('kaigan_awaken', { ability: R.main, stage: R.stage });
+  R = analyze(cArt, D.ops); ART = makeArt(LY2, R.f, CR[R.color][2]); setAc(R.color); track('kaigan_awaken', { ability: R.main, stage: R.stage });
   isNew = !found[R.main]; found[R.main] = { img: thumb(), name: nameOf(R).name, stage: R.stage }; if (!store.set('found', found)) { found[R.main].img = null; store.set('found', found); }
   prepareCard();
   btns(); show('sAna'); $('aList').innerHTML = ''; $('aGuess').textContent = ''; $('aTtl').textContent = '眼を読み取っています';
@@ -842,7 +903,7 @@ function drawHold(g, w, h, c, t) {
   const col = CR[R.color][2]; g.fillStyle = '#000'; g.fillRect(0, 0, w, h); const sh = calm ? 0 : c * c * 7, x = (Math.random() - .5) * sh, y = (Math.random() - .5) * sh, s = Math.min(w * 1.12, h * .9) / 900, pl = .5 + .5 * Math.sin(t * (3 + c * 14));
   g.save(); g.translate(x, y); g.globalAlpha = .3 + c * .5; face(g, 0, 0, w, h, CR[R.color][3], '#000000'); g.globalAlpha = 1;
   g.save(); g.translate(w / 2, h * .46); g.scale(s, s); g.translate(-EC.x, -EC.y - 60); drawEye(g, ART, { o: c * .07, out: .75, glow: c });
-  g.globalCompositeOperation = 'lighter'; const [, l] = lids(c * .07); g.beginPath(); g.moveTo(...l[0]); g.bezierCurveTo(...l[1], ...l[2], ...l[3]); g.lineCap = 'round'; for (const [a, b] of [[60, .1], [28, .22], [8, .8]]) { g.strokeStyle = rgba(col, c * b * (.7 + pl * .3)); g.lineWidth = a * c; g.stroke(); }
+  g.globalCompositeOperation = 'lighter'; const old = useShape(ART.sh), [, l] = lids(c * .07); useShape(old); g.beginPath(); g.moveTo(...l[0]); g.bezierCurveTo(...l[1], ...l[2], ...l[3]); g.lineCap = 'round'; for (const [a, b] of [[60, .1], [28, .22], [8, .8]]) { g.strokeStyle = rgba(col, c * b * (.7 + pl * .3)); g.lineWidth = a * c; g.stroke(); }
   for (let i = 0; i < 46 * c; i++) { const z = 1 - ((t * (.8 + c) + rnd(i)) % 1), a = rnd(i + 5) * TAU, r = 120 + z * 640; disc(g, EC.x + Math.cos(a) * r, EC.y + 60 + Math.sin(a) * r * .8, 5 * z + 1, rgba(col, (1 - z) * .9)); }
   g.restore(); g.restore();
 }
@@ -919,12 +980,12 @@ const DEMO = [
   () => [circ('#17141b', 12, 152), fil('#1fae5b', 456, 350), pen('#17141b', 10, poly2([[456, 336], [486, 474], [456, 612], [426, 474], [456, 336]])), fil('#17141b', 456, 474), pen('#1fae5b', 22, poly2([[300, 740], [330, 790]])), pen('#1fae5b', 22, poly2([[380, 750], [402, 810]]))],
   () => [circ('#17141b', 10, 154), fil('#8a3be0', 456, 474), circ('#17141b', 8, 118), circ('#17141b', 8, 82), circ('#17141b', 8, 48), circ('#17141b', 24, 8)]
 ];
-const demoArt = []; function demo(i) { i %= DEMO.length; if (!demoArt[i]) { const c = mk(W, H), g = c.getContext('2d', { willReadFrequently: true }), ops = DEMO[i](); ops.forEach(o => applyOp(g, o)); const r = analyze(c, ops); demoArt[i] = { art: makeArt(c, r.f), r }; } return demoArt[i]; }
+const demoArt = [], DSH = ['std', 'maru', 'neko', 'kire']; function demo(i) { i %= DEMO.length; if (!demoArt[i]) { const old = useShape(makeShape(DSH[i])); const ops = DEMO[i](), L = render(ops), r = analyze(L.c, ops); demoArt[i] = { art: makeArt(L, r.f), r }; useShape(old); } return demoArt[i]; }
 const tT0 = performance.now();
 function titleLoop() { if (cur === 'sTitle' && !mode) { const cv = $('tEye'), w = cv.clientWidth, h = cv.clientHeight; if (w) { const g = fit(cv, w, h), t = (performance.now() - tT0) / 1000, P = 3.4, i = Math.floor(t / P), q = t % P, d = demo(i), o = ease(K(q, .1, .45)) * (1 - ease(K(q, P - .3, P))); const rg = g.createRadialGradient(w / 2, h * .5, 0, w / 2, h * .5, h * .5); rg.addColorStop(0, '#fbf7ef'); rg.addColorStop(.6, mix('#efe8dc', CR[d.r.color][2], .16)); rg.addColorStop(1, 'rgba(18,16,22,0)'); g.fillStyle = rg; g.fillRect(0, 0, w, h); const s = w / 1000; g.save(); g.translate(w / 2, h / 2); g.scale(s, s); g.translate(-EC.x, -EC.y - 6); drawEye(g, d.art, { o: calm ? 1 : o, rot: calm ? 0 : ease(K(q, .5, 2)) * TAU, out: o, glow: .1, col: CR[d.r.color][2] }); g.restore(); } } requestAnimationFrame(titleLoop); }
 
 /* ---- 配線 ---- */
-buildTools(); padInit(); lidLayer(); btns(); sndUI(); show('sTitle'); requestAnimationFrame(titleLoop);
+buildTools(); shapeUI(); padInit(); lidLayer(); btns(); sndUI(); show('sTitle'); requestAnimationFrame(titleLoop);
 $('bStart').onclick = () => { audio(); sTick(); show('sDraw'); }; $('bGal').onclick = $('bGal2').onclick = gallery; $('gBack').onclick = () => { show(galFrom); if (galFrom === 'sRes') resLoop(); };
 $('dBack').onclick = $('rTitle').onclick = () => show('sTitle'); $('hintB').onclick = hint; $('go').onclick = start;
 $('bEdit').onclick = () => show('sDraw'); $('bNew').onclick = () => { reset(); show('sDraw'); }; $('bAgain').onclick = () => { fxOpen(); audio(); mode = { k: 'open', t0: performance.now() }; sOpen(); loop(); };
@@ -932,7 +993,7 @@ $('bImg').onclick = saveImg; $('bX').onclick = shareX; $('skip').onclick = e => 
 const fxS = $('sFx'); fxS.addEventListener('pointerdown', e => { if (e.target.id !== 'skip') { e.preventDefault(); press(true); } }); ['pointerup', 'pointercancel', 'blur'].forEach(k => window.addEventListener(k, () => press(false))); fxS.addEventListener('contextmenu', e => e.preventDefault());
 window.addEventListener('keydown', e => { if (e.key === 'Escape') $('gMore').classList.add('hidden'); if (mode && mode.k === 'hold' && (e.key === ' ' || e.key === 'Enter') && document.activeElement !== $('skip')) { e.preventDefault(); press(true); } if (cur === 'sDraw' && (e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); $('undo').click(); } }); window.addEventListener('keyup', () => press(false));
 /* 確認用（tests/ から使う） */
-window.__kg = { D, features, infer, analyze, applyOp, mk, makeArt, drawScene, drawOpen, drawHold, drawCard, drawPair, AB, ORDER, CR, nameOf, pen, circ, fil, poly2, lashes, circlePts, EC, LID, bz, W, H, DEMO, setR(r, a) { R = r; ART = a; setAc(r.color); }, get R() { return R; }, get mode() { return mode; }, result, show, btns, redraw, FX_LEN };
+window.__kg = { D, features, infer, analyze, render, mk, makeArt, drawScene, drawOpen, drawHold, drawCard, drawPair, AB, ORDER, CR, nameOf, pen, circ, fil, poly2, lashes, circlePts, EC, get LID() { return LID; }, get SH() { return SH; }, SHAPES, makeShape, useShape, bz, W, H, DEMO, setR(r, a) { R = r; ART = a; setAc(r.color); }, get R() { return R; }, get mode() { return mode; }, result, show, btns, redraw, FX_LEN };
 </script>
 </body>
 </html>

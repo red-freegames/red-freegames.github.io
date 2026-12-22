@@ -5,7 +5,7 @@ module.exports = function (k, seed) {
   // 手描きらしいゆがみ：点の列をゆるく揺らす
   const wob = (p, a = 7) => { const f = 1 + (r() + .5) * 2, ph = r() * 6, ph2 = r() * 6; return p.map((q, i) => { const t = i / p.length * 6.28; return [q[0] + Math.sin(t * f + ph) * a + r() * 2, q[1] + Math.cos(t * f + ph2) * a + r() * 2]; }); };
   const L = (c, w, p, sym) => pen(c, w, wob(poly2(p)), sym), O = (c, w, R, x = X, y = Y) => { const p = wob(k.circlePts(x, y, R).filter((_, i) => i % 4 === 0), R * .045); p.push(p[0]); return pen(c, w, p); };
-  const iris = c => [O(B, 12, 148), fil(c, X, Y - 118)], pup = () => [O(B, 14, 34), fil(B, X, Y)];
+  const iris = c => [O(B, 12, 148), fil(c, X, Y + 60)], pup = () => [O(B, 14, 34), fil(B, X, Y)];
   const star = (R, q, n = 5, x = X, y = Y) => { const o = []; for (let i = 0; i <= n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, d = i % 2 ? R * q : R; o.push([x + Math.cos(a) * d, y + Math.sin(a) * d]); } return o; };
   const heart = R => { const o = []; for (let i = 0; i <= 60; i++) { const a = i / 60 * 6.283; o.push([X + 16 * Math.sin(a) ** 3 * R / 16, Y - (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * R / 16]); } return o; };
   const A = (n, ops) => out.push([n, ops]);
