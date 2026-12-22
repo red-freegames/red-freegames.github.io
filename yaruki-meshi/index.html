@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>やる気めし｜やる気で決まる献立ルーレット</title>
+<meta name="description" content="今日のやる気を選んでルーレットを回すだけ。「何もしたくない」の卵かけご飯から「天下無双」の皮から作る餃子まで、家にある食材で作れる献立を提案します。">
+<meta property="og:title" content="やる気めし｜やる気で決まる献立ルーレット">
+<meta property="og:description" content="何もしたくない日は卵かけご飯。天下無双の日は皮から餃子。やる気を選んで、今日のごはんをルーレットで決めよう。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://red-freegames.github.io/yaruki-meshi/">
+<meta property="og:site_name" content="RED FREE GAMES">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://red-freegames.github.io/yaruki-meshi/">
+<style>
+/* 台所の朝。クリーム地にトマトの赤 */
+:root{--bg:#fff8ec;--panel:#fff;--ink:#3a2a1e;--sub:#8a7564;--line:#efdcc4;--red:#e8553a;--redd:#a93620;--yel:#ffcf4a}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;line-height:1.6;min-height:100vh;
+  background-image:radial-gradient(circle at 20% 0,#ffe9c7 0,transparent 45%),radial-gradient(circle at 90% 10%,#ffe0d6 0,transparent 40%)}
+button{font-family:inherit;cursor:pointer;border:0;color:inherit;background:none}
+a{color:inherit}
+#wrap{max-width:520px;margin:0 auto;padding:10px 16px 40px}
+.topnav{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px}
+.topnav button,.topnav a{color:var(--sub);border:1.5px solid currentColor;border-radius:99px;padding:3px 12px;text-decoration:none;font-size:12px;font-weight:800}
+.logo{text-align:center;margin:14px 0 4px}
+.logo h1{font-size:34px;font-weight:900;letter-spacing:.06em;color:var(--red);text-shadow:3px 3px 0 #ffd9a8}
+.logo p{font-size:13px;color:var(--sub);font-weight:700}
+.q{text-align:center;font-weight:900;font-size:16px;margin:18px 0 8px}
+.lv{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:11px 14px;margin-top:9px;box-shadow:0 3px 0 var(--line);transition:transform .05s}
+.lv:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.lv .em{font-size:32px;width:44px;text-align:center;flex:none}
+.lv b{display:block;font-size:17px;font-weight:900}
+.lv small{display:block;font-size:12px;color:var(--sub);font-weight:700}
+.lv .meter{margin-left:auto;font-size:11px;letter-spacing:1px;white-space:nowrap;color:var(--c)}
+.lv .cnt{font-size:11px;color:var(--sub);font-weight:800;margin-left:6px;white-space:nowrap}
+.lv.none{opacity:.45}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:14px}
+.card h2{font-size:14px;font-weight:900;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card h2 small{font-size:11px;color:var(--sub);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font-size:13px;font-weight:800;border:1.5px solid var(--line);border-radius:99px;padding:4px 10px;background:#fff;color:var(--sub)}
+.chip.on{background:#fff1d6;border-color:#f0b860;color:var(--ink)}
+.minis{display:flex;gap:6px;margin-top:10px}
+.minis button{font-size:12px;font-weight:800;color:var(--sub);border:1.5px solid var(--line);border-radius:99px;padding:3px 10px}
+.fold{display:none}.fold.open{display:block}
+.note{font-size:11.5px;color:var(--sub);text-align:center;margin-top:18px;line-height:1.8}
+
+/* ルーレット */
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:900;font-size:14px;padding:4px 14px;border-radius:99px;background:var(--c);color:#fff}
+.stage{text-align:center;margin-top:8px}
+.wheelbox{position:relative;width:290px;height:290px;margin:28px auto 0}
+.wheelbox canvas{width:290px;height:290px;border-radius:50%;box-shadow:0 6px 0 rgba(0,0,0,.08),0 0 0 6px #fff,0 0 0 9px var(--c)}
+.pin{position:absolute;left:50%;top:-14px;transform:translateX(-50%);width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:26px solid var(--red);filter:drop-shadow(0 2px 0 rgba(0,0,0,.2));z-index:2}
+.hub{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px var(--c);display:flex;align-items:center;justify-content:center;font-size:26px;z-index:2}
+.btn{display:block;width:100%;border-radius:16px;padding:14px;font-weight:900;font-size:17px;background:var(--red);color:#fff;margin-top:12px;box-shadow:0 4px 0 var(--redd);transition:transform .05s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--redd)}
+.btn.sub{background:#fff;color:var(--ink);box-shadow:0 4px 0 var(--line);border:2px solid var(--line);font-size:15px}
+.btn:disabled{opacity:.4}
+.row{display:flex;gap:8px}.row .btn{flex:1}
+.mutter{min-height:24px;font-size:13px;font-weight:800;color:var(--sub);margin-top:10px}
+
+/* 結果 */
+.res{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}
+.res .art{font-size:76px;line-height:1.15;text-align:center}
+.res .art img{width:180px;height:180px;object-fit:contain}
+.res h3{text-align:center;font-size:24px;font-weight:900;line-height:1.35}
+.res .cm{text-align:center;font-size:14px;font-weight:700;color:var(--redd);margin-top:4px}
+.facts{display:flex;justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.facts span{font-size:12.5px;font-weight:800;background:#fff4e2;border-radius:99px;padding:3px 10px}
+.ing{font-size:13px;margin-top:10px;text-align:center;color:var(--sub);font-weight:700}
+.ing b{color:var(--ink)}
+.steps{text-align:left;margin:10px 0 0 1.4em;font-size:14px;line-height:1.75}
+.steps li{margin-top:2px}
+.share{display:flex;gap:8px;margin-top:12px}
+.share a,.share button{flex:1;text-align:center;text-decoration:none;font-weight:900;font-size:14px;border-radius:12px;padding:12px;background:#000;color:#fff}
+.share button{background:#fff;color:var(--ink);border:2px solid var(--line)}
+.decided{text-align:center;font-weight:900;font-size:15px;margin-top:4px}
+.mu{text-align:center;padding:18px 0}
+.mu .art{font-size:64px}
+.mu h3{font-size:22px;font-weight:900}
+.mu p{font-size:14px;margin-top:6px}
+.hidden{display:none}
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9601375144116186"
+     crossorigin="anonymous"></script>
+<!-- Googleアナリティクス4（RED FREE GAMES 共通）。本番（github.io）でだけ計測する。画面には何も出さない -->
+<script data-ga="1">
+(function () {
+  var GA_ID = 'G-FC7LD0DJTQ';
+  if (!/\.github\.io$/.test(location.hostname)) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { dataLayer.push(arguments); };
+  gtag('js', new Date()); gtag('config', GA_ID);
+  var s = document.createElement('script'); s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA_ID); document.head.appendChild(s);
+})();
+</script>
+</head>
+<body>
+<div id="wrap">
+  <nav class="topnav"><button onclick="G.title()">🏠 HOME</button><a href="https://red-freegames.github.io/">🎮 他のゲームを見る</a></nav>
+  <main id="app"></main>
+</div>
+<script>
+"use strict";
+const GAME_URL = "https://red-freegames.github.io/yaruki-meshi/";
+const KEY = "yarukimeshi_v1";
+// Muse のイラストが届いたら true にして img/<料理id>.webp を置く。false の間は絵文字で表示
+const IMG_READY = false;
+
+// 食材（調味料はあるものとする）
+const ING = {
+  rice: "ご飯", egg: "卵", natto: "納豆", bread: "食パン", nori: "のり", tofu: "豆腐", tuna: "ツナ缶", kimchi: "キムチ", cheese: "チーズ",
+  ham: "ハム・ベーコン", milk: "牛乳", udon: "冷凍うどん", pasta: "パスタ", moyashi: "もやし", negi: "長ねぎ", onion: "玉ねぎ",
+  cabbage: "キャベツ", carrot: "にんじん", potato: "じゃがいも", pork: "豚肉", chicken: "鶏肉", mince: "ひき肉", flour: "小麦粉",
+};
+
+const LEVELS = [
+  { name: "何もしたくない", em: "🫠", sub: "〜3分・洗い物ほぼゼロ", c: "#9aa3ad", spin: 1600, turns: 1, hub: "😪",
+    mutter: ["……回すのもだるい", "ルーレットもやる気がない", "ゆっくり止まります"] },
+  { name: "あんまり動きたくない", em: "🛋️", sub: "〜10分・レンジかフライパン1つ", c: "#5fb3a1", spin: 2300, turns: 2, hub: "🛋️",
+    mutter: ["座ったままでいけるやつ", "レンジに頑張ってもらおう", "最小限でいこう"] },
+  { name: "気力あり", em: "🙂", sub: "15〜20分・ふつうの晩ごはん", c: "#f0a030", spin: 3000, turns: 3, hub: "🙂",
+    mutter: ["よし、作るか", "今日はちゃんと食べる日", "ご飯炊けてる？"] },
+  { name: "頑張れる", em: "💪", sub: "30〜60分・ちゃんと料理", c: "#e8553a", spin: 3800, turns: 5, hub: "💪",
+    mutter: ["エプロン出してきて", "今日のあなたは強い", "台所が戦場になる"] },
+  { name: "天下無双", em: "👑", sub: "90分〜・もはや行事", c: "#8e44ad", spin: 5000, turns: 9, hub: "👑",
+    mutter: ["天下を取りにいく", "粉から始まる物語", "今日だけは誰にも止められない"] },
+];
+
+// lv: やる気(0〜4) / min: 目安分 / wash: 洗い物の数
+const DISHES = [
+  // 何もしたくない
+  { id: "tkg", lv: 0, em: "🥚", n: "卵かけご飯", min: 1, wash: 1, ing: ["rice", "egg"], cm: "醤油をかける力だけは残しておいて。",
+    st: ["ご飯に卵を割り入れる", "醤油をかけて混ぜる"] },
+  { id: "natto-gohan", lv: 0, em: "🍚", n: "納豆ご飯", min: 1, wash: 1, ing: ["rice", "natto"], cm: "混ぜる回数は気分で。0回でもいい。",
+    st: ["納豆にタレを入れて混ぜる", "ご飯にのせる"] },
+  { id: "pan", lv: 0, em: "🍞", n: "食パンそのまま", min: 0, wash: 0, ing: ["bread"], cm: "焼かない。それも立派な選択。",
+    st: ["袋から出す", "食べる"] },
+  { id: "nori-gohan", lv: 0, em: "🍙", n: "のりご飯", min: 1, wash: 1, ing: ["rice", "nori"], cm: "巻いてもいい。乗せるだけでもいい。",
+    st: ["のりに醤油を少しつける", "ご飯を巻いて食べる"] },
+  { id: "hiyayakko", lv: 0, em: "🧊", n: "パックのまま冷奴", min: 1, wash: 0, ing: ["tofu"], cm: "パックが器。洗い物ゼロの勝利。",
+    st: ["パックのフタをはがして水を捨てる", "醤油をかける"] },
+  { id: "tunamayo-don", lv: 0, em: "🐟", n: "ツナマヨご飯", min: 2, wash: 1, ing: ["rice", "tuna"], cm: "缶を開けるのが今日いちばんの重労働。",
+    st: ["ツナ缶の油を切る", "マヨと醤油少しで和えて、ご飯にのせる"] },
+  { id: "kimchi-gohan", lv: 0, em: "🌶️", n: "キムチのせご飯", min: 1, wash: 1, ing: ["rice", "kimchi"], cm: "赤いので、なんとなく料理っぽく見える。",
+    st: ["ご飯にキムチをのせる", "あればごま油を数滴"] },
+  { id: "cheese", lv: 0, em: "🧀", n: "チーズをそのまま", min: 0, wash: 0, ing: ["cheese"], cm: "立ったまま食べてもいい日もある。",
+    st: ["包みを開ける"] },
+
+  // あんまり動きたくない
+  { id: "medama-don", lv: 1, em: "🍳", n: "目玉焼き丼", min: 5, wash: 2, ing: ["rice", "egg"], cm: "フライパン1個で終わる。黄身は割っても割らなくてもいい。",
+    st: ["フライパンに油をひき、卵を割り入れる", "弱めの中火で3分焼く", "ご飯にのせて醤油をかける"] },
+  { id: "kamatama", lv: 1, em: "🍜", n: "レンジ釜玉うどん", min: 5, wash: 1, ing: ["udon", "egg"], cm: "チンして卵を落とすだけ。すする元気だけは要る。",
+    st: ["冷凍うどんをレンジで表示時間あたためる", "器に移して卵を割り入れる", "めんつゆをかけて混ぜる"] },
+  { id: "french-toast", lv: 1, em: "🍯", n: "レンジでフレンチトースト", min: 6, wash: 2, ing: ["bread", "egg", "milk"], cm: "浸してチン。おしゃれな朝を雑に手に入れる。",
+    st: ["卵1個・牛乳100ml・砂糖大さじ1を混ぜる", "4つに切ったパンを浸す", "ふんわりラップしてレンジ600Wで1分半〜2分"] },
+  { id: "pizza-toast", lv: 1, em: "🍕", n: "ピザトースト", min: 6, wash: 0, ing: ["bread", "cheese", "ham"], cm: "焼くのはトースター。あなたは待つだけ。",
+    st: ["パンにケチャップをぬる", "ハムとチーズをのせる", "トースターで4〜5分"] },
+  { id: "ham-egg", lv: 1, em: "🥓", n: "ハムエッグご飯", min: 6, wash: 2, ing: ["ham", "egg", "rice"], cm: "朝ごはんの顔をした晩ごはん。",
+    st: ["フライパンにハムを並べ、卵を割り入れる", "水を少し入れ、フタをして2分", "ご飯にのせる"] },
+  { id: "moyashi-namul", lv: 1, em: "🌱", n: "もやしのレンジナムル", min: 5, wash: 1, ing: ["moyashi"], cm: "これで今日は野菜を食べた人になれる。",
+    st: ["もやしを耐熱皿に入れ、ラップしてレンジ2分", "水気を切る", "ごま油・塩・顆粒だしで和える"] },
+  { id: "tuna-pasta", lv: 1, em: "🍝", n: "レンジでツナパスタ", min: 12, wash: 1, ing: ["pasta", "tuna"], cm: "鍋を出さないパスタ。レンジがゆでてくれる。",
+    st: ["パスタ100gを半分に折り、耐熱容器へ。水250mlと塩ひとつまみ", "ラップなしでレンジ600W、袋の表示時間＋4分", "残った水を切り、ツナとめんつゆで和える"] },
+  { id: "scramble", lv: 1, em: "🥄", n: "レンジでスクランブルエッグ", min: 3, wash: 1, ing: ["egg", "milk"], cm: "マグカップで作れば、そのまま食べられる。",
+    st: ["卵2個・牛乳大さじ2・塩少しを混ぜる", "レンジ600Wで40秒、いったん混ぜる", "さらに20〜30秒"] },
+  { id: "negishio-tofu", lv: 1, em: "🥢", n: "ねぎ塩やっこ", min: 4, wash: 2, ing: ["tofu", "negi"], cm: "ねぎを切る。今日の包丁はそれで終わり。",
+    st: ["長ねぎを小口切りにする", "ごま油・塩・顆粒だしと混ぜる", "豆腐にのせる"] },
+
+  // 気力あり
+  { id: "shogayaki", lv: 2, em: "🐷", n: "豚の生姜焼き", min: 15, wash: 3, ing: ["pork", "onion"], cm: "ご飯が減る。炊いておいてよかった。",
+    st: ["醤油大さじ2・砂糖大さじ1・しょうがチューブ3cmを混ぜておく", "豚肉と薄切りの玉ねぎを炒める", "たれを入れて絡める"] },
+  { id: "oyakodon", lv: 2, em: "🐔", n: "親子丼", min: 20, wash: 3, ing: ["chicken", "egg", "onion", "rice"], cm: "卵は半熟で止める。そこだけ集中。",
+    st: ["鶏肉を一口大、玉ねぎを薄切りに", "めんつゆと水で5分煮る", "溶き卵を回し入れ、フタをして30秒", "ご飯にのせる"] },
+  { id: "yasai-itame", lv: 2, em: "🥬", n: "野菜炒め", min: 15, wash: 3, ing: ["pork", "cabbage", "moyashi", "carrot"], cm: "強火で一気に。迷ったら塩こしょう。",
+    st: ["豚肉を炒める", "にんじん→キャベツ→もやしの順に強火で炒める", "塩こしょうと醤油少しで仕上げる"] },
+  { id: "napolitan", lv: 2, em: "🍝", n: "ナポリタン", min: 20, wash: 3, ing: ["pasta", "onion", "ham"], cm: "ケチャップは少し焦がすと、喫茶店の味になる。",
+    st: ["パスタをゆでる", "玉ねぎとハムを炒め、ケチャップ大さじ4を加えて少し焦がす", "パスタを入れて絡める"] },
+  { id: "butakimchi", lv: 2, em: "🔥", n: "豚キムチ", min: 10, wash: 2, ing: ["pork", "kimchi"], cm: "2つの食材で、ご飯が止まらなくなる。",
+    st: ["豚肉を炒める", "キムチを加えて炒める", "醤油を少し回しかける"] },
+  { id: "chahan", lv: 2, em: "🍚", n: "チャーハン", min: 15, wash: 2, ing: ["rice", "egg", "negi", "ham"], cm: "パラパラにならなくても、それはそれでおいしい。",
+    st: ["溶き卵とご飯を混ぜておく", "強火で油を熱し、一気に炒める", "ハムとねぎを入れ、塩こしょうと醤油で仕上げる"] },
+  { id: "nikudofu", lv: 2, em: "🍲", n: "肉豆腐", min: 20, wash: 2, ing: ["tofu", "pork", "negi"], cm: "煮込んでいる間は休んでいい。",
+    st: ["長ねぎを斜め切り、豆腐を大きめに切る", "めんつゆと水で豚肉とねぎを煮る", "豆腐を入れて10分煮る"] },
+  { id: "soboro-don", lv: 2, em: "🟡", n: "2色そぼろ丼", min: 15, wash: 3, ing: ["mince", "egg", "rice"], cm: "茶色と黄色。並べた瞬間ちょっと誇らしい。",
+    st: ["ひき肉を醤油・砂糖で炒る", "卵に砂糖少しを入れて炒り卵にする", "ご飯に2色を並べてのせる"] },
+
+  // 頑張れる
+  { id: "nikujaga", lv: 3, em: "🥔", n: "肉じゃが", min: 40, wash: 3, ing: ["pork", "potato", "onion", "carrot"], cm: "落としぶたをした時点で、もう半分勝ってる。",
+    st: ["野菜を一口大に切る", "豚肉を炒め、野菜を加える", "水・醤油・砂糖・顆粒だしを入れ、落としぶたで20分煮る"] },
+  { id: "karaage", lv: 3, em: "🍗", n: "唐揚げ", min: 40, wash: 4, ing: ["chicken", "flour"], cm: "揚げ物をやると決めたあなたは、もう強い。",
+    st: ["鶏肉を醤油・しょうが・にんにくチューブに15分漬ける", "小麦粉（あれば片栗粉）をまぶす", "170℃で4分揚げて一度上げる", "190℃で1分、二度揚げする"] },
+  { id: "hamburg", lv: 3, em: "🍖", n: "ハンバーグ", min: 45, wash: 4, ing: ["mince", "onion", "egg", "bread", "milk"], cm: "こねる。ひたすらこねる。手が冷たいのは仕様。",
+    st: ["玉ねぎのみじん切りを炒めて冷ます", "ひき肉・玉ねぎ・卵・ちぎった食パン・牛乳・塩こしょうをこねる", "形を作って両面を焼き、フタをして弱火で8分", "ケチャップとソースを混ぜてかける"] },
+  { id: "mabo", lv: 3, em: "🌋", n: "素を使わない麻婆豆腐", min: 25, wash: 3, ing: ["tofu", "mince", "negi"], cm: "素がなくても作れる。それを知った人は強い。",
+    st: ["ねぎをみじん切り、豆腐をさいの目に", "ひき肉を炒め、みそ・醤油・砂糖・水で味をつける", "豆腐を入れて煮て、あれば水溶き片栗粉でとろみ"] },
+  { id: "okonomiyaki", lv: 3, em: "🥞", n: "お好み焼き", min: 30, wash: 3, ing: ["flour", "cabbage", "egg", "pork"], cm: "ひっくり返す瞬間がこの料理のすべて。",
+    st: ["キャベツを千切りにする", "小麦粉100g・水100ml・卵1個・顆粒だしを混ぜ、キャベツを加える", "豚肉をのせて中火で片面5分ずつ焼く", "ソースとマヨをかける"] },
+  { id: "roll-cabbage", lv: 3, em: "🥬", n: "ロールキャベツ", min: 60, wash: 3, ing: ["cabbage", "mince", "onion"], cm: "巻き終わったら、あとは鍋が頑張る。",
+    st: ["キャベツの葉をレンジで3分してしんなりさせる", "ひき肉・玉ねぎのみじん切り・塩こしょうを混ぜて包む", "コンソメスープで30分煮る"] },
+  { id: "gratin", lv: 3, em: "🧀", n: "チキングラタン", min: 45, wash: 4, ing: ["chicken", "onion", "milk", "flour", "pasta", "cheese"], cm: "ホワイトソースはダマになっても、混ぜ続ければ許してくれる。",
+    st: ["鶏肉と玉ねぎを炒め、パスタはゆでておく", "油（バター）と小麦粉を炒め、牛乳を少しずつ加えてホワイトソースに", "全部を合わせて耐熱皿へ。チーズをのせてトースターで焼き色をつける"] },
+  { id: "croquette", lv: 3, em: "🟤", n: "コロッケ", min: 60, wash: 5, ing: ["potato", "mince", "onion", "flour", "egg", "bread"], cm: "揚げる前に割れなかったら、今日は勝ち。",
+    st: ["じゃがいもをゆでて（レンジでも）つぶす", "ひき肉と玉ねぎを炒めて混ぜ、形を作る", "小麦粉→溶き卵→パン粉（食パンをおろす）の順に衣をつける", "180℃で色よく揚げる"] },
+  { id: "tonjiru", lv: 3, em: "🥣", n: "具だくさん豚汁", min: 30, wash: 2, ing: ["pork", "carrot", "potato", "negi", "tofu"], cm: "これ一杯で晩ごはんになる。実質、定食。",
+    st: ["具を食べやすく切る", "豚肉を炒め、野菜を加えて水で15分煮る", "豆腐を入れ、火を止めてみそを溶く"] },
+
+  // 天下無双
+  { id: "gyoza", lv: 4, em: "🥟", n: "皮から作る餃子", min: 120, wash: 5, ing: ["flour", "mince", "cabbage", "negi"], cm: "皮をのばすたびに、職人に近づいていく。",
+    st: ["小麦粉200gに熱湯110mlを加えてこね、30分寝かせる", "ひき肉・キャベツ・ねぎのみじん切りで餡を作る", "生地を25等分して、麺棒で1枚ずつのばす", "包んで焼く。水を入れてフタをして蒸し焼き"] },
+  { id: "teuchi-udon", lv: 4, em: "🦶", n: "粉から打つうどん", min: 180, wash: 4, ing: ["flour"], cm: "足で踏む。生地も、日頃のストレスも。",
+    st: ["小麦粉500gに塩水（塩25g・水230ml）を少しずつ加えてまとめる", "ビニール袋に入れて足で踏み、寝かせる。これを2回（合計2時間）", "のばして切る", "たっぷりのお湯で12分ゆでる"] },
+  { id: "teuchi-pasta", lv: 4, em: "🍝", n: "手打ちパスタ", min: 90, wash: 4, ing: ["flour", "egg"], cm: "パスタマシンはない。あるのは麺棒と根性。",
+    st: ["小麦粉200g・卵2個・塩少しを10分こねる", "ラップして30分寝かせる", "麺棒で薄くのばして細く切る", "2〜3分ゆでる"] },
+  { id: "menchi", lv: 4, em: "🥩", n: "メンチカツ", min: 90, wash: 5, ing: ["mince", "cabbage", "onion", "flour", "egg", "bread"], cm: "肉汁があふれた瞬間、台所の英雄になる。",
+    st: ["キャベツと玉ねぎをみじん切りにしてひき肉とこねる", "小判形にまとめる", "小麦粉→溶き卵→パン粉の順に衣をつける", "170℃で5〜6分揚げる"] },
+  { id: "cream-croquette", lv: 4, em: "🤍", n: "カニなしクリームコロッケ", min: 180, wash: 6, ing: ["chicken", "onion", "milk", "flour", "egg", "bread"], cm: "成形の時点で心が試される。割れたら、それも思い出。",
+    st: ["鶏肉と玉ねぎを炒め、小麦粉と牛乳で固めのホワイトソースを作る", "バットに広げて冷蔵庫で2時間冷やす", "形を作り、衣を2度づけする", "180℃で手早く揚げる（割れる前に勝負）"] },
+  { id: "ichiju-sansai", lv: 4, em: "🍱", n: "一汁三菜の定食", min: 90, wash: 8, ing: ["rice", "pork", "tofu", "cabbage", "carrot", "egg", "negi"], cm: "定食屋をひとりで回す。店主もあなた、客もあなた。",
+    st: ["ご飯を炊く", "汁：豆腐とねぎのみそ汁", "主菜：豚の生姜焼き", "副菜：キャベツとにんじんの浅漬け、卵焼き"] },
+  { id: "atsuyaki", lv: 4, em: "🟨", n: "卵6個の厚焼き玉子", min: 60, wash: 3, ing: ["egg"], cm: "巻くたびに、卵の層と自信が厚くなる。",
+    st: ["卵6個・水大さじ3・顆粒だし・砂糖・醤油を混ぜる", "フライパンに少しずつ流しては巻く。これを8回", "キッチンペーパーで形を整えて冷ます"] },
+  { id: "katsudon", lv: 4, em: "🏆", n: "とんかつから作るカツ丼", min: 90, wash: 6, ing: ["pork", "egg", "onion", "flour", "bread", "rice"], cm: "揚げて、煮て、とじる。勝つまで終わらない。",
+    st: ["豚肉に塩こしょう、小麦粉→溶き卵→パン粉の順に衣をつける", "170℃で揚げてとんかつにする", "玉ねぎをめんつゆで煮て、切ったカツを入れて卵でとじる", "ご飯にのせる"] },
+];
+
+// 「何もしたくない」より下
+const MU = [
+  { em: "📱", n: "出前をたのむ", d: "スマホを3回タップすれば、ごはんが歩いてくる。" },
+  { em: "🏪", n: "コンビニに行く", d: "サンダルで行ける距離なら、それはもう台所。" },
+  { em: "🛌", n: "寝る", d: "寝ている間はお腹がすかない。明日の自分にまかせよう。" },
+];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function loadSave() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+function storeSave(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }
+function render(html) { $("app").innerHTML = html; }
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+// 冷蔵庫：ない食材のリスト（初期は全部ある）
+const save = loadSave();
+let missing = new Set(Array.isArray(save.missing) ? save.missing.filter(k => ING[k]) : []);
+let fridgeOpen = false;
+function saveFridge() { const s = loadSave(); s.missing = [...missing]; storeSave(s); }
+const canMake = d => d.ing.every(k => !missing.has(k));
+const pool = lv => DISHES.filter(d => d.lv === lv && canMake(d));
+
+const S = { start: 0, lv: 0, downs: 0, rerolls: 0, rot: 0, last: null, cur: null, spinning: false, items: [] };
+const G = {};
+
+function art(d, big) {
+  if (IMG_READY) return `<img src="img/${d.id}.webp" alt="${esc(d.n)}" width="180" height="180">`;
+  return d.em;
+}
+
+// ---------- タイトル ----------
+G.title = () => {
+  const lvBtns = LEVELS.map((L, i) => {
+    const n = pool(i).length;
+    return `<button class="lv ${n ? "" : "none"}" style="--c:${L.c}" onclick="G.begin(${i})">
+      <span class="em">${L.em}</span><span><b>${L.name}</b><small>${L.sub}</small></span>
+      <span class="meter">${"●".repeat(i + 1)}${"○".repeat(4 - i)}</span><span class="cnt">${n}品</span></button>`;
+  }).join("");
+  render(`<div class="logo"><h1>やる気めし</h1><p>やる気で決まる、今日の献立ルーレット</p></div>
+    <p class="q">今日のやる気は？</p>
+    ${lvBtns}
+    <div class="card">
+      <h2>🧊 冷蔵庫チェック <small>${missing.size ? `ないもの ${missing.size}個` : "ぜんぶある前提"}</small></h2>
+      <p style="font-size:12.5px;color:var(--sub);margin-top:4px">ない食材をタップして外すと、作れる料理だけが出ます。調味料はあるものとします。</p>
+      <div class="fold ${fridgeOpen ? "open" : ""}" id="fold">
+        <div class="chips">${Object.entries(ING).map(([k, v]) => `<button class="chip ${missing.has(k) ? "" : "on"}" onclick="G.toggle('${k}')">${missing.has(k) ? "" : "✓ "}${v}</button>`).join("")}</div>
+        <div class="minis"><button onclick="G.allIng(true)">ぜんぶある</button><button onclick="G.allIng(false)">ぜんぶない</button></div>
+      </div>
+      <button class="btn sub" style="margin-top:10px;padding:9px;font-size:13px" onclick="G.fold()">${fridgeOpen ? "とじる" : "食材をえらぶ"}</button>
+    </div>
+    <p class="note">レシピの分量・時間は目安です。火加減や加熱時間は様子を見ながら。<br><a href="https://red-freegames.github.io/">RED FREE GAMES</a> の他のゲームで遊ぶ</p>`);
+};
+G.fold = () => { fridgeOpen = !fridgeOpen; G.title(); };
+G.toggle = k => { missing.has(k) ? missing.delete(k) : missing.add(k); saveFridge(); G.title(); };
+G.allIng = has => { missing = has ? new Set() : new Set(Object.keys(ING)); saveFridge(); G.title(); };
+
+// ---------- ルーレット ----------
+G.begin = lv => {
+  Object.assign(S, { start: lv, lv, downs: 0, rerolls: 0, last: null, cur: null });
+  G.stage();
+};
+
+G.stage = () => {
+  const L = LEVELS[S.lv];
+  S.items = pool(S.lv);
+  S.rot = 0;
+  if (!S.items.length) {
+    render(`<div class="stage" style="--c:${L.c}"><span class="badge">${L.em} ${L.name}</span>
+      <div class="card"><p style="font-size:15px;font-weight:800">😢 この冷蔵庫では「${L.name}」で作れる料理がありません。</p>
+      <p style="font-size:13px;color:var(--sub);margin-top:6px">冷蔵庫チェックで食材を戻すか、やる気を変えてみてください。</p></div>
+      ${S.lv > 0 ? `<button class="btn" onclick="G.down()">やる気を1段下げる</button>` : `<button class="btn" onclick="G.down()">もう何もしない</button>`}
+      <button class="btn sub" onclick="G.title()">やる気をえらびなおす</button></div>`);
+    return;
+  }
+  render(`<div class="stage" style="--c:${L.c}">
+    <span class="badge">${L.em} やる気：${L.name}</span>
+    ${S.downs ? `<p style="font-size:12px;color:var(--sub);font-weight:800;margin-top:4px">（${LEVELS[S.start].name}から${S.downs}段ダウン）</p>` : ""}
+    <div class="wheelbox"><div class="pin"></div><canvas id="wheel" width="580" height="580"></canvas><div class="hub">${L.hub}</div></div>
+    <p class="mutter" id="mutter">${pick(L.mutter)}</p>
+    <div id="act"><button class="btn" id="spinBtn" onclick="G.spin()">ルーレットを回す</button></div>
+    <div id="result"></div>
+  </div>`);
+  drawWheel();
+};
+
+function drawWheel() {
+  const cv = $("wheel"), ctx = cv.getContext("2d"), L = LEVELS[S.lv];
+  const n = S.items.length, R = 290, cx = 290, cy = 290, seg = Math.PI * 2 / n;
+  const shades = [L.c, "#ffffff"];
+  ctx.clearRect(0, 0, 580, 580);
+  S.items.forEach((d, i) => {
+    const a0 = -Math.PI / 2 + i * seg, a1 = a0 + seg;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0, a1); ctx.closePath();
+    ctx.fillStyle = n % 2 && i === n - 1 ? "#fff4e2" : shades[i % 2];
+    ctx.globalAlpha = (i % 2 === 0) ? .28 : 1; ctx.fill(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = "rgba(0,0,0,.06)"; ctx.lineWidth = 2; ctx.stroke();
+    const am = a0 + seg / 2;
+    ctx.save(); ctx.translate(cx + Math.cos(am) * R * .7, cy + Math.sin(am) * R * .7); ctx.rotate(am + Math.PI / 2);
+    ctx.font = `${n > 8 ? 62 : 72}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(d.em, 0, 0);
+    ctx.restore();
+  });
+  cv.style.transform = `rotate(${S.rot}deg)`;
+}
+
+G.spin = () => {
+  if (S.spinning) return;
+  const L = LEVELS[S.lv], n = S.items.length, seg = 360 / n;
+  // 直前と同じ料理は避ける（候補が2つ以上あるとき）
+  let idx, tries = 0;
+  do { idx = Math.floor(Math.random() * n); } while (n > 1 && S.items[idx].id === S.last && ++tries < 20);
+  const center = (idx + .5) * seg + (Math.random() - .5) * seg * .6;
+  const cur = ((S.rot % 360) + 360) % 360;
+  const delta = ((360 - center - cur) % 360 + 360) % 360;
+  S.rot += L.turns * 360 + delta;
+  S.spinning = true;
+  const cv = $("wheel");
+  $("result").innerHTML = "";
+  $("act").innerHTML = `<button class="btn" disabled>回転中…</button>`;
+  cv.style.transition = `transform ${L.spin}ms cubic-bezier(.12,.7,.15,1)`;
+  requestAnimationFrame(() => { cv.style.transform = `rotate(${S.rot}deg)`; });
+  setTimeout(() => { S.spinning = false; showResult(S.items[idx]); }, L.spin + 120);
+};
+
+function showResult(d) {
+  S.cur = d; S.last = d.id;
+  const L = LEVELS[S.lv];
+  const t = d.min >= 60 ? `${Math.floor(d.min / 60)}時間${d.min % 60 ? (d.min % 60) + "分" : ""}` : d.min ? `${d.min}分` : "0分";
+  let m = "";
+  if (S.rerolls >= 5) m = "そんなに選ぶ元気があるなら、もう作れるのでは。";
+  else if (S.rerolls >= 3) m = "ルーレットもだんだん疲れてきた。";
+  $("mutter").textContent = m || "これでどう？";
+  $("result").innerHTML = `<div class="card res">
+    <div class="art">${art(d, true)}</div>
+    <h3>${esc(d.n)}</h3>
+    <p class="cm">${esc(d.cm)}</p>
+    <div class="facts"><span>⏱ ${t}</span><span>🍽 洗い物 ${d.wash}</span><span>${"●".repeat(d.lv + 1)}${"○".repeat(4 - d.lv)}</span></div>
+    <p class="ing">使う食材：<b>${d.ing.map(k => ING[k]).join("・")}</b></p>
+  </div>`;
+  $("act").innerHTML = `<button class="btn" onclick="G.decide()">これにする！</button>
+    <div class="row"><button class="btn sub" onclick="G.reroll()">今日は無理<br><small style="font-size:11px;font-weight:800;color:var(--sub)">同じやる気で回し直す</small></button>
+    <button class="btn sub" onclick="G.down()">やる気が下がった<br><small style="font-size:11px;font-weight:800;color:var(--sub)">1段下げて回す</small></button></div>`;
+}
+
+G.reroll = () => { S.rerolls++; G.spin(); };
+
+G.down = () => {
+  if (S.lv === 0) return G.mu();
+  S.lv--; S.downs++;
+  G.stage();
+  setTimeout(G.spin, 350);
+};
+
+G.mu = () => {
+  S.downs++;
+  const m = pick(MU);
+  const text = `『やる気めし』\n今日のやる気：${LEVELS[S.start].name} → 無\n結論：${m.n}\n#やる気めし #REDFREEGAMES`;
+  render(`<div class="stage" style="--c:#555">
+    <span class="badge">🕳️ やる気：無</span>
+    <div class="card mu res"><div class="art">${m.em}</div><h3>${m.n}</h3><p>${m.d}</p></div>
+    <p class="mutter">「何もしたくない」よりも下がありました。</p>
+    <div class="share"><a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(GAME_URL)}" target="_blank" rel="noopener">𝕏 ポスト</a>
+    <button onclick="G.title()">やる気をえらびなおす</button></div>
+  </div>`);
+  window.scrollTo(0, 0);
+};
+
+G.decide = () => {
+  const d = S.cur, L = LEVELS[S.lv];
+  const route = S.downs ? `${LEVELS[S.start].name} → ${L.name}（${S.downs}段ダウン）` : L.name;
+  const text = `『やる気めし』\n今日のやる気：${route}\n今日のごはん：${d.em}${d.n}\n${S.rerolls ? `回し直し${S.rerolls}回\n` : ""}#やる気めし #REDFREEGAMES`;
+  $("mutter").textContent = "";
+  $("act").innerHTML = "";
+  $("result").innerHTML = `<div class="card res">
+    <p class="decided">🎉 今日のごはん、決定！</p>
+    <div class="art">${art(d, true)}</div>
+    <h3>${esc(d.n)}</h3>
+    <p class="cm">${esc(d.cm)}</p>
+    <p class="ing">使う食材：<b>${d.ing.map(k => ING[k]).join("・")}</b></p>
+    <ol class="steps">${d.st.map(s => `<li>${esc(s)}</li>`).join("")}</ol>
+  </div>
+  <div class="share"><a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(GAME_URL)}" target="_blank" rel="noopener">𝕏 ポストする</a>
+  <button onclick="G.title()">最初から</button></div>`;
+  $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+};
+
+window.G = G;
+G.title();
+</script>
+</body>
+</html>
