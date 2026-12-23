@@ -117,6 +117,17 @@ a{color:inherit}
 .mu{padding:40px 10px 10px}
 .mu .big{font:800 44px/1.2 var(--serif);margin-top:10px;color:var(--ink)}
 .mu p{font-size:14px;color:var(--sub);margin-top:10px}
+.share .x{background:var(--ink);color:#fff;border:0}
+.share button:disabled{opacity:.6}
+#toast{position:fixed;left:50%;width:max-content;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);max-width:min(92vw,460px);background:rgba(47,38,33,.94);color:#fff;font-size:13px;font-weight:700;line-height:1.5;border-radius:12px;padding:10px 14px;opacity:0;pointer-events:none;transition:.25s;z-index:50}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#sheet{position:fixed;inset:0;z-index:60;background:rgba(47,38,33,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+#sheet .sb{width:100%;max-width:460px;max-height:100%;overflow:auto;background:var(--card);border-radius:18px;padding:18px;text-align:center}
+#sheet .st{font:700 16px var(--serif);margin-bottom:10px}
+#sheet img{width:100%;border-radius:10px;border:1px solid var(--line);-webkit-touch-callout:default;user-select:auto}
+#sheet ol{text-align:left;font-size:13px;line-height:1.7;margin:10px 0 12px 1.4em}
+#sheet .go{display:block;background:var(--ink);color:#fff;text-decoration:none;font-weight:700;border-radius:99px;padding:12px}
+#sheet .cl{display:block;width:100%;margin-top:8px;padding:10px;font-weight:700;color:var(--sub)}
 @media (prefers-reduced-motion:reduce){.dish{animation:none}}
 </style>
 
@@ -454,17 +465,163 @@ G.down = () => {
   setTimeout(G.spin, 350);
 };
 
+// ---------- シェア（ダイイング・カリグラフィー／ご査収くださいと同じ仕様） ----------
+// 結果を出した時点で 1200×675 の画像を作っておく（スマホの共有シートは押した直後でないと開かないため）
+const ga = (name, params) => { try { if (window.gtag) gtag("event", name, params || {}); } catch (e) {} };
+let shareJob = null;
+const loadImg = src => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+async function loadFonts(text) {
+  if (!document.fonts || !document.fonts.load) return;
+  try {
+    await Promise.race([Promise.all([
+      document.fonts.load('800 60px "Shippori Mincho B1"', text), document.fonts.load('600 30px "Shippori Mincho B1"', text),
+      document.fonts.load('500 26px "Zen Kaku Gothic New"', text), document.fonts.load('700 26px "Zen Kaku Gothic New"', text)]),
+      new Promise(ok => setTimeout(ok, 2500))]);
+  } catch (e) {}
+}
+const SERIF = '"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif';
+const SANS = '"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif';
+function wrapLines(ctx, text, maxW, maxLines) {
+  const lines = []; let cur = "";
+  for (const ch of text) {
+    if (ctx.measureText(cur + ch).width > maxW && cur) { lines.push(cur); cur = ch; } else cur += ch;
+  }
+  if (cur) lines.push(cur);
+  // 句読点で始まる行は前の行へ寄せる
+  for (let i = 1; i < lines.length; i++) if (/^[、。」）]/.test(lines[i])) { lines[i - 1] += lines[i][0]; lines[i] = lines[i].slice(1); }
+  return lines.filter(Boolean).slice(0, maxLines);
+}
+function fitFont(ctx, text, weight, max, min, family, maxW) {
+  let px = max;
+  for (; px > min; px -= 2) { ctx.font = `${weight} ${px}px ${family}`; if (ctx.measureText(text).width <= maxW) break; }
+  ctx.font = `${weight} ${px}px ${family}`;
+  return px;
+}
+function drawMeter(ctx, x, y, lv, color) {
+  for (let i = 0; i < 5; i++) {
+    ctx.fillStyle = i <= lv ? color : "#e6d9c6";
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x + i * 14, y, 9, 26, 3) : ctx.rect(x + i * 14, y, 9, 26); ctx.fill();
+  }
+}
+async function drawShare(o) {
+  const W = 1200, H = 675, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const ctx = c.getContext("2d");
+  await loadFonts("やる気めし今日のごはんは時間洗い物" + o.lvName + (o.route || "") + o.title + (o.cm || ""));
+  const pic = o.pic ? await loadImg(o.pic) : null;
+  ctx.fillStyle = "#faf5ec"; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "#e6d9c6"; ctx.lineWidth = 2; ctx.strokeRect(28, 28, W - 56, H - 56);
+  ctx.textBaseline = "alphabetic";
+  let x0 = 610, maxW = 520;
+  if (o.pic) {
+    const cx = 320, cy = 337, r = 232;
+    ctx.fillStyle = "#fffdf8"; ctx.beginPath(); ctx.arc(cx, cy, r + 14, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = o.color; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, r + 14, 0, Math.PI * 2); ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = "#fdf7e7"; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+    if (pic) ctx.drawImage(pic, cx - r, cy - r, r * 2, r * 2);
+    ctx.restore();
+  } else { x0 = 110; maxW = 980; }
+  // やる気
+  let y = 132;
+  ctx.fillStyle = "#8a7a6a"; ctx.font = `500 24px ${SANS}`; ctx.fillText("今日のやる気", x0, y);
+  let mx = x0 + ctx.measureText("今日のやる気").width + 18;
+  if (o.lv >= 0) { drawMeter(ctx, mx, y - 22, o.lv, o.color); mx += 80; }
+  ctx.fillStyle = "#2f2621"; fitFont(ctx, o.lvName, 600, 34, 22, SERIF, x0 + maxW - mx); ctx.fillText(o.lvName, mx, y + 2);
+  if (o.route) { y += 42; ctx.fillStyle = "#8a7a6a"; ctx.font = `500 22px ${SANS}`; ctx.fillText(o.route, x0, y); }
+  // 料理名
+  y = o.pic ? 300 : 290;
+  ctx.fillStyle = "#8a7a6a"; ctx.font = `500 26px ${SANS}`; ctx.fillText(o.kick, x0, y);
+  y += 92;
+  ctx.fillStyle = "#2f2621"; fitFont(ctx, o.title, 800, o.pic ? 76 : 96, 40, SERIF, maxW); ctx.fillText(o.title, x0, y);
+  let end = y;
+  if (o.cm) {
+    ctx.fillStyle = "#96401f"; ctx.font = `500 26px ${SANS}`;
+    const ls = wrapLines(ctx, o.cm, maxW, 2);
+    ls.forEach((ln, i) => ctx.fillText(ln, x0, y + 58 + i * 40));
+    end = y + 58 + (ls.length - 1) * 40;
+  }
+  if (o.facts) {
+    const fy = end + 74; let fx = x0;
+    ctx.strokeStyle = "#e6d9c6"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0, fy - 44); ctx.lineTo(x0 + maxW, fy - 44); ctx.stroke();
+    o.facts.forEach(([k, v]) => {
+      ctx.fillStyle = "#8a7a6a"; ctx.font = `500 22px ${SANS}`; ctx.fillText(k, fx, fy); fx += ctx.measureText(k).width + 12;
+      ctx.fillStyle = "#2f2621"; ctx.font = `700 30px ${SERIF}`; ctx.fillText(v, fx, fy + 2); fx += ctx.measureText(v).width + 40;
+    });
+  }
+  // ロゴ
+  ctx.textAlign = "right"; ctx.fillStyle = "#c0532f"; ctx.font = `800 30px ${SERIF}`; ctx.fillText("やる気めし", W - 66, H - 62);
+  ctx.textAlign = "left";
+  return new Promise(res => c.toBlob(b => res(b), "image/png"));
+}
+function prepShare(o) {
+  const job = { ...o, blob: null };
+  job.prep = drawShare(o).then(b => (job.blob = b)).catch(() => null);
+  shareJob = job;
+}
+function note(msg) {
+  let t = document.getElementById("toast");
+  if (!t) { t = document.createElement("div"); t.id = "toast"; document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add("on"); clearTimeout(note.t); note.t = setTimeout(() => t.classList.remove("on"), 5000);
+}
+const openInNewTab = url => { let w = null; try { w = window.open(url, "_blank"); } catch (e) {} if (w) try { w.opener = null; } catch (e) {} return !!w; };
+function downloadBlob(blob, fname) { const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+async function shareImage({ blob, text, intent, fname, params }) {
+  const isTouch = matchMedia("(pointer:coarse)").matches;
+  if (isTouch && blob && navigator.canShare) {
+    const file = new File([blob], fname, { type: "image/png" });
+    let can = false; try { can = navigator.canShare({ files: [file] }); } catch (err) {}
+    if (can) {
+      try { await navigator.share({ files: [file], text }); ga("share_native", params); }
+      catch (err) { if (err?.name !== "AbortError") shareSheet(blob, intent, params); }
+      return;
+    }
+  }
+  // Xのアプリ内ブラウザなど、共有シートで画像を渡せないスマホでは、画像を見せて長押しで保存してもらう
+  if (isTouch && blob) { shareSheet(blob, intent, params); return; }
+  openInNewTab(intent);
+  let copied = false;
+  if (blob) {
+    try { if (navigator.clipboard && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); copied = true; } } catch (err) {}
+    try { downloadBlob(blob, fname); } catch (err) {}
+  }
+  ga("share_x", { ...params, copied: copied ? 1 : 0 });
+  note(!blob ? "Xの投稿画面を開きました" : copied ? "画像を保存＆コピーしました。投稿画面で貼り付け（Ctrl+V）か、保存した画像を添付してください" : "画像を保存しました。投稿画面で画像を添付してください");
+}
+function shareSheet(blob, intent, params) {
+  ga("share_sheet", params);
+  const fr = new FileReader();
+  fr.onload = () => {
+    let d = document.getElementById("sheet");
+    if (!d) { d = document.createElement("div"); d.id = "sheet"; document.body.appendChild(d); }
+    d.innerHTML = `<div class="sb"><p class="st">画像をつけてXに投稿する</p>
+      <img src="${fr.result}" alt="シェア画像">
+      <ol><li>上の画像を<b>長押し</b>して「写真に保存」</li><li>下のボタンで投稿画面を開き、保存した画像を添付</li></ol>
+      <a class="go" href="${esc(intent)}" target="_blank" rel="noopener">X の投稿画面を開く</a>
+      <button class="cl" onclick="this.closest('#sheet').remove()">閉じる</button></div>`;
+    d.onclick = e => { if (e.target === d) d.remove(); };
+  };
+  fr.readAsDataURL(blob);
+}
+G.share = async btn => {
+  const j = shareJob; if (!j) return;
+  if (!j.blob && btn) { const t = btn.textContent; btn.disabled = true; btn.textContent = "画像を準備中…"; await j.prep; btn.disabled = false; btn.textContent = t; }
+  const text = j.text + "\n" + GAME_URL;
+  await shareImage({ blob: j.blob, text, intent: "https://x.com/intent/post?text=" + encodeURIComponent(text), fname: j.fname, params: j.params });
+};
+const shareBox = again => `<div class="share"><button class="x" onclick="G.share(this)">X でシェア</button>${again}</div>`;
+
 G.mu = () => {
   S.downs++;
   const m = pick(MU);
-  const text = `『やる気めし』\n今日のやる気：${LEVELS[S.start].name} → 無\n結論：${m.n}\n#やる気めし #REDFREEGAMES`;
+  prepShare({ lv: -1, lvName: "無", color: "#2f2621", route: S.start ? `${LEVELS[S.start].name}から、「何もしたくない」の下へ` : "「何もしたくない」の、さらに下", kick: "今日の結論は", title: m.n, cm: m.d,
+    text: `『やる気めし』\n今日のやる気：${LEVELS[S.start].name} → 無\n結論：${m.n}\n#やる気めし`,
+    fname: `yaruki-meshi_mu.png`, params: { mode: "mu" } });
   render(`<div class="stage mu">
     <p class="lvline">今日のやる気 <b>無</b></p>
     <p class="big">${m.n}</p>
     <p>${m.d}</p>
     <p class="mutter">「何もしたくない」よりも、下がありました。</p>
-    <div class="share"><a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(GAME_URL)}" target="_blank" rel="noopener">X でポスト</a>
-    <button onclick="G.title()">えらびなおす</button></div>
+    ${shareBox(`<button onclick="G.title()">えらびなおす</button>`)}
   </div>`);
   window.scrollTo(0, 0);
 };
@@ -472,13 +629,17 @@ G.mu = () => {
 G.decide = () => {
   const d = S.cur, L = LEVELS[S.lv];
   const route = S.downs ? `${LEVELS[S.start].name} → ${L.name}（${S.downs}段ダウン）` : L.name;
-  const text = `『やる気めし』\n今日のやる気：${route}\n今日のごはん：${d.n}\n${S.rerolls ? `回し直し${S.rerolls}回\n` : ""}#やる気めし #REDFREEGAMES`;
+  prepShare({ pic: IMG_READY ? `img/${d.id}.webp` : null, lv: S.lv, lvName: L.name, color: L.c,
+    route: S.downs ? `${LEVELS[S.start].name}から、${S.downs}段さがりました` : "",
+    kick: "今日のごはんは", title: d.n, cm: d.cm, facts: [["時間", fmtMin(d.min)], ["洗い物", String(d.wash)]],
+    text: `『やる気めし』\n今日のやる気：${route}\n今日のごはん：${d.n}\n${S.rerolls ? `回し直し${S.rerolls}回\n` : ""}#やる気めし`,
+    fname: `yaruki-meshi_${d.id}.png`, params: { mode: "dish", id: d.id, lv: S.lv, downs: S.downs } });
+  ga("decide", { id: d.id, lv: S.lv });
   $("mutter").textContent = "";
   $("act").innerHTML = "";
   $("result").innerHTML = `<div style="--c:${L.c}">${dishCard(d, true)}
     <div class="steps"><h4>作り方</h4><ol>${d.st.map(s => `<li>${esc(s)}</li>`).join("")}</ol></div></article></div>
-  <div class="share"><a href="https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(GAME_URL)}" target="_blank" rel="noopener">X でポスト</a>
-  <button onclick="G.title()">最初から</button></div>`;
+  ${shareBox(`<button onclick="G.title()">最初から</button>`)}`;
   $("result").scrollIntoView({ behavior: "smooth", block: "start" });
 };
 
