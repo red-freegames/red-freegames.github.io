@@ -503,9 +503,8 @@ footer{text-align:center;font-size:11.5px;padding:22px 10px 0;line-height:1.8;co
       <img id="cardImg" class="shareimg" alt="シェア用の結果画像">
       <video id="cardVid" class="shareimg hidden" muted loop playsinline autoplay aria-label="シェア用の結果動画"></video>
       <p class="note vidst" id="vidSt"></p>
-      <button class="btn x mt" id="rX">𝕏 で結果画像をシェア</button>
+      <button class="btn x mt" id="rX">𝕏 でシェア</button>
       <button class="btn sub mt" id="rSave">結果画像を保存</button>
-      <button class="lnk hidden" id="rXText">𝕏 の投稿画面だけ開く（動画はあとで添付）</button>
       <button class="lnk hidden" id="rSaveImg">画像で保存する</button>
       <p class="note mt" id="rNote"></p>
       <div class="rsep" id="reqRes"></div>
@@ -3673,26 +3672,16 @@ function makeShareVideo() {
   };
   raf = requestAnimationFrame(tick);
 }
-// Xアプリの中のブラウザ（共有シートからXを選んでも、X自身には渡せない）
-function inXApp() { try { return /Twitter|TwitterAndroid/i.test(navigator.userAgent); } catch (e) { return false; } }
 function isTouchDev() { try { return matchMedia('(pointer:coarse)').matches || /iPhone|iPad|Android/i.test(navigator.userAgent); } catch (e) { return false; } }
 // 動画ができたときのボタンの文言と案内
 function setVideoButtons() {
-  const touch = isTouchDev(), inX = inXApp();
-  if (inX) {
-    $('rSave').textContent = '① 結果動画を保存'; $('rX').textContent = '② 𝕏 の投稿画面を開く'; $('rX').before($('rSave'));
-    $('rNote').textContent = 'Xアプリの中では、動画を直接Xに共有できません。①で「ビデオを保存」してから、②の投稿画面で動画を添付してください。';
-  } else {
-    $('rX').textContent = '𝕏 で結果動画をシェア'; $('rSave').textContent = '結果動画を保存';
-    if (touch) $('rXText').classList.remove('hidden');
-  }
-  $('rSaveImg').classList.remove('hidden');
+  $('rX').textContent = '𝕏 でシェア'; $('rSave').textContent = '結果動画を保存'; $('rSaveImg').classList.remove('hidden');
 }
 function resetShareVideo() {
   vidJob++;
   const v = $('cardVid'); try { v.pause(); if (v.src) URL.revokeObjectURL(v.src); } catch (e) {}
   v.removeAttribute('src'); v.classList.add('hidden'); $('cardImg').classList.remove('hidden');
-  $('rX').textContent = '𝕏 で結果画像をシェア'; $('rSave').textContent = '結果画像を保存'; $('rSave').before($('rX')); $('rSaveImg').classList.add('hidden'); $('rXText').classList.add('hidden'); $('vidSt').textContent = ''; $('rNote').textContent = '';
+  $('rX').textContent = '𝕏 でシェア'; $('rSave').textContent = '結果画像を保存'; $('rSaveImg').classList.add('hidden'); $('vidSt').textContent = ''; $('rNote').textContent = '';
 }
 function downloadVideo() {
   const s = shareCtx; if (!s || !s.video) return;
@@ -3720,14 +3709,6 @@ function goIntent(url) {
   if (openInNewTab(url)) return true;
   try { location.href = url; } catch (e) {}
   return true;
-}
-// 共有シートが使えなかったとき：押した操作が切れているので自動では開けない。ボタンのすぐ下に、開くリンクを出す
-function intentFallback(s) {
-  const url = 'https://x.com/intent/post?text=' + encodeURIComponent(s.text);
-  const note = $('rNote'); note.textContent = '共有できませんでした。こちらからXの投稿画面を開けます →';
-  const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.className = 'x-link'; a.textContent = '𝕏 の投稿画面を開く';
-  note.append(' ', a); toast('下のリンクからXの投稿画面を開いてください', 3500);
-  try { note.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
 }
 function openIntent(s) {
   const url = 'https://x.com/intent/post?text=' + encodeURIComponent(s.text);
@@ -3761,31 +3742,16 @@ function openIntent(s) {
     note.append(' ', a);
   }
 }
+// Xでシェア：どの環境でも、ボタン1つでXの投稿画面（シェア文入り）を開く。
+// 共有シート経由は、Xアプリの中のブラウザだとXを選んでも何も起きないので使わない。
+// PCは結果動画（または画像）も自動で保存して、投稿画面で添付できるようにする
 function shareX() {
   const s = shareCtx; if (!s) return;
-  track('share_x', { end: EN && EN.id });
-  const isTouch = isTouchDev();
-  // Xアプリの中：共有シートのXは動かないので、文章つきの投稿画面を直接開く（動画は保存したものを添付してもらう）
-  if (s.video && inXApp()) { track('share_x_inapp', { end: EN && EN.id }); goIntent('https://x.com/intent/post?text=' + encodeURIComponent(s.text)); return; }
-  // 動画ができていれば動画を、まだなら画像を添付する
-  if (isTouch && s.video && navigator.canShare) {
-    try {
-      const file = new File([s.video], s.vname, { type: s.video.type || 'video/mp4' });
-      if (navigator.canShare({ files: [file] })) {
-        track('share_x_video', { end: EN && EN.id });
-        navigator.share({ files: [file], text: s.text }).catch(err => { if (err && err.name !== 'AbortError') intentFallback(s); });
-        return;
-      }
-    } catch (e) {}
-  }
-  if (isTouch && s.blob && navigator.canShare) {
-    try {
-      const file = new File([s.blob], s.name, { type: 'image/png' });
-      if (navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], text: s.text }).catch(err => { if (err && err.name !== 'AbortError') intentFallback(s); });
-        return;
-      }
-    } catch (e) {}
+  track('share_x', { end: EN && EN.id, video: !!s.video });
+  if (isTouchDev()) {
+    goIntent('https://x.com/intent/post?text=' + encodeURIComponent(s.text));
+    if (s.video) $('rNote').textContent = '動画もつけたいときは、「結果動画を保存」で写真に保存して、投稿画面で添付してください。';
+    return;
   }
   openIntent(s);
 }
@@ -3805,7 +3771,6 @@ $('rSave').onclick = () => {
   }
   downloadCard(); toast('結果画像を保存しました'); track('kb_image', { end: EN && EN.id });
 };
-$('rXText').onclick = () => { if (shareCtx) { track('share_x_text', { end: EN && EN.id }); goIntent('https://x.com/intent/post?text=' + encodeURIComponent(shareCtx.text)); $('rNote').textContent = '動画は「結果動画を保存」で写真に保存してから、投稿画面で添付してください。'; } };
 $('rSaveImg').onclick = () => { if (shareCtx) { downloadCard(); toast('結果画像を保存しました'); track('kb_image', { end: EN && EN.id }); } };
 
 /* ---------- 起動 ---------- */
