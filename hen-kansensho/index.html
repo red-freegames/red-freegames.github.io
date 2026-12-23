@@ -3083,14 +3083,17 @@ function townScene(an, S, en) {
   const v = ph && !latent && ph.a && ph.a.vis3d ? ph.a.vis3d : an.vis3d;
   const ids = (ph && ph.a && ph.a.parts ? ph.a.parts : an.parts || []).map(p => p.id);
   const g = en.id === 'soku' || en.id === 'chuto' && S.done === 'vac' ? Math.max(S.global, S.peak || 0) : S.global;
-  const R = rng((an.hash ^ 0x7a3c11) >>> 0), N = 8;
+  // 街にいるのは手前の8人＋奥の人だかり12人＝20人。感染率に合わせて、そのうち何人に症状が出ているかを決める
+  const R = rng((an.hash ^ 0x7a3c11) >>> 0), N = 8, NC = 12, NT = N + NC;
   // 何人が症状を出しているか（ワクチンで治ったあとは、少しだけ残す）
-  let n = Math.round(g * N);
+  let n = Math.round(g * NT);
   // ワクチンで流行が止まったとき（即撲滅・中途半端）は、症状が残っている人だけ。壊滅は「もう遅かった」ので、そのまま
-  if (S.done === 'vac' && (en.id === 'soku' || en.id === 'chuto')) n = Math.min(n, en.id === 'soku' ? 0 : 2);
+  if (S.done === 'vac' && (en.id === 'soku' || en.id === 'chuto')) n = Math.min(n, en.id === 'soku' ? 0 : 3);
   if (g > 0.0005 && n === 0 && en.id !== 'soku') n = 1;
-  n = clamp(n, 0, N);
-  const order = Array.from({ length: N }, (_, i) => i).sort(() => R() - 0.5);
+  n = clamp(n, 0, NT);
+  // 症状が出る順番（20人をまぜる。1人目は、目に入りやすい手前の人）
+  const order = Array.from({ length: NT }, (_, i) => i).sort(() => R() - 0.5);
+  const f0 = order.findIndex(i => i < N); if (f0 > 0) order.unshift(order.splice(f0, 1)[0]);
   const inf = new Set(order.slice(0, n));
   const people = Array.from({ length: N }, (_, i) => ({
     i, x: 46 + i * 72 + (R() - 0.5) * 18, back: i % 2 === 1, inf: inf.has(i),
@@ -3110,13 +3113,11 @@ function townScene(an, S, en) {
       sickText = ch.length > 13 ? ch.slice(0, 12).join('') + '…' : raw + '…！';
     }
   }
-  order.forEach((pi, r) => { people[pi].rk = r; });
-  const nSick = latent ? 0 : people.filter(p => p.inf).length;
+  const crowd = Array.from({ length: NC }, (_, i) => ({ i: N + i, x: 25 + i * 50 + (R() - 0.5) * 16, back: true, far: true, inf: inf.has(N + i), hue: Math.floor(R() * 360), skin: ['#ffd9b8', '#f3c49a', '#e0a87c', '#c98d62'][Math.floor(R() * 4)], hair: ['#3a2a33', '#6b4a2f', '#1f1a1d', '#b07a3a', '#8a8a8a'][Math.floor(R() * 5)], ph: R() * 6.28, dir: R() < 0.5 ? -1 : 1 }));
+  const nSick = latent ? 0 : inf.size;
   const props = nSick ? townProps(ids) : [];
   // g は「どれだけ街に症状があふれているか」（ワクチンで治ったあとは、残っている人の割合）
-  const gv = nSick ? Math.max(nSick / N * 0.9, S.done === 'vac' && (en.id === 'soku' || en.id === 'chuto') ? 0 : g) : 0;
-  const nc = latent || v.anim === 'sleep' ? 0 : Math.round(clamp((gv - 0.3) / 0.6, 0, 1) * 7);
-  const crowd = Array.from({ length: nc }, (_, i) => ({ i: 10 + i, x: 40 + i * 80 + (R() - 0.5) * 20, back: true, far: true, inf: true, hue: Math.floor(R() * 360), skin: ['#ffd9b8', '#f3c49a', '#e0a87c', '#c98d62'][Math.floor(R() * 4)], hair: '#3a2a33', ph: R() * 6.28, dir: R() < 0.5 ? -1 : 1 }));
+  const gv = nSick ? Math.max(nSick / NT * 0.9, S.done === 'vac' && (en.id === 'soku' || en.id === 'chuto') ? 0 : g) : 0;
   return { v, ids, latent, people, crowd, nSick, props, g: gv, word: latent ? '' : townWord(ph && ph.a && ph.a.parts ? ph.a.parts : an.parts), signOn: !latent, end: en.id, vacDone: S.done === 'vac', text: say[Math.floor(R() * say.length)], sayer, sick, sickText, st: an.stShort, name: an.name, day: S.day, hue: v.hue || 330 };
 }
 /* ---------- 街の小物：症状のカテゴリごとに、空・歩道・頭の上に描くもの ---------- */
@@ -3281,7 +3282,7 @@ function drawTown(ctx, sc, t) {
   if (sc.end === 'soku' || sc.vacDone) { ctx.fillStyle = '#fff'; ctx.fillRect(500, 178, 84, 30); ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.strokeRect(500, 178, 84, 30); ctx.fillStyle = '#2b6fd6'; ctx.font = `900 11px ${F}`; ctx.textAlign = 'center'; ctx.fillText('ワクチン', 542, 191); ctx.fillText('接種会場', 542, 204); }
   // 空の小物（鳥・おばけ・UFO・雨雲など）
   const SKY = [[44, 30], [420, 42], [548, 58]];
-  sc.props.filter(k => PROP_LAYER[k] === 'sky').forEach((k, i) => { const n = k === 'snow' || k === 'rain' ? 1 : 1 + (sc.nSick >= 4 ? 1 : 0); for (let j = 0; j < n; j++) { const [sx, sy] = SKY[(i + j * 2) % 3]; drawProp(ctx, k, sx, sy, 1, t, i + j * 1.7); } });
+  sc.props.filter(k => PROP_LAYER[k] === 'sky').forEach((k, i) => { const n = k === 'snow' || k === 'rain' ? 1 : 1 + (sc.nSick >= 8 ? 1 : 0); for (let j = 0; j < n; j++) { const [sx, sy] = SKY[(i + j * 2) % 3]; drawProp(ctx, k, sx, sy, 1, t, i + j * 1.7); } });
   // 歩道と車道
   ctx.fillStyle = '#e8ddd2'; ctx.fillRect(0, 216, W, 70);
   ctx.strokeStyle = '#cbbcae'; ctx.lineWidth = 2; for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 216); ctx.lineTo(x - 10, 286); ctx.stroke(); }
@@ -3300,12 +3301,12 @@ function drawTown(ctx, sc, t) {
     ctx.fillStyle = sc.end === 'soku' ? '#2b6fd6' : hot ? '#fff' : '#d0482f'; ctx.textAlign = 'center'; ctx.fillText(sign, sx, sy + 17, sw - 10);
   }
   // 歩道・車道の小物（症状が出ている人が多いほど増える）
-  { const GX = [154, 442, 298, 514, 82], cnt = clamp(Math.round(sc.nSick / 2) + (sc.g >= 0.8 ? 1 : 0), 1, 5);
+  { const GX = [154, 442, 298, 514, 82], cnt = clamp(Math.round(sc.nSick / 4) + (sc.g >= 0.8 ? 1 : 0), 1, 5);
     sc.props.filter(k => PROP_LAYER[k] === 'ground').forEach((k, i) => { for (let j = 0; j < cnt; j++) drawProp(ctx, k, GX[(i * 2 + j) % GX.length], 240, 1.2, t, i + j * 1.3); });
     if (sc.props.includes('car')) drawProp(ctx, 'car', 0, 314, 0.9, t, 0); }
   // 大流行：街の上に、症状の巨大なシンボル
   if (big && sc.g >= 0.3) { ctx.save(); ctx.globalAlpha = 0.92; drawProp(ctx, big, 540, big === 'car' ? 140 : 78, 1.6 + 3.2 * sc.g, t, 0); ctx.restore(); }
-  // 大流行：奥にも症状の出た人だかり
+  // 奥の人だかり（感染率に合わせて、症状が出ている人が混ざる）
   (sc.crowd || []).forEach(p => drawPerson(ctx, sc, p, t));
   // 症状が出ている人の足もとが光る（広がるほど強く）
   if (sc.g >= 0.3 && !sc.latent) sc.people.forEach(p => { if (!p.inf) return; const gy = p.back ? 238 : 274, a = 0.2 + 0.25 * sc.g + 0.1 * Math.sin(t * 4 + p.ph); ctx.fillStyle = `hsla(${sc.hue},90%,60%,${a})`; ctx.beginPath(); ctx.ellipse(p.x, gy, 30, 8, 0, 0, 7); ctx.fill(); });
