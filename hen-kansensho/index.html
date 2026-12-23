@@ -2434,7 +2434,7 @@ function makeSim(an) {
   const bm = REG.map(() => 0.85 + 0.3 * R());
   const cu = cultureOf(an);
   const S = { cu, closed: REG.map(() => false), half: REG.map(() => 0), day: 0, vac: 0, i: REG.map(r => (r.id === 'jp' ? 0.0004 : 0)), global: 0, done: null, log: [], marks: {}, quiet: 0, vacDay: null, capDay: null, end: null };
-  S.now = S.i.slice(); S.global = calcGlobal(S.i); S.hist = [{ g: S.global, i: S.i.slice() }];
+  S.now = S.i.slice(); S.global = calcGlobal(S.i);
   function setPhase(n) { S.ph = n; ph = PH[n]; inf = ph.inf / 100 * (ph.latent ? BAL.lf : 1); th = ph.th / 100; beta = BAL.b0 + BAL.b2 * Math.pow(inf, BAL.bp); beta *= (1 - 0.2 * th); gamma = (BAL.g0 + BAL.g1 * th) * (ph.latent ? BAL.lg : 1); }
   setPhase(0);
   const cur = () => ph.latent ? '知らないうちに感染している' : ph.st;
@@ -2517,8 +2517,6 @@ function makeSim(an) {
       if (S.vac >= lv && !S.marks['v' + lv]) { S.marks['v' + lv] = 1; news(tx, true); }
     });
     if (S.log.length === before) { S.quiet++; if (S.quiet >= 4) news('' + pick(R, FILLER)); }
-    // 日ごとの記録（結果動画で、0日目からの広がりを再生する）
-    S.hist.push({ g: S.global, i: S.i.slice() });
     // 終わり方は最初に起きたほうで決まる。シミュレーション自体は毎回100日目まで続ける
     if (S.vac >= 1 && !S.vacDay) { S.vacDay = S.day; if (!S.end) S.end = 'vac'; news('ワクチン完成！ 世界は少しずつ「ふつう」に戻りはじめた', true); }
     else if (S.global >= CAP && S.ph === PH.length - 1 && !S.end) { S.end = 'cap'; S.capDay = S.day; news('ついに世界のほぼ全員が、' + an.stShort, true); }
@@ -2640,7 +2638,8 @@ const SITE_URL = 'https://red-freegames.github.io/hen-kansensho/';
 // シェア文にはゲームのURLだけを入れる（症状入りの長いURLにしない）
 function shareUrl() { return SITE_URL; }
 function shareText(an, en) {
-  return '【変な感染症】「' + an.input + '」\n' + en.n + '：世界の' + en.wr + '（' + en.pc + '）が、' + an.stShort + '\n称号：' + en.title + '\n#変な感染症';
+  // 感染症の名前と「世界の〇%」は文で伝える（動画は100日後の街だけ）
+  return '【変な感染症】' + an.name + '\n「' + an.input + '」\n' + MAX_DAY + '日後、世界の' + en.pc + 'が感染\n' + en.n + '／称号：' + en.title + '\n#変な感染症';
 }
 function requestText(s) { return '『変な感染症』にこの症状も対応してほしい！\n「' + s + '」\n#変な感染症 #変な感染症追加希望'; }
 </script>
@@ -3116,8 +3115,9 @@ function townScene(an, S, en) {
   const props = nSick ? townProps(ids) : [];
   // g は「どれだけ街に症状があふれているか」（ワクチンで治ったあとは、残っている人の割合）
   const gv = nSick ? Math.max(nSick / N * 0.9, S.done === 'vac' && (en.id === 'soku' || en.id === 'chuto') ? 0 : g) : 0;
-  const ph0 = an.phases && an.phases[0], latentUntil = ph0 && ph0.latent && an.phases[1] ? an.phases[1].from : 0;
-  return { v, ids, latent, people, nSick, props, propsAll: townProps(ids), latentUntil, vacDay: S.vacDay || 0, g: gv, word: latent ? '' : townWord(ph && ph.a && ph.a.parts ? ph.a.parts : an.parts), signOn: !latent, end: en.id, vacDone: S.done === 'vac', text: say[Math.floor(R() * say.length)], sayer, sick, sickText, st: an.stShort, name: an.name, day: S.day, hue: v.hue || 330 };
+  const nc = latent || v.anim === 'sleep' ? 0 : Math.round(clamp((gv - 0.3) / 0.6, 0, 1) * 7);
+  const crowd = Array.from({ length: nc }, (_, i) => ({ i: 10 + i, x: 40 + i * 80 + (R() - 0.5) * 20, back: true, far: true, inf: true, hue: Math.floor(R() * 360), skin: ['#ffd9b8', '#f3c49a', '#e0a87c', '#c98d62'][Math.floor(R() * 4)], hair: '#3a2a33', ph: R() * 6.28, dir: R() < 0.5 ? -1 : 1 }));
+  return { v, ids, latent, people, crowd, nSick, props, g: gv, word: latent ? '' : townWord(ph && ph.a && ph.a.parts ? ph.a.parts : an.parts), signOn: !latent, end: en.id, vacDone: S.done === 'vac', text: say[Math.floor(R() * say.length)], sayer, sick, sickText, st: an.stShort, name: an.name, day: S.day, hue: v.hue || 330 };
 }
 /* ---------- 街の小物：症状のカテゴリごとに、空・歩道・頭の上に描くもの ---------- */
 const PROP_GROUPS = {
@@ -3146,16 +3146,6 @@ function townProps(ids) {
   const out = [];
   ids.slice(0, 2).forEach(id => (PROP_OF[id] || []).forEach(k => { if (!out.includes(k)) out.push(k); }));
   return out.slice(0, 3);
-}
-// 結果動画用：d日目の街（0日目から広がっていく途中）。fin=true なら結果画面と同じ最後の街
-function sceneAt(sc, d, gd, fin) {
-  if (fin) return sc;
-  const N = 8, latent = d <= sc.latentUntil, vac = sc.vacDay && d >= sc.vacDay;
-  let n = Math.round(gd * N); if (gd > 0.0005 && n === 0) n = 1;
-  if (vac) n = Math.min(n, sc.nSick);
-  n = latent ? 0 : clamp(n, 0, N);
-  const people = sc.people.map(p => Object.assign({}, p, { inf: p.rk < n }));
-  return Object.assign({}, sc, { people, nSick: n, props: n ? sc.propsAll : [], g: n ? Math.max(n / N * 0.9, vac ? 0 : gd) : 0, latent, signOn: !latent && n > 0, day: Math.round(d), end: 'progress', vacDone: !!vac, sayer: null, sick: null, sickText: '' });
 }
 // 看板・お店の名前に使う、症状を表す短い言葉（「猫」「カピバラ」）
 function townWord(parts) {
@@ -3236,6 +3226,13 @@ function drawTown(ctx, sc, t) {
     const cx = ((x + t * 6 * s) % (W + 120)) - 60;
     ctx.beginPath(); ctx.ellipse(cx, y, 34 * s, 11 * s, 0, 0, 7); ctx.ellipse(cx + 18 * s, y - 7 * s, 20 * s, 10 * s, 0, 0, 7); ctx.fill();
   });
+  // 大流行：空に症状の巨大なシンボルと、放射状の光
+  const big = sc.latent ? null : sc.props.find(k => k !== 'snow' && k !== 'rain' && k !== 'car') || sc.props[0];
+  if (sc.g >= 0.6 && !sc.latent && sc.nSick) {
+    ctx.save(); ctx.translate(300, 120); ctx.rotate(t * 0.25);
+    for (let i = 0; i < 16; i++) { ctx.fillStyle = i % 2 ? `hsla(${sc.hue},90%,70%,${0.18 + 0.2 * sc.g})` : 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 520, i * Math.PI / 8, (i + 1) * Math.PI / 8); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+  }
   // 建物：左から 店・ビル（電光掲示板）・カフェ・家
   const bld = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.strokeRect(x, y, w, h); };
   const win = (x, y, w, h, lit) => { ctx.fillStyle = lit ? '#fff2a8' : '#cdeaf7'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h); };
@@ -3250,7 +3247,12 @@ function drawTown(ctx, sc, t) {
   else { win(28, 152, 56, 46, false); win(96, 152, 56, 64, false); }
   // ビル＋電光掲示板
   bld(176, 22, 166, 194, '#e3e6f2');
-  for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) win(190 + c * 38, 132 + r * 40, 26, 28, dark && (r + c) % 2 === 0);
+  const wfull = sc.g >= 0.6 && !sc.latent && sc.props.length;
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) {
+    win(190 + c * 38, 132 + r * 40, 26, 28, dark && (r + c) % 2 === 0);
+    // 大流行：ビルの窓が全部、症状だらけ
+    if (wfull) { ctx.fillStyle = `hsla(${(sc.hue + (r * 4 + c) * 25) % 360},85%,72%,.85)`; ctx.fillRect(191 + c * 38, 133 + r * 40, 24, 26); drawProp(ctx, sc.props[(r + c) % sc.props.length], 203 + c * 38, 147 + r * 40, 0.55, t, r * 4 + c); }
+  }
   ctx.fillStyle = '#2b1d27'; ctx.fillRect(188, 36, 142, 78); ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.strokeRect(188, 36, 142, 78);
   ctx.save(); ctx.beginPath(); ctx.rect(192, 40, 134, 70); ctx.clip();
   ctx.fillStyle = '#ffd24a'; ctx.font = `900 12px ${F}`; ctx.textAlign = 'left';
@@ -3301,6 +3303,10 @@ function drawTown(ctx, sc, t) {
   { const GX = [154, 442, 298, 514, 82], cnt = clamp(Math.round(sc.nSick / 2) + (sc.g >= 0.8 ? 1 : 0), 1, 5);
     sc.props.filter(k => PROP_LAYER[k] === 'ground').forEach((k, i) => { for (let j = 0; j < cnt; j++) drawProp(ctx, k, GX[(i * 2 + j) % GX.length], 240, 1.2, t, i + j * 1.3); });
     if (sc.props.includes('car')) drawProp(ctx, 'car', 0, 314, 0.9, t, 0); }
+  // 大流行：街の上に、症状の巨大なシンボル
+  if (big && sc.g >= 0.3) { ctx.save(); ctx.globalAlpha = 0.92; drawProp(ctx, big, 540, big === 'car' ? 140 : 78, 1.6 + 3.2 * sc.g, t, 0); ctx.restore(); }
+  // 大流行：奥にも症状の出た人だかり
+  (sc.crowd || []).forEach(p => drawPerson(ctx, sc, p, t));
   // 症状が出ている人の足もとが光る（広がるほど強く）
   if (sc.g >= 0.3 && !sc.latent) sc.people.forEach(p => { if (!p.inf) return; const gy = p.back ? 238 : 274, a = 0.2 + 0.25 * sc.g + 0.1 * Math.sin(t * 4 + p.ph); ctx.fillStyle = `hsla(${sc.hue},90%,60%,${a})`; ctx.beginPath(); ctx.ellipse(p.x, gy, 30, 8, 0, 0, 7); ctx.fill(); });
   // 人（奥の列→手前の列）
@@ -3310,13 +3316,19 @@ function drawTown(ctx, sc, t) {
   { const fl = sc.props.filter(k => !PROP_LAYER[k]);
     if (fl.length) sc.people.forEach(p => { if (!p.inf || sc.latent || sc.v.anim === 'sleep') return; const s = p.back ? 0.78 : 1, gy = p.back ? 238 : 274; fl.slice(0, 2).forEach((k, i) => drawProp(ctx, k, p.x + (i ? -1 : 1) * 20 * s, gy - 114 * s - i * 8, 1.15 * s, t, p.ph + i)); }); }
   // 大きく広がったら、症状の小物が街じゅうに舞う
-  { const fl = sc.props.filter(k => !PROP_LAYER[k] || k === 'bird' || k === 'bat' || k === 'ghost'), m = sc.latent ? 0 : Math.min(18, Math.round((sc.g - 0.25) * 24));
+  { const fl = sc.props.filter(k => !PROP_LAYER[k] || k === 'bird' || k === 'bat' || k === 'ghost'), m = sc.latent ? 0 : Math.min(30, Math.round((sc.g - 0.2) * 40));
     if (fl.length && m > 0) for (let i = 0; i < m; i++) { const k = fl[i % fl.length], dir = i % 2 ? 1 : -1, x = ((i * 97 + t * 18 * dir + 600) % 660 + 660) % 660 - 30, y = 30 + (i * 53) % 190 + Math.sin(t * 1.5 + i) * 10; drawProp(ctx, k, x, y, 0.8 + (i % 3) * 0.2, t, i * 0.7); } }
   // ひとこと（症状が出ている人は症状そのもの、出ていない人は感想）
   ctx.font = `800 13px ${F}`;
   const bubbles = [];
   if (sc.sick && sc.sickText) bubbles.push({ p: sc.sick, text: sc.sickText, fill: '#fff4b8' });
   if (sc.sayer) bubbles.push({ p: sc.sayer, text: sc.text, fill: '#fff' });
+  // 大流行：ほかの人も叫ぶ
+  if (sc.g >= 0.6 && sc.sick && !sc.latent) sc.people.filter(p => p.inf && p !== sc.sick && p !== sc.sayer).forEach(p => {
+    const text = sc.word ? sc.word + '！' + sc.word + '！' : 'もう止まらない！', w = [...text].length * 13 + 20;
+    // ほかの吹き出しと重ならない人だけ、1人まで
+    if (bubbles.length < 3 && !bubbles.some(b => Math.abs(b.p.x - p.x) < (w + [...b.text].length * 13 + 20) / 2 + 6)) bubbles.push({ p, text, fill: `hsl(${sc.hue},90%,88%)` });
+  });
   bubbles.forEach((b, i) => {
     b.w = ctx.measureText(b.text).width + 20;
     b.x = clamp(b.p.x, b.w / 2 + 8, W - b.w / 2 - 8); b.y = b.p.back ? 150 : 162;
@@ -3330,6 +3342,8 @@ function drawTown(ctx, sc, t) {
     ctx.fillStyle = b.fill; ctx.fillRect(tx - 5, b.y - 7, 10, 3);
     ctx.fillStyle = ink; ctx.textAlign = 'center'; ctx.fillText(b.text, b.x, b.y - 12);
   });
+  // 大流行：画面のふちが症状の色で脈打つ
+  if (sc.g >= 0.8 && !sc.latent && sc.nSick) { ctx.strokeStyle = `hsla(${sc.hue},95%,60%,${0.35 + 0.25 * Math.sin(t * 5)})`; ctx.lineWidth = 18; ctx.strokeRect(9, 9, W - 18, H - 18); }
   ctx.restore();
   ctx.strokeStyle = ink; ctx.lineWidth = 4; ctx.strokeRect(2, 2, W - 4, H - 4);
   ctx.textAlign = 'left';
@@ -3338,8 +3352,8 @@ function drawPerson(ctx, sc, p, t) {
   const ink = '#3a2a33', v = sc.v, sick = p.inf && !sc.latent;
   const anim = sick ? v.anim : 'walk', face = sick ? v.face : (sc.end === 'kaimetsu' && !p.inf ? 'shock' : sc.end === 'muhuu' ? 'think' : 'smile');
   const acc = sick ? v.acc || [] : [], has = a => acc.includes(a);
-  const ph = t * 4 + p.ph, s = (p.back ? 0.78 : 1) * (sick && (anim === 'small' || anim === 'tiny') ? 0.6 : 1);
-  let gy = p.back ? 238 : 274, x = p.x, dy = 0, tilt = 0, dir = p.dir;
+  const ph = t * 4 + p.ph, s = (p.far ? 0.6 : p.back ? 0.78 : 1) * (sick && (anim === 'small' || anim === 'tiny') ? 0.6 : 1);
+  let gy = p.far ? 224 : p.back ? 238 : 274, x = p.x, dy = 0, tilt = 0, dir = p.dir;
   let aL = 20, aR = -20, lg = Math.sin(ph) * 18;
   const skinA = acc.find(a => a.startsWith('skin:'));
   const skin = skinA ? skinA.slice(5) : p.skin, shirt = sick ? `hsl(${(sc.hue + 20) % 360},70%,64%)` : `hsl(${p.hue},45%,72%)`;
@@ -3362,9 +3376,11 @@ function drawPerson(ctx, sc, p, t) {
     case 'cry': aL = 165; aR = -165; lg = 0; break;
     case 'hide': case 'sit': gy += 12; lg = 30; aL = 40; aR = -40; break;
     case 'sneeze': tilt = Math.sin(ph) > 0.7 ? 0.25 * dir : -0.05 * dir; lg = 0; break;
-    case 'sleep': x = 105 + p.i * 56 + (p.back ? 22 : 0); dir = p.i < 4 ? -1 : 1; break;
+    case 'sleep': if (!p.far) { x = 105 + p.i * 56 + (p.back ? 22 : 0); dir = p.i < 4 ? -1 : 1; } break;
     default: dy = -Math.abs(Math.sin(ph)) * 3; lg = 0;
   }
+  // 大流行：症状の動きを大げさに
+  if (sick && sc.g >= 0.6) { dy *= 1.8; lg *= 1.6; tilt *= 1.8; }
   ctx.save();
   ctx.translate(x, gy);
   ctx.scale(s, s);
@@ -3501,51 +3517,38 @@ function wrapLines(ctx, text, maxW, maxLines) {
   if (out.length > maxLines) { out.length = maxLines; out[maxLines - 1] = out[maxLines - 1].slice(0, -1) + '…'; }
   return out;
 }
-const SHARE_PATHS = {};
-// fr：結果動画のコマ（d 日目・広がり g・結末の表示 fin 0〜1・アニメの時間 t）。省略すると、最後の結果の静止画
-function drawShare(cv, fr) {
+function drawShare(cv) {
   const ctx = cv.getContext('2d'), W = 1200, H = 630;
-  fr = fr || { d: SIM.day, g: null, fin: 1, t: 0 };
-  const fin = fr.fin, last = fin >= 1 && fr.g == null, dd = Math.round(fr.d), hs = SIM.hist && SIM.hist[Math.min(dd, SIM.hist.length - 1)];
   const F = '"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif';
   ctx.fillStyle = '#fff6e9'; ctx.fillRect(0, 0, W, H);
   [['#ffe0ea', 120, 90, 260], ['#dff6ff', 1100, 200, 240], ['#e9ffe9', 220, 600, 220]].forEach(([c, x, y, r]) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, c); g.addColorStop(1, 'rgba(255,246,233,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); });
   ctx.strokeStyle = '#3a2a33'; ctx.lineWidth = 8; ctx.strokeRect(24, 24, W - 48, H - 48);
   ctx.fillStyle = '#3a2a33'; ctx.font = `900 30px ${F}`; ctx.fillText('変な感染症', 60, 84);
-  if (fin > 0) {
-    ctx.save(); ctx.font = `900 28px ${F}`; const ew2 = ctx.measureText(EN.n).width + 36, bk = fin >= 1 ? 1 : 0.6 + 0.4 * Math.sin(fin * Math.PI * 0.5) + 0.25 * Math.sin(fin * Math.PI);
-    ctx.translate(W - 60 - ew2 / 2, 75); ctx.scale(bk, bk); ctx.translate(-(W - 60 - ew2 / 2), -75);
-    ctx.fillStyle = '#ffd24a'; ctx.fillRect(W - 60 - ew2, 52, ew2, 46); ctx.strokeStyle = '#3a2a33'; ctx.lineWidth = 4; ctx.strokeRect(W - 60 - ew2, 52, ew2, 46);
-    ctx.fillStyle = '#3a2a33'; ctx.fillText(EN.n, W - 60 - ew2 + 18, 86); ctx.restore();
-  } else {
-    // 再生中は日数のカウンター
-    ctx.font = `900 40px ${F}`; ctx.textAlign = 'right'; ctx.fillStyle = '#3a2a33'; ctx.fillText(dd + '日目', W - 64, 92); ctx.textAlign = 'left';
-  }
+  ctx.fillStyle = '#ffd24a'; const ew = ctx.measureText(EN.n).width;
+  ctx.font = `900 28px ${F}`; const ew2 = ctx.measureText(EN.n).width + 36;
+  ctx.fillRect(W - 60 - ew2, 52, ew2, 46); ctx.strokeStyle = '#3a2a33'; ctx.lineWidth = 4; ctx.strokeRect(W - 60 - ew2, 52, ew2, 46);
+  ctx.fillStyle = '#3a2a33'; ctx.fillText(EN.n, W - 60 - ew2 + 18, 86); void ew;
   ctx.font = `900 58px ${F}`; ctx.fillText(wrapLines(ctx, AN.name, 1060, 1)[0], 60, 170);
   ctx.font = `800 28px ${F}`; ctx.fillStyle = '#8b7480'; ctx.fillText(wrapLines(ctx, '「' + AN.input + '」', 1060, 1)[0], 62, 214);
   ctx.fillStyle = '#3a2a33'; ctx.font = `900 34px ${F}`; ctx.fillText('世界の', 60, 300);
-  const pcT = last || fin > 0 ? EN.pc : pctText(fr.g);
-  ctx.fillStyle = '#ff5f8f'; { let fs = 110; ctx.font = `900 ${fs}px ${F}`; while (fs > 50 && ctx.measureText(pcT).width > (fin >= 1 ? 440 : 370)) { fs -= 6; ctx.font = `900 ${fs}px ${F}`; } } ctx.fillText(pcT, 170, 320);
+  ctx.fillStyle = '#ff5f8f'; { let fs = 110; ctx.font = `900 ${fs}px ${F}`; while (fs > 50 && ctx.measureText(EN.pc).width > 440) { fs -= 6; ctx.font = `900 ${fs}px ${F}`; } } ctx.fillText(EN.pc, 170, 320);
   ctx.fillStyle = '#3a2a33'; ctx.font = `800 30px ${F}`;
-  wrapLines(ctx, 'が、' + AN.stShort, fin >= 1 ? 560 : 440, 2).forEach((l, i) => ctx.fillText(l, 60, 375 + i * 42));
-  ctx.save(); ctx.globalAlpha = Math.min(1, fin);
+  wrapLines(ctx, 'が、' + AN.stShort, 560, 2).forEach((l, i) => ctx.fillText(l, 60, 375 + i * 42));
   ctx.font = `700 22px ${F}`; ctx.fillStyle = '#5a4550';
   // 結果画面と同じ「どんな世界になったか」（広がらなかったときは、どう終わったか）
   wrapLines(ctx, EN.world, 560, 2).forEach((l, i) => ctx.fillText(l, 60, 470 + i * 32));
   ctx.fillStyle = '#3a2a33'; { let fs = 30; ctx.font = `900 ${fs}px ${F}`; while (fs > 20 && ctx.measureText('称号：' + EN.title).width > 560) { fs -= 2; ctx.font = `900 ${fs}px ${F}`; } } ctx.fillText(wrapLines(ctx, '称号：' + EN.title, 560, 1)[0], 60, 560);
-  ctx.restore();
   // 右：感染後の街の一角＋小さな世界地図
-  // 再生中は街を大きく映し、結末が出たら元の大きさに戻す
-  const zf = 1 - (fin < 1 ? 1 - fin * fin : 0), tx = 560 + 80 * zf, ty = 218 + 14 * zf, ts = (600 - 100 * zf) / TOWN_W;
-  ctx.save(); ctx.translate(tx, ty); ctx.scale(ts, ts); drawTown(ctx, last ? SC : sceneAt(SC, fr.d, fr.g, fin >= 0.5), fr.t); ctx.restore();
-  const mx = tx + TOWN_W * ts - 158, my = ty + 8, ms = 0.15;
+  const tx = 640, ty = 232, ts = 500 / TOWN_W;
+  ctx.save(); ctx.translate(tx, ty); ctx.scale(ts, ts); drawTown(ctx, SC, 0); ctx.restore();
+  const mx = tx + 500 - 158, my = ty + 8, ms = 0.15;
   ctx.fillStyle = '#fff'; ctx.fillRect(mx - 4, my - 4, MAP.w * ms + 8, MAP.h * ms + 8);
   ctx.save(); ctx.translate(mx, my); ctx.scale(ms, ms);
   ctx.fillStyle = '#cfeeff'; ctx.fillRect(0, 0, MAP.w, MAP.h);
-  REG.forEach((r, k) => { const path = SHARE_PATHS[r.id] || (SHARE_PATHS[r.id] = new Path2D(MAP.r[r.id])); ctx.fillStyle = regionColor(last || !hs ? SIM.i[k] : hs.i[k]); ctx.fill(path); ctx.strokeStyle = '#3a2a33'; ctx.lineWidth = 3; ctx.stroke(path); });
+  REG.forEach((r, k) => { const path = new Path2D(MAP.r[r.id]); ctx.fillStyle = regionColor(SIM.i[k]); ctx.fill(path); ctx.strokeStyle = '#3a2a33'; ctx.lineWidth = 3; ctx.stroke(path); });
   ctx.restore();
   ctx.strokeStyle = '#3a2a33'; ctx.lineWidth = 3; ctx.strokeRect(mx - 4, my - 4, MAP.w * ms + 8, MAP.h * ms + 8);
-  ctx.textAlign = 'center'; ctx.font = `800 22px ${F}`; ctx.fillStyle = '#8b7480'; if (last || fin > 0) ctx.fillText(SIM.day + '日目の、とある街の一角', tx + TOWN_W * ts / 2, ty + TOWN_H * ts + 30);
+  ctx.textAlign = 'center'; ctx.font = `800 22px ${F}`; ctx.fillStyle = '#8b7480'; ctx.fillText(SIM.day + '日目の、とある街の一角', tx + 250, ty + TOWN_H * ts + 30);
   ctx.font = `700 18px ${F}`; ctx.fillText('red-freegames.github.io/hen-kansensho', 890, 590); ctx.textAlign = 'left';
 }
 /* ---------- 画像シェア（スマホ：共有シートに画像を添付／PC：X投稿画面＋画像を保存・コピー） ---------- */
@@ -3560,7 +3563,7 @@ function makeShareCard(text) {
   $('rNote').textContent = '';
 }
 /* ---------- 結果動画：0日目から結末までの街と世界を、約9秒の動画にする（MP4で録画できるブラウザだけ） ---------- */
-const VID = { dur: 9.5, play0: 0.6, play1: 6.2 };
+const VID = { dur: 6 };
 let vidJob = 0;
 function videoType() {
   try {
@@ -3569,19 +3572,28 @@ function videoType() {
     return ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4'].find(t => MediaRecorder.isTypeSupported(t)) || '';
   } catch (e) { return ''; }
 }
-// 動画の t 秒目のコマ
-function videoFrame(t) {
-  const D = SIM.day, H = SIM.hist || [];
-  const k = clamp((t - VID.play0) / (VID.play1 - VID.play0), 0, 1), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-  const d = e * D, i = Math.min(Math.floor(d), H.length - 1), j = Math.min(i + 1, H.length - 1), f = d - Math.floor(d);
-  const g = H.length ? H[i].g + (H[j].g - H[i].g) * f : SIM.global;
-  return { d, g, fin: clamp((t - VID.play1) / 0.6, 0, 1), t };
+// 動画の1コマ：100日後の街だけを、画面いっぱいに（ゆっくり寄っていく。大流行なら揺れる）
+function drawVideoFrame(cv, t) {
+  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, F = '"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif';
+  const g = SC.g || 0, k = t / VID.dur;
+  const z = 1.02 + 0.08 * k + (g >= 0.6 ? 0.02 * Math.abs(Math.sin(t * Math.PI * 2)) : 0);
+  const sh = g >= 0.8 ? 4 : g >= 0.6 ? 2 : 0, ox = Math.sin(t * 37) * sh, oy = Math.cos(t * 29) * sh;
+  ctx.save(); ctx.fillStyle = '#3a2a33'; ctx.fillRect(0, 0, W, H);
+  ctx.translate(W / 2 + ox, H / 2 + oy); ctx.scale(z * W / TOWN_W, z * W / TOWN_W); ctx.translate(-TOWN_W / 2, -TOWN_H / 2);
+  drawTown(ctx, SC, t + 0.6); ctx.restore();
+  // 左上「100日後」、右下にゲーム名
+  ctx.save(); ctx.globalAlpha = clamp(t / 0.4, 0, 1);
+  ctx.font = `900 40px ${F}`; const lab = SIM.day + '日後', lw = ctx.measureText(lab).width + 40;
+  ctx.fillStyle = '#3a2a33'; ctx.fillRect(24, 22, lw, 60); ctx.fillStyle = '#ffd24a'; ctx.fillText(lab, 44, 66);
+  ctx.font = `900 26px ${F}`; const gw = ctx.measureText('変な感染症').width + 28;
+  ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillRect(W - gw - 24, H - 66, gw, 44); ctx.fillStyle = '#3a2a33'; ctx.fillText('変な感染症', W - gw - 10, H - 34);
+  ctx.restore();
 }
 function makeShareVideo() {
   const type = videoType(), job = ++vidJob, st = $('vidSt');
   if (!type || !shareCtx) { st.textContent = ''; return; }
-  const cv = document.createElement('canvas'); cv.width = 1200; cv.height = 630;
-  cv.style.cssText = 'position:fixed;left:-20000px;top:0;width:600px;height:315px;pointer-events:none';
+  const cv = document.createElement('canvas'); cv.width = 1200; cv.height = 640;
+  cv.style.cssText = 'position:fixed;left:-20000px;top:0;width:600px;height:320px;pointer-events:none';
   document.body.appendChild(cv);
   let rec, chunks = [], t0 = 0, raf = 0, dead = false, aborted = false;
   const cleanup = () => { dead = true; aborted = true; cancelAnimationFrame(raf); try { if (rec && rec.state !== 'inactive') rec.stop(); } catch (e) {} cv.remove(); document.removeEventListener('visibilitychange', onVis); };
@@ -3601,17 +3613,17 @@ function makeShareVideo() {
     v.src = URL.createObjectURL(blob); v.classList.remove('hidden'); $('cardImg').classList.add('hidden');
     try { v.play().catch(() => {}); } catch (e) {}
     $('rX').textContent = '𝕏 で結果動画をシェア'; $('rSave').textContent = '結果動画を保存'; $('rSaveImg').classList.remove('hidden');
-    st.textContent = '感染が広がっていく様子を動画にしました';
+    st.textContent = SIM.day + '日後の街を動画にしました';
     track('kb_video', { end: EN && EN.id });
   };
-  drawShare(cv, videoFrame(0));
+  drawVideoFrame(cv, 0);
   rec.start(500);
   st.textContent = '結果動画を作成中…';
   const tick = now => {
     if (dead || vidJob !== job) { if (!dead) cleanup(); return; }
     if (!t0) t0 = now;
     const t = (now - t0) / 1000;
-    drawShare(cv, videoFrame(Math.min(t, VID.dur)));
+    drawVideoFrame(cv, Math.min(t, VID.dur));
     st.textContent = '結果動画を作成中… ' + Math.min(99, Math.round(t / VID.dur * 100)) + '%';
     if (t >= VID.dur) { dead = true; document.removeEventListener('visibilitychange', onVis); try { rec.stop(); } catch (e) {} setTimeout(() => cv.remove(), 1000); return; }
     raf = requestAnimationFrame(tick);
