@@ -3699,12 +3699,27 @@ function openInNewTab(url) {
   try { w.opener = null; } catch (e) {}
   return true;
 }
+// 新しいタブが開けない（ポップアップ禁止・アプリ内ブラウザなど）ときは、このタブのままXの投稿画面へ移る
+function goIntent(url) {
+  if (openInNewTab(url)) return true;
+  try { location.href = url; } catch (e) {}
+  return true;
+}
+// 共有シートが使えなかったとき：押した操作が切れているので自動では開けない。ボタンのすぐ下に、開くリンクを出す
+function intentFallback(s) {
+  const url = 'https://x.com/intent/post?text=' + encodeURIComponent(s.text);
+  const note = $('rNote'); note.textContent = '共有できませんでした。こちらからXの投稿画面を開けます →';
+  const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.className = 'x-link'; a.textContent = '𝕏 の投稿画面を開く';
+  note.append(' ', a); toast('下のリンクからXの投稿画面を開いてください', 3500);
+  try { note.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+}
 function openIntent(s) {
   const url = 'https://x.com/intent/post?text=' + encodeURIComponent(s.text);
-  const opened = openInNewTab(url);
+  const opened = goIntent(url);
+  // 動画・画像も保存する（このタブのまま移る場合も、移る前に保存が始まる）
+  if (s.video) downloadVideo(); else downloadCard();
   if (s.video) {
     // PC：動画はクリップボードに入らないので、保存して投稿画面で添付してもらう
-    downloadVideo();
     toast('結果動画を保存しました。投稿画面で動画を添付してください', 3800);
     const note = $('rNote');
     note.textContent = opened ? '動画は自動で保存されています。別タブで開いたXの投稿画面に添付してシェアしよう。' : '投稿画面を自動で開けませんでした。こちらから別タブで開けます →';
@@ -3719,7 +3734,6 @@ function openIntent(s) {
       }).catch(() => {});
     }
   } catch (e) {}
-  downloadCard();
   setTimeout(() => { if (!copied) toast('結果画像を保存しました。投稿画面で画像を添付してください', 3800); }, 400);
   const note = $('rNote');
   note.textContent = opened
@@ -3741,7 +3755,7 @@ function shareX() {
       const file = new File([s.video], s.vname, { type: s.video.type || 'video/mp4' });
       if (navigator.canShare({ files: [file] })) {
         track('share_x_video', { end: EN && EN.id });
-        navigator.share({ files: [file], text: s.text }).catch(err => { if (err && err.name !== 'AbortError') openIntent(s); });
+        navigator.share({ files: [file], text: s.text }).catch(err => { if (err && err.name !== 'AbortError') intentFallback(s); });
         return;
       }
     } catch (e) {}
@@ -3750,7 +3764,7 @@ function shareX() {
     try {
       const file = new File([s.blob], s.name, { type: 'image/png' });
       if (navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], text: s.text }).catch(err => { if (err && err.name !== 'AbortError') openIntent(s); });
+        navigator.share({ files: [file], text: s.text }).catch(err => { if (err && err.name !== 'AbortError') intentFallback(s); });
         return;
       }
     } catch (e) {}
