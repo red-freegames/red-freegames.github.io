@@ -302,7 +302,12 @@ textarea{width:100%;border:2.5px solid var(--line);border-radius:12px;padding:10
 .speed{display:flex;gap:6px;margin-top:10px}
 .speed button{flex:1;border:2px solid var(--line);border-radius:10px;padding:6px 0;font-size:13px;font-weight:900;background:#fff}
 .speed button.on{background:var(--yel)}
-.vidst{margin-top:6px;min-height:1em;text-align:center}
+.vidst{margin-top:6px;text-align:center}
+.vidst:empty{display:none}
+.shguide{margin-top:10px;font-size:13px;color:var(--sub);line-height:1.6;background:#fff7ec;border-radius:10px;padding:8px 12px}
+.shguide ol{margin:2px 0 0;padding-left:1.4em}
+.shguide:empty{display:none}
+.shguide b{color:var(--ink)}
 .lnk{display:block;margin:10px auto 0;background:none;border:0;color:var(--sub);font:inherit;font-size:13px;font-weight:800;text-decoration:underline;cursor:pointer}
 .lnk.hidden{display:none}
 .regions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
@@ -498,14 +503,15 @@ footer{text-align:center;font-size:11.5px;padding:22px 10px 0;line-height:1.8;co
   <section id="sRes" class="hidden">
     <div class="card rcard" id="rCard"></div>
     <div class="card">
-      <p class="rlab">シェア</p>
+      <p class="rlab">結果動画をXでシェア</p>
       <img id="cardImg" class="shareimg" alt="シェア用の結果画像">
       <video id="cardVid" class="shareimg hidden" muted loop playsinline autoplay aria-label="シェア用の結果動画"></video>
       <p class="note vidst" id="vidSt"></p>
-      <button class="btn x mt" id="rX">𝕏 でシェア</button>
-      <button class="btn sub mt" id="rSave">結果画像を保存</button>
-      <button class="lnk hidden" id="rSaveImg">画像で保存する</button>
+      <p class="shguide" id="shGuide"></p>
+      <button class="btn sub mt" id="rSave" disabled>動画を作成中…</button>
+      <button class="btn x mt" id="rX" disabled>② 𝕏 を開いて投稿</button>
       <p class="note mt" id="rNote"></p>
+      <button class="lnk hidden" id="rSaveImg">動画ではなく画像を保存する</button>
       <div class="rsep" id="reqRes"></div>
     </div>
     <button class="btn sub zkres" id="zkOpen2">称号・エンディング図鑑を見る</button>
@@ -3601,7 +3607,7 @@ function makeShareCard(text) {
   const img = $('cardImg'); if (ctx.url) img.src = ctx.url; else img.removeAttribute('src');
   $('rNote').textContent = '';
 }
-/* ---------- 結果動画：0日目から結末までの街と世界を、約9秒の動画にする（MP4で録画できるブラウザだけ） ---------- */
+/* ---------- 結果動画：100日後の街を、約6秒の動画にする（MP4で録画できるブラウザだけ。ほかは画像） ---------- */
 const VID = { dur: 6 };
 let vidJob = 0;
 function videoType() {
@@ -3630,55 +3636,85 @@ function drawVideoFrame(cv, t) {
 }
 function makeShareVideo() {
   const type = videoType(), job = ++vidJob, st = $('vidSt');
-  if (!type || !shareCtx) { st.textContent = ''; return; }
+  if (!type || !shareCtx) { st.textContent = ''; setShareUI(); return; }
   const cv = document.createElement('canvas'); cv.width = 1200; cv.height = 640;
   cv.style.cssText = 'position:fixed;left:-20000px;top:0;width:600px;height:320px;pointer-events:none';
   document.body.appendChild(cv);
   let rec, chunks = [], t0 = 0, raf = 0, dead = false, aborted = false;
   const cleanup = () => { dead = true; aborted = true; cancelAnimationFrame(raf); try { if (rec && rec.state !== 'inactive') rec.stop(); } catch (e) {} cv.remove(); document.removeEventListener('visibilitychange', onVis); };
   // 録画中に画面が隠れると止まってしまうので、やり直す
-  const onVis = () => { if (document.hidden && !dead) { cleanup(); st.textContent = ''; setTimeout(() => { if (vidJob === job && !document.hidden) makeShareVideo(); }, 0); } };
+  const onVis = () => {
+    if (!document.hidden || dead) return;
+    cleanup(); st.textContent = '画面に戻ると、動画づくりを続けます';
+    const back = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', back); if (vidJob === job) makeShareVideo(); };
+    document.addEventListener('visibilitychange', back);
+  };
   document.addEventListener('visibilitychange', onVis);
   try {
     rec = new MediaRecorder(cv.captureStream(30), { mimeType: type, videoBitsPerSecond: 4000000 });
-  } catch (e) { cleanup(); st.textContent = ''; return; }
+  } catch (e) { cleanup(); st.textContent = ''; setShareUI(); return; }
   rec.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); };
   rec.onstop = () => {
     if (vidJob !== job || !chunks.length || aborted) return;
     const blob = new Blob(chunks, { type: type.split(';')[0] });
-    if (blob.size < 20000) { st.textContent = ''; return; }
+    if (blob.size < 20000) { st.textContent = ''; setShareUI(); return; }
     shareCtx.video = blob; shareCtx.vname = 'hen-kansensho.mp4';
     const v = $('cardVid'); try { if (v.src) URL.revokeObjectURL(v.src); } catch (e) {}
     v.src = URL.createObjectURL(blob); v.classList.remove('hidden'); $('cardImg').classList.add('hidden');
     try { v.play().catch(() => {}); } catch (e) {}
-    setVideoButtons();
-    st.textContent = SIM.day + '日後の街を動画にしました';
+    shareCtx.saved = false; setShareUI();
+    st.textContent = '';
     track('kb_video', { end: EN && EN.id });
   };
   drawVideoFrame(cv, 0);
   rec.start(500);
   st.textContent = '結果動画を作成中…';
+  // 録画が進まない環境では、画像でシェアできるようにしておく
+  setTimeout(() => { if (vidJob === job && !shareCtx.video && $('rSave').disabled) { st.textContent = ''; setShareUI(); } }, 15000);
   const tick = now => {
     if (dead || vidJob !== job) { if (!dead) cleanup(); return; }
     if (!t0) t0 = now;
     const t = (now - t0) / 1000;
     drawVideoFrame(cv, Math.min(t, VID.dur));
-    st.textContent = '結果動画を作成中… ' + Math.min(99, Math.round(t / VID.dur * 100)) + '%';
+    const pc = Math.min(99, Math.round(t / VID.dur * 100)); st.textContent = '100日後の街を動画にしています… ' + pc + '%'; $('rSave').textContent = '動画を作成中… ' + pc + '%';
     if (t >= VID.dur) { dead = true; document.removeEventListener('visibilitychange', onVis); try { rec.stop(); } catch (e) {} setTimeout(() => cv.remove(), 1000); return; }
     raf = requestAnimationFrame(tick);
   };
   raf = requestAnimationFrame(tick);
 }
-function isTouchDev() { try { return matchMedia('(pointer:coarse)').matches || /iPhone|iPad|Android/i.test(navigator.userAgent); } catch (e) { return false; } }
-// 動画ができたときのボタンの文言と案内
-function setVideoButtons() {
-  $('rX').textContent = '𝕏 でシェア'; $('rSave').textContent = '結果動画を保存'; $('rSaveImg').classList.remove('hidden');
+// 端末の種類（保存のしかたと案内の文言を変える）
+function devKind() {
+  try {
+    const ua = navigator.userAgent;
+    if (/iPhone|iPad|iPod/i.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return 'ios';
+    if (/Android/i.test(ua)) return 'android';
+    return matchMedia('(pointer:coarse)').matches ? 'android' : 'pc';
+  } catch (e) { return 'pc'; }
+}
+/* シェアは2段階：①動画を保存 → ②Xの投稿画面を開いて、保存した動画を添付。
+   Xの投稿画面に外から動画を入れる方法はなく、共有シートからXを選ぶ方法はXアプリの中のブラウザだと動かないため */
+function shareMedia() { return shareCtx && shareCtx.video ? '動画' : '画像'; }
+function setShareUI(state) {
+  const k = devKind(), m = shareMedia(), save = $('rSave'), x = $('rX'), g = $('shGuide');
+  if (state === 'making') {
+    save.disabled = true; x.disabled = true; save.textContent = '動画を作成中…'; x.textContent = '② 𝕏 を開いて投稿';
+    g.textContent = ''; $('rSaveImg').classList.add('hidden'); return;
+  }
+  save.disabled = false; x.disabled = false;
+  const saved = shareCtx && shareCtx.saved;
+  save.textContent = saved ? '① 保存ずみ（もう一度保存する）' : k === 'ios' ? `① ${m}を写真に保存` : k === 'android' ? `① ${m}を保存` : `① ${m}をダウンロード`;
+  x.textContent = '② 𝕏 を開いて投稿';
+  const how1 = k === 'ios' ? `${m}を保存（メニューが出たら「${m === '動画' ? 'ビデオ' : '画像'}を保存」）` : k === 'android' ? `${m}を端末に保存` : `${m}をダウンロード`;
+  const how2 = k === 'pc' ? `Xを開き、ダウンロードした${m}をドラッグして添付` : `Xを開き、写真のマークから${m}を添付`;
+  g.innerHTML = `<b>${m}つきで投稿する手順</b><ol><li>${esc(how1)}</li><li>${esc(how2)}</li></ol>`;
+  $('rSaveImg').classList.toggle('hidden', !(shareCtx && shareCtx.video));
 }
 function resetShareVideo() {
   vidJob++;
   const v = $('cardVid'); try { v.pause(); if (v.src) URL.revokeObjectURL(v.src); } catch (e) {}
   v.removeAttribute('src'); v.classList.add('hidden'); $('cardImg').classList.remove('hidden');
-  $('rX').textContent = '𝕏 でシェア'; $('rSave').textContent = '結果画像を保存'; $('rSaveImg').classList.add('hidden'); $('vidSt').textContent = ''; $('rNote').textContent = '';
+  $('vidSt').textContent = ''; $('rNote').textContent = '';
+  setShareUI('making');
 }
 function downloadVideo() {
   const s = shareCtx; if (!s || !s.video) return;
@@ -3707,68 +3743,47 @@ function goIntent(url) {
   try { location.href = url; } catch (e) {}
   return true;
 }
-function openIntent(s) {
-  const url = 'https://x.com/intent/post?text=' + encodeURIComponent(s.text);
-  const opened = goIntent(url);
-  // 動画・画像も保存する（このタブのまま移る場合も、移る前に保存が始まる）
-  if (s.video) downloadVideo(); else downloadCard();
-  if (s.video) {
-    // PC：動画はクリップボードに入らないので、保存して投稿画面で添付してもらう
-    toast('結果動画を保存しました。投稿画面で動画を添付してください', 3800);
-    const note = $('rNote');
-    note.textContent = opened ? '動画は自動で保存されています。別タブで開いたXの投稿画面に添付してシェアしよう。' : '投稿画面を自動で開けませんでした。こちらから別タブで開けます →';
-    if (!opened) { const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.className = 'x-link'; a.textContent = '𝕏 の投稿画面を開く'; note.append(' ', a); }
-    return;
+// ①保存：iPhoneは共有シートの「ビデオを保存」で写真へ。Android・PCはダウンロード
+function saveMedia(asImage) {
+  const s = shareCtx; if (!s) return;
+  const vid = !asImage && s.video, k = devKind();
+  track(vid ? 'kb_video_save' : 'kb_image', { end: EN && EN.id });
+  const done = () => { s.saved = true; setShareUI(); $('rNote').textContent = '保存できたら、②でXの投稿画面を開いてください。'; };
+  if (k === 'ios' && navigator.canShare) {
+    try {
+      const file = vid ? new File([s.video], s.vname, { type: s.video.type || 'video/mp4' }) : s.blob ? new File([s.blob], s.name, { type: 'image/png' }) : null;
+      if (file && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file] }).then(done).catch(err => {
+          if (err && err.name === 'AbortError') return;
+          vid ? downloadVideo() : downloadCard(); done();
+        });
+        return;
+      }
+    } catch (e) {}
   }
-  let copied = false;
-  try {
-    if (s.blob && navigator.clipboard && window.ClipboardItem) {
-      navigator.clipboard.write([new ClipboardItem({ 'image/png': s.blob })]).then(() => {
-        copied = true; toast('結果画像をコピー＆保存しました。投稿画面で貼り付け（Ctrl/⌘+V）または添付してください', 3800);
-      }).catch(() => {});
-    }
-  } catch (e) {}
-  setTimeout(() => { if (!copied) toast('結果画像を保存しました。投稿画面で画像を添付してください', 3800); }, 400);
-  const note = $('rNote');
-  note.textContent = opened
-    ? '画像は自動で保存されています。別タブで開いたXの投稿画面に添付してシェアしよう。'
-    : '投稿画面を自動で開けませんでした。こちらから別タブで開けます →';
-  if (!opened) {
-    const a = document.createElement('a');
-    a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.className = 'x-link'; a.textContent = '𝕏 の投稿画面を開く';
-    note.append(' ', a);
-  }
+  vid ? downloadVideo() : downloadCard();
+  toast((vid ? '動画' : '画像') + 'を保存しました');
+  done();
 }
-// Xでシェア：どの環境でも、ボタン1つでXの投稿画面（シェア文入り）を開く。
-// 共有シート経由は、Xアプリの中のブラウザだとXを選んでも何も起きないので使わない。
-// PCは結果動画（または画像）も自動で保存して、投稿画面で添付できるようにする
+function x2label(t) { $('rX').textContent = t; }
+// ②Xを開く：シェア文入りの投稿画面。PCでまだ保存していなければ、ここで一緒にダウンロードする
 function shareX() {
   const s = shareCtx; if (!s) return;
-  track('share_x', { end: EN && EN.id, video: !!s.video });
-  if (isTouchDev()) {
-    goIntent('https://x.com/intent/post?text=' + encodeURIComponent(s.text));
-    if (s.video) $('rNote').textContent = '動画もつけたいときは、「結果動画を保存」で写真に保存して、投稿画面で添付してください。';
-    return;
+  const k = devKind(), m = shareMedia();
+  track('share_x', { end: EN && EN.id, video: !!s.video, saved: !!s.saved });
+  // スマホでまだ保存していないときは、1回目は知らせるだけ（もう一度押すと、そのまま開く）
+  if (!s.saved && k !== 'pc' && !s.warned) {
+    s.warned = true; x2label(`② ${m}なしで 𝕏 を開く`);
+    $('rNote').textContent = `まだ${m}を保存していません。${m}をつけるなら、先に①で保存してください。`;
+    toast(`先に①で${m}を保存してください`, 3000); return;
   }
-  openIntent(s);
+  if (!s.saved && k === 'pc') { s.video ? downloadVideo() : downloadCard(); s.saved = true; setShareUI(); }
+  goIntent('https://x.com/intent/post?text=' + encodeURIComponent(s.text));
+  $('rNote').textContent = k === 'pc' ? `Xの投稿画面を別のタブで開きました。ダウンロードした${m}（${s.video ? s.vname : s.name}）をドラッグして添付してください。` : '';
 }
 $('rX').onclick = shareX;
-$('rSave').onclick = () => {
-  if (!shareCtx) return;
-  if (shareCtx.video) {
-    track('kb_video_save', { end: EN && EN.id });
-    // スマホは共有シートの「ビデオを保存」で写真に入れる（ふつうのダウンロードだと写真に入らない）
-    if (isTouchDev() && navigator.canShare) {
-      try {
-        const file = new File([shareCtx.video], shareCtx.vname, { type: shareCtx.video.type || 'video/mp4' });
-        if (navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(err => { if (err && err.name !== 'AbortError') { downloadVideo(); toast('結果動画を保存しました'); } }); return; }
-      } catch (e) {}
-    }
-    downloadVideo(); toast('結果動画を保存しました'); return;
-  }
-  downloadCard(); toast('結果画像を保存しました'); track('kb_image', { end: EN && EN.id });
-};
-$('rSaveImg').onclick = () => { if (shareCtx) { downloadCard(); toast('結果画像を保存しました'); track('kb_image', { end: EN && EN.id }); } };
+$('rSave').onclick = () => saveMedia(false);
+$('rSaveImg').onclick = () => saveMedia(true);
 
 /* ---------- 起動 ---------- */
 reqRes = null;
