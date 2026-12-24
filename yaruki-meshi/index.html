@@ -298,7 +298,7 @@ function saveFridge() { const s = loadSave(); s.missing = [...missing]; storeSav
 const canMake = d => d.ing.every(k => !missing.has(k));
 const pool = lv => DISHES.filter(d => d.lv === lv && canMake(d));
 
-const S = { start: 0, lv: 0, downs: 0, rerolls: 0, rot: 0, last: null, cur: null, spinning: false, items: [] };
+const S = { start: 0, lv: 0, downs: 0, rerolls: 0, rot: 0, last: null, cur: null, spinning: false, items: [], slots: [] };
 const G = {};
 
 function art(d) {
@@ -352,6 +352,9 @@ function lvLine() {
 G.stage = () => {
   const L = LEVELS[S.lv];
   S.items = pool(S.lv);
+  // 候補が少ないと盤がスカスカ（1品だと絵が中央ボタンの下に隠れる）なので、6マス以上になるまで同じ料理をくり返して並べる
+  S.slots = [];
+  if (S.items.length) while (S.slots.length < 6) S.slots.push(...S.items);
   S.rot = 0;
   if (!S.items.length) {
     render(`<div class="stage" style="--c:${L.c}">${lvLine()}
@@ -384,9 +387,9 @@ function loadPics(items) {
 }
 function drawWheel() {
   const cv = $("wheel"), ctx = cv.getContext("2d"), L = LEVELS[S.lv];
-  const n = S.items.length, R = 300, cx = 300, cy = 300, seg = Math.PI * 2 / n;
+  const n = S.slots.length, R = 300, cx = 300, cy = 300, seg = Math.PI * 2 / n;
   ctx.clearRect(0, 0, 600, 600);
-  S.items.forEach((d, i) => {
+  S.slots.forEach((d, i) => {
     const a0 = -Math.PI / 2 + i * seg, a1 = a0 + seg;
     ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0, a1); ctx.closePath();
     ctx.fillStyle = "#fffdf8"; ctx.fill();
@@ -413,10 +416,10 @@ G.hub = () => { if (S.cur) G.reroll(); else G.spin(); };
 
 G.spin = () => {
   if (S.spinning) return;
-  const L = LEVELS[S.lv], n = S.items.length, seg = 360 / n;
+  const L = LEVELS[S.lv], n = S.slots.length, seg = 360 / n;
   // 直前と同じ料理は避ける（候補が2つ以上あるとき）
   let idx, tries = 0;
-  do { idx = Math.floor(Math.random() * n); } while (n > 1 && S.items[idx].id === S.last && ++tries < 20);
+  do { idx = Math.floor(Math.random() * n); } while (S.items.length > 1 && S.slots[idx].id === S.last && ++tries < 50);
   const center = (idx + .5) * seg + (Math.random() - .5) * seg * .6;
   const cur = ((S.rot % 360) + 360) % 360;
   const delta = ((360 - center - cur) % 360 + 360) % 360;
@@ -428,7 +431,7 @@ G.spin = () => {
   $("act").innerHTML = `<button class="btn" disabled>回っています</button>`;
   cv.style.transition = `transform ${L.spin}ms cubic-bezier(.12,.7,.15,1)`;
   requestAnimationFrame(() => { cv.style.transform = `rotate(${S.rot}deg)`; });
-  setTimeout(() => { S.spinning = false; showResult(S.items[idx]); }, L.spin + 120);
+  setTimeout(() => { S.spinning = false; showResult(S.slots[idx]); }, L.spin + 120);
 };
 
 function dishCard(d, decided) {
@@ -445,7 +448,7 @@ function showResult(d) {
   const L = LEVELS[S.lv];
   $("hub").disabled = false; $("hub").textContent = "もう一回";
   $("hub").style.fontSize = "13px";
-  let m = "これでどうでしょう。";
+  let m = S.items.length === 1 ? "冷蔵庫の中身的に、これ一択です。" : "これでどうでしょう。";
   if (S.rerolls >= 5) m = "そんなに選ぶ元気があるなら、もう作れるのでは。";
   else if (S.rerolls >= 3) m = "ルーレットも、だんだん疲れてきました。";
   $("mutter").textContent = m;
