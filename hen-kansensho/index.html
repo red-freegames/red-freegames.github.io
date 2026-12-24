@@ -1216,6 +1216,12 @@ C('kimochi','🫶','相手の気持ちがわかる','相手の気持/人の気�
   '{who}、会談相手の本音がわかって3秒で合意|{r}でサプライズパーティーが全部ばれる|{who}、相手の気持ちがわかりすぎて代わりに怒る',
   '世界を以心伝心にした人|気持ちの通訳','以心伝心症候群|気持ち筒抜け熱',
   { word: '以心伝心', ng: { dn: '察し欠乏症|空気読めない熱', st: '相手の気持ちがまったくわからなくなった', me: '「もう帰っていいよ」を、そのまま信じて定時に帰る。|泣いている人に「目にゴミ？」と聞いてしまう。', w: '世界中が相手の気持ちをわからなくなり、「察して」が通じないので、全員が思っていることを全部口に出すようになった。', face: 'flat', anim: 'idle' } });
+C('yasei','🐺','野生の獣人','獣人/じゅうじん/ケモノ/ケモ耳/けもみみ/野生/やせい/野性/本能/ほんのう/遠吠え/とおぼえ/なわばり/縄張り/獲物/えもの','80,12,72','hide,angry,ears+tail,🐾💢',
+  '見た目は獣人、中身は野生の本能だけになった','耳としっぽ以外はふつうの人なのに、会話は「ガルルル」だけ。|会議中、ホワイトボードのペンを獲物だと思って飛びかかる。|夕方になると、なぜか遠吠えしたくなる。',
+  '世界中が見た目だけ獣人で中身が野生になり、オフィス街が毎日なわばり争いの舞台になった。|スーパーでは誰もレジに並ばず、全員が獲物を狙うように特売品へ忍び寄るようになった。',
+  '{who}、記者会見でうなり声しか出ない|{r}のオフィスに「マーキング禁止」の張り紙|{who}、満月の夜に遠吠えでスピーチ',
+  '世界を野生に返した人|中身まで獣の人','急性ケモノ化症候群|野生がえり熱',
+  { word: '野生', shout: 'ガルルルル！' });
 C('ninja','🥷','忍者','忍者/にんじゃ/ニンニン/にんにん/手裏剣/しゅりけん/忍/分身/ぶんしん/の術/のじゅつ/忍術/にんじゅつ/隠れ身/ドロン','64,12,60','hide,flat,mask+band,🥷💨',
   '忍者っぽくなった','部屋を出るとき「ドロン」と言う。|壁ぎわを、背中をつけて横歩きする。',
   '世界中が忍者っぽくなり、街中で誰も足音を立てなくなった。',
@@ -3154,14 +3160,15 @@ function townScene(an, S, en) {
   const props = nSick ? townProps(ids) : [];
   // g は「どれだけ街に症状があふれているか」（ワクチンで治ったあとは、残っている人の割合）
   const gv = nSick ? Math.max(nSick / NT * 0.9, S.done === 'vac' && (en.id === 'soku' || en.id === 'chuto') ? 0 : g) : 0;
-  return { v, ids, latent, people, crowd, nSick, props, g: gv, word: latent ? '' : townWord(ph && ph.a && ph.a.parts ? ph.a.parts : an.parts), signOn: !latent, end: en.id, vacDone: S.done === 'vac', text: say[Math.floor(R() * say.length)], sayer, sick, sickText, st: an.stShort, name: an.name, day: S.day, hue: v.hue || 330 };
+  const shout = ((CATS.find(c => c.id === ids[0]) || {}).shout) || '';
+  return { v, ids, latent, people, crowd, nSick, props, shout, g: gv, word: latent ? '' : townWord(ph && ph.a && ph.a.parts ? ph.a.parts : an.parts), signOn: !latent, end: en.id, vacDone: S.done === 'vac', text: say[Math.floor(R() * say.length)], sayer, sick, sickText, st: an.stShort, name: an.name, day: S.day, hue: v.hue || 330 };
 }
 /* ---------- 街の小物：症状のカテゴリごとに、空・歩道・頭の上に描くもの ---------- */
 const PROP_GROUPS = {
   note: 'odoru utau karaoke shakkuri rap gakki nodo kinyo',
   heart: 'kimochi koi oshi moteru yasashii kawaii koisuru suki tsundere kansha homeru haitacchi hanaji',
   food: 'shokuyoku zoryo sweets ryori ramen taberu takoyaki gekikara chomi diet sake coffee outdoor',
-  cat: 'neko', dog: 'inu animal aruki', bird: 'hato sora monomane kusuguri',
+  cat: 'neko', dog: 'yasei inu animal aruki', bird: 'hato sora monomane kusuguri',
   ghost: 'yurei genkaku', ufo: 'uchujin telepathy yochi isekai', bat: 'vampire zombie chuni oni',
   rain: 'negative unwarui tenki naku namida kumo motenai', sun: 'atsugari positive netsu ase heiwa',
   snow: 'samugari dajare mahi', sparkle: 'ikemen doya fashion gal jidori wakagaeri hero pose karada iro kami hada nugu otona jozu art',
@@ -3363,7 +3370,7 @@ function drawTown(ctx, sc, t) {
   if (sc.sayer) bubbles.push({ p: sc.sayer, text: sc.text, fill: '#fff' });
   // 大流行：ほかの人も叫ぶ
   if (sc.g >= 0.6 && sc.sick && !sc.latent) sc.people.filter(p => p.inf && p !== sc.sick && p !== sc.sayer).forEach(p => {
-    const text = sc.word ? sc.word + '！' + sc.word + '！' : 'もう止まらない！', w = [...text].length * 13 + 20;
+    const text = sc.shout || (sc.word ? sc.word + '！' + sc.word + '！' : 'もう止まらない！'), w = [...text].length * 13 + 20;
     // ほかの吹き出しと重ならない人だけ、1人まで
     if (bubbles.length < 3 && !bubbles.some(b => Math.abs(b.p.x - p.x) < (w + [...b.text].length * 13 + 20) / 2 + 6)) bubbles.push({ p, text, fill: `hsl(${sc.hue},90%,88%)` });
   });
