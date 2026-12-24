@@ -170,6 +170,8 @@ footer{text-align:center;font-size:11.5px;color:#8f889b;padding:18px 16px 26px;l
 #gMore h3{font-family:var(--min);font-size:28px;font-weight:800;margin:10px 0 4px}
 #gMore p{margin-bottom:10px;font-size:14.5px}
 #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#fff;color:#111;font-size:14px;padding:10px 18px;border-radius:4px;z-index:50;width:max-content;max-width:90vw;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+#vSheet{position:fixed;inset:0;z-index:45;background:rgba(8,6,12,.9);display:flex;padding:12px;overflow:auto}#vSheet.hidden{display:none}#vSheet>div{margin:auto;width:100%;max-width:400px;background:#fffefb;color:#17141b;border-radius:6px;padding:14px;text-align:center}#vSheet h3{font-family:var(--min);font-size:19px;margin:0 0 10px}
+#vCv,#vPlay{display:block;margin:0 auto;width:min(100%,45dvh,360px);height:auto;aspect-ratio:720/896;background:#0b090f}#vPc{margin:8px 0 4px;font-weight:700;font-variant-numeric:tabular-nums}#vBar{display:block;height:6px;border-radius:3px;background:linear-gradient(var(--ac) 0 0) 0/calc(var(--v,0)*100%) no-repeat #ddd8cd}#vNote{margin:8px 0;font-size:14px}#vSheet .btn{margin-top:8px;min-height:48px}#vSheet .ghost{color:#17141b}
 #sheet{position:fixed;inset:0;z-index:45;background:rgba(8,6,12,.86);display:flex;padding:16px;overflow:auto}#sheet.hidden{display:none}#sheet>div{margin:auto;width:100%;max-width:460px;background:#fff;color:#17141b;border-radius:6px;padding:16px}#sheet h3{font-family:var(--min);font-size:19px;font-weight:800;text-align:center;margin-bottom:10px}#sheet img{display:block;width:100%;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}#sheet ol{font-size:14px;line-height:1.7;margin:12px 0 14px 1.5em}#sheet .btn{display:block;width:100%;text-align:center;margin-top:8px}#sheet #shGo{background:#000;color:#fff}#sheet #shX{background:none;color:#17141b;border:1px solid #17141b}
 /* 遊ぶほど増えるもの */
 #tEye{cursor:pointer}#tProg{width:min(340px,100%);margin-top:16px;display:grid;gap:4px;font-size:13px}#tProg em{font-style:normal;font-family:var(--min);font-weight:800;color:#b9b3c4}
@@ -261,6 +263,7 @@ footer{text-align:center;font-size:11.5px;color:#8f889b;padding:18px 16px 26px;l
     <div id="rOgi"></div>
     <div class="kv" id="rProg"><b id="pRank"></b><p id="pGot"></p></div>
     <div class="rBtn">
+      <button class="btn x w hidden" id="bV">動画でXにシェア</button>
       <button class="btn x w" id="bX">画像つきでXにシェア</button>
       <button class="btn ghost" id="bImg">画像を保存</button><button class="btn ghost" id="bAgain">もう一度発動</button>
       <button class="btn ghost" id="bEdit">この眼に描き足す</button><button class="btn ghost" id="bGal2">能力図鑑</button>
@@ -289,6 +292,11 @@ footer{text-align:center;font-size:11.5px;color:#8f889b;padding:18px 16px 26px;l
 </section>
 </main>
 <div id="sheet" class="hidden" role="dialog" aria-label="画像をつけてXに投稿する"><div><h3>画像をつけてXに投稿する</h3><img id="shImg" alt="シェア画像"><ol><li>上の画像を<b>長押し</b>して「写真に保存」</li><li>下のボタンで投稿画面を開き、保存した画像を添付</li></ol><a class="btn x" id="shGo" target="_blank" rel="noopener">Xの投稿画面を開く</a><button class="btn" id="shX">閉じる</button></div></div>
+
+<div id="vSheet" class="hidden" role="dialog" aria-modal="true" aria-labelledby="vTtl"><div><h3 id="vTtl">動画を作っています</h3>
+  <div id="vWork"><canvas id="vCv" width="720" height="896" aria-hidden="true"></canvas><p id="vPc" role="status">0%</p><i id="vBar"></i></div>
+  <div id="vDone" class="hidden"><video id="vPlay" playsinline loop controls aria-label="できあがった動画"></video><p id="vNote"></p><button class="btn pri" id="vGo">動画をシェア</button><button class="btn ghost" id="vSave">動画を保存</button></div>
+  <button class="btn ghost" id="vX">閉じる</button></div></div>
 
 <section id="sFx" class="hidden" aria-label="開眼の演出">
   <canvas id="fx"></canvas>
@@ -1741,9 +1749,10 @@ const nFound = () => ORDER.filter(k => found[k]).length;
 
 /* ---- 音（すべて合成） ---- */
 let AC = null, OUT = null;
-function audio() { if (muted) return null; try { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); OUT = AC.createGain(); OUT.gain.value = .5; OUT.connect(AC.destination); } if (AC.state === 'suspended') AC.resume(); return AC; } catch (e) { return null; } }
-function tone(f0, f1, d, v = .3, type = 'sine', at = 0) { const a = audio(); if (!a) return; const t = a.currentTime + at, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(OUT); o.start(t); o.stop(t + d + .05); }
-function noise(d, v, f0, f1, at = 0) { const a = audio(); if (!a) return; const t = a.currentTime + at, b = a.createBuffer(1, a.sampleRate * d | 0, a.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(f); f.connect(g); g.connect(OUT); s.start(t); }
+let REC = null;   // 動画の音を作るあいだだけ { ctx, out, t }。同じ音の部品を、録音用の時刻に置く
+function audio() { if (REC) return REC.ctx; if (muted) return null; try { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); OUT = AC.createGain(); OUT.gain.value = .5; OUT.connect(AC.destination); } if (AC.state === 'suspended') AC.resume(); return AC; } catch (e) { return null; } }
+function tone(f0, f1, d, v = .3, type = 'sine', at = 0) { const a = audio(); if (!a) return; const t = (REC ? REC.t : a.currentTime) + at, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(REC ? REC.out : OUT); o.start(t); o.stop(t + d + .05); }
+function noise(d, v, f0, f1, at = 0) { const a = audio(); if (!a) return; const t = (REC ? REC.t : a.currentTime) + at, b = a.createBuffer(1, a.sampleRate * d | 0, a.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(f); f.connect(g); g.connect(REC ? REC.out : OUT); s.start(t); }
 const sBeat = () => { tone(70, 38, .16, .6); tone(62, 34, .18, .45, 'sine', .17); }, sOpen = () => { tone(110, 32, 1.3, .8); noise(.9, .4, 5000, 120); [523, 784, 1047].forEach((f, i) => tone(f, f * 1.01, 1.4, .09, 'triangle', .04 * i)); }, sTick = () => tone(660, 880, .09, .12, 'triangle'), sCut = () => { noise(.35, .35, 900, 6000); tone(200, 60, .4, .3, 'sawtooth'); }, sFire = () => { tone(150, 34, 1, .7); noise(1.3, .4, 2600, 90, .02); };
 function sndUI() { document.querySelectorAll('.snd').forEach(b => { b.textContent = muted ? '音 オフ' : '音 オン'; b.onclick = () => { muted = !muted; store.set('mute', muted); sndUI(); if (!muted) sTick(); bump('mute', 3, 'mute'); }; }); }
 
@@ -1954,7 +1963,7 @@ function volleys(ogi) {
 }
 function cutText() { const n = nameOf(R); $('cutName').innerHTML = R.subs && R.subs.length ? `<small>${kindOf()}</small>` + team().map(e => `<span class="cutE" style="color:${mix(CR[e.color][2], '#ffffff', .25)}">${AB[e.main].core}</span>`).join('') : `<small>${n.kana}</small>${n.name}`; $('cutSay').textContent = `「${AB[R.main].say}」`; ['cutName', 'cutSay'].forEach(k => { $(k).classList.remove('pop'); $(k).offsetHeight; $(k).classList.add('pop'); }); }
 /* 戦闘の音と文字 */
-const buzz = v => { try { navigator.vibrate && navigator.vibrate(v); } catch (e) {} };
+const buzz = v => { if (REC) return; try { navigator.vibrate && navigator.vibrate(v); } catch (e) {} };
 const BS = {
   step: v => { tone(82, 34, .16, v); noise(.09, v * .4, 700, 120); }, roar: () => { tone(190, 58, .5, .3, 'sawtooth'); tone(97, 40, .55, .35, 'square'); noise(.45, .4, 1800, 300); }, freeze: () => { noise(.28, .4, 7000, 200); tone(2100, 2000, .8, .06); tone(60, 30, .7, .5); }, cut: () => sCut(),
   fire: () => { sFire(); tone(90, 900, .35, .16, 'sawtooth'); buzz(70); }, name: () => { const r = mode.s.r; pop((R.subs && R.subs.length ? `<small>${SLOT()[r.slot]}</small>` : '') + AB[r.main].core); }, ogi: () => pop(`<small>奥義</small><span style="font-size:${Math.min(1, 7.2 / R.fin.name.length)}em">${R.fin.name}</span>`), clear: () => { $('cutName').innerHTML = $('cutSay').textContent = ''; },
@@ -1969,7 +1978,7 @@ function startFx() {
 }
 
 /* ---- 結果 ---- */
-let resT0 = 0;
+let resT0 = 0, resRaf = 0;
 function result() {
   show('sRes'); V = R; resT0 = performance.now(); paintRes(); resLoop();
 }
@@ -1992,29 +2001,28 @@ function progUI() {
 }
 function titleUI() { modeUI(); $('tCnt').textContent = nFound() + LEGALL.filter(k => found[k]).length; $('tProg').classList.toggle('hidden', !P.n); $('tRank').textContent = recN(); $('tVoice').textContent = `「${VOICE[voiceN()]}」`; }
 function blinkAt(t) { const c = t % 4.2; return c > 3.9 ? Math.abs(Math.cos((c - 3.9) / .3 * Math.PI)) : 1; }
-function resLoop() { if (cur !== 'sRes' || mode) return; if (performance.now() - resT0 > 6e4) deed('stay'); const cv = $('rEye'), w = cv.clientWidth, h = cv.clientHeight, g = fit(cv, w, h), t = (performance.now() - resT0) / 1000; face(g, 0, 0, w, h, CR[R.color][3], CR[R.color][3]); drawPair(g, 0, 0, w, h, ART, { o: calm ? 1 : blinkAt(t), rot: calm ? 0 : t * .8, glow: .12, col: CR[R.color][2] }); requestAnimationFrame(resLoop); }
+function resLoop() { if (cur !== 'sRes' || mode || VJOB) return; if (performance.now() - resT0 > 6e4) deed('stay'); const cv = $('rEye'), w = cv.clientWidth, h = cv.clientHeight, g = fit(cv, w, h), t = (performance.now() - resT0) / 1000; face(g, 0, 0, w, h, CR[R.color][3], CR[R.color][3]); drawPair(g, 0, 0, w, h, ART, { o: calm ? 1 : blinkAt(t), rot: calm ? 0 : t * .8, glow: .12, col: CR[R.color][2] }); resRaf = requestAnimationFrame(resLoop); }
 
 /* ---- 画像と共有 ---- */
+/* 能力の説明のうち、何ができるかを言っている一文（画像と動画に入れる）。はじめの文が見た目の話なら、次の文にする */
+const descLine = a => { const s = a.desc.split('。').filter(Boolean); const i = s[1] && /瞳|白目|眼$|目$/.test(s[0]) && !/^[そこ]/.test(s[1]) ? 1 : 0; return s[i] + '。' + (s[i].length < 13 && s[i + 1] ? s[i + 1] + '。' : ''); };
 let cardBlob = null;
 function drawCard(g, frame = has('end') ? 'end' : has('waku') ? 'waku' : '') {
   const col = CR[R.color][2], dk = CR[R.color][3], n = nameOf(R), a = AB[R.main]; g.fillStyle = '#0b090f'; g.fillRect(0, 0, 1200, 675);
-  face(g, 0, 0, 1200, 417, dk, dk); drawPair(g, 0, 0, 1200, 417, ART, { glow: .14, col, dy: 6 }); g.fillStyle = col; g.fillRect(0, 417, 1200, 6); g.save(); g.translate(0, 45);
-  g.textBaseline = 'alphabetic'; g.textAlign = 'left'; const f = (s, w = 800) => g.font = `${w} ${s}px ${MIN}`;
-  const all = team(), N = all.length; let s = 80;
-  if (N > 1) { f(22, 600); g.fillStyle = '#c9c3d4'; g.fillText(kindOf(), 56, 412); const z0 = N > 2 ? 44 : 58, dy = N > 2 ? 48 : 64; all.forEach((e, i) => { const y = 412 + (N > 2 ? 46 : 60) + i * dy, nm = AB[e.main].core; f(20, 600); g.fillStyle = '#c9c3d4'; g.fillText(SLOT()[e.slot], 56, y - 4); let z = z0; f(z); while (g.measureText(nm).width > 590 && z > 24) f(z -= 2); g.fillStyle = CR[e.color][2]; g.fillText(nm, 134, y); }); }
-  else { f(25, 600); g.fillStyle = '#c9c3d4'; g.fillText(`${n.kana}　${a.kind}系・${STG[R.stage]}`, 56, 424); f(s); while (g.measureText(n.name).width > 700 && s > 40) f(s -= 4); g.fillStyle = col; g.fillText(n.name, 52, 502); }
-  g.fillStyle = '#fff'; s = N > 2 ? 26 : 34; f(s); while (g.measureText(`「${a.say}」`).width > 700 && s > 20) f(s -= 2); g.fillText(`「${a.say}」`, N > 2 ? 44 : 40, N > 2 ? 592 : N > 1 ? 584 : 558);
-  if (R.ogi && N < 2) { const w = (R.fin || finisher(R)).name; f(22, 600); g.fillStyle = '#c9c3d4'; g.fillText('奥義', 56, 611); s = 28; f(s); while (g.measureText(w).width > 600 && s > 14) f(s -= 2); g.fillStyle = col; g.fillText(w, 110, 612); }
-  g.textAlign = 'center'; R.ax.forEach((x, i) => { const X = 786 + i % 5 * 74, Y = 396 + (i / 5 | 0) * 92; g.fillStyle = '#1c1922'; g.fillRect(X, Y, 66, 84); g.strokeStyle = '#4a4354'; g.lineWidth = 2; g.strokeRect(X, Y, 66, 84); f(42); g.fillStyle = col; g.fillText(x.kan, X + 33, Y + 47); f(12, 600); g.fillStyle = '#c9c3d4'; g.fillText(x.item, X + 33, Y + 72); });
-  f(20, 600); g.fillStyle = '#c9c3d4'; g.textAlign = 'right'; g.fillText('開眼｜目を描いて、特殊能力に目覚める', 1144, 606); g.restore();
+  face(g, 0, 0, 1200, 417, dk, dk); drawPair(g, 0, 0, 1200, 417, ART, { glow: .14, col, dy: 6 }); g.fillStyle = col; g.fillRect(0, 417, 1200, 6);
+  g.textBaseline = 'alphabetic'; g.textAlign = 'left'; const f = (s, w = 800) => g.font = `${w} ${s}px ${MIN}`, put = (t, x, y, z, max, c, w = 800) => { f(z, w); while (g.measureText(t).width > max && z > 14) f(--z, w); g.fillStyle = c; g.fillText(t, x, y); };
+  const all = team(), N = all.length;
+  if (N > 1) { put(kindOf(), 56, 468, 23, 500, '#c9c3d4', 600); all.forEach((e, i) => { const y = (N > 2 ? 516 : 530) + i * (N > 2 ? 47 : 63); put(SLOT()[e.slot], 56, y - 4, 21, 90, '#c9c3d4', 600); put(AB[e.main].core, 142, y, N > 2 ? 43 : 58, 1000, CR[e.color][2]); }); put(`「${a.say}」`, 46, 650, 31, 700, '#fff'); }
+  else { const w = R.ogi ? `奥義「${(R.fin || finisher(R)).name}」発動` : ''; put(`${n.kana}　${a.kind}系・${STG[R.stage]}`, 56, 468, 25, w ? 560 : 1080, '#c9c3d4', 600); if (w) { g.textAlign = 'right'; put(w, 1144, 468, 26, 500, '#ffd766'); g.textAlign = 'left'; } put(n.name, 52, 552, 82, 1088, col); put(descLine(a), 56, 601, 27, 1088, '#fff', 600); put(`「${a.say}」`, 46, 649, 30, 700, '#fff'); }
+  g.textAlign = 'right'; put('開眼｜目を描いて、特殊能力に目覚める', 1144, 649, 20, 400, '#c9c3d4', 600);
   if (a.secret) { g.textAlign = 'right'; f(30); g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,.7)'; g.strokeText('秘眼', 1160, 52); g.fillStyle = '#ffd766'; g.fillText('秘眼', 1160, 52); }
   if (frame) { g.strokeStyle = frame === 'end' ? '#e8c15a' : '#c9ced8'; g.lineWidth = 10; g.strokeRect(5, 5, 1190, 665); }
 }
 let cardJob = null; const prepareCard = () => (cardJob = makeCard().catch(() => {}));
-async function makeCard() { const extra = team().map(e => AB[e.main].core).join('') + '右左額の眼両目オッドアイ・三つ目奥義'; cardBlob = null; const me = R, n = nameOf(R), a = AB[R.main]; try { if (document.fonts) await Promise.race([Promise.all([600, 800].map(w => document.fonts.load(`${w} 40px "Shippori Mincho"`, n.name + extra + finisher(R).name + '奥義' + n.kana + a.say + a.kind + R.seal + ITEMS.join('') + '条件がそろったを覚ます開眼｜目を描いて、特殊能力に目覚める系・「」第一二三四五極契約書跪け'))), wait(2500)]); } catch (e) {} if (me !== R) return; const c = mk(1200, 675); drawCard(c.getContext('2d')); const b = await new Promise(k => c.toBlob(k, 'image/png')); if (me === R) cardBlob = b; }
+async function makeCard() { const extra = team().map(e => AB[e.main].core).join('') + '右左額の眼両目オッドアイ・三つ目奥義'; cardBlob = null; const me = R, n = nameOf(R), a = AB[R.main]; try { if (document.fonts) await Promise.race([Promise.all([600, 800].map(w => document.fonts.load(`${w} 40px "Shippori Mincho"`, n.name + extra + finisher(R).name + '奥義' + n.kana + a.say + a.kind + R.seal + descLine(a) + STG.join('') + '発動条件がそろったを覚ます開眼｜目を描いて、特殊能力に目覚める系・「」第一二三四五極契約書跪け'))), wait(2500)]); } catch (e) {} if (me !== R) return; const c = mk(1200, 675); drawCard(c.getContext('2d')); const b = await new Promise(k => c.toBlob(k, 'image/png')); if (me === R) cardBlob = b; }
 function thumb(A = eyeArt(), all) { const c = mk(200, 160), g = c.getContext('2d'); g.fillStyle = '#fffefb'; g.fillRect(0, 0, 200, 160); if (all) { drawPair(g, 0, 0, 200, 160, ART, {}); return c.toDataURL('image/jpeg', .78); } g.save(); g.scale(200 / 900, 200 / 900); g.translate(0, -100); drawEye(g, A); g.restore(); return c.toDataURL('image/jpeg', .72); }
-const shareText = () => { const n = nameOf(R), a = AB[R.main]; const m = team(); return `${m.length > 1 ? `${kindOf()}に開眼した。\n${m.map(e => `${SLOT()[e.slot]}「${AB[e.main].core}」`).join('\n')}` : `${kindOf() || '眼'}を描いたら「${n.name}」に開眼した。`}\n「${a.say}」\n${R.ogi ? `奥義「${finisher(R).name}」発動\n` : ''}鑑定印：${R.seal}\n\n#開眼ゲーム\nhttps://red-freegames.github.io/kaigan/`; };
-function download(b) { const u = URL.createObjectURL(b), l = document.createElement('a'); l.href = u; l.download = 'kaigan.png'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 9000); }
+const shareText = () => { const m = team(); return `${m.length > 1 ? `${kindOf()}に開眼した。\n${m.map(e => `${SLOT()[e.slot]}「${AB[e.main].core}」`).join('\n')}` : `${R.x ? kindOf() : '目'}を描いたら「${nameOf(R).name}」に開眼した。`}\n「${AB[R.main].say}」\nあなたの眼は、何ができる？\n\n#開眼ゲーム\nhttps://red-freegames.github.io/kaigan/`; };
+function download(b, name = 'kaigan.png') { const u = URL.createObjectURL(b), l = document.createElement('a'); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 9000); }
 function saveImg() { if (!cardBlob) return toast('画像を準備しています。もう一度押してください'); download(cardBlob); toast('画像を保存しました'); }
 /* 画像つきのシェア（ダイイング・カリグラフィーと同じ仕様）
    スマホ：共有シートに画像をつけて開く。渡せないとき（Xのアプリ内ブラウザなど）は、画像を見せて長押しで保存してもらう
@@ -2083,6 +2091,119 @@ let typed = ''; const fxS = $('sFx'); fxS.addEventListener('pointerdown', e => {
 window.addEventListener('keydown', e => { if (e.key === 'Escape') { $('gMore').classList.add('hidden'); $('sheet').classList.add('hidden'); } if (e.key.length === 1) { typed = (typed + e.key.toLowerCase()).slice(-6); if (typed === 'kaigan') deed('type'); } if (mode && ['hold', 'wake'].includes(mode.k) && !(e.repeat && mode.k !== 'hold') && (e.key === ' ' || e.key === 'Enter') && document.activeElement !== $('skip')) { e.preventDefault(); press(true); } if (cur === 'sDraw' && (e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); $('undo').click(); } }); window.addEventListener('keyup', () => press(false));
 /* 確認用（tests/ から使う） */
 window.__kg = { D, EY, XODD, XTRI, xOf, applyMode, modeUI, sigOf, pickEye, readAll, volleys, team, resetAll, get ART() { return ART; }, features, infer, read, judge, TYPES, COLS, SPECIAL, PUPIL, EYE, SCL, MARK, RHY, DEN, SIZ, OGI, ogiOf, mixOf, ogiHit, ogiHint, analyze, render, mk, makeArt, drawOpen, drawHold, drawCard, drawPair, AB, ORDER, CR, nameOf, pen, circ, fil, poly2, lashes, circlePts, EC, get LID() { return LID; }, get SH() { return SH; }, SHAPES, makeShape, useShape, bz, W, H, DEMO, SECRETS, LEGS, ODDS, LEGALL, finisher, WT, WE, WR, WS, WP, FX, ENDS, HITS, plan, drawBattle, battleCues, FINT, legOf, OGIK, DEEDS, UNLOCKS, FOES, PLACES, VOICE, voiceN, OGIEND, findSecret, progress, drawWake, drawStage, deed, checkOpen, pickStage, titleUI, saveP, buildTools, shapeUI, unlocked, has, gallery, tab, sideOf, get P() { return P; }, set P(v) { P = v; }, get P0() { return JSON.parse(JSON.stringify(P0)); }, get Q() { return Q; }, setNow(f) { nowF = f; }, setFoe(f, p) { FOE = f; if (p) PLACE = p; }, D2: LY2, setR(r, a) { R = r; ART = a; V = r; setAc(r.color); }, get R() { return R; }, get mode() { return mode; }, result, show, btns, redraw };
+/* ============================================================
+   動画のシェア：描く早回し → 開眼 → 発動 → 名乗り を、その場でMP4にする（送信はしない。すべて端末の中）
+   WebCodecs で1コマずつ符号化して、自前で MP4 に詰める。H.264 を書き出せない端末ではボタンを出さず、画像のシェアだけにする
+   ============================================================ */
+const VW = 720, VH = 896, FPS = 30, AR = 48000; let VCFG = null, ACFG = null, VJOB = null;
+const vReady = (async () => {
+  try { for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028', 'avc1.42e01f']) { const c = { codec, width: VW, height: VH, bitrate: 3.2e6, framerate: FPS, avc: { format: 'avc' } }; if ((await VideoEncoder.isConfigSupported(c)).supported) { VCFG = c; break; } } } catch (e) {}
+  try { const c = { codec: 'mp4a.40.2', sampleRate: AR, numberOfChannels: 2, bitrate: 128000 }; if ((await AudioEncoder.isConfigSupported(c)).supported) ACFG = c; } catch (e) {}
+  $('bV').classList.toggle('hidden', !VCFG); $('bX').classList.toggle('ghost', !!VCFG); $('bX').classList.toggle('x', !VCFG); if (VCFG) $('bX').textContent = '画像でXにシェア';
+})();
+
+/* ---- MP4 に詰める。v,a = { cfg, s: [{ d: Uint8Array, t: 時刻(目盛り), key }] , ts: 1秒の目盛り数, len: 全体の長さ(目盛り) } ---- */
+function mp4(v, a) {
+  const u32 = n => [n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255], u16 = n => [n >> 8 & 255, n & 255], str = s => [...s].map(c => c.charCodeAt(0)), Z = n => Array(n).fill(0);
+  const box = (k, ...p) => { const n = p.reduce((s, x) => s + x.length, 8), o = new Uint8Array(n); o.set(u32(n)); o.set(str(k), 4); let i = 8; for (const x of p) { o.set(x, i); i += x.length; } return o; }, full = (k, ver, fl, ...p) => box(k, [ver, ...u32(fl).slice(1)], ...p);
+  const MX = [65536, 0, 0, 0, 65536, 0, 0, 0, 0x40000000].flatMap(u32), MS = 1000, dur = Math.round(v.len / v.ts * MS), desc = (tag, d) => [tag, d.length, ...d];
+  const trak = (T, id, isV, offs) => {
+    // 出てきた順＝復号の順。表示の順とちがうとき（Bフレーム）だけ、ずれの表をつける
+    const n = T.s.length, ord = T.s.map(x => x.t).sort((x, y) => x - y), gap = ord.map((t, i) => (i < n - 1 ? ord[i + 1] : Math.max(T.len, t + 1)) - t), lag = Math.max(0, ...T.s.map((x, i) => ord[i] - x.t)), runs = q => { const o = []; for (const x of q) { const l = o[o.length - 1]; if (l && l[1] === x) l[0]++; else o.push([1, x]); } return o; }, tab = r => [...u32(r.length), ...r.flatMap(x => [...u32(x[0]), ...u32(x[1])])];
+    const ent = isV ? box('avc1', Z(6), u16(1), Z(16), u16(VW), u16(VH), u32(0x480000), u32(0x480000), Z(4), u16(1), Z(32), u16(24), [255, 255], box('avcC', T.cfg))   /* 色の範囲は映像の中に書かれているので、ここには書かない */
+      : box('mp4a', Z(6), u16(1), Z(8), u16(2), u16(16), Z(4), u32(AR * 65536), full('esds', 0, 0, desc(3, [...u16(id), 0, ...desc(4, [0x40, 0x15, 0, 0, 0, ...u32(128000), ...u32(128000), ...desc(5, [...T.cfg])]), ...desc(6, [2])])));
+    const off = T.s.map((x, i) => x.t - ord[i] + lag), key = T.s.map((x, i) => x.key ? i + 1 : 0).filter(Boolean), tot = gap.reduce((x, y) => x + y, 0), P = [full('stsd', 0, 0, u32(1), ent), full('stts', 0, 0, tab(runs(gap)))];
+    if (isV) P.push(full('stss', 0, 0, u32(key.length), key.flatMap(u32))); if (lag) P.push(full('ctts', 0, 0, tab(runs(off))));
+    P.push(full('stsc', 0, 0, u32(1), u32(1), u32(1), u32(1)), full('stsz', 0, 0, u32(0), u32(n), T.s.flatMap(x => u32(x.d.length))), full('stco', 0, 0, u32(n), offs.flatMap(u32)));
+    return box('trak', full('tkhd', 0, 3, Z(8), u32(id), Z(4), u32(dur), Z(8), u16(0), u16(0), u16(isV ? 0 : 256), Z(2), MX, u32(isV ? VW * 65536 : 0), u32(isV ? VH * 65536 : 0)), ...(lag ? [box('edts', full('elst', 0, 0, u32(1), u32(dur), u32(lag), u32(65536)))] : []),
+      box('mdia', full('mdhd', 0, 0, Z(8), u32(T.ts), u32(tot), u16(0x55c4), Z(2)), full('hdlr', 0, 0, Z(4), str(isV ? 'vide' : 'soun'), Z(12), str(isV ? 'video' : 'sound'), [0]), box('minf', isV ? full('vmhd', 0, 1, Z(8)) : full('smhd', 0, 0, Z(4)), box('dinf', full('dref', 0, 0, u32(1), full('url ', 0, 1))), box('stbl', ...P))));
+  };
+  // 映像と音を時刻の順にまぜて並べる
+  const mix2 = [...v.s.map((x, i) => [i / FPS, 0, i, x]), ...(a ? a.s.map((x, i) => [x.t / a.ts, 1, i, x]) : [])].sort((x, y) => x[0] - y[0]), ft = box('ftyp', str('isom'), u32(512), str('isomiso2avc1mp41'));
+  const moov = base => { const O = [[], []]; let p = base; for (const m of mix2) { O[m[1]][m[2]] = p; p += m[3].d.length; } return box('moov', full('mvhd', 0, 0, Z(8), u32(MS), u32(dur), u32(65536), u16(256), Z(10), MX, Z(24), u32(a ? 3 : 2)), trak(v, 1, 1, O[0]), ...(a ? [trak(a, 2, 0, O[1])] : [])); };
+  const m0 = moov(0), size = mix2.reduce((s, m) => s + m[3].d.length, 8); return new Blob([ft, moov(ft.length + m0.length + 8), new Uint8Array([...u32(size), ...str('mdat')]), ...mix2.map(m => m[3].d)], { type: 'video/mp4' });
+}
+
+/* ---- 描く早回し：筆の跡を、点の数で時間わりして描きなおす ---- */
+function replay(e) {
+  const sh = e.art.sh, old = useShape(sh), L = newLayers(), c = mk(W, H), g = c.getContext('2d'); useShape(old); const U = []; let last = [EC.x, EC.y], col = '#17141b', i = 0;
+  for (const op of e.ops) if (op.tool === 'fill') for (let k = 0; k < 14; k++) U.push([op, k ? -1 : 0]); else { for (let k = 0; k < op.pts.length; k++) U.push([op, k]); for (let k = 0; k < 5; k++) U.push([op, -1]); }
+  return { n: U.length, c, sh, e, get at() { return last; }, get col() { return col; }, to(q) {
+    const z = Math.ceil(clamp(q) * U.length), o = useShape(sh); for (; i < z; i++) { const [op, k] = U[i]; if (k < 0) continue; last = op.pts[k]; col = op.tool === 'erase' ? '#8b8d96' : op.color; if (op.tool === 'fill') { applyOp(L, op); continue; } if (!k) sideOf(op); for (const h of op.tool === 'erase' ? [L.gi, L.go] : [op.inn ? L.gi : L.go]) { segment(h, op, k); if (k && k === op.pts.length - 1 && !(op.br && op.tool !== 'erase')) { const a = op.pts[k - 1], b = op.pts[k]; h.globalCompositeOperation = op.tool === 'erase' ? 'destination-out' : 'source-over'; eachSym(h, op.sym, () => { h.beginPath(); h.moveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); h.lineTo(b[0], b[1]); h.stroke(); }); h.globalCompositeOperation = 'source-over'; } } }
+    compose(g, L); useShape(o); } };
+}
+
+/* ---- 場面わり ---- */
+function videoPlan() {
+  const N = R.all.length, B = R.ogi ? { ...R, a: { ...R.a, den: 3 }, deep: 2, fin: (R.fin || finisher(R)).end } : { ...R, ogi: 0, fin: null }, L = plan(B), D = N > 1 ? 1.5 * N : 2.6, SP = 1.2, b0 = L.a - .1, b1 = L.len - .35, S = { draw: [0, D] };
+  S.hold = [D, D + .8]; S.open = [D + .8, D + 2.3]; S.cut = [D + 2.3, D + 3.7]; S.fight = [D + 3.7, D + 3.7 + (b1 - b0) / SP]; S.end = [S.fight[1], S.fight[1] + 2]; return { S, B, L, SP, b0, b1, D, N, len: S.end[1] };
+}
+/* 文字：小さい見出し・大きい名・ひとこと */
+function vText(g, o, q) {
+  const e = ease(clamp(q / .22)), f = (z, w = 800) => g.font = `${w} ${z}px ${MIN}`, put = (s, y, z, max, w, fill) => { f(z, w); while (g.measureText(s).width > max && z > 14) f(--z, w); g.lineJoin = 'round'; g.lineWidth = z * .2; g.strokeStyle = 'rgba(8,6,12,.88)'; g.strokeText(s, 0, y); g.fillStyle = fill; g.fillText(s, 0, y); };
+  g.save(); g.globalAlpha = clamp(q / .12); g.textAlign = 'center'; g.textBaseline = 'middle'; g.translate(VW / 2, 0);
+  if (o.big) { g.save(); g.translate(0, o.y || 118); g.scale(1.35 - .35 * e, 1.35 - .35 * e); if (o.small) put(o.small, -64, 25, 640, 600, '#e4dfec'); [].concat(o.big).forEach((s, i) => put(s, i * 72, Array.isArray(o.big) ? 58 : 82, 660, 800, o.cols ? o.cols[i] : '#fff')); g.restore(); }
+  if (o.sub) put(o.sub, 748, 46, 660, 800, '#fff'); g.restore();
+}
+/* 時刻 t のコマを描く */
+function vFrame(g, t, V0, reps, T) {
+  const { S, B, L, SP, b0, D, N } = V0, col = CR[R.color][2], dk = CR[R.color][3], is = k => t >= S[k][0] && t < S[k][1]; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  if (is('draw')) {
+    const i = Math.min(N - 1, t / D * N | 0), r = reps[i], q = t / D * N - i, poster = t < 2 / FPS; if (!poster) r.to(q / .9); g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, VW, VH); g.save(); g.translate(VW / 2, 500); poseEye(g, .8, r.e); g.translate(-EC.x, -EC.y); const o = useShape(r.sh); eyePath(g); g.fillStyle = '#fffefb'; g.fill(); if (!poster) g.drawImage(r.c, 0, 0); drawLids(g); useShape(o); if (poster) drawEye(g, r.e.art);   /* Xの一覧では1コマ目が表紙になるので、描きあがった眼を見せておく */ else if (q < .9) { const [x, y] = r.at; disc(g, x, y, 15, r.col); ring(g, x, y, 24, 'rgba(23,20,27,.55)', 4); } g.restore();
+    g.fillStyle = '#17141b'; g.fillRect(0, 0, VW, 128); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = `800 50px ${MIN}`; g.fillText(N > 1 ? `${SLOT()[r.e.slot]}を描いたら……` : '目を描いたら……', VW / 2, 68);
+  } else if (is('hold')) drawHold(g, VW, VH, K(t, S.hold[0], S.hold[1] - .08), t);
+  else if (is('open')) drawOpen(g, VW, VH, t - S.open[0]);
+  else if (is('cut')) drawOpen(g, VW, VH, 1.75 + t - S.cut[0]);
+  else if (is('fight')) drawBattle(g, VW, VH, b0 + (t - S.fight[0]) * SP, B, ART);
+  else { const q = t - S.end[0], a = AB[R.main], e = ease(clamp(q / .4)); g.fillStyle = '#0b090f'; g.fillRect(0, 0, VW, VH); face(g, 0, 0, VW, 400, dk, dk); drawPair(g, 0, 0, VW, 400, ART, { glow: .14, col, o: Math.min(1, q / .18) }); g.fillStyle = col; g.fillRect(0, 400, VW, 5); g.globalAlpha = e; g.textAlign = 'center'; g.textBaseline = 'middle'; const put = (s, y, z, c, w = 800, max = 650) => { do g.font = `${w} ${z}px ${MIN}`; while (g.measureText(s).width > max && --z > 14); g.fillStyle = c; g.fillText(s, VW / 2, y); };
+    const m = team(); if (m.length > 1) { put(kindOf(), 446, 26, '#c9c3d4', 600); m.forEach((x, i) => put(AB[x.main].core, (m.length > 2 ? 500 : 512) + i * (m.length > 2 ? 58 : 74), m.length > 2 ? 50 : 62, CR[x.color][2])); } else { put(nameOf(R).kana, 458, 26, '#c9c3d4', 600); put(nameOf(R).name, 526, 80, col); const s = descLine(a), p = [...s.matchAll(/、/g)].map(x => x.index + 1).sort((x, y) => Math.abs(x - s.length / 2) - Math.abs(y - s.length / 2))[0], cut = s.length <= 23 ? 0 : p > 5 && s.length - p > 5 ? p : Math.ceil(s.length / 2); cut ? [s.slice(0, cut), s.slice(cut)].forEach((x, i) => put(x, 594 + i * 40, 27, '#fff', 600)) : put(s, 606, 27, '#fff', 600); }
+    put('あなたの眼は、何ができる？', 716, 45, '#fff'); put('開眼｜目を描いて、特殊能力に目覚める', 786, 27, '#c9c3d4', 600); put('red-freegames.github.io/kaigan', 830, 25, '#c9c3d4', 600); g.globalAlpha = 1; if (q < .25) { g.fillStyle = `rgba(255,255,255,${.7 * (1 - q / .25)})`; g.fillRect(0, 0, VW, VH); } return; }
+  const c = T.filter(x => x.t <= t).pop(); if (c && (c.big || c.sub)) vText(g, c, t - c.t);
+}
+/* ---- 音と文字の台本。音は OfflineAudioContext でまとめて作る（画面の音の設定には左右されない） ---- */
+async function vSound(V0) {
+  const { S, B, L, SP, b0, b1 } = V0, T = [], n = nameOf(R), m = team(), Q0 = [], at = (t, f) => Q0.push([t, f]), light = c => mix(CR[c][2], '#ffffff', .35);
+  T.push({ t: S.draw[0] }, { t: S.hold[0] }, { t: S.cut[0], small: m.length > 1 ? kindOf() : n.kana, big: m.length > 1 ? m.map(e => AB[e.main].core) : n.name, cols: m.length > 1 ? m.map(e => light(e.color)) : [light(R.color)], sub: `「${AB[R.main].say}」` }, { t: S.fight[0] });
+  for (let i = 0; i < V0.D * 7 - 1; i++) at(i / 7, () => noise(.09, .1, 2600 + rnd(i) * 1500, 900)); at(S.hold[0], sBeat); at(S.hold[0] + .42, sBeat); at(S.open[0], sOpen); at(S.cut[0], sCut); const now = f => () => f(REC.t);
+  const X = { ...BS, name: now(t => T.push({ t, small: m.length > 1 ? SLOT()[R.slot] : '', big: AB[R.main].core })), ogi: now(t => T.push({ t, small: '奥義', big: (R.fin || finisher(R)).name })), clear: now(t => T.push({ t })), end: now(t => { const k = L.fin, a = FINT[k]; T.push({ t, small: FOES[FOE][0], big: a[0], sub: R.ogi ? OGIEND[R.a.type] : a[1] }); tone(98, 98, .9, .3, 'triangle'); tone(147, 147, .9, .2, 'triangle', .03); }) };
+  for (const [c, f] of battleCues(B, X)) if (c >= b0 && c < b1) at(S.fight[0] + (c - b0) / SP, f); at(S.end[0], () => { sOpen(); });
+  const OA = ACFG && (window.OfflineAudioContext || window.webkitOfflineAudioContext); let ctx = null, out = null; if (OA) { ctx = new OA(2, Math.ceil(V0.len * AR), AR); const cp = ctx.createDynamicsCompressor(); out = ctx.createGain(); out.gain.value = .5; out.connect(cp); cp.connect(ctx.destination); }
+  for (const [t, f] of Q0.sort((a, b) => a[0] - b[0])) { REC = { ctx, out, t }; try { f(); } finally { REC = null; } } T.sort((a, b) => a.t - b.t); return [T, ctx ? await ctx.startRendering() : null];
+}
+const breathe = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
+/* 動画を作る。job.stop で中止。進みぐあいは job.p */
+async function makeVideo(job, cv) {
+  const V0 = videoPlan(), n = Math.round(V0.len * FPS), F = '目を描いたら……右左額の両を奥義' + FOES[FOE][0] + '撃破退散決着空のかなたへ逃げていったあなたの眼は、何ができる？ドガァッキランスタコラォ' + (R.ogi ? OGIEND[R.a.type] : '') + team().map(e => AB[e.main].core + nameOf(e).name + nameOf(e).kana).join('') + AB[R.main].say + descLine(AB[R.main]) + (R.fin || finisher(R)).name + kindOf() + '開眼｜特殊能力に目覚める';
+  try { if (document.fonts) await Promise.race([Promise.all([600, 800].map(w => document.fonts.load(`${w} 40px "Shippori Mincho"`, F))), wait(2500)]); } catch (e) {}
+  const [T, snd] = await vSound(V0), reps = R.all.map(replay), g = cv.getContext('2d', { alpha: false }); cv.width = VW; cv.height = VH; const v = { s: [], ts: FPS * 512, cfg: null, len: n * 512 }; let a = null, err = null; const bytes = c => { const d = new Uint8Array(c.byteLength); c.copyTo(d); return d; }, conf = m => { const d = m && m.decoderConfig && m.decoderConfig.description; return d ? new Uint8Array(d.buffer ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d) : null; };
+  const enc = new VideoEncoder({ output: (c, m) => { v.cfg = v.cfg || conf(m); v.s.push({ d: bytes(c), t: Math.round(c.timestamp * FPS / 1e6) * 512, key: c.type === 'key' }); }, error: e => { err = e; } }); enc.configure(VCFG);
+  try {
+    for (let i = 0; i < n; i++) { if (job.stop || err) break; vFrame(g, i / FPS, V0, reps, T); const f = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); enc.encode(f, { keyFrame: i % 60 === 0 }); f.close(); job.p = (i + 1) / n; if (job.on) job.on(job.p); await breathe(); for (let k = 0; enc.encodeQueueSize > 4 && !err && k < 2000; k++) await wait(4); }
+    if (job.stop) return null; if (err) throw err; await enc.flush(); if (err) throw err; if (!v.cfg || v.s.length < n * .9) throw new Error('video');
+  } finally { if (enc.state !== 'closed') enc.close(); }
+  if (snd) try {   // 音だけ失敗したときは、音なしの動画にする
+    let ae = null; const A = { s: [], ts: AR, cfg: null, len: 0 }, e2 = new AudioEncoder({ output: (c, m) => { const d = conf(m); if (d && d.length >= 2 && d.length <= 5) A.cfg = A.cfg || d; A.s.push({ d: bytes(c), key: 1 }); }, error: e => { ae = e; } }); e2.configure(ACFG); const ch = [snd.getChannelData(0), snd.getChannelData(1)], N = 4800;
+    for (let i = 0; i < snd.length; i += N) { const k = Math.min(N, snd.length - i), d = new Float32Array(k * 2); d.set(ch[0].subarray(i, i + k)); d.set(ch[1].subarray(i, i + k), k); const q = new AudioData({ format: 'f32-planar', sampleRate: AR, numberOfFrames: k, numberOfChannels: 2, timestamp: Math.round(i / AR * 1e6), data: d }); e2.encode(q); q.close(); }
+    await e2.flush(); e2.close(); if (!ae && A.s.length) { A.s.forEach((x, i) => { x.t = i * 1024; }); A.len = A.s.length * 1024; A.cfg = A.cfg || new Uint8Array([0x11, 0x90]); a = A; }
+  } catch (e) {}
+  if (job.stop) return null; return mp4(v, a);
+}
+
+/* ---- 画面：作っているあいだは、できあがっていくコマを見せる ---- */
+let vMade = null;   // { r, blob }：同じ眼なら作りなおさない
+function vClose() { if (VJOB) VJOB.stop = 1; VJOB = null; $('vSheet').classList.add('hidden'); const p = $('vPlay'); p.pause(); if (p.src) URL.revokeObjectURL(p.src); p.removeAttribute('src'); p.load(); if (cur === 'sRes' && !mode) { cancelAnimationFrame(resRaf); resLoop(); } }
+async function shareVideo() {
+  if (VJOB) return; const r = R, job = VJOB = { p: 0, on: p => { $('vBar').style.setProperty('--v', p); $('vPc').textContent = `${Math.floor(p * 100)}%`; } }, ph = matchMedia('(pointer:coarse)').matches; const ev = (n, o) => track(n, { ability: r.main, kind: 'video', ...o });
+  $('vSheet').classList.remove('hidden'); $('vTtl').textContent = '動画を作っています'; $('vWork').classList.remove('hidden'); $('vDone').classList.add('hidden'); job.on(0); $('vX').focus(); ev('kaigan_video');
+  let b = vMade && vMade.r === r ? vMade.blob : null; if (!b) { try { b = await makeVideo(job, $('vCv')); } catch (e) { if (VJOB === job) { vClose(); toast('この端末では動画を作れませんでした。画像でシェアしてください', 5000); ev('video_fail'); } return; } if (!b || VJOB !== job) return; vMade = { r, blob: b }; }
+  const file = new File([b], 'kaigan.mp4', { type: 'video/mp4' }), text = shareText(), url = 'https://x.com/intent/post?text=' + encodeURIComponent(text); let can = false; try { can = ph && !!navigator.canShare && navigator.canShare({ files: [file] }); } catch (e) {}
+  const p = $('vPlay'); p.src = URL.createObjectURL(b); p.muted = true; p.play().catch(() => {}); $('vTtl').textContent = '動画ができました'; $('vWork').classList.add('hidden'); $('vDone').classList.remove('hidden');
+  $('vGo').textContent = can ? '動画をシェア' : ph ? 'Xの投稿画面を開く' : '動画を保存して、Xを開く'; $('vNote').textContent = can ? '共有先で「X」を選んでください' : ph ? '先に「動画を保存」を押して、投稿画面で添付してください' : '開いた投稿画面に、保存した動画を添付してください'; $('vGo').focus();
+  $('vSave').onclick = () => { download(b, 'kaigan.mp4'); ev('video_save'); };
+  $('vGo').onclick = async () => { deed('share'); ev('kaigan_share'); if (can) { try { await navigator.share({ files: [file], text }); ev('share_native'); } catch (e) { if (!e || e.name !== 'AbortError') { can = false; $('vGo').textContent = 'Xの投稿画面を開く'; $('vNote').textContent = '共有できませんでした。「動画を保存」のあと、投稿画面で添付してください'; } } return; } window.open(url, '_blank', 'noopener'); if (!ph) download(b, 'kaigan.mp4'); ev('share_x'); };
+}
+$('bV').onclick = shareVideo; $('vX').onclick = vClose; window.addEventListener('keydown', e => { if (e.key === 'Escape' && VJOB) vClose(); });
+Object.assign(window.__kg, { mp4, makeVideo, videoPlan, vReady, vFrame, vSound, replay, descLine, shareText });
 </script>
 </body>
 </html>
