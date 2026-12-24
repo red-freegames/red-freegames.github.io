@@ -4,7 +4,7 @@
 
 ## 1. 状態
 - URL（main に入ると表示される）: https://red-freegames.github.io/kaigan/
-- トップページ・`/sitemap.xml` には**まだ載せていない**（載せるときは、新着スライド・一覧の先頭・公開本数の表記・sitemap を直す）
+- 2026-12-24 に公開。トップページ（新着スライド・一覧の先頭）と `/sitemap.xml` に載せた
 - AdSense と GA4（共通ID）入り
 
 ## 2. ファイル構成
