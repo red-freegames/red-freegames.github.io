@@ -27,9 +27,12 @@ const CASES = [['hit', '猫語しか話せなくなる'], ['unknown', 'ぬか漬
       await pg.waitForSelector('#sRes:not(.hidden)', { timeout: 10000 });
       await pg.waitForFunction(() => { const i = document.getElementById('cardImg'); return i && i.src.startsWith('data:image/png') && shareCtx && shareCtx.blob; });
       const share = await pg.evaluate(() => shareCtx.text);
-      // PC: X投稿画面を新しいタブで開き、画像を保存する
+      // 動画（録れない環境では画像）ができるまで、ボタンは押せない
+      await pg.waitForFunction(() => !document.getElementById('rX').disabled, null, { timeout: 25000 });
+      const fname = await pg.evaluate(() => shareCtx.video ? shareCtx.vname : shareCtx.name);
+      // PC: ②でX投稿画面を新しいタブで開き、まだ保存していなければ一緒にダウンロードする
       const [popup, dl] = await Promise.all([pg.waitForEvent('popup'), pg.waitForEvent('download'), pg.click('#rX')]);
-      if (!popup.url().startsWith('https://x.com/intent/post?text=') || dl.suggestedFilename() !== 'hen-kansensho.png') { fail++; console.log('  image share NG', popup.url(), dl.suggestedFilename()); }
+      if (!popup.url().startsWith('https://x.com/intent/post?text=') || dl.suggestedFilename() !== fname) { fail++; console.log('  share NG', popup.url(), dl.suggestedFilename()); }
       await popup.close();
       const end = await pg.textContent('.endb');
       if (!broken) await pg.screenshot({ path: `${OUT}/${tag}-3result.png`, fullPage: true });

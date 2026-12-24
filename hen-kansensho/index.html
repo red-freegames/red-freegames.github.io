@@ -302,7 +302,14 @@ textarea{width:100%;border:2.5px solid var(--line);border-radius:12px;padding:10
 .speed{display:flex;gap:6px;margin-top:10px}
 .speed button{flex:1;border:2px solid var(--line);border-radius:10px;padding:6px 0;font-size:13px;font-weight:900;background:#fff}
 .speed button.on{background:var(--yel)}
-.qshare{padding:10px 0;font-size:15px}
+.vidst{margin-top:6px;text-align:center}
+.vidst:empty{display:none}
+.shguide{margin-top:10px;font-size:13px;color:var(--sub);line-height:1.6;background:#fff7ec;border-radius:10px;padding:8px 12px}
+.shguide ol{margin:2px 0 0;padding-left:1.4em}
+.shguide:empty{display:none}
+.shguide b{color:var(--ink)}
+.lnk{display:block;margin:10px auto 0;background:none;border:0;color:var(--sub);font:inherit;font-size:13px;font-weight:800;text-decoration:underline;cursor:pointer}
+.lnk.hidden{display:none}
 .regions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
 .rg{position:relative;border:2px solid var(--line);border-radius:12px;padding:6px 9px;overflow:hidden;background:#fff3dc;transition:background .5s}
 .rg .rn{font-size:13px;font-weight:900;position:relative;display:flex;justify-content:space-between;gap:4px}
@@ -496,11 +503,15 @@ footer{text-align:center;font-size:11.5px;padding:22px 10px 0;line-height:1.8;co
   <section id="sRes" class="hidden">
     <div class="card rcard" id="rCard"></div>
     <div class="card">
-      <p class="rlab">シェア</p>
+      <p class="rlab">結果動画をXでシェア</p>
       <img id="cardImg" class="shareimg" alt="シェア用の結果画像">
-      <button class="btn x mt" id="rX">𝕏 で結果画像をシェア</button>
-      <button class="btn sub mt" id="rSave">結果画像を保存</button>
+      <video id="cardVid" class="shareimg hidden" muted loop playsinline autoplay aria-label="シェア用の結果動画"></video>
+      <p class="note vidst" id="vidSt"></p>
+      <p class="shguide" id="shGuide"></p>
+      <button class="btn sub mt" id="rSave" disabled>動画を作成中…</button>
+      <button class="btn x mt" id="rX" disabled>② 𝕏 を開いて投稿</button>
       <p class="note mt" id="rNote"></p>
+      <button class="lnk hidden" id="rSaveImg">動画ではなく画像を保存する</button>
       <div class="rsep" id="reqRes"></div>
     </div>
     <button class="btn sub zkres" id="zkOpen2">称号・エンディング図鑑を見る</button>
@@ -1170,11 +1181,41 @@ C('kowagari','😱','怖がり','怖がり/こわがり/ビビり/びびり/ビ�
   '世界中がびっくりしやすくなり、「わっ」と言うだけで国中が飛び上がるようになった。',
   '{who}、自分の影におどろく|{r}で「わっ」禁止令|{who}、くしゃみで3メートル飛び上がる',
   '世界をびっくりさせた人|ビビりの殿堂','びっくり症候群');
-C('mahou','🪄','魔法','魔法/まほう/呪文/じゅもん/魔女/まじょ/魔法使い/杖を振/つえをふ/ちちんぷいぷい/アブラカダブラ/ほうきで飛/呪術/じゅじゅつ/魔力/まりょく','62,15,70','float,wink,hood+h🪄,🪄✨',
+C('mahou','🪄','魔法','魔法/まほう/呪文/じゅもん/魔女/まじょ/魔法使い/杖を振/つえをふ/ちちんぷいぷい/アブラカダブラ/ほうきで飛/魔力/まりょく','62,15,70','float,wink,hood+h🪄,🪄✨',
   '魔法使いになった（つもり）','何か落とすと「ちちんぷいぷい」と唱えてから拾う。|ほうきにまたがって通勤しようとする。',
   '世界中が魔法使いのつもりになり、全員が呪文を唱えてから自動ドアを通るようになった。',
   '{who}、呪文を唱えてからエレベーターに乗る|{r}でほうきが品切れ|{who}、杖を振って信号を変えようとする',
   '世界を魔法にかけた人|自称・大魔法使い','ちちんぷいぷい症候群');
+C('maa','🙌','マー！','マー!/まー!/マーッ/マー！しか/マーしか/マーとしか/マーと叫/マーってさけ/マーと言/マーって言/マァー','86,4,82','maa,scream,,💥✨',
+  'マー！しか言えなくなった','「おはよう」も「ありがとう」も、両腕を上げて「マー！」。|返事をするたびに、両手の人差し指で天井を指す。|電話に出ても「マー！」。相手も「マー！」と返してくる。',
+  '世界中の会話が「マー！」だけになり、国連総会は全員が両腕を上げて「マー！」と叫んで閉会した。|朝礼も結婚式も「マー！」で始まり「マー！」で終わるので、どこも3秒で終わるようになった。',
+  '{who}、記者会見の第一声が「マー！」|{r}で「マー！」が流行語大賞に|{who}、両腕を上げたまま国歌斉唱',
+  '世界に「マー！」と言わせた人|マー！の伝道師','急性マー！症候群|マー！熱',
+  { say: 'マー！', word: 'マー' });
+C('jujutsu','🫸','呪術','呪術/じゅじゅつ/呪術師/術式/じゅつしき/領域展開/りょういきてんかい/呪力/じゅりょく/呪霊/じゅれい/印を結/いんをむす','70,14,72','inn,flat,,🌀✨',
+  '呪術が使えるようになった（つもり）','両手で印を結んでから、エレベーターのボタンを押す。|ちょっとピンチになると「領域展開」とつぶやく。|コンビニのレジ待ちでも、ずっと術式の練習をしている。',
+  '世界中が呪術師のつもりになり、横断歩道では全員が印を結んでから渡るようになった。|会議で意見が割れると、両方が「領域展開」と言い合って、たいてい引き分けになる。',
+  '{who}、印を結んでから記者会見|{r}で「術式」の通信講座が満員|{who}、信号待ちのたびに領域展開',
+  '世界を呪術師にした人|自称・特級術師','うっかり術式症候群|呪力あふれ熱',
+  { word: '呪術' });
+C('nanimo','🫥','何も起こらない','何も起こらな/何も起きな/なにも起こらな/なにも起きな/なにもおこらな/なにもおきな/何もおこらな/何もおきな/何も変わらな/なにも変わらな/なにもかわらな/特に何もな/とくになにもな/特になにもな/無症状/むしょうじょう/異常なし/いじょうなし/なんともな/何ともな','88,0,20','idle,smile,,',
+  '特に何も起こらなかった','検査すると陽性。でも、本当に何も起こらない。|医者が3時間かけて診察して、「…元気ですね」と言った。|本人がいちばん「何か起きてほしい」と思っている。',
+  '世界のほとんどが感染したが、本当に何も起こらなかったので、ニュースが毎日「本日も異常なし」だけになった。|世界中の研究者が全力で調べたが、「何も起こらない」ということしか分からなかった。',
+  '{who}、感染を発表するも特に何もなし|{r}で「何も起こらない」がトレンド入り|{who}、何も起こらないことを確認する会見を3時間',
+  '何も起こさなかった人|世界一おだやかな病原体','無症状症候群|なんともない熱',
+  { say: '…特に何も', word: '無症状', calm: true });
+C('hakkyo','🤯','発狂','発狂/はっきょう/取り乱/とりみだ/奇声/きせい/キレ散らか/きれちらか','84,10,66','angry,shock,,💥💦',
+  'ちょっとしたことで発狂するようになった','Wi-Fiが1本減っただけで「ぎゃああああ」と叫ぶ。|靴ひもがほどけただけで、頭を抱えてその場で一回転する。|でも10秒後には、何事もなかったようにお茶を飲んでいる。',
+  '世界中が5分に1回発狂するようになり、街の騒音計がずっと振り切れたままになった。|ニュースキャスターが原稿をかむたびに発狂するので、生放送がまったく進まなくなった。',
+  '{who}、記者の最初の質問で発狂|{r}で「思いきり発狂していい部屋」が予約待ちに|{who}、くしゃみが出ただけで発狂',
+  '世界を発狂させた人|ぎゃあああの元祖','急性ぎゃあああ症候群|即発狂熱',
+  { word: '発狂', ng: { st: '何があっても動じなくなった', me: '目の前で花瓶が割れても、「割れましたね」とだけ言う。|遅刻しそうでも、優雅に紅茶を飲みきってから出かける。', w: '世界中が何があっても動じなくなり、ジェットコースターの悲鳴が聞こえなくなった。', face: 'flat', anim: 'idle' } });
+C('kimochi','🫶','相手の気持ちがわかる','相手の気持/人の気持/ひとの気持/気持ちがわか/気持がわか/きもちがわか/気持ちが分か/気持が分か/気持ちが読/気持が読/相手の考え/考えていることがわか/考えてることがわか/本音がわか/本音が聞こえ/ほんねがわか/ほんねがきこえ','74,4,52','think,love,,💗❓',
+  '相手の気持ちが全部わかるようになった','「大丈夫です」の裏の「全然大丈夫じゃない」が聞こえてしまう。|上司が「いい企画だね」と言った瞬間、「早く帰りたい」も伝わってくる。|わかりすぎて、相手より先に泣いてしまう。',
+  '世界中が相手の気持ちをわかるようになり、ケンカが始まる前に全員で謝って終わるようになった。|お世辞が一切通じなくなり、「お気持ちだけで」という言葉が使われなくなった。',
+  '{who}、会談相手の本音がわかって3秒で合意|{r}でサプライズパーティーが全部ばれる|{who}、相手の気持ちがわかりすぎて代わりに怒る',
+  '世界を以心伝心にした人|気持ちの通訳','以心伝心症候群|気持ち筒抜け熱',
+  { word: '以心伝心', ng: { dn: '察し欠乏症|空気読めない熱', st: '相手の気持ちがまったくわからなくなった', me: '「もう帰っていいよ」を、そのまま信じて定時に帰る。|泣いている人に「目にゴミ？」と聞いてしまう。', w: '世界中が相手の気持ちをわからなくなり、「察して」が通じないので、全員が思っていることを全部口に出すようになった。', face: 'flat', anim: 'idle' } });
 C('ninja','🥷','忍者','忍者/にんじゃ/ニンニン/にんにん/手裏剣/しゅりけん/忍/分身/ぶんしん/の術/のじゅつ/忍術/にんじゅつ/隠れ身/ドロン','64,12,60','hide,flat,mask+band,🥷💨',
   '忍者っぽくなった','部屋を出るとき「ドロン」と言う。|壁ぎわを、背中をつけて横歩きする。',
   '世界中が忍者っぽくなり、街中で誰も足音を立てなくなった。',
@@ -2129,6 +2170,8 @@ function analyzeCore(raw) {
   });
   // 症状の本体を先頭に（述語 → 様子 → きっかけ → 対象）
   acc.sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role] || a.s - b.s);
+  // 「何も起こらないけど猫になる」は、猫のほうが本体（「何も起こらない」は、ほかに症状がないときだけ主役）
+  if (acc.length > 1 && acc[0].c.calm) acc.push(acc.shift());
   const parts = acc.filter(m => m.role !== 'obj').slice(0, 3).map(m => {
     const c = m.c, g = (m.neg && c.ng) || null, k = /[^ぁ-ゖ][にをが]$/.test(m.k || '') ? m.k.slice(0, -1) : m.k;
     let [inf, th, weird] = [c.inf, c.th, c.weird];
@@ -2150,7 +2193,7 @@ function analyzeCore(raw) {
       nw: (m.neg ? ['{who}も、' + (g ? g.st : c.n + 'とは無縁の体になった'), '{r}で「' + c.n + '離れ」が進む'] : c.nw).map(s => fill(s, { k })),
       t: (m.neg ? [c.n + 'を消した人', '逆張りの名人'] : c.t).map(s => fill(s, { k })),
       // 文のまま症状にしたものは、病名では「〇〇が」の後ろだけ使う（「触ったものが金になる」→「金になる症候群」）
-      dn: (m.neg ? ['脱' + c.n + '症候群', c.n + '欠乏症'] : c.dn).map(s => fill(s, { k: c.id === 'jiyuu' && [...k].length > 8 && /が(.{3,})$/.test(k) ? k.match(/.*が(.{3,})$/)[1] : k })),
+      dn: (m.neg ? (g && g.dn ? g.dn.split('|') : ['脱' + c.n + '症候群', c.n + '欠乏症']) : c.dn).map(s => fill(s, { k: c.id === 'jiyuu' && [...k].length > 8 && /が(.{3,})$/.test(k) ? k.match(/.*が(.{3,})$/)[1] : k })),
       anim: (g && g.anim) || c.anim, face: (g && g.face) || c.face,
       acc: (g && g.acc) || c.acc, fx: c.fx, hue: fnv(c.id) % 360,
     };
@@ -2632,7 +2675,8 @@ const SITE_URL = 'https://red-freegames.github.io/hen-kansensho/';
 // シェア文にはゲームのURLだけを入れる（症状入りの長いURLにしない）
 function shareUrl() { return SITE_URL; }
 function shareText(an, en) {
-  return '【変な感染症】「' + an.input + '」\n' + en.n + '：世界の' + en.wr + '（' + en.pc + '）が、' + an.stShort + '\n称号：' + en.title + '\n#変な感染症';
+  // 感染症の名前と「世界の〇%」は文で伝える（動画は100日後の街だけ）
+  return '【変な感染症】' + an.name + '\n「' + an.input + '」\n' + MAX_DAY + '日後、世界の' + en.pc + 'が感染\n称号：' + en.title + '\n#変な感染症';
 }
 function requestText(s) { return '『変な感染症』にこの症状も対応してほしい！\n「' + s + '」\n#変な感染症 #変な感染症追加希望'; }
 </script>
@@ -3040,19 +3084,19 @@ function finish() {
       <canvas id="townCv" class="town" aria-label="感染後の街の一角"></canvas>
       <p class="tcap">${SIM.day}日目の、とある街の一角</p></div>
     <div class="rblk"><p class="rlab">称号${isNew ? '<span class="newb">NEW</span>' : ''}</p>
-      <p class="rttl">${esc(EN.title)}</p>
-      <button class="btn x mt qshare" id="rX2">𝕏 でこの結果をシェア</button></div>`;
+      <p class="rttl">${esc(EN.title)}</p></div>`;
   SC = townScene(AN, SIM, EN);
   mountTown($('townCv'), SC);
   const txt = shareText(AN, EN), url = shareUrl();
+  resetShareVideo();
   makeShareCard(txt + '\n' + url);
-  $('rX2').onclick = shareX;
+  setTimeout(makeShareVideo, 300);
   reqRes = reqForm($('reqRes'), AN.matched ? '' : AN.input);
   show('sRes');
   track('kb_end', { end: EN.id, pct: Math.round(SIM.global * 100), day: SIM.day, matched: AN.matched ? 1 : 0 });
 }
-$('againBtn').onclick = () => { stopStages(); startSim(); };
-$('newBtn').onclick = () => { stopStages(); $('symIn').value = ''; renderEnds(); show('sTop'); try { history.replaceState(null, '', location.pathname); } catch (e) {} $('symIn').focus(); };
+$('againBtn').onclick = () => { stopStages(); resetShareVideo(); startSim(); };
+$('newBtn').onclick = () => { stopStages(); resetShareVideo(); $('symIn').value = ''; renderEnds(); show('sTop'); try { history.replaceState(null, '', location.pathname); } catch (e) {} $('symIn').focus(); };
 $('startBtn').onclick = startSim;
 
 /* ---------- 街の一角（感染後の世界を、街の人たちで見せる） ---------- */
@@ -3074,14 +3118,17 @@ function townScene(an, S, en) {
   const v = ph && !latent && ph.a && ph.a.vis3d ? ph.a.vis3d : an.vis3d;
   const ids = (ph && ph.a && ph.a.parts ? ph.a.parts : an.parts || []).map(p => p.id);
   const g = en.id === 'soku' || en.id === 'chuto' && S.done === 'vac' ? Math.max(S.global, S.peak || 0) : S.global;
-  const R = rng((an.hash ^ 0x7a3c11) >>> 0), N = 8;
+  // 街にいるのは手前の8人＋奥の人だかり12人＝20人。感染率に合わせて、そのうち何人に症状が出ているかを決める
+  const R = rng((an.hash ^ 0x7a3c11) >>> 0), N = 8, NC = 12, NT = N + NC;
   // 何人が症状を出しているか（ワクチンで治ったあとは、少しだけ残す）
-  let n = Math.round(g * N);
+  let n = Math.round(g * NT);
   // ワクチンで流行が止まったとき（即撲滅・中途半端）は、症状が残っている人だけ。壊滅は「もう遅かった」ので、そのまま
-  if (S.done === 'vac' && (en.id === 'soku' || en.id === 'chuto')) n = Math.min(n, en.id === 'soku' ? 0 : 2);
+  if (S.done === 'vac' && (en.id === 'soku' || en.id === 'chuto')) n = Math.min(n, en.id === 'soku' ? 0 : 3);
   if (g > 0.0005 && n === 0 && en.id !== 'soku') n = 1;
-  n = clamp(n, 0, N);
-  const order = Array.from({ length: N }, (_, i) => i).sort(() => R() - 0.5);
+  n = clamp(n, 0, NT);
+  // 症状が出る順番（20人をまぜる。1人目は、目に入りやすい手前の人）
+  const order = Array.from({ length: NT }, (_, i) => i).sort(() => R() - 0.5);
+  const f0 = order.findIndex(i => i < N); if (f0 > 0) order.unshift(order.splice(f0, 1)[0]);
   const inf = new Set(order.slice(0, n));
   const people = Array.from({ length: N }, (_, i) => ({
     i, x: 46 + i * 72 + (R() - 0.5) * 18, back: i % 2 === 1, inf: inf.has(i),
@@ -3099,16 +3146,20 @@ function townScene(an, S, en) {
       sick = cand.reduce((a, b) => (Math.abs(b.x - (sayer ? sayer.x : 300)) > Math.abs(a.x - (sayer ? sayer.x : 300)) ? b : a));
       const raw = String(an.input || '').replace(/[。！!？?\s]+$/, ''), ch = [...raw];
       sickText = ch.length > 13 ? ch.slice(0, 12).join('') + '…' : raw + '…！';
+      const c0 = CATS.find(c => c.id === ids[0]); if (c0 && c0.say) sickText = c0.say;
     }
   }
-  const nSick = latent ? 0 : people.filter(p => p.inf).length;
+  const crowd = Array.from({ length: NC }, (_, i) => ({ i: N + i, x: 25 + i * 50 + (R() - 0.5) * 16, back: true, far: true, inf: inf.has(N + i), hue: Math.floor(R() * 360), skin: ['#ffd9b8', '#f3c49a', '#e0a87c', '#c98d62'][Math.floor(R() * 4)], hair: ['#3a2a33', '#6b4a2f', '#1f1a1d', '#b07a3a', '#8a8a8a'][Math.floor(R() * 5)], ph: R() * 6.28, dir: R() < 0.5 ? -1 : 1 }));
+  const nSick = latent ? 0 : inf.size;
   const props = nSick ? townProps(ids) : [];
-  return { v, ids, latent, people, nSick, props, sign: latent ? '' : townSign(an, ph && ph.a && ph.a.parts ? ph.a.parts : an.parts, en), end: en.id, vacDone: S.done === 'vac', text: say[Math.floor(R() * say.length)], sayer, sick, sickText, st: an.stShort, name: an.name, day: S.day, hue: v.hue || 330 };
+  // g は「どれだけ街に症状があふれているか」（ワクチンで治ったあとは、残っている人の割合）
+  const gv = nSick ? Math.max(nSick / NT * 0.9, S.done === 'vac' && (en.id === 'soku' || en.id === 'chuto') ? 0 : g) : 0;
+  return { v, ids, latent, people, crowd, nSick, props, g: gv, word: latent ? '' : townWord(ph && ph.a && ph.a.parts ? ph.a.parts : an.parts), signOn: !latent, end: en.id, vacDone: S.done === 'vac', text: say[Math.floor(R() * say.length)], sayer, sick, sickText, st: an.stShort, name: an.name, day: S.day, hue: v.hue || 330 };
 }
 /* ---------- 街の小物：症状のカテゴリごとに、空・歩道・頭の上に描くもの ---------- */
 const PROP_GROUPS = {
   note: 'odoru utau karaoke shakkuri rap gakki nodo kinyo',
-  heart: 'koi oshi moteru yasashii kawaii koisuru suki tsundere kansha homeru haitacchi hanaji',
+  heart: 'kimochi koi oshi moteru yasashii kawaii koisuru suki tsundere kansha homeru haitacchi hanaji',
   food: 'shokuyoku zoryo sweets ryori ramen taberu takoyaki gekikara chomi diet sake coffee outdoor',
   cat: 'neko', dog: 'inu animal aruki', bird: 'hato sora monomane kusuguri',
   ghost: 'yurei genkaku', ufo: 'uchujin telepathy yochi isekai', bat: 'vampire zombie chuni oni',
@@ -3118,10 +3169,10 @@ const PROP_GROUPS = {
   paper: 'shigoto teiji keigo ronpa kazoeru kubaru', phone: 'sns meme game botan ai taipa anime retro ouchi eiga',
   ball: 'kodomo sports kintore makezu sumo puroresu nekketsu nageru batsu', bubble: 'souji onsen seki kushami hanamizu hare tokeru',
   puff: 'onara kusai okoru iki kaze hankou nioi kaori', flower: 'shokubutsu haeru sodateru nonbiri gehin wa sanpo',
-  zap: 'busso beam kakusei ougi nenriki kyodai patchin hero fukkatsu gattai', car: 'tetsu ryoko chikoku unten sekkachi',
-  swirl: 'memai kuse jiyuu saimin henka keiren ougi', question: 'wasure hoko uso mimi kininaru shiryoku tomei sagasu mieru',
+  zap: 'hakkyo maa busso beam kakusei ougi nenriki kyodai patchin hero fukkatsu gattai', car: 'tetsu ryoko chikoku unten sekkachi',
+  swirl: 'jujutsu memai kuse jiyuu saimin henka keiren ougi', question: 'kimochi nanimo wasure hoko uso mimi kininaru shiryoku tomei sagasu mieru',
   talk: 'hogen oshaberi gobi koe kaiwa hanashikakeru sakebu kuchiguse hanasu kataru shojiki ronpa rap',
-  sweat: 'kincho kowagari fukutsu zutsu kayui darui outo ayamaru heta chiisai', zzz: 'nemuru akubi mendo yume darui',
+  sweat: 'hakkyo kincho kowagari fukutsu zutsu kayui darui outo ayamaru heta chiisai', zzz: 'nemuru akubi mendo yume darui',
   clock: 'jikan taipa sekkachi teiji chikoku', shuriken: 'ninja samurai',
   unko: 'unko oshiri', haha: 'warai manzai henkao kusuguri dajare gehin oshiri', gear: 'robot diy tokitome', star: 'uranai mahou cosplay santa shogatsu kawaii oshi',
 };
@@ -3133,13 +3184,19 @@ function townProps(ids) {
   ids.slice(0, 2).forEach(id => (PROP_OF[id] || []).forEach(k => { if (!out.includes(k)) out.push(k); }));
   return out.slice(0, 3);
 }
-function townSign(an, parts, en) {
-  if (en.id === 'soku') return '撲滅ずみ';
+// 看板・お店の名前に使う、症状を表す短い言葉（「猫」「カピバラ」）
+function townWord(parts) {
   const p0 = (parts || []).find(p => p.role !== 'trig') || (parts || [])[0];
-  if (!p0 || p0.id === 'jiyuu' || p0.id === 'henka') return '新しい症状に注意';
+  if (!p0 || p0.id === 'jiyuu' || p0.id === 'henka') return '';
+  const cw = (CATS.find(c => c.id === p0.id) || {}).word; if (cw) return cw;
   const k = String(p0.k || '').replace(/^「|」$/g, '');
-  const x = /〇〇/.test(p0.n) && k && [...k].length <= 6 ? k : !/〇〇/.test(p0.n) && [...p0.n].length <= 6 ? p0.n : '';
-  return x ? x + '注意報' : '新しい症状に注意';
+  return /〇〇/.test(p0.n) && k && [...k].length <= 6 ? k : !/〇〇/.test(p0.n) && [...p0.n].length <= 6 ? p0.n : '';
+}
+// 屋根の上の看板：広がるほど「注意報→警報→特別警報」
+function townSignText(sc) {
+  if (sc.end === 'soku') return '撲滅ずみ';
+  if (!sc.word) return sc.g >= 0.8 ? '新しい症状が大流行' : '新しい症状に注意';
+  return sc.word + (sc.g >= 0.8 ? '特別警報' : sc.g >= 0.3 ? '警報' : '注意報');
 }
 function drawProp(ctx, type, x, y, s, t, ph) {
   const ink = '#3a2a33';
@@ -3198,6 +3255,7 @@ function drawTown(ctx, sc, t) {
   if (dark) { sky.addColorStop(0, '#5b4a7a'); sky.addColorStop(1, '#f0a37a'); }
   else if (sc.end === 'heiwa') { sky.addColorStop(0, '#9fdcff'); sky.addColorStop(1, '#fff0f6'); }
   else if (sc.end === 'muhuu' || sc.end === 'soku') { sky.addColorStop(0, '#b8e4ff'); sky.addColorStop(1, '#eef9ff'); }
+  else if (sc.g >= 0.5) { sky.addColorStop(0, `hsl(${sc.hue},${Math.round(40 + sc.g * 40)}%,76%)`); sky.addColorStop(1, '#fff6e9'); }
   else { sky.addColorStop(0, '#ffd8a8'); sky.addColorStop(1, '#fff6e9'); }
   ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
   // 雲（ゆっくり流れる）
@@ -3206,6 +3264,13 @@ function drawTown(ctx, sc, t) {
     const cx = ((x + t * 6 * s) % (W + 120)) - 60;
     ctx.beginPath(); ctx.ellipse(cx, y, 34 * s, 11 * s, 0, 0, 7); ctx.ellipse(cx + 18 * s, y - 7 * s, 20 * s, 10 * s, 0, 0, 7); ctx.fill();
   });
+  // 大流行：空に症状の巨大なシンボルと、放射状の光
+  const big = sc.latent ? null : sc.props.find(k => k !== 'snow' && k !== 'rain' && k !== 'car') || sc.props[0];
+  if (sc.g >= 0.6 && !sc.latent && sc.nSick) {
+    ctx.save(); ctx.translate(300, 120); ctx.rotate(t * 0.25);
+    for (let i = 0; i < 16; i++) { ctx.fillStyle = i % 2 ? `hsla(${sc.hue},90%,70%,${0.18 + 0.2 * sc.g})` : 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 520, i * Math.PI / 8, (i + 1) * Math.PI / 8); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+  }
   // 建物：左から 店・ビル（電光掲示板）・カフェ・家
   const bld = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.strokeRect(x, y, w, h); };
   const win = (x, y, w, h, lit) => { ctx.fillStyle = lit ? '#fff2a8' : '#cdeaf7'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h); };
@@ -3213,16 +3278,23 @@ function drawTown(ctx, sc, t) {
   // 店（パン屋）
   bld(14, 96, 150, 120, '#ffe7c2');
   for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? '#fff' : '#ff8fa8'; ctx.beginPath(); ctx.moveTo(14 + i * 25, 120); ctx.lineTo(39 + i * 25, 120); ctx.lineTo(39 + i * 25, 134); ctx.arc(26.5 + i * 25, 134, 12.5, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.stroke(); }
-  ctx.fillStyle = ink; ctx.font = `900 15px ${F}`; ctx.textAlign = 'center'; ctx.fillText('パン', 89, 114);
+  // 半分以上に広がると、お店も症状にあわせて変わる（「猫専門店」「猫カフェ」）
+  const renamed = sc.word && sc.g >= 0.5 && sc.end !== 'soku' && !sc.ids.some(id => RESULT_IDS.has(id));
+  ctx.fillStyle = ink; ctx.font = `900 15px ${F}`; ctx.textAlign = 'center'; ctx.fillText(renamed ? sc.word + '専門店' : 'パン', 89, 114, 140);
   if (closed) { ctx.fillStyle = '#b9b3c2'; ctx.fillRect(24, 150, 130, 66); ctx.strokeStyle = ink; ctx.lineWidth = 2; for (let y = 156; y < 216; y += 8) { ctx.beginPath(); ctx.moveTo(24, y); ctx.lineTo(154, y); ctx.stroke(); } ctx.fillStyle = '#fff'; ctx.fillRect(40, 166, 98, 30); ctx.strokeRect(40, 166, 98, 30); ctx.fillStyle = ink; ctx.font = `800 11px ${F}`; ctx.fillText('しばらく', 89, 179); ctx.fillText('お休みします', 89, 192); }
   else { win(28, 152, 56, 46, false); win(96, 152, 56, 64, false); }
   // ビル＋電光掲示板
   bld(176, 22, 166, 194, '#e3e6f2');
-  for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) win(190 + c * 38, 132 + r * 40, 26, 28, dark && (r + c) % 2 === 0);
+  const wfull = sc.g >= 0.6 && !sc.latent && sc.props.length;
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) {
+    win(190 + c * 38, 132 + r * 40, 26, 28, dark && (r + c) % 2 === 0);
+    // 大流行：ビルの窓が全部、症状だらけ
+    if (wfull) { ctx.fillStyle = `hsla(${(sc.hue + (r * 4 + c) * 25) % 360},85%,72%,.85)`; ctx.fillRect(191 + c * 38, 133 + r * 40, 24, 26); drawProp(ctx, sc.props[(r + c) % sc.props.length], 203 + c * 38, 147 + r * 40, 0.55, t, r * 4 + c); }
+  }
   ctx.fillStyle = '#2b1d27'; ctx.fillRect(188, 36, 142, 78); ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.strokeRect(188, 36, 142, 78);
   ctx.save(); ctx.beginPath(); ctx.rect(192, 40, 134, 70); ctx.clip();
   ctx.fillStyle = '#ffd24a'; ctx.font = `900 12px ${F}`; ctx.textAlign = 'left';
-  const head = sc.end === 'soku' || sc.vacDone ? 'ワクチン完成' : sc.end === 'muhuu' ? '本日のニュース' : '流行中';
+  const head = sc.end === 'soku' || sc.vacDone ? 'ワクチン完成' : sc.end === 'muhuu' ? '本日のニュース' : sc.g >= 0.8 ? '大流行中！' : '流行中';
   ctx.fillText(head, 198, 56);
   ctx.fillStyle = '#fff'; ctx.font = `800 13px ${F}`;
   const tick = qname(sc.name) + ' ' + (sc.end === 'soku' ? 'すでに撲滅' : sc.st) + '　';
@@ -3235,7 +3307,7 @@ function drawTown(ctx, sc, t) {
   // カフェ
   bld(354, 74, 130, 142, '#d9f2e2');
   ctx.fillStyle = '#5fbf8a'; ctx.fillRect(348, 120, 142, 16); ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.strokeRect(348, 120, 142, 16);
-  ctx.fillStyle = ink; ctx.font = `900 14px ${F}`; ctx.textAlign = 'center'; ctx.fillText('喫茶', 419, 104);
+  ctx.fillStyle = ink; ctx.font = `900 14px ${F}`; ctx.textAlign = 'center'; ctx.fillText(renamed ? sc.word + 'カフェ' : '喫茶', 419, 104, 120);
   if (closed) { ctx.fillStyle = '#fff'; ctx.fillRect(374, 150, 90, 22); ctx.strokeRect(374, 150, 90, 22); ctx.fillStyle = ink; ctx.font = `800 11px ${F}`; ctx.fillText('臨時休業', 419, 166); win(376, 178, 86, 30, false); }
   else { win(366, 148, 50, 40, true); win(426, 148, 46, 68, false); }
   // 家
@@ -3247,7 +3319,7 @@ function drawTown(ctx, sc, t) {
   if (sc.end === 'soku' || sc.vacDone) { ctx.fillStyle = '#fff'; ctx.fillRect(500, 178, 84, 30); ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.strokeRect(500, 178, 84, 30); ctx.fillStyle = '#2b6fd6'; ctx.font = `900 11px ${F}`; ctx.textAlign = 'center'; ctx.fillText('ワクチン', 542, 191); ctx.fillText('接種会場', 542, 204); }
   // 空の小物（鳥・おばけ・UFO・雨雲など）
   const SKY = [[44, 30], [420, 42], [548, 58]];
-  sc.props.filter(k => PROP_LAYER[k] === 'sky').forEach((k, i) => { const n = k === 'snow' || k === 'rain' ? 1 : 1 + (sc.nSick >= 4 ? 1 : 0); for (let j = 0; j < n; j++) { const [sx, sy] = SKY[(i + j * 2) % 3]; drawProp(ctx, k, sx, sy, 1, t, i + j * 1.7); } });
+  sc.props.filter(k => PROP_LAYER[k] === 'sky').forEach((k, i) => { const n = k === 'snow' || k === 'rain' ? 1 : 1 + (sc.nSick >= 8 ? 1 : 0); for (let j = 0; j < n; j++) { const [sx, sy] = SKY[(i + j * 2) % 3]; drawProp(ctx, k, sx, sy, 1, t, i + j * 1.7); } });
   // 歩道と車道
   ctx.fillStyle = '#e8ddd2'; ctx.fillRect(0, 216, W, 70);
   ctx.strokeStyle = '#cbbcae'; ctx.lineWidth = 2; for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 216); ctx.lineTo(x - 10, 286); ctx.stroke(); }
@@ -3255,27 +3327,46 @@ function drawTown(ctx, sc, t) {
   ctx.fillStyle = '#fff'; for (let x = 10; x < W; x += 60) ctx.fillRect(x, 300, 30, 5);
   ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 216); ctx.lineTo(W, 216); ctx.moveTo(0, 286); ctx.lineTo(W, 286); ctx.stroke();
   // 立て看板（症状にちなんだ注意報）
-  if (sc.sign) {
-    ctx.font = `900 13px ${F}`; const sw = Math.min(146, ctx.measureText(sc.sign).width + 16), sx = 89, sy = 66;
+  const sign = sc.signOn ? townSignText(sc) : '';
+  if (sign) {
+    const hot = sc.g >= 0.8 && sc.end !== 'soku';
+    ctx.font = `900 13px ${F}`; const sw = Math.min(150, ctx.measureText(sign).width + 16), sx = 89, sy = 66;
     ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(sx - sw / 2 + 12, sy + 24); ctx.lineTo(sx - sw / 2 + 12, 96); ctx.moveTo(sx + sw / 2 - 12, sy + 24); ctx.lineTo(sx + sw / 2 - 12, 96); ctx.stroke();
-    ctx.fillStyle = sc.end === 'soku' ? '#e6efff' : '#fff6c8'; ctx.lineWidth = 2.5; ctx.fillRect(sx - sw / 2, sy, sw, 24); ctx.strokeRect(sx - sw / 2, sy, sw, 24);
-    ctx.fillStyle = sc.end === 'soku' ? '#2b6fd6' : '#d0482f'; ctx.textAlign = 'center'; ctx.fillText(sc.sign, sx, sy + 17, sw - 10);
+    // 特別警報は赤く点滅
+    const blink = hot && Math.floor(t * 3) % 2 === 0;
+    ctx.fillStyle = sc.end === 'soku' ? '#e6efff' : hot ? (blink ? '#e0333f' : '#ff6f6f') : '#fff6c8'; ctx.lineWidth = 2.5; ctx.fillRect(sx - sw / 2, sy, sw, 24); ctx.strokeRect(sx - sw / 2, sy, sw, 24);
+    ctx.fillStyle = sc.end === 'soku' ? '#2b6fd6' : hot ? '#fff' : '#d0482f'; ctx.textAlign = 'center'; ctx.fillText(sign, sx, sy + 17, sw - 10);
   }
   // 歩道・車道の小物（症状が出ている人が多いほど増える）
-  { const GX = [154, 442, 298, 514, 82], cnt = clamp(Math.round(sc.nSick / 2), 1, 3);
+  { const GX = [154, 442, 298, 514, 82], cnt = clamp(Math.round(sc.nSick / 4) + (sc.g >= 0.8 ? 1 : 0), 1, 5);
     sc.props.filter(k => PROP_LAYER[k] === 'ground').forEach((k, i) => { for (let j = 0; j < cnt; j++) drawProp(ctx, k, GX[(i * 2 + j) % GX.length], 240, 1.2, t, i + j * 1.3); });
     if (sc.props.includes('car')) drawProp(ctx, 'car', 0, 314, 0.9, t, 0); }
+  // 大流行：街の上に、症状の巨大なシンボル
+  if (big && sc.g >= 0.3) { ctx.save(); ctx.globalAlpha = 0.92; drawProp(ctx, big, 540, big === 'car' ? 140 : 78, 1.6 + 3.2 * sc.g, t, 0); ctx.restore(); }
+  // 奥の人だかり（感染率に合わせて、症状が出ている人が混ざる）
+  (sc.crowd || []).forEach(p => drawPerson(ctx, sc, p, t));
+  // 症状が出ている人の足もとが光る（広がるほど強く）
+  if (sc.g >= 0.3 && !sc.latent) sc.people.forEach(p => { if (!p.inf) return; const gy = p.back ? 238 : 274, a = 0.2 + 0.25 * sc.g + 0.1 * Math.sin(t * 4 + p.ph); ctx.fillStyle = `hsla(${sc.hue},90%,60%,${a})`; ctx.beginPath(); ctx.ellipse(p.x, gy, 30, 8, 0, 0, 7); ctx.fill(); });
   // 人（奥の列→手前の列）
   const lying = p => p.inf && !sc.latent && sc.v.anim === 'sleep' ? 0 : 1;
   sc.people.slice().sort((a, b) => (b.back - a.back) || (lying(a) - lying(b))).forEach(p => drawPerson(ctx, sc, p, t));
   // 症状が出ている人の頭の上の小物（音符・ハート・泡など）
   { const fl = sc.props.filter(k => !PROP_LAYER[k]);
     if (fl.length) sc.people.forEach(p => { if (!p.inf || sc.latent || sc.v.anim === 'sleep') return; const s = p.back ? 0.78 : 1, gy = p.back ? 238 : 274; fl.slice(0, 2).forEach((k, i) => drawProp(ctx, k, p.x + (i ? -1 : 1) * 20 * s, gy - 114 * s - i * 8, 1.15 * s, t, p.ph + i)); }); }
+  // 大きく広がったら、症状の小物が街じゅうに舞う
+  { const fl = sc.props.filter(k => !PROP_LAYER[k] || k === 'bird' || k === 'bat' || k === 'ghost'), m = sc.latent ? 0 : Math.min(30, Math.round((sc.g - 0.2) * 40));
+    if (fl.length && m > 0) for (let i = 0; i < m; i++) { const k = fl[i % fl.length], dir = i % 2 ? 1 : -1, x = ((i * 97 + t * 18 * dir + 600) % 660 + 660) % 660 - 30, y = 30 + (i * 53) % 190 + Math.sin(t * 1.5 + i) * 10; drawProp(ctx, k, x, y, 0.8 + (i % 3) * 0.2, t, i * 0.7); } }
   // ひとこと（症状が出ている人は症状そのもの、出ていない人は感想）
   ctx.font = `800 13px ${F}`;
   const bubbles = [];
   if (sc.sick && sc.sickText) bubbles.push({ p: sc.sick, text: sc.sickText, fill: '#fff4b8' });
   if (sc.sayer) bubbles.push({ p: sc.sayer, text: sc.text, fill: '#fff' });
+  // 大流行：ほかの人も叫ぶ
+  if (sc.g >= 0.6 && sc.sick && !sc.latent) sc.people.filter(p => p.inf && p !== sc.sick && p !== sc.sayer).forEach(p => {
+    const text = sc.word ? sc.word + '！' + sc.word + '！' : 'もう止まらない！', w = [...text].length * 13 + 20;
+    // ほかの吹き出しと重ならない人だけ、1人まで
+    if (bubbles.length < 3 && !bubbles.some(b => Math.abs(b.p.x - p.x) < (w + [...b.text].length * 13 + 20) / 2 + 6)) bubbles.push({ p, text, fill: `hsl(${sc.hue},90%,88%)` });
+  });
   bubbles.forEach((b, i) => {
     b.w = ctx.measureText(b.text).width + 20;
     b.x = clamp(b.p.x, b.w / 2 + 8, W - b.w / 2 - 8); b.y = b.p.back ? 150 : 162;
@@ -3289,6 +3380,8 @@ function drawTown(ctx, sc, t) {
     ctx.fillStyle = b.fill; ctx.fillRect(tx - 5, b.y - 7, 10, 3);
     ctx.fillStyle = ink; ctx.textAlign = 'center'; ctx.fillText(b.text, b.x, b.y - 12);
   });
+  // 大流行：画面のふちが症状の色で脈打つ
+  if (sc.g >= 0.8 && !sc.latent && sc.nSick) { ctx.strokeStyle = `hsla(${sc.hue},95%,60%,${0.35 + 0.25 * Math.sin(t * 5)})`; ctx.lineWidth = 18; ctx.strokeRect(9, 9, W - 18, H - 18); }
   ctx.restore();
   ctx.strokeStyle = ink; ctx.lineWidth = 4; ctx.strokeRect(2, 2, W - 4, H - 4);
   ctx.textAlign = 'left';
@@ -3297,8 +3390,8 @@ function drawPerson(ctx, sc, p, t) {
   const ink = '#3a2a33', v = sc.v, sick = p.inf && !sc.latent;
   const anim = sick ? v.anim : 'walk', face = sick ? v.face : (sc.end === 'kaimetsu' && !p.inf ? 'shock' : sc.end === 'muhuu' ? 'think' : 'smile');
   const acc = sick ? v.acc || [] : [], has = a => acc.includes(a);
-  const ph = t * 4 + p.ph, s = (p.back ? 0.78 : 1) * (sick && (anim === 'small' || anim === 'tiny') ? 0.6 : 1);
-  let gy = p.back ? 238 : 274, x = p.x, dy = 0, tilt = 0, dir = p.dir;
+  const ph = t * 4 + p.ph, s = (p.far ? 0.6 : p.back ? 0.78 : 1) * (sick && (anim === 'small' || anim === 'tiny') ? 0.6 : 1);
+  let gy = p.far ? 224 : p.back ? 238 : 274, x = p.x, dy = 0, tilt = 0, dir = p.dir;
   let aL = 20, aR = -20, lg = Math.sin(ph) * 18;
   const skinA = acc.find(a => a.startsWith('skin:'));
   const skin = skinA ? skinA.slice(5) : p.skin, shirt = sick ? `hsl(${(sc.hue + 20) % 360},70%,64%)` : `hsl(${p.hue},45%,72%)`;
@@ -3321,9 +3414,15 @@ function drawPerson(ctx, sc, p, t) {
     case 'cry': aL = 165; aR = -165; lg = 0; break;
     case 'hide': case 'sit': gy += 12; lg = 30; aL = 40; aR = -40; break;
     case 'sneeze': tilt = Math.sin(ph) > 0.7 ? 0.25 * dir : -0.05 * dir; lg = 0; break;
-    case 'sleep': x = 105 + p.i * 56 + (p.back ? 22 : 0); dir = p.i < 4 ? -1 : 1; break;
+    // 両腕を上げてひじを曲げ、人差し指で外を指して「マー！」（ときどき決めポーズで止まる）
+    case 'maa': { const hit = (ph * 0.35) % 2 < 1.2; aL = hit ? 118 : 105; aR = hit ? -118 : -105; tilt = hit ? -0.12 * dir : Math.sin(ph) * 0.05; dy = hit ? -6 : -Math.abs(Math.sin(ph)) * 3; lg = hit ? 14 : 0; break; }
+    // 両手を胸の前で合わせて印を結ぶ
+    case 'inn': aL = -38; aR = 38; lg = 10; dy = -Math.abs(Math.sin(ph * 0.5)) * 2; break;
+    case 'sleep': if (!p.far) { x = 105 + p.i * 56 + (p.back ? 22 : 0); dir = p.i < 4 ? -1 : 1; } break;
     default: dy = -Math.abs(Math.sin(ph)) * 3; lg = 0;
   }
+  // 大流行：症状の動きを大げさに
+  if (sick && sc.g >= 0.6) { dy *= 1.8; lg *= 1.6; tilt *= 1.8; }
   ctx.save();
   ctx.translate(x, gy);
   ctx.scale(s, s);
@@ -3368,6 +3467,19 @@ function drawPerson(ctx, sc, p, t) {
     // 腕
     [[-12, aL], [12, aR]].forEach(([ax, a], i) => {
       ctx.save(); ctx.translate(ax, -28); ctx.rotate(a * Math.PI / 180);
+      if (sick && anim === 'maa') {
+        // ひじで曲げて、前腕は外へ。手の先から人差し指を突き出す
+        // 上腕は横から少し上、前腕は真上へ。指は外向き
+        const sd = i ? -1 : 1, bend = sd * 48 * Math.PI / 180;
+        ctx.lineWidth = 8; ctx.strokeStyle = ink; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 14); ctx.stroke();
+        ctx.lineWidth = 5; ctx.strokeStyle = shirt; ctx.beginPath(); ctx.moveTo(0, 1); ctx.lineTo(0, 13); ctx.stroke();
+        ctx.translate(0, 14); ctx.rotate(bend);
+        ctx.lineWidth = 8; ctx.strokeStyle = ink; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 14); ctx.stroke();
+        ctx.lineWidth = 5; ctx.strokeStyle = shirt; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 10); ctx.stroke();
+        ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(0, 15, 4.5, 0, 7); ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.stroke();
+        ctx.translate(0, 15); ctx.rotate(-sd * 75 * Math.PI / 180); ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(0, 3); ctx.lineTo(0, 12); ctx.stroke();
+        ctx.restore(); return;
+      }
       ctx.lineWidth = 8; ctx.strokeStyle = ink; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 22); ctx.stroke();
       ctx.lineWidth = 5; ctx.strokeStyle = shirt; ctx.beginPath(); ctx.moveTo(0, 1); ctx.lineTo(0, 16); ctx.stroke();
       ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(0, 23, 4.5, 0, 7); ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.stroke();
@@ -3394,7 +3506,8 @@ function drawPerson(ctx, sc, p, t) {
     ctx.strokeStyle = ink; ctx.fillStyle = ink; ctx.lineWidth = 2;
     const eye = (sx) => {
       const cx = ex + sx * 5, cy = 1;
-      if (face === 'sleep' || face === 'zen' || face === 'laugh' || face === 'smile') { ctx.beginPath(); ctx.arc(cx, cy + (face === 'laugh' || face === 'smile' ? 1 : 0), 2.5, face === 'laugh' || face === 'smile' ? Math.PI * 1.1 : 0.1, face === 'laugh' || face === 'smile' ? Math.PI * 1.9 : Math.PI - 0.1); ctx.stroke(); }
+      if (face === 'scream') { ctx.beginPath(); ctx.moveTo(cx + 3 * sx, cy - 2.5); ctx.lineTo(cx - 3 * sx, cy); ctx.lineTo(cx + 3 * sx, cy + 2.5); ctx.stroke(); }
+      else if (face === 'sleep' || face === 'zen' || face === 'laugh' || face === 'smile') { ctx.beginPath(); ctx.arc(cx, cy + (face === 'laugh' || face === 'smile' ? 1 : 0), 2.5, face === 'laugh' || face === 'smile' ? Math.PI * 1.1 : 0.1, face === 'laugh' || face === 'smile' ? Math.PI * 1.9 : Math.PI - 0.1); ctx.stroke(); }
       else if (face === 'dizzy') { ctx.beginPath(); ctx.moveTo(cx - 2.5, cy - 2.5); ctx.lineTo(cx + 2.5, cy + 2.5); ctx.moveTo(cx + 2.5, cy - 2.5); ctx.lineTo(cx - 2.5, cy + 2.5); ctx.stroke(); }
       else if (face === 'wink' && sx > 0) { ctx.beginPath(); ctx.moveTo(cx - 2.5, cy); ctx.lineTo(cx + 2.5, cy); ctx.stroke(); }
       else if (face === 'love') { ctx.fillStyle = '#ff5f8f'; ctx.beginPath(); ctx.arc(cx - 1.2, cy - 1, 1.6, 0, 7); ctx.arc(cx + 1.2, cy - 1, 1.6, 0, 7); ctx.moveTo(cx - 2.8, cy - 0.5); ctx.lineTo(cx, cy + 2.6); ctx.lineTo(cx + 2.8, cy - 0.5); ctx.fill(); ctx.fillStyle = ink; }
@@ -3405,6 +3518,7 @@ function drawPerson(ctx, sc, p, t) {
     eye(-1); eye(1);
     ctx.beginPath();
     if (face === 'shock') { ctx.arc(ex, 8, 2.8, 0, 7); ctx.stroke(); }
+    else if (face === 'scream') { ctx.fillStyle = '#c0394f'; ctx.ellipse(ex, 9, 5, 6.5, 0, 0, 7); ctx.fill(); ctx.stroke(); }
     else if (face === 'laugh') { ctx.fillStyle = '#c0394f'; ctx.arc(ex, 6.5, 4, 0, Math.PI); ctx.fill(); }
     else if (face === 'cry') { ctx.arc(ex, 10, 3, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); ctx.fillStyle = '#6cc4ff'; const d = (t * 1.5 + p.ph) % 1; ctx.beginPath(); ctx.arc(ex - 5, 5 + d * 10, 1.8, 0, 7); ctx.arc(ex + 5, 5 + d * 10, 1.8, 0, 7); ctx.fill(); }
     else if (face === 'angry' || face === 'flat' || face === 'think' || face === 'zen') { ctx.moveTo(ex - 3, 8); ctx.lineTo(ex + 3, 8); ctx.stroke(); }
@@ -3505,6 +3619,121 @@ function makeShareCard(text) {
   const img = $('cardImg'); if (ctx.url) img.src = ctx.url; else img.removeAttribute('src');
   $('rNote').textContent = '';
 }
+/* ---------- 結果動画：100日後の街を、約6秒の動画にする（MP4で録画できるブラウザだけ。ほかは画像） ---------- */
+const VID = { dur: 6 };
+let vidJob = 0;
+function videoType() {
+  try {
+    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return '';
+    // X に載せられるのは MP4。WebM しか作れないブラウザでは、画像でシェアする
+    return ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1', 'video/mp4'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+  } catch (e) { return ''; }
+}
+// 動画の1コマ：100日後の街だけを、画面いっぱいに（ゆっくり寄っていく。80%以上なら少し揺れる）
+function drawVideoFrame(cv, t) {
+  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, F = '"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif';
+  const g = SC.g || 0, k = t / VID.dur;
+  const z = 1.02 + 0.08 * k + (g >= 0.8 ? 0.01 * Math.abs(Math.sin(t * Math.PI * 2)) : 0);
+  const sh = g >= 0.8 ? 2 : 0, ox = Math.sin(t * 37) * sh, oy = Math.cos(t * 29) * sh;
+  ctx.save(); ctx.fillStyle = '#3a2a33'; ctx.fillRect(0, 0, W, H);
+  ctx.translate(W / 2 + ox, H / 2 + oy); ctx.scale(z * W / TOWN_W, z * W / TOWN_W); ctx.translate(-TOWN_W / 2, -TOWN_H / 2);
+  drawTown(ctx, SC, t + 0.6); ctx.restore();
+  // 左上「100日後」、右下にゲーム名
+  ctx.save(); ctx.globalAlpha = clamp(t / 0.4, 0, 1);
+  ctx.font = `900 40px ${F}`; const lab = SIM.day + '日後', lw = ctx.measureText(lab).width + 40;
+  ctx.fillStyle = '#3a2a33'; ctx.fillRect(24, 22, lw, 60); ctx.fillStyle = '#ffd24a'; ctx.fillText(lab, 44, 66);
+  ctx.font = `900 26px ${F}`; const gw = ctx.measureText('変な感染症').width + 28;
+  ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillRect(W - gw - 24, H - 66, gw, 44); ctx.fillStyle = '#3a2a33'; ctx.fillText('変な感染症', W - gw - 10, H - 34);
+  ctx.restore();
+}
+function makeShareVideo() {
+  const type = videoType(), job = ++vidJob, st = $('vidSt');
+  if (!type || !shareCtx) { st.textContent = ''; setShareUI(); return; }
+  const cv = document.createElement('canvas'); cv.width = 1200; cv.height = 640;
+  cv.style.cssText = 'position:fixed;left:-20000px;top:0;width:600px;height:320px;pointer-events:none';
+  document.body.appendChild(cv);
+  let rec, chunks = [], t0 = 0, raf = 0, dead = false, aborted = false;
+  const cleanup = () => { dead = true; aborted = true; cancelAnimationFrame(raf); try { if (rec && rec.state !== 'inactive') rec.stop(); } catch (e) {} cv.remove(); document.removeEventListener('visibilitychange', onVis); };
+  // 録画中に画面が隠れると止まってしまうので、やり直す
+  const onVis = () => {
+    if (!document.hidden || dead) return;
+    cleanup(); st.textContent = '画面に戻ると、動画づくりを続けます';
+    const back = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', back); if (vidJob === job) makeShareVideo(); };
+    document.addEventListener('visibilitychange', back);
+  };
+  document.addEventListener('visibilitychange', onVis);
+  try {
+    rec = new MediaRecorder(cv.captureStream(30), { mimeType: type, videoBitsPerSecond: 4000000 });
+  } catch (e) { cleanup(); st.textContent = ''; setShareUI(); return; }
+  rec.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); };
+  rec.onstop = () => {
+    if (vidJob !== job || !chunks.length || aborted) return;
+    const blob = new Blob(chunks, { type: type.split(';')[0] });
+    if (blob.size < 20000) { st.textContent = ''; setShareUI(); return; }
+    shareCtx.video = blob; shareCtx.vname = 'hen-kansensho.mp4';
+    const v = $('cardVid'); try { if (v.src) URL.revokeObjectURL(v.src); } catch (e) {}
+    v.src = URL.createObjectURL(blob); v.classList.remove('hidden'); $('cardImg').classList.add('hidden');
+    try { v.play().catch(() => {}); } catch (e) {}
+    shareCtx.saved = false; setShareUI();
+    st.textContent = '';
+    track('kb_video', { end: EN && EN.id });
+  };
+  drawVideoFrame(cv, 0);
+  rec.start(500);
+  st.textContent = '結果動画を作成中…';
+  // 録画が進まない環境では、画像でシェアできるようにしておく
+  setTimeout(() => { if (vidJob === job && !shareCtx.video && $('rSave').disabled) { st.textContent = ''; setShareUI(); } }, 15000);
+  const tick = now => {
+    if (dead || vidJob !== job) { if (!dead) cleanup(); return; }
+    if (!t0) t0 = now;
+    const t = (now - t0) / 1000;
+    drawVideoFrame(cv, Math.min(t, VID.dur));
+    const pc = Math.min(99, Math.round(t / VID.dur * 100)); st.textContent = '100日後の街を動画にしています… ' + pc + '%'; $('rSave').textContent = '動画を作成中… ' + pc + '%';
+    if (t >= VID.dur) { dead = true; document.removeEventListener('visibilitychange', onVis); try { rec.stop(); } catch (e) {} setTimeout(() => cv.remove(), 1000); return; }
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+}
+// 端末の種類（保存のしかたと案内の文言を変える）
+function devKind() {
+  try {
+    const ua = navigator.userAgent;
+    if (/iPhone|iPad|iPod/i.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return 'ios';
+    if (/Android/i.test(ua)) return 'android';
+    return matchMedia('(pointer:coarse)').matches ? 'android' : 'pc';
+  } catch (e) { return 'pc'; }
+}
+/* シェアは2段階：①動画を保存 → ②Xの投稿画面を開いて、保存した動画を添付。
+   Xの投稿画面に外から動画を入れる方法はなく、共有シートからXを選ぶ方法はXアプリの中のブラウザだと動かないため */
+function shareMedia() { return shareCtx && shareCtx.video ? '動画' : '画像'; }
+function setShareUI(state) {
+  const k = devKind(), m = shareMedia(), save = $('rSave'), x = $('rX'), g = $('shGuide');
+  if (state === 'making') {
+    save.disabled = true; x.disabled = true; save.textContent = '動画を作成中…'; x.textContent = '② 𝕏 を開いて投稿';
+    g.textContent = ''; $('rSaveImg').classList.add('hidden'); return;
+  }
+  save.disabled = false; x.disabled = false;
+  const saved = shareCtx && shareCtx.saved;
+  save.textContent = saved ? '① 保存ずみ（もう一度保存する）' : k === 'ios' ? `① ${m}を写真に保存` : k === 'android' ? `① ${m}を保存` : `① ${m}をダウンロード`;
+  x.textContent = '② 𝕏 を開いて投稿';
+  const how1 = k === 'ios' ? `${m}を保存（メニューが出たら「${m === '動画' ? 'ビデオ' : '画像'}を保存」）` : k === 'android' ? `${m}を端末に保存` : `${m}をダウンロード`;
+  const how2 = k === 'pc' ? `Xを開き、ダウンロードした${m}をドラッグして添付` : `Xを開き、写真のマークから${m}を添付`;
+  g.innerHTML = `<b>${m}つきで投稿する手順</b><ol><li>${esc(how1)}</li><li>${esc(how2)}</li></ol>`;
+  $('rSaveImg').classList.toggle('hidden', !(shareCtx && shareCtx.video));
+}
+function resetShareVideo() {
+  vidJob++;
+  const v = $('cardVid'); try { v.pause(); if (v.src) URL.revokeObjectURL(v.src); } catch (e) {}
+  v.removeAttribute('src'); v.classList.add('hidden'); $('cardImg').classList.remove('hidden');
+  $('vidSt').textContent = ''; $('rNote').textContent = '';
+  setShareUI('making');
+}
+function downloadVideo() {
+  const s = shareCtx; if (!s || !s.video) return;
+  const a = document.createElement('a'); a.download = s.vname; a.href = URL.createObjectURL(s.video);
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
 function downloadCard() {
   const s = shareCtx; if (!s) return;
   const a = document.createElement('a'); a.download = s.name;
@@ -3520,46 +3749,53 @@ function openInNewTab(url) {
   try { w.opener = null; } catch (e) {}
   return true;
 }
-function openIntent(s) {
-  const url = 'https://x.com/intent/post?text=' + encodeURIComponent(s.text);
-  const opened = openInNewTab(url);
-  let copied = false;
-  try {
-    if (s.blob && navigator.clipboard && window.ClipboardItem) {
-      navigator.clipboard.write([new ClipboardItem({ 'image/png': s.blob })]).then(() => {
-        copied = true; toast('結果画像をコピー＆保存しました。投稿画面で貼り付け（Ctrl/⌘+V）または添付してください', 3800);
-      }).catch(() => {});
-    }
-  } catch (e) {}
-  downloadCard();
-  setTimeout(() => { if (!copied) toast('結果画像を保存しました。投稿画面で画像を添付してください', 3800); }, 400);
-  const note = $('rNote');
-  note.textContent = opened
-    ? '画像は自動で保存されています。別タブで開いたXの投稿画面に添付してシェアしよう。'
-    : '投稿画面を自動で開けませんでした。こちらから別タブで開けます →';
-  if (!opened) {
-    const a = document.createElement('a');
-    a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.className = 'x-link'; a.textContent = '𝕏 の投稿画面を開く';
-    note.append(' ', a);
-  }
+// 新しいタブが開けない（ポップアップ禁止・アプリ内ブラウザなど）ときは、このタブのままXの投稿画面へ移る
+function goIntent(url) {
+  if (openInNewTab(url)) return true;
+  try { location.href = url; } catch (e) {}
+  return true;
 }
-function shareX() {
+// ①保存：iPhoneは共有シートの「ビデオを保存」で写真へ。Android・PCはダウンロード
+function saveMedia(asImage) {
   const s = shareCtx; if (!s) return;
-  track('share_x', { end: EN && EN.id });
-  let isTouch = false; try { isTouch = matchMedia('(pointer:coarse)').matches; } catch (e) {}
-  if (isTouch && s.blob && navigator.canShare) {
+  const vid = !asImage && s.video, k = devKind();
+  track(vid ? 'kb_video_save' : 'kb_image', { end: EN && EN.id });
+  const done = () => { s.saved = true; setShareUI(); $('rNote').textContent = '保存できたら、②でXの投稿画面を開いてください。'; };
+  if (k === 'ios' && navigator.canShare) {
     try {
-      const file = new File([s.blob], s.name, { type: 'image/png' });
-      if (navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], text: s.text }).catch(err => { if (err && err.name !== 'AbortError') openIntent(s); });
+      const file = vid ? new File([s.video], s.vname, { type: s.video.type || 'video/mp4' }) : s.blob ? new File([s.blob], s.name, { type: 'image/png' }) : null;
+      if (file && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file] }).then(done).catch(err => {
+          if (err && err.name === 'AbortError') return;
+          vid ? downloadVideo() : downloadCard(); done();
+        });
         return;
       }
     } catch (e) {}
   }
-  openIntent(s);
+  vid ? downloadVideo() : downloadCard();
+  toast((vid ? '動画' : '画像') + 'を保存しました');
+  done();
+}
+function x2label(t) { $('rX').textContent = t; }
+// ②Xを開く：シェア文入りの投稿画面。PCでまだ保存していなければ、ここで一緒にダウンロードする
+function shareX() {
+  const s = shareCtx; if (!s) return;
+  const k = devKind(), m = shareMedia();
+  track('share_x', { end: EN && EN.id, video: !!s.video, saved: !!s.saved });
+  // スマホでまだ保存していないときは、1回目は知らせるだけ（もう一度押すと、そのまま開く）
+  if (!s.saved && k !== 'pc' && !s.warned) {
+    s.warned = true; x2label(`② ${m}なしで 𝕏 を開く`);
+    $('rNote').textContent = `まだ${m}を保存していません。${m}をつけるなら、先に①で保存してください。`;
+    toast(`先に①で${m}を保存してください`, 3000); return;
+  }
+  if (!s.saved && k === 'pc') { s.video ? downloadVideo() : downloadCard(); s.saved = true; setShareUI(); }
+  goIntent('https://x.com/intent/post?text=' + encodeURIComponent(s.text));
+  $('rNote').textContent = k === 'pc' ? `Xの投稿画面を別のタブで開きました。ダウンロードした${m}（${s.video ? s.vname : s.name}）をドラッグして添付してください。` : '';
 }
 $('rX').onclick = shareX;
-$('rSave').onclick = () => { if (shareCtx) { downloadCard(); toast('結果画像を保存しました'); track('kb_image', { end: EN && EN.id }); } };
+$('rSave').onclick = () => saveMedia(false);
+$('rSaveImg').onclick = () => saveMedia(true);
 
 /* ---------- 起動 ---------- */
 reqRes = null;
