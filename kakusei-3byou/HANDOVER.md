@@ -10,12 +10,15 @@
 
 ## 調整する場所
 - `EPS`：各話の台本と難しさ。意味は直前のコメントを参照
-- `KIND`：弱・中・強のダメージ幅。変えたら `lose()` の助言の数字も直す
+- `KIND`：弱・中・強のダメージ幅。`v` は画面に出す数字
 - `makePlan`：攻撃の予定表を毎回ランダムに作る。成功できる時間が `win` 秒以上あるものだけ使う
-- `POSE` / `LOOK` / `head`：人物。`eyesCut`：目もとのカットイン（タイトル、覚醒、シェア画像、og.png で共用）
+- `POSE` / `LOOK` / `figRaw` / `torso` / `head`：人物。`cel` が陰影の基本で、`drawFig` が場面の影色（`SHT`）と逆光（`RIM`）を乗せる
+- `backdrop` / `motes`：背景と舞うもの。`memArt`：3秒間の回想の挿絵
+- `hud`：HPバーと攻撃レーン。3秒後の予測は第1・2話だけ、ボタンの案内は第1話だけ
+- `eyesCut`：目もとのカットイン（タイトル、覚醒、シェア画像、og.png で共用）
 - `LEAD` / `CH`：処刑用BGM
 
 ## 確認
-- `node kakusei-3byou/tests/play.js [保存先]`：3つの画面サイズで全5話と失敗3種を通す（実時間なので約7分）
+- `node kakusei-3byou/tests/play.js [保存先]`：3つの画面サイズで全5話と失敗3種を通す（実時間で並行に走る。`PLAY=sp` で1つだけ）
 - `node kakusei-3byou/tests/og.js`：og.png を作り直す
 - `#test` を付けて開くと `window.T` から中身を触れる

@@ -4,7 +4,8 @@ const { chromium } = require('playwright'), path = require('path'), assert = req
 const out = process.argv[2], url = 'file://' + path.resolve(__dirname, '../index.html') + '#test';
 (async () => {
   const b = await chromium.launch(), errs = [];
-  for (const [nm, vp, touch] of [['sp', { width: 390, height: 844 }, true], ['se', { width: 375, height: 560 }, true], ['pc', { width: 1280, height: 720 }, false]]) {
+  // 画面サイズごとに並行で走らせる。PLAY=sp のように1つだけ選ぶこともできる
+  await Promise.all([['sp', { width: 390, height: 844 }, true], ['se', { width: 375, height: 560 }, true], ['pc', { width: 1280, height: 720 }, false]].filter(v => !process.env.PLAY || v[0] === process.env.PLAY).map(async ([nm, vp, touch]) => {
     const c = await b.newContext({ viewport: vp, hasTouch: touch, isMobile: touch, deviceScaleFactor: 1 }), p = await c.newPage();
     await p.route(/^https?:/, r => r.abort());
     p.on('pageerror', e => errs.push(nm + ': ' + e.message));
@@ -35,6 +36,6 @@ const out = process.argv[2], url = 'file://' + path.resolve(__dirname, '../index
     assert.equal(await fail('early', () => p.dispatchEvent('#act', 'pointerdown')), 'early');
     if (nm === 'sp') { assert.equal(await fail('dead', () => {}), 'dead'); assert.equal(await fail('mem', async () => { await until(() => { const G = T.G, w = T.okWindow(G.plan, G.E.thr); return G.time > w.to - 1.2 }); await p.dispatchEvent('#act', 'pointerdown') }), 'mem'); }
     await c.close();
-  }
+  }));
   await b.close(); assert.deepEqual(errs, []); console.log('OK');
 })().catch(e => { console.error(e); process.exit(1) });
