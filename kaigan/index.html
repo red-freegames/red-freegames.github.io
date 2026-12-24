@@ -604,7 +604,7 @@ function read(f) {
   a.siz = f.R < 85 ? 0 : f.R < 132 ? 1 : f.R < 176 ? 2 : 3;
   // 特異な眼：描き方そのものが能力を決める
   a.sp = f.empty ? 'shingan' : f.hues.length >= 5 && !chaos ? 'niji' : chaos ? 'bousou' : all ? 'shinen' : a.type !== 'plain' ? null : f.third ? 'senri' : f.scar ? 'rekisen' : f.tear && blue ? 'amagoi' : f.bag ? 'tetsuya' : f.brow > 2 ? 'mayu' : f.lash >= 10 ? 'matsuge' : null;
-  a.t2 = ts[1] || null; a.lashN = f.lash; a.hues = f.hues.length; return a;
+  a.t2 = ts[1] || null; a.ts = ts; a.sat = f.sat; a.rot = f.rot; a.ang = f.rings < 3 ? f.angular : 0; a.see = f.colors.concat(f.outMain || []); a.lashN = f.lash; a.hues = f.hues.length; return a;
 }
 function judge(a) {
   const core = a.sp || a.color + '-' + a.type, leg = legOf(a), main = leg || core, S = AB[main], C = CR[a.color];
@@ -1009,7 +1009,7 @@ const LEG = [
   ['rokkai', a => a.base === 'purple' && a.type === 'ripple' && a.scl !== 'white', '六界|ろっかい|支配|push|痛みを、分かちあおう。|白目まで染めた波紋の眼。引く力と、はじく力。二つだけで、町ひとつを更地にする。|天地はじき|引きよせて、はじく。間に合うのは、次に打てるまでの五秒だけ。|両手をひろげ、相手のほうを向く|一度使うと、五秒は何もできない。大きく使うほど、命がけずれる|紫の波紋の瞳で、白目にも色をつける'],
   ['zenkei', a => a.base === 'white' && (a.mark === 'vein' || a.mark === 'aura') && a.scl !== 'black', '全景|ぜんけい|看視|xray|うしろも、見えている。|白い瞳と、浮きあがったこめかみの筋。ほぼ全方位を見わたし、壁のむこうも、体を流れる力の道すじまで見える。|灯消し・連ね打ち|力の道にある小さな点を、指先で順に閉じていく。最後のひと押しで、灯りが消える。|こめかみに力をこめる|首のうしろに、一度だけ見えない角度がある。だれにも言わないこと|白い瞳に、目尻から走る筋'],
   ['muryou', a => isC(a.base, 'blue cyan') && a.mark === 'lash' && isC(a.acc, 'white cyan blue'), '無量|むりょう|極意|galaxy|ごめんね。ぜんぶ、見えてるんだ。|空をうつした青い瞳。力の流れを、いちばん小さな粒まで見わける。むだが一つもないので、力が尽きることもない。|無量の景色|相手の頭に「すべて」を見せる。情報が多すぎて、指一本うごかせなくなる。|目かくしを、そっとずらす|見えすぎて疲れる。ふだんは目かくしをしている|青い瞳に、白か水色の差し色と、長いまつ毛'],
-  ['shisen', a => isC(a.base, 'blue cyan') && a.type === 'crack' && isC(a.acc, 'red purple pink white'), '死線|しせん|破壊|deadline|生きているなら、なぞるだけでいい。|あらゆるものに走る「終わりの線」が見える。線をなぞれば、固さも大きさも関係なく、そこでほどける。|線なぞり|力はいらない。果物ナイフを、線にそってすべらせるだけ。|眼鏡をはずす|世界じゅうが線だらけに見える。特別な眼鏡がないと、まともに歩けない|青い瞳にひび。赤か紫か桃か白をまぜる'],
+  ['shisen', a => isC(a.base, 'blue cyan') && a.type === 'crack' && isC(a.acc, 'red purple pink'), '死線|しせん|破壊|deadline|生きているなら、なぞるだけでいい。|あらゆるものに走る「終わりの線」が見える。線をなぞれば、固さも大きさも関係なく、そこでほどける。|線なぞり|力はいらない。果物ナイフを、線にそってすべらせるだけ。|眼鏡をはずす|世界じゅうが線だらけに見える。特別な眼鏡がないと、まともに歩けない|青い瞳にひび。赤か紫か桃か白をまぜる'],
   ['ourei', a => isC(a.base, 'red purple pink') && a.type === 'wing' && !a.acc, '勅命|ちょくめい|支配|command|いまから、ぐっすり休むこと。……これは、命令だ。|瞳の中で、鳥がはばたく。目を見て告げた命令には、だれも逆らえない。本人は、従ったことさえ覚えていない。|絶対の勅|声と、まなざし。その二つがそろった時、言葉がそのまま相手の意志になる。|相手の目を、直接見る。鏡ごしでもよい|同じ相手には一度しか効かない。使いすぎると、自分で切れなくなる|赤か紫か桃色の、一色の瞳に、翼'],
   ['hifun', a => a.base === 'red' && a.type === 'plain' && isC(a.eye, 'ikari tsuri') && !a.acc, '緋憤|ひふん|召喚|chain|この眼が赤いうちに、終わらせる。|怒りが頂点に達すると、瞳が深い赤に染まる。そのあいだだけ、すべての種類の力を、苦手なく引きだせる。|戒めの鎖|誓いを一つ立てるたび、鎖は太くなる。約束をやぶれば、自分の心臓にかかる。|怒りが、静かに限界をこえたとき|一秒使うごとに、寿命が一時間ずつ短くなる|紋様のない一色の赤い瞳を、怒り目かつり目に'],
   ['kurai', a => a.base === 'red' && a.scl === 'black' && isC(a.type, 'plain crack slit'), '喰夜|くらいよ|召喚|kagune|……おなかが、すいた。|白目が夜のように黒く染まり、瞳だけが赤く燃える。腰から赤い尾がのびて、本人より先に獲物を見つける。|四尾の晩餐|四本の赤い尾が、別々の方向からおそう。よけるには、五本目の足がいる。|空腹のとき|ふつうのごはんが、紙の味になる。コーヒーだけは飲める|赤い瞳のまわりの白目を、黒くぬる'],
@@ -1024,7 +1024,7 @@ const LEG = [
   ['jumyou', a => a.base === 'red' && isC(a.eye, 'maru ningyo') && isC(a.type, 'plain blank'), '寿命|じゅみょう|看視|nameplate|本名、そこに出てますよ。|顔を見るだけで、頭の上に本当の名前と、のこりの寿命がうかんで見える。自分の分だけは、見えない。|名指し|名前を知られた者は、とりあえずあわてる。|顔を、はっきり見る|手に入れるとき、のこりの寿命の半分を支払う。返品はできない|紋様のない赤い瞳を、まる目か人形の形に'],
   ['shakushi', a => isC(a.base, 'blue cyan') && a.scl === 'dyed', '借視|しゃくし|支配|swap|その目、ちょっと借りるね。|青くかがやく、つくりものの眼。まわりの人の視界を借り、入れかえ、まとめてかき混ぜてしまう。|視界総入れ替え|全員の目に、となりの人の景色をくばる。自分の背中が見えて、だれも動けない。|まぶたを、いっぱいにひらく|この眼は、だれかの光と引きかえに授かったもの。使いすぎると、熱を持ってひびが入る|青い瞳で、白目にも色をつける'],
   ['oushou', a => a.mark === 'scar' && isC(a.type, 'cross blade spark square bolt') , '王傷|おうしょう|未来|dodge|弾の道なら、見えている。|眼帯の下にかくしていた、最強の片目。飛んでくる弾の道すじも、くずれる橋の足場も、すべて止まって見える。|無傷の行進|弾雨のなかを、歩く速さで進む。当たらない場所を、知っているから。|眼帯をはずす|力はそれだけ。あとは、ひたすら剣の練習をするしかない|戦う紋様（十字・刃・光・四角・稲妻）と、眼をまたぐ古傷'],
-  ['higan', a => isC(a.base, 'red pink purple') && isC(a.type, 'petal wing') && (a.scl === 'red' || a.mark === 'blood'), '彼岸花|ひがんばな|極意|petal|ゆっくり、見えています。|白目まで赤く染まると、世界が止まったように遅くなる。舞う花びらの一枚ずつが、数えられる。|終の花|最後のひと振りを、花がひらく速さで。|目に、血をすべてあつめる|血管が切れて、見えなくなるかもしれない。だから、片目だけで|花か翼の紋様で、白目を赤く染める（または血の涙）'],
+  ['higan', a => isC(a.base, 'red pink purple') && isC(a.type, 'petal wing') && (a.scl === 'red' || a.mark === 'blood' && !(a.base === 'red' && noAcc(a))), '彼岸花|ひがんばな|極意|petal|ゆっくり、見えています。|白目まで赤く染まると、世界が止まったように遅くなる。舞う花びらの一枚ずつが、数えられる。|終の花|最後のひと振りを、花がひらく速さで。|目に、血をすべてあつめる|血管が切れて、見えなくなるかもしれない。だから、片目だけで|花か翼の紋様で、白目を赤く染める（または血の涙）'],
   ['rokumoku', a => isC(a.base, 'yellow orange') && isC(a.type, 'moon twin swarm') && isC(a.acc, 'red black'), '六目|むつめ|破壊|moonslash|夜は、わたしの刃だ。|一つの顔に、いくつもの金の目。刀をふるたび、大小の三日月が、数えきれないほど夜にちらばる。|散り月|ひとふりの中に、月が何十枚もかくれている。間合いの外にいても、とどく。|月が出ているあいだ|強くなるために捨てたものの名前を、もう思い出せない|金か橙の瞳に、月か、ふたつの瞳か、無数の粒。赤か黒をそえて'],
   ['kamen', a => a.scl === 'black' && isC(a.base, 'yellow orange') , '白面|はくめん|破壊|moonslash|王は、ひとりでいい。|黒い白目に、金の瞳。心の底に住んでいる「もうひとりの自分」が、白い面をつけて出てくる。|黒月一閃|黒い三日月を、力まかせに飛ばす。名前をさけぶほど大きくなる。|体を、もうひとりにゆずる|長くまかせると、返してもらえなくなる|金か橙の瞳のまわりの白目を、黒くぬる'],
   ['ishihime', a => isC(a.base, 'purple pink green') && isC(a.type, 'slit square') && a.mark === 'lash', '石姫|いしひめ|封印|stone|こっちを、見ないで。|見つめたものを、石に変えてしまう姫の眼。本人はとてもはずかしがりやで、石になった相手にだけ、話しかける。|石の庭|にげる姿も、おどろいた顔も、そのまま庭のかざりになる。|相手と、目が合う|鏡を見られない。自分の顔を、しばらく見ていない|紫・桃・緑の瞳に、縦の瞳孔か四角。長いまつ毛'],
@@ -1032,10 +1032,10 @@ const LEG = [
   ['jisho', a => a.base === 'yellow' && isC(a.acc, 'purple cyan pink') && a.type !== 'plain' && a.mark !== 'tear', '真王（自称）|しんおう|日常|chuuni|ふっ……わが右眼が……えっと、なんだっけ！|眼帯の下にかくした、金色の瞳。暗黒の力をつかさどる、と本人は言っている。ほんとうは、色つきのコンタクトレンズ。|漆黒終末波動（ポーズのみ）|技の名前を、かまずに言えたら成功。相手がやさしいと、やられてくれる。|眼帯を、いきおいよくはずす|大人になってから、夜中にふと思い出して枕をたたく|金の瞳に紋様と、紫か水色か桃の差し色'],
   ['rokudou', a => a.base === 'red' && a.acc === 'blue' && a.type !== 'plain', '六輪|りくりん|幻惑|summon|いま、何番だと思う？|瞳の中の数字がかわるたび、ちがう力が出る。まぼろし、写しとり、呼びだし、武術、あやつり。六番だけは、使いたがらない。|三番・よびだし|三の数字がうかぶと、まぼろしではない、本物の生きものがあらわれる。|瞳の数字が、かちりと変わる|番号を忘れると、ちがう力が出る|赤い瞳に、青い紋様'],
   ['kakumi', a => isC(a.base, 'purple blue green') && a.pupil === 'hawk' && a.type === 'plain', '核見|かくみ|看視|core|見えた。そこだ。|どんな巨大な敵でも、奥にひそむ「核」の場所をひと目で見ぬく。あとは、そこに当てるだけ。|核穿ち|かたい体を無視して、赤く光る一点だけを撃つ。|眼帯を、上にずらす|大人になると、少しずつ力が弱くなる|紫・青・緑の瞳に、針のように小さい瞳孔'],
-  ['sokutei', a => a.base === 'green' && isC(a.type, 'square cross tri') && a.acc, '測定|そくてい|看視|scouter|ふむ、弱い。弱……ん？　桁が、多い？|相手の強さを、数字で読みとる。低い数字は正確に、高すぎる数字は、爆発で知らせる。|強さ測定|ピピピ、と音がしているあいだは動かないこと。|左目の前に、緑の板をかざす|自分より上の相手を見ると、こわれる。修理は三週間|緑の瞳に、四角か十字か三角。色をもう一つ'],
+  ['sokutei', a => a.base === 'green' && isC(a.type, 'square cross tri') && isC(a.acc, 'white gray red yellow cyan blue'), '測定|そくてい|看視|scouter|ふむ、弱い。弱……ん？　桁が、多い？|相手の強さを、数字で読みとる。低い数字は正確に、高すぎる数字は、爆発で知らせる。|強さ測定|ピピピ、と音がしているあいだは動かないこと。|左目の前に、緑の板をかざす|自分より上の相手を見ると、こわれる。修理は三週間|緑の瞳に、四角か十字か三角。色をもう一つ'],
   ['nichirin', a => isC(a.base, 'yellow white') && isC(a.type, 'spark petal') && isC(a.eye, 'maru std tsuri') && a.siz >= 2, '旭光|きょっこう|属性|dazzle|みんな、目を閉じて！|両手を顔のわきにそえて、太陽のようにかがやく。だれも傷つかないが、しばらくだれも見えない。|お日さま、ここに|一瞬まっ白になる。目がなれたころには、もう本人がいない。|技の名前を、大声で言う|サングラスの人には効かない。味方にも、だいたい当たる|金か白の、大きな瞳に、光か花の紋様'],
   ['isukumi', a => isC(a.base, 'black gray') && a.eye === 'ikari' && a.scl === 'white', '居竦|いすくみ|威圧|mugen|……息を、忘れたか。|剣気を目にこめて、相手の心へ打ちこむ。体が動かなくなるのは、相手自身が「動けない」と信じてしまうから。|心のくさび|強くかかると、息のしかたまで忘れてしまう。|目に、殺気をのせる|気合いで勝る者には、するりと解かれる|黒か灰色の瞳を、怒り目に'],
-  ['seigan', a => a.base === 'blue' && a.type === 'ripple' && isC(a.acc, 'white cyan'), '青守|せいしゅ|防御|mirror|わるい視線は、おかえしします。|青と白の輪がかさなった、お守りの眼。ねたみや、のろいのまなざしを、代わりに受けてはねかえす。|視線がえし|にらんだ者が、いちばんにらまれる。|だれかに、わるい目で見られたとき|受けきれなくなると、ぱきんと割れる。それは、守ってくれた証拠|青い瞳に、白か水色の輪をかさねる'],
+  ['seigan', a => a.base === 'blue' && a.type === 'ripple' && a.acc === 'white', '青守|せいしゅ|防御|mirror|わるい視線は、おかえしします。|青と白の輪がかさなった、お守りの眼。ねたみや、のろいのまなざしを、代わりに受けてはねかえす。|視線がえし|にらんだ者が、いちばんにらまれる。|だれかに、わるい目で見られたとき|受けきれなくなると、ぱきんと割れる。それは、守ってくれた証拠|青い瞳に、白か水色の輪をかさねる'],
   ['hayabusa', a => isC(a.base, 'yellow blue cyan orange') && a.mark === 'paint' && isC(a.type, 'plain moon blank'), '隼神|はやぶさ|治癒|heal|欠けたものは、満ちる。|古い砂漠の国の、隼の神の眼。一度うばわれ、ばらばらになって、また元どおりになった。だから、なおす力がある。|満ちる月|六十四分の六十三まで、なおる。のこりは、神さまのひみつ。|月を見あげる|のこりの六十四分の一が、ずっと気になる|金か青の瞳で、眼の下に隈取。紋様はなしか、三日月'],
   ['senki', a => isC(a.base, 'yellow orange') && a.type === 'goat' && a.mark !== 'none', '仙気|せんき|属性|plant|動かないことが、修行なんだ。|大きなカエルに教わった、横長の瞳。山や川から気をもらい、体の外側にまでひろげて、ふれずに打つ。|かえる組み手|よけたはずの拳が、まわりの空気ごと当たる。|じっと、動かずに気をためる|欲ばって気をためると、カエルになる。もう、指のあいだに水かきが……|金か橙の、横に平たい瞳孔。隈取かまつ毛をそえて'],
   ['youko', a => isC(a.base, 'orange red') && a.type === 'slit' && isC(a.eye, 'kitsune tsuri ikari neko'), '妖狐|ようこ|威圧|roar|小僧。体を、かわれ。|腹の中に封じた、大きな狐。怒りで瞳が縦に裂けると、九本の尾のぶんだけ、力が外へもれだす。|尾獣の咆哮|ほえるだけで、山がひとつ、はげる。|怒りで、われを忘れたとき|尾の数が増えるほど、自分が自分でなくなる。友だちになれば、別|橙か赤の、縦に裂けた瞳を、つり目・狐目・怒り目・猫目に'],
@@ -1082,7 +1082,44 @@ const WR = { turn: '輪転', mirror: '合わせ', hand: '', wild: '乱れ' }, WS
 function finisher(r) { const a = r.a, L = AB[r.main]; if (L.waza) return { name: L.waza, text: L.wazaT, end: (WP[a.pupil] || WP.human)[1] }; const t = AB[r.core] && AB[r.core].type || a.type, e = WE[a.eye] || WE.std, p = WP[a.pupil] || WP.human; return { name: WR[a.rhy] + CR[r.color][4] + WT[t] + '・' + e[0] + WS[a.siz], text: `${e[1]}、${p[0]}。`, end: p[1] }; }
 const LEGS = [], ODDS = [];
 for (const [k, cond, row, gag] of LEG) { const [n, kana, kind, fx, say, desc, waza, wazaT, when, cost, how] = row.split('|'), id = 'l-' + k; AB[id] = { id, core: n + '眼', kana: kana + 'がん', kind, fx, say, desc, waza, wazaT, when, cost, hint: how, cond, gag, leg: gag ? 2 : 1 }; (gag ? ODDS : LEGS).push(id); }
-const LEGALL = LEGS.concat(ODDS), legOf = a => a.sp ? null : LEGALL.find(id => AB[id].cond(a)) || null;
+/* 元ネタのある眼は、上の条件からすこし外れても「それらしさ」が残っていれば目覚める（主人公気分を味わえるように、とのユーザーの希望）。
+   上の条件に一つも合わなかったときだけ見る。上にあるものほど先。see＝絵のどこかに使った色。
+   ok(a, 色) は「元ネタにない差し色がないこと」。関係のない色をまぜると、ふつうの色×紋様の力にもどる（表のマスをふさがないため） */
+const see = (a, ...k) => k.some(c => a.acc === c || (a.see || []).includes(c)), noAcc = a => !a.acc || a.acc === 'black', ok = (a, s = '') => !a.acc || isC(a.acc, 'black white gray ' + s), KALEI = 'blade petal crystal clock spark star cross tri';
+const LOOSE = [
+  ['kurai', a => a.base === 'red' && a.scl === 'black'],
+  ['jaryu', a => a.mark === 'third' && a.type !== 'plain'],
+  ['zenkei', a => a.scl !== 'black' && (a.base === 'white' && (a.mark === 'vein' || a.type === 'blank') || isC(a.base, 'gray purple') && a.type === 'blank' && a.mark === 'vein')],
+  ['utsushi', a => a.base === 'red' && noAcc(a) && (a.type === 'tomoe' || (a.ts || []).includes('tomoe') || a.type === 'twin' || a.type === 'ripple' && a.ang > .05 || a.type === 'plain' && a.sat > 0)],
+  ['kamigakushi', a => a.type === 'spiral' && (a.base === 'red' && ok(a) || a.base === 'black' && see(a, 'red'))],
+  ['kokuyou', a => a.base === 'red' && a.mark === 'blood' && isC(a.type, KALEI)],
+  ['tsukiyume', a => a.base === 'red' && noAcc(a) && isC(a.type, KALEI)],
+  ['rokkai', a => a.type === 'ripple' && (a.base === 'purple' && ok(a, 'red blue pink') || isC(a.base, 'gray blue') && see(a, 'purple'))],
+  ['shisen', a => isC(a.base, 'blue cyan') && a.type === 'crack' && noAcc(a) && !see(a, 'white')],
+  ['nenkyoku', a => isC(a.base, 'red green') && see(a, 'red') && see(a, 'green') && isC(a.type, 'spiral tomoe ripple inf ' + KALEI)],
+  ['rokudou', a => (a.base === 'red' && see(a, 'blue') || a.base === 'blue' && see(a, 'red')) && !isC(a.type, 'plain blank swarm')],
+  ['ourei', a => isC(a.base, 'red purple pink') && a.type === 'wing' && ok(a)],
+  ['tokikui', a => isC(a.base, 'yellow orange') && a.type === 'clock' && ok(a, 'red')],
+  ['ichibanboshi', a => isC(a.type, 'star spark') && isC(a.base, 'purple pink') && isC(a.acc, 'white yellow pink cyan')],
+  ['kokusei', a => a.type === 'star' && noAcc(a)],
+  ['tentei', a => isC(a.base, 'orange yellow red') && a.type === 'plain' && a.pupil === 'hawk'],
+  ['ippun', a => isC(a.base, 'blue purple') && a.type === 'slit' && ok(a, 'cyan')],
+  ['youko', a => isC(a.base, 'orange red') && a.type === 'slit' && ok(a, 'red orange')],
+  ['senki', a => isC(a.base, 'yellow orange') && a.type === 'goat' && ok(a, 'red orange')],
+  ['oushou', a => a.mark === 'scar' && a.type !== 'plain' && ok(a)],
+  ['higan', a => isC(a.base, 'red pink purple') && a.type === 'petal' && ok(a, 'red') && (a.eye !== 'std' || a.scl !== 'white' || a.mark !== 'none')],
+  ['rokumoku', a => isC(a.base, 'yellow orange') && isC(a.type, 'moon twin swarm') && (noAcc(a) || a.scl === 'red')],
+  ['ishihime', a => isC(a.base, 'purple pink') && a.type === 'square' && ok(a)],
+  ['hayabusa', a => a.mark === 'paint' && ok(a) && isC(a.base, 'yellow blue cyan orange green')],
+  ['sokutei', a => a.base === 'green' && isC(a.type, 'square cross tri') && ok(a)],
+  ['hifun', a => a.base === 'red' && a.type === 'plain' && isC(a.eye, 'ikari tsuri kire kitsune ryu')],
+  ['jumyou', a => a.base === 'red' && a.type === 'blank' && ok(a)],
+  // 空の色の瞳に、まつ毛か、白・水色・青のかがやき。はっきりした図形を描いたときだけ、ほかの力にゆずる
+  ['muryou', a => (isC(a.base, 'blue cyan') && (isC(a.mark, 'lash brow aura') || see(a, 'white') || see(a, 'blue') && see(a, 'cyan')) || isC(a.base, 'white gray') && see(a, 'blue', 'cyan')) && isC(a.type, 'plain blank spark star ripple swarm crystal petal clock crack bolt') && !(a.type === 'star' && see(a, 'yellow', 'red', 'pink')) && a.scl !== 'black' && a.mark !== 'tear']
+];
+const LEGALL = LEGS.concat(ODDS), looseOf = a => { const l = LOOSE.find(l => l[1](a)); return l ? 'l-' + l[0] : null; };
+/* まつ毛・眉・勢いで決まる特異な眼よりも、元ネタのある眼を先にする */
+const legOf = a => a.sp ? isC(a.sp, 'matsuge mayu bousou') ? looseOf(a) : null : LEGALL.find(id => AB[id].cond(a)) || looseOf(a);
 /* 奥義：ふだんは出ない。能力ごとに「眼の形」か「目のまわり」の条件が一つだけ決まっていて、それに合う眼を描いたときだけ発動する（ふつうに描いて約7%） */
 const OGI = { eye: { maru: '見のがすまいと、大きく見ひらいたとき', kire: '涼しい顔で、細く流したとき', tsuri: '目じりが、天をさしたとき', tare: 'やさしく、ほほえんだとき', neko: '気まぐれな獣の形になったとき', jito: 'うたがって、半分とじたとき', ikari: '怒りが、頂点に達したとき' }, mark: { lash: '長いまつ毛が、風を起こしたとき', tear: '涙が、ひとすじこぼれたとき', blood: '涙が、赤く染まったとき', paint: '戦化粧をして、舞台に立ったとき', bag: '眠れない夜を、いくつもこえたとき', brow: '眉に、覚悟が宿ったとき', scar: '古い傷が、ひらいたとき', vein: 'こめかみに、力がみなぎったとき', third: 'もうひとつの眼が、ひらいたとき' } };
 const OGILEG = { kokuyou: 'eye:kire', utsushi: 'eye:ikari', tsukiyume: 'eye:jito', kamigakushi: 'mark:bag', rokkai: 'eye:maru', zenkei: 'eye:tsuri', muryou: 'eye:neko', shisen: 'mark:brow', ourei: 'eye:tare', hifun: 'mark:blood', kurai: 'mark:vein', jaryu: 'eye:kire', mekkyaku: 'mark:scar', ippun: 'mark:paint', nenkyoku: 'mark:lash', tokikui: 'mark:tear', kokusei: 'mark:third', ichibanboshi: 'eye:tare', tentei: 'eye:ikari', jumyou: 'mark:tear', shakushi: 'eye:maru', oushou: 'eye:tsuri', higan: 'eye:neko', rokumoku: 'mark:paint', kamen: 'mark:third', ishihime: 'eye:jito', ragan: 'mark:lash', jisho: 'mark:vein', rokudou: 'mark:bag', kakumi: 'mark:blood', sokutei: 'mark:brow', nichirin: 'mark:scar', isukumi: 'mark:tear', seigan: 'eye:neko', hayabusa: 'eye:maru', senki: 'eye:kire', youko: 'mark:lash', ichibetsu: 'mark:brow', ichini: 'eye:tare', mabushi: 'eye:tsuri', munamoto: 'eye:tare', kafun: 'eye:jito', tamanegi: 'eye:jito', rougan: 'mark:bag', nemuke: 'eye:kire', nefuda: 'eye:tsuri', kigen: 'eye:maru', denchi: 'eye:neko', jimaku: 'eye:tare', adana: 'eye:ikari', neguse: 'eye:tare', kutsuhimo: 'eye:jito', kuuseki: 'eye:tsuri', kaori: 'mark:paint', sakasa: 'eye:ikari', mozaiku: 'eye:kire', kohaku: 'mark:blood', tobidasu: 'mark:scar', chuui: 'eye:maru', futon: 'mark:vein', amagasa: 'eye:neko', tokubai: 'eye:kire', fukukaburi: 'eye:tsuri', netabare: 'mark:brow', bangohan: 'eye:neko', denpa: 'eye:jito', mewaratte: 'mark:third', mitsumeau: 'mark:paint', futatsugi: 'mark:blood', pinto: 'eye:maru' };
@@ -1093,9 +1130,12 @@ function ogiOf(id) {
   if (id === 'h-mike') return ogiMemo[id] = ['mark', 'third'];
   const free2 = t => ['black', 'white', 'red', 'yellow'].every(c => c === a.color || legOf({ ...t, acc: c, eye: 'std', mark: 'none' }) || !legOf({ ...t, acc: c }));   // その条件のせいで化けるものだけを見る
   for (let i = 0; i < L.length * 2; i++) { const o = L[(h + i * 5) % L.length]; if (free) return ogiMemo[id] = o;   // その条件をみたすと伝承・変わり眼に化けてしまうものは、さける
-    const t = { base: a.color, color: a.color, type: a.type, pupil: { plain: 'human', slit: 'dragon', goat: 'demon', blank: 'god', twin: 'many', swarm: 'many' }[a.type] || 'sigil', eye: 'std', scl: 'white', mark: 'none', rhy: 'hand', den: 1, siz: 2, [o[0]]: o[1] }; if (!legOf({ ...t, acc: null }) && (free2(t) || i >= L.length)) return ogiMemo[id] = o; }
+    const LG = t => legOf({ ...t, acc: null }) && !COLS.some(c => c !== a.color && !legOf({ ...t, acc: c }));   // 元ネタの色と紋様は、差し色しだいでこの力にもどる。どの差し色でももどれない条件はさける
+    const t = { base: a.color, color: a.color, type: a.type, pupil: { plain: 'human', slit: 'dragon', goat: 'demon', blank: 'god', twin: 'many', swarm: 'many' }[a.type] || 'sigil', eye: 'std', scl: 'white', mark: 'none', rhy: 'hand', den: 1, siz: 2, [o[0]]: o[1] }; if (!LG(t) && (free2(t) || i >= L.length)) return ogiMemo[id] = o; }
   return ogiMemo[id] = OGIK[h % OGIK.length];
 }
+/* 色×紋様の力のうち、ふつうに描くと伝承の眼になるもの：どの差し色をまぜれば出るか */
+const mixOf = id => { const x = AB[id]; if (!x || !x.type || x.leg) return null; const t = { base: x.color, color: x.color, type: x.type, pupil: { plain: 'human', slit: 'dragon', goat: 'demon', blank: 'god', twin: 'many', swarm: 'many' }[x.type] || 'sigil', eye: 'std', scl: 'white', mark: 'none', rhy: 'hand', den: 1, siz: 2, acc: 'black' }; const l = legOf(t); if (!l) return null; const c = ['green', 'orange', 'yellow', 'brown', 'cyan', 'purple', 'pink', 'blue', 'red', 'white'].find(c => c !== x.color && !legOf({ ...t, acc: c, see: [x.color, c] })); return c ? JP[c] : null; };
 const ogiHit = (id, a) => { const [k, v] = ogiOf(id); return a[k] === v; }, ogiHint = id => { const [k, v] = ogiOf(id); return OGI[k][v]; };
 
 /* ============================================================
@@ -1220,7 +1260,8 @@ function progress(r, ops, ms) {
   const subs = r.subs || [], g = [], sig = sigOf(ops, SH) + subs.map(s => s.slot + sigOf(s.ops, s.art.sh)).join(''); for (const s of subs) s.ogi = ogiHit(s.main, s.a);
   const turn = s => { r.main = 'h-' + s; r.a.sp = r.main; r.flip = null; };
   if (r.x) { r.main = r.x; r.a.sp = r.x; r.flip = null; } if (sig === P.sig) { if (P.sigSec) turn(P.sigSec); r.ogi = ogiHit(r.main, r.a); r.deep = deepOf(P.cnt[r.main] || 0); for (const s of subs) s.deep = deepOf(P.cnt[s.main] || 0); return { g, same: 1 }; } P.sig = sig;
-  const sec = P.sigSec = r.x ? null : findSecret(r, ops, ms); if (sec) turn(sec);
+  const sec = P.sigSec = r.x || (AB[r.main] || {}).leg === 1 ? null :   // 伝承の眼は、描く速さや回数の秘眼に横取りさせない
+     findSecret(r, ops, ms); if (sec) turn(sec);
   P.n++; P.c.play = P.n; const t = dayKey(); if (!P.days.includes(t)) P.days.push(t);
   if (sec && !P.sec[sec]) { P.sec[sec] = 1; g.push('秘眼'); } else if (!sec && !found[r.main]) g.push('新しい能力');
   r.ogi = ogiHit(r.main, r.a); if (r.ogi && !P.ogi[r.main]) { P.ogi[r.main] = 1; g.push('新しい奥義'); }
@@ -2011,7 +2052,7 @@ function gallery() {
   $('gTab').innerHTML = '<span></span>' + COLS.map(c => `<i style="--c:${CR[c][2]}">${CR[c][4]}</i>`).join('') + TYPES.map(t => `<span>${t[2]}</span>` + COLS.map(c => { const k = c + '-' + t[0], q = found[k]; return `<button data-k="${k}" class="${q ? 'on' : ''}${P.ogi[k] ? ' og' : ''}" style="--c:${CR[c][2]}" aria-label="${JP[c]}・${t[2]}${q ? '　' + AB[k].core : '　まだ見ていない'}">${q ? t[1] : ''}</button>`; }).join('')).join('');
   $('gGrid').innerHTML = SPECIAL.map(k => { const a = AB[k], q = found[k]; return q ? `<button data-k="${k}">${q.img ? `<img src="${q.img}" alt="あなたが描いた${a.core}">` : ''}<b>${a.core}</b>${a.kind}系</button>` : `<div><svg viewBox="0 0 100 80" fill="none" stroke="#6b6478" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M14 40 Q50 62 86 40"/></svg><b>？？？</b>${a.hint}</div>`; }).join('');
 }
-$('xoGrid').onclick = $('xtGrid').onclick = $('lGrid').onclick = $('oGrid').onclick = $('hGrid').onclick = $('gTab').onclick = $('gGrid').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const a = AB[b.dataset.k], q = found[a.id]; $('gBody').innerHTML = q ? `${q.img ? `<img src="${q.img}" alt="">` : ''}<h3>${a.core}</h3><p>${a.kana}　${a.kind}系</p><p>「${a.say}」</p><p>${a.desc}</p>${P.ogi[a.id] ? `<p>奥義${a.waza ? `「${a.waza}」<br>${a.wazaT}` : 'を見つけました'}</p>` : `<p>奥義の手がかり：${ogiHint(a.id)}</p>`}<p>描き方：${a.hint}</p><button class="btn" id="gX">閉じる</button>` : `<h3>？？？</h3><p>${a.kind}系の、まだ見ぬ力。</p><p>描き方：${a.hint}</p><button class="btn" id="gX">閉じる</button>`; $('gMore').classList.remove('hidden'); $('gX').onclick = () => $('gMore').classList.add('hidden'); $('gX').focus(); };
+$('xoGrid').onclick = $('xtGrid').onclick = $('lGrid').onclick = $('oGrid').onclick = $('hGrid').onclick = $('gTab').onclick = $('gGrid').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const a = AB[b.dataset.k], q = found[a.id]; $('gBody').innerHTML = q ? `${q.img ? `<img src="${q.img}" alt="">` : ''}<h3>${a.core}</h3><p>${a.kana}　${a.kind}系</p><p>「${a.say}」</p><p>${a.desc}</p>${P.ogi[a.id] ? `<p>奥義${a.waza ? `「${a.waza}」<br>${a.wazaT}` : 'を見つけました'}</p>` : `<p>奥義の手がかり：${ogiHint(a.id)}</p>`}<p>描き方：${a.hint}</p><button class="btn" id="gX">閉じる</button>` : `<h3>？？？</h3><p>${a.kind}系の、まだ見ぬ力。</p><p>描き方：${a.hint}</p>${mixOf(a.id) ? `<p>そのまま描くと伝承の眼になりやすい組み合わせです。瞳に「${mixOf(a.id)}」を少しまぜると、こちらが出ます。</p>` : ''}<button class="btn" id="gX">閉じる</button>`; $('gMore').classList.remove('hidden'); $('gX').onclick = () => $('gMore').classList.add('hidden'); $('gX').focus(); };
 $('gMore').onclick = e => { if (e.target === $('gMore')) $('gMore').classList.add('hidden'); };
 
 /* ---- タイトルの眼：お手本の眼が、まばたきのたびに変わる ---- */
@@ -2041,7 +2082,7 @@ $('bImg').onclick = saveImg; $('bX').onclick = shareX; $('skip').onclick = e => 
 let typed = ''; const fxS = $('sFx'); fxS.addEventListener('pointerdown', e => { if (e.target.id !== 'skip') { e.preventDefault(); press(true); } }); ['pointerup', 'pointercancel', 'blur'].forEach(k => window.addEventListener(k, () => press(false))); fxS.addEventListener('contextmenu', e => e.preventDefault());
 window.addEventListener('keydown', e => { if (e.key === 'Escape') { $('gMore').classList.add('hidden'); $('sheet').classList.add('hidden'); } if (e.key.length === 1) { typed = (typed + e.key.toLowerCase()).slice(-6); if (typed === 'kaigan') deed('type'); } if (mode && ['hold', 'wake'].includes(mode.k) && !(e.repeat && mode.k !== 'hold') && (e.key === ' ' || e.key === 'Enter') && document.activeElement !== $('skip')) { e.preventDefault(); press(true); } if (cur === 'sDraw' && (e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); $('undo').click(); } }); window.addEventListener('keyup', () => press(false));
 /* 確認用（tests/ から使う） */
-window.__kg = { D, EY, XODD, XTRI, xOf, applyMode, modeUI, sigOf, pickEye, readAll, volleys, team, resetAll, get ART() { return ART; }, features, infer, read, judge, TYPES, COLS, SPECIAL, PUPIL, EYE, SCL, MARK, RHY, DEN, SIZ, OGI, ogiOf, ogiHit, ogiHint, analyze, render, mk, makeArt, drawOpen, drawHold, drawCard, drawPair, AB, ORDER, CR, nameOf, pen, circ, fil, poly2, lashes, circlePts, EC, get LID() { return LID; }, get SH() { return SH; }, SHAPES, makeShape, useShape, bz, W, H, DEMO, SECRETS, LEGS, ODDS, LEGALL, finisher, WT, WE, WR, WS, WP, FX, ENDS, HITS, plan, drawBattle, battleCues, FINT, legOf, OGIK, DEEDS, UNLOCKS, FOES, PLACES, VOICE, voiceN, OGIEND, findSecret, progress, drawWake, drawStage, deed, checkOpen, pickStage, titleUI, saveP, buildTools, shapeUI, unlocked, has, gallery, tab, sideOf, get P() { return P; }, set P(v) { P = v; }, get P0() { return JSON.parse(JSON.stringify(P0)); }, get Q() { return Q; }, setNow(f) { nowF = f; }, setFoe(f, p) { FOE = f; if (p) PLACE = p; }, D2: LY2, setR(r, a) { R = r; ART = a; V = r; setAc(r.color); }, get R() { return R; }, get mode() { return mode; }, result, show, btns, redraw };
+window.__kg = { D, EY, XODD, XTRI, xOf, applyMode, modeUI, sigOf, pickEye, readAll, volleys, team, resetAll, get ART() { return ART; }, features, infer, read, judge, TYPES, COLS, SPECIAL, PUPIL, EYE, SCL, MARK, RHY, DEN, SIZ, OGI, ogiOf, mixOf, ogiHit, ogiHint, analyze, render, mk, makeArt, drawOpen, drawHold, drawCard, drawPair, AB, ORDER, CR, nameOf, pen, circ, fil, poly2, lashes, circlePts, EC, get LID() { return LID; }, get SH() { return SH; }, SHAPES, makeShape, useShape, bz, W, H, DEMO, SECRETS, LEGS, ODDS, LEGALL, finisher, WT, WE, WR, WS, WP, FX, ENDS, HITS, plan, drawBattle, battleCues, FINT, legOf, OGIK, DEEDS, UNLOCKS, FOES, PLACES, VOICE, voiceN, OGIEND, findSecret, progress, drawWake, drawStage, deed, checkOpen, pickStage, titleUI, saveP, buildTools, shapeUI, unlocked, has, gallery, tab, sideOf, get P() { return P; }, set P(v) { P = v; }, get P0() { return JSON.parse(JSON.stringify(P0)); }, get Q() { return Q; }, setNow(f) { nowF = f; }, setFoe(f, p) { FOE = f; if (p) PLACE = p; }, D2: LY2, setR(r, a) { R = r; ART = a; V = r; setAc(r.color); }, get R() { return R; }, get mode() { return mode; }, result, show, btns, redraw };
 </script>
 </body>
 </html>
