@@ -8,7 +8,7 @@ const secrets = async b => {
     const k = __kg, { pen, circ, fil, EC, poly2 } = k, at = (x, y) => new Date(2026, x - 1, y, 13), K = '#17141b', out = {}, base = [circ(K, 14, 150), fil('#e0182d', 456, 380), circ(K, 20, 30), fil(K, 456, 474)], black = [circ(K, 14, 150), circ(K, 20, 40), fil(K, 456, 474)];
     const go = (id, ops, { now = at(6, 15), ms = 6e4, n = 0, recent = [], shape = 'std' } = {}) => { k.useShape(k.makeShape(shape)); k.setNow(() => now); k.P = Object.assign(k.P0, { n, recent }); const r = k.analyze(k.render(ops).c, ops), s = k.findSecret(r, ops, ms); out[id] = [s, r.main, r.f.colors.join(), r.f.hues.join(), r.f.pupils]; k.useShape(k.makeShape('std')); return r; };
     const dot = (c, s, x, y, sym = 1) => pen(c, s, [[x, y], [x + .1, y]], sym), blade = [];
-    go('ushimitsu', base, { now: new Date(2026, 5, 15, 2, 20) }); go('asayake', base, { now: new Date(2026, 5, 15, 5, 20) }); go('itten', [dot(K, 24, 456, 474)]);
+    go('itten', [dot(K, 24, 456, 474)]);
     { const s = []; for (let i = 0; i <= 260; i++) { const a = i / 260 * Math.PI * 7, r = 8 + i / 260 * 140; s.push([456 + Math.cos(a) * r, 474 + Math.sin(a) * r]); } go('hitofude', [pen('#8a3be0', 12, s)]); }
     go('senpitsu', [...base, ...Array.from({ length: 100 }, (_, i) => dot(K, 6, 300 + i * 3, 700))]); go('shoseki', [circ(K, 14, 100), { tool: 'erase', color: K, size: 400, sym: 1, pts: poly2([[200, 474], [700, 474]]) }]);
     go('awasekagami', [0, 1, 2, 3].map(i => pen('#e0182d', 14, poly2([[456 + 20 + i * 26, 400], [456 + 20 + i * 26, 540]]), -1))); go('shippu', base, { ms: 4000 }); go('jukkou', base, { ms: 4e5 });
@@ -20,10 +20,10 @@ const secrets = async b => {
     go('yottsume', [[390, 420], [522, 420], [390, 530], [522, 530]].flatMap(([x, y]) => [circ(K, 10, 40, x, y), fil(K, x, y)]));
     { const q = (c, r) => pen(c, 26, poly2([[456, 474], [456 + Math.cos(r) * 145, 474 + Math.sin(r) * 145]])); const bl = (c, i) => { const a = i * Math.PI / 2 - Math.PI / 2, u = (r, d) => [456 + Math.cos(a + d) * r, 474 + Math.sin(a + d) * r]; return [pen(c, 8, poly2([u(20, -.6), u(80, -.28), u(148, 0), u(80, .28), u(20, .6), u(20, -.6)])), fil(c, ...u(70, 0))]; }; go('hyouen', [...bl('#e0182d', 0), ...bl('#35cdf0', 1), ...bl('#e0182d', 2), ...bl('#35cdf0', 3)]); }
     go('shoshin', black, { n: 40 }); { const m = go('_', base).main; go('ichizu', base, { recent: [m, m] }); go('toiro', base, { recent: [...'abcdefghi'] }); }
-    { const m = [circ('#ffcc1f', 10, 110), fil('#ffcc1f', 456, 474), { tool: 'erase', color: K, size: 190, sym: 1, pts: [[510, 440], [510.1, 440]] }]; let d = +at(6, 1); while (!k.fullMoon(d)) d += 864e5 / 2; go('mangetsu', m, { now: new Date(d) }); }
-    for (const [id, m, d] of [['hatsuhi', 1, 2], ['nyannyan', 2, 22], ['usotsuki', 4, 1], ['tanabata', 7, 7], ['kasou', 10, 31], ['seiya', 12, 24], ['joya', 12, 31]]) go(id, base, { now: at(m, d) }); delete out._; return { out, all: k.SECRETS.map(s => s[0]) };
+    delete out._; return { out, all: k.SECRETS.map(s => s[0]) };
   });
   for (const id of got.all) ok(got.out[id] && got.out[id][0] === id, `秘眼 ${id} に届く` + (got.out[id] && got.out[id][0] === id ? '' : ' ' + JSON.stringify(got.out[id])));
+  const cal = await p.evaluate(() => { const k = __kg, o = [k.circ('#17141b', 14, 150), k.fil('#e0182d', 456, 380)], r = k.analyze(k.render(o).c, o), bad = []; k.P = k.P0; for (let d = 0; d < 366; d++) for (const h of [0, 2, 5, 12]) { k.setNow(() => new Date(2026, 0, 1 + d, h)); if (k.findSecret(r, o, 6e4)) bad.push(d); } return bad.length; }); ok(!cal, '一年のどの日・時刻でも、ふつうの眼は秘眼にならない');
   const leak = await p.evaluate(src => { const k = __kg, S = eval('(' + src + ')'); k.setNow(() => new Date(2026, 5, 15, 13)); k.P = k.P0; return S(k, 1).map(([w, ops]) => [w, k.findSecret(k.analyze(k.render(ops).c, ops), ops, 6e4)]).filter(a => a[1]); }, samples.toString());
   ok(leak.length <= 4, 'ふつうの眼が秘眼に化けない ' + JSON.stringify(leak)); ok(!p.errs.length, 'エラーなし ' + p.errs);
 };
