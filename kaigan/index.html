@@ -116,7 +116,7 @@ footer{text-align:center;font-size:11.5px;color:#8f889b;padding:18px 16px 26px;l
 #hold{position:absolute;left:0;right:0;bottom:11%;text-align:center;color:#fff;font-family:var(--min);font-weight:800;font-size:24px;letter-spacing:.14em;pointer-events:none;text-shadow:0 2px 12px #000}
 #hold small{display:block;font-family:var(--sans);font-weight:400;font-size:13px;letter-spacing:.04em}
 #cut{position:absolute;inset:0;pointer-events:none;color:#fff;font-family:var(--min);font-weight:800}
-#cutSay{position:absolute;left:0;right:0;bottom:15%;text-align:center;font-size:clamp(22px,6.4vw,42px);padding:0 16px;text-shadow:0 0 18px #000,0 2px 4px #000}
+#cutSay{text-wrap:balance;word-break:auto-phrase;position:absolute;left:0;right:0;bottom:15%;text-align:center;font-size:clamp(22px,6.4vw,42px);padding:0 16px;text-shadow:0 0 18px #000,0 2px 4px #000}
 #cutName{position:absolute;left:0;right:0;top:11%;text-align:center;font-size:clamp(38px,11.5vw,92px);line-height:1.15;text-shadow:0 0 26px var(--ac),0 3px 8px #000}
 #cutName small{display:block;font-size:clamp(13px,3.6vw,20px);letter-spacing:.3em}
 .pop{animation:pop .4s cubic-bezier(.2,1.6,.4,1) both}
@@ -1083,7 +1083,7 @@ const UNLOCKS = [
   ['pl:umi', '海', '舞台', '月の海', '波の上に、もうひとつの眼が映る。', '称号を集めていると、潮の音がする', (n, d) => d >= 8],
   ['pl:uchu', '宙', '舞台', '星のない場所', '空気がないので、悲鳴は聞こえない。', '奥義を放った者が、うっかり飛び出す', () => P.deed.oku1],
   ['pl:arano', '荒', '舞台', '赤い月の荒野', '月のほうが、こちらを見ている。', '見てはいけない眼を、見た者だけが迷いこむ', () => P.deed.sec1],
-  ['waku', '銀', '共有画像', '銀の枠', 'Xで見せる画像に、銀の枠がつく。', '称号を、もっと集める', (n, d) => d >= 12],
+  ['waku', '銀', '共有画像', '銀の枠', 'シェアする画像に、銀の枠がつく。', '称号を、もっと集める', (n, d) => d >= 12],
   ['pl:shiro', '城', '舞台', '天守の夜', '殿さまは、もう逃げた。', '長く通った者に、門がひらく', n => n >= 30],
   ['end', '終', '終わり', 'はじまりの眼', 'ここから先は、きみのほうが、見る側だ。共有画像の枠が、金になる。', 'たくさん描いて、たくさん見つけた、その先', (n, d) => n >= 50 && d >= 16]
 ];
@@ -1137,13 +1137,14 @@ const DEEPN = [1, 3, 6], DEEPS = ['', '深化', '極'];
 const deepOf = n => n >= 6 ? 2 : n >= 3 ? 1 : 0;
 
 /* ---- 進み具合 ---- */
-const P0 = { n: 0, cnt: {}, sec: {}, deed: {}, ogi: {}, open: {}, c: {}, days: [], recent: [], foes: {}, pl: {}, ev: {}, sig: '' };
+const P0 = { n: 0, cnt: {}, sec: {}, deed: {}, ogi: {}, open: {}, news: [], c: {}, days: [], recent: [], foes: {}, pl: {}, ev: {}, sig: '' };
 let P = P0, Q = [], nowF = () => new Date();
 const dayKey = () => { const d = nowF(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
-const has = k => !!P.open[k], unlocked = pre => UNLOCKS.filter(u => u[0].startsWith(pre) && P.open[u[0]]).map(u => u[0].slice(pre.length));
+/* P.news は、開いたけれどまだお披露目していないもの。お披露目するまでは、舞台にも図鑑にも出さない */
+const has = k => !!P.open[k] && !P.news.includes(k), unlocked = pre => UNLOCKS.filter(u => u[0].startsWith(pre) && has(u[0])).map(u => u[0].slice(pre.length));
 const saveP = () => store.set('prog', P);
 /* 条件に届いた隠し要素を開く */
-function checkOpen() { const d = Object.keys(P.deed).length; for (const u of UNLOCKS) if (!P.open[u[0]] && u[6](P.n, d)) { P.open[u[0]] = 1; Q.push({ small: `隠されていた${u[2]}`, kan: u[1], name: u[3], text: u[4] }); } }
+function checkOpen() { const d = Object.keys(P.deed).length; for (const u of UNLOCKS) if (!P.open[u[0]] && u[6](P.n, d)) { P.open[u[0]] = 1; P.news.push(u[0]); } }
 function deed(id, quiet) { if (P.deed[id] || !DEED[id]) return 0; P.deed[id] = 1; if (!quiet) { toast(`称号「${DEED[id][1]}」を手に入れた`); checkOpen(); } saveP(); return 1; }
 const bump = (k, n, id) => { P.c[k] = (P.c[k] || 0) + 1; if (P.c[k] >= n) deed(id); else saveP(); };
 function findSecret(r, ops, ms) { const c = { a: r.a, f: r.f, ops, main: r.main, core: r.core, ms, n: P.n + 1, recent: P.recent }; const s = SECRETS.find(s => !(s[8] && P.sec[s[0]]) && s[9](c)); return s ? s[0] : null; }
@@ -1540,6 +1541,13 @@ function world(c, E, hy, v) {
   glowD(c, w / 2, E.gy - 16 * u, 58 * u, mix(E.col, '#ffffff', .15), .5); c.strokeStyle = rgba(E.col, .15); c.lineWidth = .35 * u; c.beginPath(); for (let i = -9; i <= 9; i++) { c.moveTo(w / 2 + i * 1.6 * u, hy); c.lineTo(w / 2 + i * 34 * u, h * 1.15); } c.stroke();
   for (let i = 0; i < 9; i++) { const z = 1 - ((v + i / 9) % 1), y = hy + (h - hy) * .13 / (z + .1); if (y > h * 1.2) continue; c.fillStyle = rgba(E.col, .05 + (1 - z) * .16); c.fillRect(-w, y, w * 3, (.12 + (1 - z) * .7) * u); }
 }
+/* 舞台のお披露目：まぶたが開くと、新しい景色が広がる */
+const STAGE_COL = { machi: 'yellow', sakura: 'pink', umi: 'cyan', uchu: 'blue', arano: 'red', shiro: 'purple' };
+function drawStage(c, w, h, t, pl) {
+  const k = STAGE_COL[pl] || 'gray', u = Math.min(w * 1.8, h * .98) / 100 * 1.45, hy = h * .7, E = { w, h, u, gy: h * .95, tx: w / 2, ey: h, col: CR[k][2], dark: CR[k][3], t }, z = calm ? 1.04 : 1.22 - .18 * ease(K(t, .2, 3.4)), old = PLACE; PLACE = pl;
+  c.save(); c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.translate(w / 2, hy); c.scale(z, z); c.translate(-w / 2, -hy); world(c, E, hy, calm ? 0 : t * .06); air(c, E, k); c.restore(); PLACE = old;
+  const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(.36, 'rgba(0,0,0,.1)'); g.addColorStop(.72, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.6)'); c.fillStyle = g; c.fillRect(0, 0, w, h); lidsPov(c, w, h, ease(K(t, .15, .8)));
+}
 /* 止め絵：命中の一瞬だけ、色のない影になる */
 function impact(c, E, k, o = {}) { const A = k < .52, bg = calm ? mix(E.dark, E.col, .35) : A ? '#fff' : '#08060c', fg = calm ? '#0d0a12' : A ? '#08060c' : E.col, y = E.gy - 22 * E.u; c.fillStyle = bg; c.fillRect(-E.w, -E.h, E.w * 3, E.h * 3); focus(c, E, E.tx, y, 24 * E.u, 1, fg, 70, o.seed || 0); tgt(c, E, { sx: 1.16 + k * .08, sy: 1.16 + k * .08, r: (o.r || .12), y: 3, x: Math.sin(k * 40) * (calm ? 0 : 1.6), img: MON(fg, bg, null) }); c.save(); c.translate(E.tx, y); c.rotate(o.a || -.5); c.fillStyle = calm ? '#fff' : A ? E.col : '#fff'; c.beginPath(); c.moveTo(-E.h, 0); c.lineTo(0, -2.2 * E.u); c.lineTo(E.h, 0); c.lineTo(0, 2.2 * E.u); c.fill(); c.restore(); }
 const lidsPov = (c, w, h, o) => { if (o >= 1) return; const H = h * .62 * (1 - o); c.fillStyle = '#000'; for (const s of [1, -1]) { c.beginPath(); const y = s > 0 ? 0 : h; c.moveTo(-9, y - s * 9); c.lineTo(-9, y + s * H * 1.05); c.quadraticCurveTo(w / 2, y + s * (H - h * .16 * o * (1 - o) * 4), w + 9, y + s * H * 1.05); c.lineTo(w + 9, y - s * 9); c.fill(); } };
@@ -1726,6 +1734,11 @@ const draw1 = a => a[Math.random() * a.length | 0];
 function pickStage() { FOE = draw1(Object.keys(FOES).filter(k => k !== P.foe)); P.foe = FOE; P.foes[FOE] = 1; const all = ['yama', ...unlocked('pl:')], n = all.filter(k => !P.pl[k]); PLACE = n.length ? n[0] : draw1(all); P.pl[PLACE] = 1; }
 /* 演出がひととおり終わったら：目覚めたものがあれば一つずつ見せてから、結果へ */
 function finish() { if (Q.length) return wake(Q.shift(), finish); fxClose(); result(); }
+/* 結果画面をはなれるとき（とタイトルから描きはじめるとき）に、開いた隠し要素を一つずつ見せてから進む */
+function leave(go) {
+  const id = P.news[0]; if (!id) { if (mode) fxClose(); return go(); } const u = UNLOCKS.find(x => x[0] === id), pl = id.startsWith('pl:') ? id.slice(3) : ''; audio(); let cv = null; if (!pl && R && ART) { cv = mk(1200, 675); drawCard(cv.getContext('2d'), id); }
+  wake({ small: pl ? '新しい舞台がひらいた' : '隠し要素がひらいた', kan: u[1], name: u[3], text: u[4], pl, cv, col: id === 'waku' ? '#c9ced8' : id === 'end' ? '#e8c15a' : null, len: 7 }, () => { P.news.shift(); saveP(); leave(go); });
+}
 function wake(it, then) { fxOpen(); $('hold').classList.add('hidden'); mode = { k: 'wake', it, then, t0: performance.now() }; loop(); }
 const pop = (a, b) => { $('cutName').innerHTML = a; $('cutSay').textContent = b || ''; ['cutName', 'cutSay'].forEach(k => { $(k).classList.remove('pop'); $(k).offsetHeight; $(k).classList.add('pop'); }); };
 function fxClose() { cancelAnimationFrame(raf); mode = null; $('sFx').classList.add('hidden'); $('hold').classList.add('hidden'); document.body.style.overflow = ''; }
@@ -1758,7 +1771,7 @@ function loop() {
     const t = m.t = m.fix != null ? m.fix : (now - m.t0) / 1000;
     if (m.k === 'open') { drawOpen(g, w, h, t); if (t > 1.75 && !m.s1) { m.s1 = 1; sCut(); cutText(); } if (t > 3.7) { startFx(); return loop(); } }
     if (m.k === 'fx') { const B = m.B || (m.B = m.ogi ? { ...R, a: { ...R.a, den: 3 }, deep: 2, fin: R.fin.end } : { ...R, ogi: 0, fin: null }), L = m.L || (m.L = plan(B)); if (!m.cue) m.cue = battleCues(B, BS); drawBattle(g, w, h, t, B, ART); while (m.cue.length && t >= m.cue[0][0]) m.cue.shift()[1](); if (t > L.len) return finish(); }
-    if (m.k === 'wake') { const c = m.it.col || CR[R ? R.color : 'red'][2]; drawWake(g, w, h, t, m.it, c); if (t > .35 && !m.s1) { m.s1 = 1; sOpen(); pop(`<small>${m.it.small}</small>${m.it.name}`, m.it.text); } if (t > (m.it.len || 4.4)) return m.then(); }
+    if (m.k === 'wake') { const c = m.it.col || CR[R ? R.color : 'red'][2]; if (m.it.pl) drawStage(g, w, h, t, m.it.pl); else if (m.it.cv) { g.fillStyle = '#08060c'; g.fillRect(0, 0, w, h); const q = ease(K(t, .2, .7)), W1 = Math.min(w * .92, h * .6), H1 = W1 * 675 / 1200; glowD(g, w / 2, h / 2, W1 * .8, m.it.col, .5 * q); g.globalAlpha = q; g.drawImage(m.it.cv, (w - W1) / 2, h * .465 - H1 / 2 + (1 - q) * 30, W1, H1); g.globalAlpha = 1; } else drawWake(g, w, h, t, m.it, c); if (t > .35 && !m.s1) { m.s1 = 1; sOpen(); pop(`<small>${m.it.small}</small>${m.it.name}`, m.it.text); } if (t > (m.it.len || 4.4)) return m.then(); }
   }
   raf = requestAnimationFrame(loop);
 }
@@ -1802,7 +1815,7 @@ function resLoop() { if (cur !== 'sRes' || mode) return; if (performance.now() -
 
 /* ---- 画像と共有 ---- */
 let cardBlob = null;
-function drawCard(g) {
+function drawCard(g, frame = has('end') ? 'end' : has('waku') ? 'waku' : '') {
   const col = CR[R.color][2], dk = CR[R.color][3], n = nameOf(R), a = AB[R.main]; g.fillStyle = '#0b090f'; g.fillRect(0, 0, 1200, 675);
   face(g, 0, 0, 1200, 417, dk, dk); drawPair(g, 0, 0, 1200, 417, ART, { glow: .14, col, dy: 6 }); g.fillStyle = col; g.fillRect(0, 417, 1200, 6); g.save(); g.translate(0, 45);
   g.textBaseline = 'alphabetic'; g.textAlign = 'left'; const f = (s, w = 800) => g.font = `${w} ${s}px ${MIN}`;
@@ -1812,7 +1825,7 @@ function drawCard(g) {
   g.textAlign = 'center'; R.ax.forEach((x, i) => { const X = 786 + i % 5 * 74, Y = 396 + (i / 5 | 0) * 92; g.fillStyle = '#1c1922'; g.fillRect(X, Y, 66, 84); g.strokeStyle = '#4a4354'; g.lineWidth = 2; g.strokeRect(X, Y, 66, 84); f(42); g.fillStyle = col; g.fillText(x.kan, X + 33, Y + 47); f(12, 600); g.fillStyle = '#c9c3d4'; g.fillText(x.item, X + 33, Y + 72); });
   f(20, 600); g.fillStyle = '#c9c3d4'; g.textAlign = 'right'; g.fillText('開眼｜目を描いて、特殊能力に目覚める', 1144, 606); g.restore();
   if (a.secret) { g.textAlign = 'right'; f(30); g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,.7)'; g.strokeText('秘眼', 1160, 52); g.fillStyle = '#ffd766'; g.fillText('秘眼', 1160, 52); }
-  if (has('end') || has('waku')) { g.strokeStyle = has('end') ? '#e8c15a' : '#c9ced8'; g.lineWidth = 10; g.strokeRect(5, 5, 1190, 665); }
+  if (frame) { g.strokeStyle = frame === 'end' ? '#e8c15a' : '#c9ced8'; g.lineWidth = 10; g.strokeRect(5, 5, 1190, 665); }
 }
 let cardJob = null; const prepareCard = () => (cardJob = makeCard().catch(() => {}));
 async function makeCard() { cardBlob = null; const me = R, n = nameOf(R), a = AB[R.main]; try { if (document.fonts) await Promise.race([Promise.all([600, 800].map(w => document.fonts.load(`${w} 40px "Shippori Mincho"`, n.name + finisher(R).name + '奥義' + n.kana + a.say + a.kind + R.seal + ITEMS.join('') + '条件がそろったを覚ます開眼｜目を描いて、特殊能力に目覚める系・「」第一二三四五極契約書跪け'))), wait(2500)]); } catch (e) {} if (me !== R) return; const c = mk(1200, 675); drawCard(c.getContext('2d')); const b = await new Promise(k => c.toBlob(k, 'image/png')); if (me === R) cardBlob = b; }
@@ -1877,16 +1890,16 @@ function titleLoop() { if (cur === 'sTitle' && !mode) { const cv = $('tEye'), w 
 /* ---- 配線 ---- */
 P = Object.assign(JSON.parse(JSON.stringify(P0)), store.get('prog', {}));
 /* なくなった能力の記録を片づける */
-{ const no = k => k.startsWith('h-') && !AB[k]; for (const o of [found, P.ogi, P.cnt]) for (const k of Object.keys(o)) if (no(k)) delete o[k]; for (const k of Object.keys(P.sec)) if (!AB['h-' + k]) delete P.sec[k]; if (P.sigSec && !AB['h-' + P.sigSec]) P.sig = P.sigSec = ''; P.recent = P.recent.filter(k => !no(k)); for (const k of ['xp', 'kin', 'eyes', 'win', 'day', 'dayN']) delete P[k]; for (const k of Object.keys(P.deed)) if (!DEED[k]) delete P.deed[k]; checkOpen(); Q.length = 0; }
+{ const no = k => k.startsWith('h-') && !AB[k]; for (const o of [found, P.ogi, P.cnt]) for (const k of Object.keys(o)) if (no(k)) delete o[k]; for (const k of Object.keys(P.sec)) if (!AB['h-' + k]) delete P.sec[k]; if (P.sigSec && !AB['h-' + P.sigSec]) P.sig = P.sigSec = ''; P.recent = P.recent.filter(k => !no(k)); for (const k of ['xp', 'kin', 'eyes', 'win', 'day', 'dayN']) delete P[k]; for (const k of Object.keys(P.deed)) if (!DEED[k]) delete P.deed[k]; const nw = P.news; P.news = []; checkOpen(); P.news = nw; }
 buildTools(); shapeUI(); padInit(); lidLayer(); btns(); sndUI(); show('sTitle'); requestAnimationFrame(titleLoop);
-$('bStart').onclick = () => { audio(); sTick(); show('sDraw'); }; $('bGal').onclick = $('bGal2').onclick = gallery; $('gBack').onclick = () => { show(galFrom); if (galFrom === 'sRes') resLoop(); };
-$('dBack').onclick = $('rTitle').onclick = () => show('sTitle'); $('hintB').onclick = hint; $('go').onclick = start;
-$('bEdit').onclick = () => show('sDraw'); $('bNew').onclick = () => { reset(); show('sDraw'); }; $('bAgain').onclick = () => { bump('encore', 3, 'encore'); fxOpen(); audio(); mode = { k: 'open', t0: performance.now() }; sOpen(); loop(); };
+$('bStart').onclick = () => { audio(); sTick(); leave(() => show('sDraw')); }; $('bGal').onclick = $('bGal2').onclick = gallery; $('gBack').onclick = () => { show(galFrom); if (galFrom === 'sRes') resLoop(); };
+$('dBack').onclick = () => show('sTitle'); $('rTitle').onclick = () => leave(() => show('sTitle')); $('hintB').onclick = hint; $('go').onclick = start;
+$('bEdit').onclick = () => show('sDraw'); $('bNew').onclick = () => leave(() => { reset(); show('sDraw'); }); $('bAgain').onclick = () => { bump('encore', 3, 'encore'); fxOpen(); audio(); mode = { k: 'open', t0: performance.now() }; sOpen(); loop(); };
 $('bImg').onclick = saveImg; $('bX').onclick = shareX; $('skip').onclick = e => { e.stopPropagation(); skip(); };
 let typed = ''; const fxS = $('sFx'); fxS.addEventListener('pointerdown', e => { if (e.target.id !== 'skip') { e.preventDefault(); press(true); } }); ['pointerup', 'pointercancel', 'blur'].forEach(k => window.addEventListener(k, () => press(false))); fxS.addEventListener('contextmenu', e => e.preventDefault());
 window.addEventListener('keydown', e => { if (e.key === 'Escape') { $('gMore').classList.add('hidden'); $('sheet').classList.add('hidden'); } if (e.key.length === 1) { typed = (typed + e.key.toLowerCase()).slice(-6); if (typed === 'kaigan') deed('type'); } if (mode && ['hold', 'wake'].includes(mode.k) && !(e.repeat && mode.k !== 'hold') && (e.key === ' ' || e.key === 'Enter') && document.activeElement !== $('skip')) { e.preventDefault(); press(true); } if (cur === 'sDraw' && (e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); $('undo').click(); } }); window.addEventListener('keyup', () => press(false));
 /* 確認用（tests/ から使う） */
-window.__kg = { D, features, infer, read, judge, TYPES, COLS, SPECIAL, PUPIL, EYE, SCL, MARK, RHY, DEN, SIZ, OGI, ogiOf, ogiHit, ogiHint, analyze, render, mk, makeArt, drawOpen, drawHold, drawCard, drawPair, AB, ORDER, CR, nameOf, pen, circ, fil, poly2, lashes, circlePts, EC, get LID() { return LID; }, get SH() { return SH; }, SHAPES, makeShape, useShape, bz, W, H, DEMO, SECRETS, LEGS, ODDS, LEGALL, finisher, WT, WE, WR, WS, WP, FX, ENDS, HITS, plan, drawBattle, battleCues, FINT, legOf, OGIK, DEEDS, UNLOCKS, FOES, PLACES, VOICE, voiceN, OGIEND, findSecret, progress, drawWake, deed, checkOpen, pickStage, titleUI, saveP, buildTools, shapeUI, unlocked, has, gallery, tab, sideOf, get P() { return P; }, set P(v) { P = v; }, get P0() { return JSON.parse(JSON.stringify(P0)); }, get Q() { return Q; }, setNow(f) { nowF = f; }, setFoe(f, p) { FOE = f; if (p) PLACE = p; }, D2: LY2, setR(r, a) { R = r; ART = a; setAc(r.color); }, get R() { return R; }, get mode() { return mode; }, result, show, btns, redraw };
+window.__kg = { D, features, infer, read, judge, TYPES, COLS, SPECIAL, PUPIL, EYE, SCL, MARK, RHY, DEN, SIZ, OGI, ogiOf, ogiHit, ogiHint, analyze, render, mk, makeArt, drawOpen, drawHold, drawCard, drawPair, AB, ORDER, CR, nameOf, pen, circ, fil, poly2, lashes, circlePts, EC, get LID() { return LID; }, get SH() { return SH; }, SHAPES, makeShape, useShape, bz, W, H, DEMO, SECRETS, LEGS, ODDS, LEGALL, finisher, WT, WE, WR, WS, WP, FX, ENDS, HITS, plan, drawBattle, battleCues, FINT, legOf, OGIK, DEEDS, UNLOCKS, FOES, PLACES, VOICE, voiceN, OGIEND, findSecret, progress, drawWake, drawStage, deed, checkOpen, pickStage, titleUI, saveP, buildTools, shapeUI, unlocked, has, gallery, tab, sideOf, get P() { return P; }, set P(v) { P = v; }, get P0() { return JSON.parse(JSON.stringify(P0)); }, get Q() { return Q; }, setNow(f) { nowF = f; }, setFoe(f, p) { FOE = f; if (p) PLACE = p; }, D2: LY2, setR(r, a) { R = r; ART = a; setAc(r.color); }, get R() { return R; }, get mode() { return mode; }, result, show, btns, redraw };
 </script>
 </body>
 </html>
