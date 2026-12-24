@@ -171,7 +171,7 @@ footer{text-align:center;font-size:11.5px;color:#8f889b;padding:18px 16px 26px;l
 #gMore p{margin-bottom:10px;font-size:14.5px}
 #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#fff;color:#111;font-size:14px;padding:10px 18px;border-radius:4px;z-index:50;width:max-content;max-width:90vw;box-shadow:0 6px 24px rgba(0,0,0,.4)}
 #vSheet{position:fixed;inset:0;z-index:45;background:rgba(8,6,12,.9);display:flex;padding:12px;overflow:auto}#vSheet.hidden{display:none}#vSheet>div{margin:auto;width:100%;max-width:400px;background:#fffefb;color:#17141b;border-radius:6px;padding:14px;text-align:center}#vSheet h3{font-family:var(--min);font-size:19px;margin:0 0 10px}
-#vCv,#vPlay{display:block;margin:0 auto;width:min(100%,45dvh,360px);height:auto;aspect-ratio:720/896;background:#0b090f}#vPc{margin:8px 0 4px;font-weight:700;font-variant-numeric:tabular-nums}#vBar{display:block;height:6px;border-radius:3px;background:linear-gradient(var(--ac) 0 0) 0/calc(var(--v,0)*100%) no-repeat #ddd8cd}#vNote{margin:8px 0;font-size:14px}#vSheet .btn{margin-top:8px;min-height:48px}#vSheet .ghost{color:#17141b}
+#vCv,#vPlay{display:block;margin:0 auto;width:min(100%,45dvh,360px);height:auto;aspect-ratio:720/896;background:#0b090f}#vPc{margin:8px 0 4px;font-weight:700;font-variant-numeric:tabular-nums}#vBar{display:block;height:6px;border-radius:3px;background:linear-gradient(var(--ac) 0 0) 0/calc(var(--v,0)*100%) no-repeat #ddd8cd}#vNote{margin:8px 0 0;font-size:13.5px}#vNote:empty{display:none}#vHow{margin:10px auto 2px;padding-left:1.5em;width:fit-content;text-align:left;font-size:13.5px;line-height:1.6}#vSheet .btn{margin-top:8px;min-height:48px}#vSheet .ghost{color:#17141b}
 #sheet{position:fixed;inset:0;z-index:45;background:rgba(8,6,12,.86);display:flex;padding:16px;overflow:auto}#sheet.hidden{display:none}#sheet>div{margin:auto;width:100%;max-width:460px;background:#fff;color:#17141b;border-radius:6px;padding:16px}#sheet h3{font-family:var(--min);font-size:19px;font-weight:800;text-align:center;margin-bottom:10px}#sheet img{display:block;width:100%;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}#sheet ol{font-size:14px;line-height:1.7;margin:12px 0 14px 1.5em}#sheet .btn{display:block;width:100%;text-align:center;margin-top:8px}#sheet #shGo{background:#000;color:#fff}#sheet #shX{background:none;color:#17141b;border:1px solid #17141b}
 /* 遊ぶほど増えるもの */
 #tEye{cursor:pointer}#tProg{width:min(340px,100%);margin-top:16px;display:grid;gap:4px;font-size:13px}#tProg em{font-style:normal;font-family:var(--min);font-weight:800;color:#b9b3c4}
@@ -295,7 +295,7 @@ footer{text-align:center;font-size:11.5px;color:#8f889b;padding:18px 16px 26px;l
 
 <div id="vSheet" class="hidden" role="dialog" aria-modal="true" aria-labelledby="vTtl"><div><h3 id="vTtl">動画を作っています</h3>
   <div id="vWork"><canvas id="vCv" width="720" height="896" aria-hidden="true"></canvas><p id="vPc" role="status">0%</p><i id="vBar"></i></div>
-  <div id="vDone" class="hidden"><video id="vPlay" playsinline loop controls aria-label="できあがった動画"></video><p id="vNote"></p><button class="btn pri" id="vGo">動画をシェア</button><button class="btn ghost" id="vSave">動画を保存</button></div>
+  <div id="vDone" class="hidden"><video id="vPlay" playsinline loop controls aria-label="できあがった動画"></video><ol id="vHow"></ol><button class="btn pri" id="vSave">① 動画を保存</button><button class="btn ghost" id="vGo">② Xを開いて投稿</button><p id="vNote" role="status"></p></div>
   <button class="btn ghost" id="vX">閉じる</button></div></div>
 
 <section id="sFx" class="hidden" aria-label="開眼の演出">
@@ -2190,18 +2190,33 @@ async function makeVideo(job, cv) {
 }
 
 /* ---- 画面：作っているあいだは、できあがっていくコマを見せる ---- */
-let vMade = null;   // { r, blob }：同じ眼なら作りなおさない
+let vMade = null;   // { r, blob, saved }：同じ眼なら作りなおさない
 function vClose() { if (VJOB) VJOB.stop = 1; VJOB = null; $('vSheet').classList.add('hidden'); const p = $('vPlay'); p.pause(); if (p.src) URL.revokeObjectURL(p.src); p.removeAttribute('src'); p.load(); if (cur === 'sRes' && !mode) { cancelAnimationFrame(resRaf); resLoop(); } }
 async function shareVideo() {
-  if (VJOB) return; const r = R, job = VJOB = { p: 0, on: p => { $('vBar').style.setProperty('--v', p); $('vPc').textContent = `${Math.floor(p * 100)}%`; } }, ph = matchMedia('(pointer:coarse)').matches; const ev = (n, o) => track(n, { ability: r.main, kind: 'video', ...o });
+  if (VJOB) return; const r = R, job = VJOB = { p: 0, on: p => { $('vBar').style.setProperty('--v', p); $('vPc').textContent = `${Math.floor(p * 100)}%`; } }; const ev = (n, o) => track(n, { ability: r.main, kind: 'video', ...o });
   $('vSheet').classList.remove('hidden'); $('vTtl').textContent = '動画を作っています'; $('vWork').classList.remove('hidden'); $('vDone').classList.add('hidden'); job.on(0); $('vX').focus(); ev('kaigan_video');
   let b = vMade && vMade.r === r ? vMade.blob : null; if (!b) { try { b = await makeVideo(job, $('vCv')); } catch (e) { if (VJOB === job) { vClose(); toast('この端末では動画を作れませんでした。画像でシェアしてください', 5000); ev('video_fail'); } return; } if (!b || VJOB !== job) return; vMade = { r, blob: b }; }
-  const file = new File([b], 'kaigan.mp4', { type: 'video/mp4' }), text = shareText(), url = 'https://x.com/intent/post?text=' + encodeURIComponent(text); let can = false; try { can = ph && !!navigator.canShare && navigator.canShare({ files: [file] }); } catch (e) {}
   const p = $('vPlay'); p.src = URL.createObjectURL(b); p.muted = true; p.play().catch(() => {}); $('vTtl').textContent = '動画ができました'; $('vWork').classList.add('hidden'); $('vDone').classList.remove('hidden');
-  $('vGo').textContent = can ? '動画をシェア' : ph ? 'Xの投稿画面を開く' : '動画を保存して、Xを開く'; $('vNote').textContent = can ? '共有先で「X」を選んでください' : ph ? '先に「動画を保存」を押して、投稿画面で添付してください' : '開いた投稿画面に、保存した動画を添付してください'; $('vGo').focus();
-  $('vSave').onclick = () => { download(b, 'kaigan.mp4'); ev('video_save'); };
-  $('vGo').onclick = async () => { deed('share'); ev('kaigan_share'); if (can) { try { await navigator.share({ files: [file], text }); ev('share_native'); } catch (e) { if (!e || e.name !== 'AbortError') { can = false; $('vGo').textContent = 'Xの投稿画面を開く'; $('vNote').textContent = '共有できませんでした。「動画を保存」のあと、投稿画面で添付してください'; } } return; } window.open(url, '_blank', 'noopener'); if (!ph) download(b, 'kaigan.mp4'); ev('share_x'); };
+  /* 「変な感染症」と同じ2段階：①動画を保存 → ②Xの投稿画面を開いて、保存した動画を添付。
+     Xの投稿画面に外から動画を入れる方法はなく、共有シートからXを選ぶ方法はXアプリの中のブラウザだと動かないため */
+  const k = devKind(), save = $('vSave'), go = $('vGo'), note = t => { $('vNote').textContent = t; }, url = 'https://x.com/intent/post?text=' + encodeURIComponent(shareText()); let warned = false;
+  const ui = () => { save.textContent = vMade.saved ? '① 保存ずみ（もう一度保存する）' : k === 'ios' ? '① 動画を写真に保存' : k === 'android' ? '① 動画を保存' : '① 動画をダウンロード'; go.textContent = '② Xを開いて投稿'; save.classList.toggle('pri', !vMade.saved); save.classList.toggle('ghost', !!vMade.saved); go.classList.toggle('pri', !!vMade.saved); go.classList.toggle('ghost', !vMade.saved); };
+  $('vHow').innerHTML = `<li>${k === 'ios' ? '動画を保存（メニューが出たら「ビデオを保存」）' : k === 'android' ? '動画を端末に保存' : '動画をダウンロード'}</li><li>${k === 'pc' ? 'Xを開き、ダウンロードした動画をドラッグして添付' : 'Xを開き、写真のマークから動画を添付'}</li>`; note(''); ui(); save.focus();
+  const done = () => { if (!vMade || vMade.r !== r) return; vMade.saved = true; ui(); note('保存できたら、②でXの投稿画面を開いてください。'); };
+  save.onclick = () => {
+    ev('video_save'); const dl = () => { download(b, 'kaigan.mp4'); done(); };
+    if (k === 'ios' && navigator.canShare) try { const file = new File([b], 'kaigan.mp4', { type: 'video/mp4' }); if (navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).then(done, e => { if (!e || e.name !== 'AbortError') dl(); }); return; } } catch (e) {}
+    dl();
+  };
+  go.onclick = () => {
+    if (!vMade.saved && k !== 'pc' && !warned) { warned = true; go.textContent = '② 動画なしでXを開く'; note('まだ動画を保存していません。動画をつけるなら、先に①で保存してください。'); return; }   // 1回目は知らせるだけ
+    deed('share'); ev('kaigan_share', { saved: !!vMade.saved }); if (!vMade.saved && k === 'pc') { download(b, 'kaigan.mp4'); vMade.saved = true; ui(); }
+    let w = null; try { w = window.open(url, '_blank'); if (w) w.opener = null; } catch (e) {} if (!w) location.href = url;   // 新しいタブを開けないアプリ内ブラウザでは、このまま移る
+    ev('share_x'); note(k === 'pc' ? 'Xの投稿画面を別のタブで開きました。ダウンロードした動画（kaigan.mp4）をドラッグして添付してください。' : '');
+  };
 }
+/* 端末の種類（保存のしかたと案内の文を変える） */
+function devKind() { const ua = navigator.userAgent; return /iPhone|iPad|iPod/i.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1 ? 'ios' : /Android/i.test(ua) || matchMedia('(pointer:coarse)').matches ? 'android' : 'pc'; }
 $('bV').onclick = shareVideo; $('vX').onclick = vClose; window.addEventListener('keydown', e => { if (e.key === 'Escape' && VJOB) vClose(); });
 Object.assign(window.__kg, { mp4, makeVideo, videoPlan, vReady, vFrame, vSound, replay, descLine, shareText });
 </script>
