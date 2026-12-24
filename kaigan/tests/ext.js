@@ -1,0 +1,18 @@
+/* 色と形の組み合わせ（表 b〜f）：1000種あること、名前の重複、すべてに届く描き方と奥義があること、実際に絵を描いて目覚めること。 node ext.js [すべて描くなら all] */
+const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), all = process.argv[2] === 'all';
+const draw = eval('(' + fs.readFileSync(path.join(__dirname, 'legend.js'), 'utf8').match(/const draw = (list => \{[\s\S]*?\n  \});\n/)[1] + ')');
+(async () => {
+  let bad = 0; const ok = (c, s) => { if (!c) bad++; console.log((c ? '✓ ' : '✗ ') + s); }, b = await chromium.launch(), open = async () => { const p = await b.newPage(); p.on('pageerror', e => ok(0, e.message)); await p.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort()); await p.goto('file://' + path.join(__dirname, '../index.html'), { waitUntil: 'domcontentloaded' }); return p; };
+  const p = await open(), o = await p.evaluate(() => {
+    const k = __kg, L = k.ORDER.concat(k.LEGALL, k.EXT), dup = L.map(i => k.AB[i].core).filter((n, i, a) => a.indexOf(n) !== i), miss = [], no = [], noOgi = [], spec = [];
+    for (const i of L) { const a = k.AB[i]; for (const f of ['core', 'kana', 'kind', 'say', 'desc', 'hint']) if (!a[f]) miss.push(i + '.' + f); if (!k.FX[a.fx] || !k.HITS[a.fx]) miss.push(i + ' 演出 ' + a.fx); if (/眼眼/.test(a.core)) miss.push(i + ' 名前'); }
+    for (const i of k.EXT.concat(k.ORDER.filter(i => !k.SPECIAL.includes(i)))) { const a = k.recOf(i); if (!a) { no.push(i); continue; } const w = k.withOgi(a, k.ogiOf(i)); if (k.judge(w).main !== i) noOgi.push(i); if (i[1] === '-') spec.push([i, a]); }
+    return { n: L.length, dup, miss, no, noOgi, spec };
+  });
+  ok(o.n === 1000, `能力は ${o.n}種`); ok(!o.dup.length, '名前の重複なし ' + o.dup); ok(!o.miss.length, '抜けなし ' + o.miss); ok(!o.no.length, 'すべてに、届く描き方がある ' + o.no); ok(o.noOgi.length < 30, `そのままの描き方で奥義に届かないもの ${o.noOgi.length} ` + o.noOgi.join(' '));
+  // 図鑑の「たとえば」のとおりに、実際に描く
+  const can = ['none', 'lash', 'blood', 'tear', 'vein', 'scar', 'third', 'bag', 'paint'], S = o.spec.filter(([i, a]) => can.includes(a.mark) && i[0] !== 't' && !(a.type === 'plain' && a.acc && a.acc !== 'black')).filter((x, i) => all || i % 6 === 0).map(([i, a]) => [i, [a.base, a.type, a.type === 'plain' || a.type === 'twin' || a.type === 'blank' ? 0 : a.acc || 'black', { eye: a.eye,  mark: a.mark === 'none' ? 0 : a.mark, ring: ['twin', 'blank'].includes(a.type) && a.acc && a.acc !== 'black' ? a.acc : 0, pup: a.type === 'plain' && a.acc === 'black' ? 108 : 0, R: a.type === 'plain' && ['black', 'brown'].includes(a.base) ? 118 : 148, scl: a.scl === 'white' ? 0 : a.scl === 'dyed' ? (['cyan', 'blue', 'white', 'gray'].includes(a.base) ? 'pink' : 'cyan') : a.scl }]]);
+  const N = 4, P = await Promise.all(Array.from({ length: N }, open)), R = (await Promise.all(P.map((q, j) => q.evaluate(([f, l]) => eval('(' + f + ')')(l), [draw.toString(), S.filter((_, i) => i % N === j)])))).flat(), miss = R.filter(r => r[0] !== r[1]);
+  for (const r of miss.slice(0, all ? 200 : 12)) console.log(`  ずれ ${r[0]} → ${r[1]}　${r[3]}`); ok(miss.length <= R.length * .08, `絵から目覚める ${R.length - miss.length} / ${R.length}`);
+  await b.close(); process.exitCode = bad ? 1 : 0;
+})();

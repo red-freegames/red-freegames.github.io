@@ -42,7 +42,7 @@ module.exports = function (k, seed) {
   A('yellow-cross', [...iris('#ffcc1f'), L('#ffffff', 26, [[X, Y - 96], [X, Y + 96]]), L('#ffffff', 26, [[X - 90, Y], [X + 90, Y]])]);
   A('green-cross', [...iris('#1fae5b'), L('#ffffff', 26, [[X, Y - 96], [X, Y + 96]]), L('#ffffff', 26, [[X - 90, Y], [X + 90, Y]])]);
   A('green-plain', [...iris('#1fae5b'), ...pup()]);
-  A('amagoi', [...iris('#2458e6'), ...pup(), L('#35cdf0', 20, [[400, 700], [398, 780], [402, 850]]), L('#35cdf0', 20, [[520, 710], [522, 790]])]);
+  A('e-tear-blue', [...iris('#2458e6'), ...pup(), L('#35cdf0', 20, [[400, 700], [398, 780], [402, 850]]), L('#35cdf0', 20, [[520, 710], [522, 790]])]);
   A('niji', [...['#e0182d', '#ff7a1a', '#ffcc1f', '#1fae5b', '#2458e6', '#8a3be0'].map((c, i) => O(c, 24, 142 - i * 23))]);
   A('shingan', lashes(B, 5));
   A('purple-tri', [...iris('#8a3be0'), L('#ffffff', 12, [[X, Y - 92], [X + 86, Y + 56], [X - 86, Y + 56], [X, Y - 92]])]);
@@ -51,8 +51,8 @@ module.exports = function (k, seed) {
   A('yellow-goat', [...iris('#ffcc1f'), L(B, 40, [[X - 96, Y], [X + 96, Y]])]);
   A('pink-petal', [...iris('#ff6fae'), ...pup(), pen('#ffffff', 10, k.circlePts(X, Y - 82, 32), 5)]);
   A('bousou', Array.from({ length: 60 }, (_, i) => L(['#e0182d', '#2458e6', B, '#1fae5b'][i % 4], 18, [0, 1, 2, 3].map(() => [X + r() * 420, Y + r() * 300]))));
-  A('rekisen', [...iris('#7a4a24'), ...pup(), L(B, 12, [[540, 180], [500, 440], [470, 780]])]);
-  A('senri', [...iris('#8b8d96'), ...pup(), O(B, 10, 56, 456, 110), fil('#ffcc1f', 456, 110)]);
+  A('e-scar-brown', [...iris('#7a4a24'), ...pup(), L(B, 12, [[540, 180], [500, 440], [470, 780]])]);
+  A('e-third-gray', [...iris('#8b8d96'), ...pup(), O(B, 10, 56, 456, 110), fil('#ffcc1f', 456, 110)]);
   A('brown-plain', [...iris('#7a4a24'), ...pup()]);
   A('black-plain', [O(B, 12, 146), O(B, 14, 60), fil(B, X, Y)]);
   A('tetsuya', [O(B, 12, 146), ...pup(), L('#8b8d96', 12, [[250, 720], [440, 780], [650, 730]]), L('#8b8d96', 12, [[280, 750], [440, 812], [620, 765]])]);

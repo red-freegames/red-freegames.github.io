@@ -1,4 +1,4 @@
-/* 十の鑑定の組み合わせ：表の重複、奥義がどの能力にもあること、奥義の出る割合を確かめる。 node combi.js */
+/* 十の鑑定の組み合わせ：表の重複、奥義がどの能力にもあること（表1と色・形の表は ext.js で確かめる）、奥義の出る割合を確かめる。 node combi.js */
 const { chromium } = require('playwright'), path = require('path');
 (async () => {
   const b = await chromium.launch(), p = await b.newPage(); await p.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
@@ -11,11 +11,11 @@ const { chromium } = require('playwright'), path = require('path');
     const fix = a => { a.color = a.scl === 'black' ? { red: 'cyan', cyan: 'red', orange: 'blue', blue: 'orange', yellow: 'purple', purple: 'yellow', green: 'pink', pink: 'green', white: 'black', black: 'white', gray: 'brown', brown: 'gray' }[a.base] : a.base; if (a.acc === a.color) a.acc = a.scl === 'black' ? a.base : null; a.lashN = 5; return a; };
     const need = {}, hit = {}; for (const id of Object.keys(k.AB)) { const [z, v] = k.ogiOf(id); need[id] = z + ':' + v; if (!k.ogiHint(id)) bad.push(id + ' の奥義に手がかりがない'); }
     const pm = { slit: 'dragon', goat: 'demon', blank: 'god', twin: 'many', swarm: 'many' }; let n = 0;
-    for (const base of C) for (const type of T) for (const [z, v] of k.OGIK) for (let i = 0; i < 40; i++) { const a = {}; for (const x in V) a[x] = V[x][r(V[x].length)]; Object.assign(a, { base, type, scl: r(3) ? 'white' : a.scl, mark: r(2) ? 'none' : a.mark, pupil: type === 'plain' ? ['human', 'hawk', 'owl'][r(3)] : pm[type] || 'sigil', [z]: v }); fix(a); const R = k.judge(a); n++; if (k.ogiHit(R.main, a)) hit[R.main] = 1; }
-    const miss = [...k.ORDER.filter(i => !k.SPECIAL.includes(i)), ...k.LEGALL].filter(i => !hit[i]); if (miss.length) bad.push('奥義に届かない能力 ' + miss.join(' '));
+    for (const base of C) for (const type of T) for (const [z, v] of k.OGIK) for (let i = 0; i < 60; i++) { const a = {}; for (const x in V) a[x] = V[x][r(V[x].length)]; Object.assign(a, { base, type, scl: r(4) ? 'white' : a.scl, mark: r(3) ? 'none' : a.mark, eye: r(3) ? 'std' : a.eye, acc: r(3) ? 'black' : a.acc, pupil: type === 'plain' ? ['human', 'hawk', 'owl'][r(3)] : pm[type] || 'sigil', [z]: v }); fix(a); const R = k.judge(a); n++; if (k.ogiHit(R.main, a)) hit[R.main] = 1; }
+    const miss = k.LEGALL.filter(i => !hit[i]); if (miss.length) bad.push('奥義に届かない能力 ' + miss.join(' '));
     // ふつうに遊んだときの割合。眼の形は半分が基本のまま、目のまわりは半分が何も描かない、と仮定
     let g = 0, M = 40000; for (let i = 0; i < M; i++) { const a = {}; for (const x in V) a[x] = V[x][r(V[x].length)]; a.eye = r(2) ? 'std' : ['maru', 'kire', 'tsuri', 'tare', 'neko', 'jito', 'ikari'][r(7)]; a.mark = r(2) ? 'none' : a.mark; a.scl = r(4) ? 'white' : a.scl; a.pupil = a.type === 'plain' ? ['human', 'human', 'hawk', 'owl'][r(4)] : pm[a.type] || 'sigil'; fix(a); if (k.ogiHit(k.judge(a).main, a)) g++; }
-    if (g / M < .05 || g / M > .09) bad.push('奥義の割合が7%から離れた'); return { bad, n, total: k.ORDER.length + k.LEGALL.length, rate: g / M };
+    if (g / M < .05 || g / M > .09) bad.push('奥義の割合が7%から離れた'); return { bad, n, total: k.ORDER.length + k.LEGALL.length + k.EXT.length, rate: g / M };
   });
   console.log(`能力 ${o.total}種　${o.n}通りを調べた　奥義の割合 ${(o.rate * 100).toFixed(1)}%`);
   for (const b of o.bad) console.log('✗ ' + b); if (!o.bad.length) console.log('✓ すべての能力に、届く奥義がある'); process.exitCode = o.bad.length ? 1 : 0; await b.close();
