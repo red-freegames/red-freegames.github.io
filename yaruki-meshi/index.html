@@ -160,7 +160,7 @@ const KEY = "yarukimeshi_v1";
 // 料理イラスト（Muse 作・512px WebP・背景 #FDF7E7）は img/<料理id>.webp。false にすると絵文字表示に戻る（予備）
 const IMG_READY = true;
 // イラストがまだ届いていない料理。届いたら img/<id>.webp を置いて、ここから id を消す
-const IMG_PENDING = new Set(["banana", "dashi-chazuke", "natto-kimchi", "tuna-kan", "cheese-gohan", "saba-don", "wiener-chin", "mayo-toast", "tamagotoji-udon", "natto-pasta", "sake-shioyaki", "saba-tofu", "cabbage-tuna", "wiener-soup", "nasu-renji", "kakitama-soup", "german-potato", "sake-foil", "nasu-miso", "kinoko-pasta", "cheese-omelet", "teriyaki", "yaki-udon", "negishio-butadon", "tofu-hamburg", "chicken-nanban", "potesara", "cream-stew", "sake-meuniere", "mabo-nasu", "meat-sauce", "nasu-hasami", "roast-chicken", "mille-crepe", "nikomi-hamburg", "lasagna", "kakuni", "ganmo", "kakiage", "chirashi"]);
+const IMG_PENDING = new Set([]);
 const hasPic = d => IMG_READY && !IMG_PENDING.has(d.id);
 
 // 食材（調味料はあるものとする）
@@ -280,7 +280,7 @@ const DISHES = [
   { id: "katsudon", lv: 4, em: "🏆", n: "とんかつから作るカツ丼", min: 90, wash: 6, ing: ["pork", "egg", "onion", "flour", "bread", "rice"], cm: "揚げて、煮て、とじる。勝つまで終わらない。",
     st: ["豚肉に塩こしょう、小麦粉→溶き卵→パン粉の順に衣をつける", "170℃で揚げてとんかつにする", "玉ねぎをめんつゆで煮て、切ったカツを入れて卵でとじる", "ご飯にのせる"] },
 
-  // ---- 2026-12-24 追加分（イラストは Muse に依頼中。届くまでは皿と料理名で表示） ----
+  // ---- 2026-12-24 追加分（イラストは Muse 作・第2弾） ----
   // 何もしたくない
   { id: "banana", lv: 0, w: "バナナ", n: "バナナ", min: 0, wash: 0, ing: ["banana"], cm: "皮をむくのが、唯一の調理工程。",
     st: ["皮をむく", "食べる"] },
@@ -599,13 +599,37 @@ const SERIF = '"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif';
 const SANS = '"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif';
 function wrapLines(ctx, text, maxW, maxLines) {
   const lines = []; let cur = "";
-  for (const ch of text) {
+  // 数字のかたまりは途中で折り返さない
+  for (const ch of text.match(/[0-9０-９]+|./gu) || []) {
     if (ctx.measureText(cur + ch).width > maxW && cur) { lines.push(cur); cur = ch; } else cur += ch;
   }
   if (cur) lines.push(cur);
   // 句読点で始まる行は前の行へ寄せる
   for (let i = 1; i < lines.length; i++) if (/^[、。」）]/.test(lines[i])) { lines[i - 1] += lines[i][0]; lines[i] = lines[i].slice(1); }
   return lines.filter(Boolean).slice(0, maxLines);
+}
+// 料理名を2行に分ける。「から作る」「の」「と」のあとなど、区切りのいいところで切る
+function splitTitle(ctx, t, maxW) {
+  const mid = t.length / 2; let best = -1;
+  const sp = t.indexOf(" ");
+  if (sp > 0) best = sp + 1;
+  else for (let i = 2; i < t.length - 1; i++) if ("るのとで".includes(t[i - 1]) && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
+  if (best > 0) { const a = [t.slice(0, best).trim(), t.slice(best).trim()]; if (a.every(l => ctx.measureText(l).width <= maxW)) return a; }
+  return wrapBalanced(ctx, t, maxW, 2);
+}
+// ひとことは1行に入らなければ「、」「。」のあと（真ん中に近いところ）で2行に分ける
+function splitComment(ctx, t, maxW) {
+  if (ctx.measureText(t).width <= maxW) return [t];
+  const mid = t.length / 2; let best = -1;
+  for (let i = 1; i < t.length - 1; i++) if ("、。".includes(t[i - 1]) && ctx.measureText(t.slice(0, i)).width <= maxW && ctx.measureText(t.slice(i)).width <= maxW && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
+  return best > 0 ? [t.slice(0, best), t.slice(best)] : wrapLines(ctx, t, maxW, 2);
+}
+// 行の長さをそろえて折り返す（最後の行に1〜2文字だけ残らないように）
+function wrapBalanced(ctx, text, maxW, maxLines) {
+  const first = wrapLines(ctx, text, maxW, 9);
+  if (first.length < 2) return first;
+  const n = Math.min(first.length, maxLines), w = Math.min(maxW, ctx.measureText(text).width / n + ctx.measureText("あ").width * 1.2);
+  return wrapLines(ctx, text, w, maxLines);
 }
 function fitFont(ctx, text, weight, max, min, family, maxW) {
   let px = max;
@@ -648,11 +672,20 @@ async function drawShare(o) {
   y = o.pic ? 300 : 290;
   ctx.fillStyle = "#8a7a6a"; ctx.font = `500 26px ${SANS}`; ctx.fillText(o.kick, x0, y);
   y += 92;
-  ctx.fillStyle = "#2f2621"; fitFont(ctx, o.title, 800, o.pic ? 76 : 96, 40, SERIF, maxW); ctx.fillText(o.title, x0, y);
+  ctx.fillStyle = "#2f2621";
+  fitFont(ctx, o.title, 800, o.pic ? 76 : 96, 42, SERIF, maxW);
+  if (ctx.measureText(o.title).width <= maxW) ctx.fillText(o.title, x0, y);
+  else {
+    // 長い料理名は2行に
+    ctx.font = `800 56px ${SERIF}`; y -= 26;
+    const tl = splitTitle(ctx, o.title, maxW);
+    tl.forEach((ln, i) => ctx.fillText(ln, x0, y + i * 66));
+    y += (tl.length - 1) * 66;
+  }
   let end = y;
   if (o.cm) {
     ctx.fillStyle = "#96401f"; ctx.font = `500 26px ${SANS}`;
-    const ls = wrapLines(ctx, o.cm, maxW, 2);
+    const ls = splitComment(ctx, o.cm, maxW);
     ls.forEach((ln, i) => ctx.fillText(ln, x0, y + 58 + i * 40));
     end = y + 58 + (ls.length - 1) * 40;
   }
