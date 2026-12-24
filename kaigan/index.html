@@ -62,6 +62,13 @@ footer{text-align:center;font-size:11.5px;color:#8f889b;padding:18px 16px 26px;l
 #shapes button{min-height:48px;padding:3px 0;border-right:1px solid var(--line);font-size:10.5px;font-weight:700;line-height:1.3}
 #shapes button:last-child{border:0}#shapes svg{display:block;height:25px;margin:0 auto}
 #shapes button[aria-pressed=true]{background:var(--ink);color:#fff}
+#tModeBox{width:min(340px,100%);margin-bottom:12px;font-size:13px;color:#b9b3c4}#tMode{background:none;border-color:#6b6478;margin-top:5px;color:#ece8f2}#tMode button{min-height:44px;border-color:#38323f;white-space:nowrap}#tMode button[aria-pressed=true]{background:#ece8f2;color:#17141b}.multi{--dh:270px}
+#eyes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-bottom:6px}
+#eyes button{display:flex;align-items:center;justify-content:center;gap:4px;min-height:48px;padding:2px 4px;border:1.5px solid var(--ink);border-radius:3px;background:#fff;font-size:12.5px;font-weight:700;line-height:1.3}
+#eyes canvas{width:42px;height:42px;flex:none;background:#fffefb;border-radius:3px}
+#eyes button[aria-pressed=true]{background:var(--ink);color:#fff}.flip canvas,.flip svg{transform:scaleX(-1)}.vert canvas{transform:rotate(-90deg)}
+#eyeSub{display:flex;justify-content:flex-end;gap:16px;margin:-4px 2px 2px}#eyeSub button{min-height:40px;font-size:12.5px;text-decoration:underline;text-underline-offset:3px}
+#rEyes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin-top:10px}#rEyes button{border:1.5px solid var(--c);border-radius:4px;padding:6px 2px;min-height:58px;font-size:12px;line-height:1.35;color:#c9c3d4}#rEyes b{display:block;font-family:var(--min);font-size:16px;font-weight:800;color:var(--c)}#rEyes button[aria-pressed=true]{background:#2a2533;color:#fff;box-shadow:inset 0 -4px 0 var(--c)}
 .adj{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:4px 2px}
 .adj label{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;white-space:nowrap}
 .adj input{flex:1;min-width:0;width:100%;height:36px;accent-color:var(--ink)}
@@ -86,7 +93,7 @@ footer{text-align:center;font-size:11.5px;color:#8f889b;padding:18px 16px 26px;l
 .seg i{display:block;border-radius:50%;background:currentColor}
 #go{margin-top:14px;font-family:var(--min);font-size:20px;font-weight:800;letter-spacing:.1em}
 @media(min-width:900px){
-  .dWrap{max-width:1060px;display:grid;grid-template-columns:minmax(0,min(620px,calc(100vh - 215px))) 340px;column-gap:34px;justify-content:center;align-items:start}
+  .dWrap{max-width:1060px;display:grid;grid-template-columns:minmax(0,min(620px,calc(100vh - var(--dh,215px)))) 340px;column-gap:34px;justify-content:center;align-items:start}
   .dHead,#hint{grid-column:1/-1}.dSide{padding-top:0}.dSide .pal{margin-top:0}
 }
 
@@ -119,6 +126,7 @@ footer{text-align:center;font-size:11.5px;color:#8f889b;padding:18px 16px 26px;l
 #cutSay{text-wrap:balance;word-break:auto-phrase;position:absolute;left:0;right:0;bottom:15%;text-align:center;font-size:clamp(22px,6.4vw,42px);padding:0 16px;text-shadow:0 0 18px #000,0 2px 4px #000}
 #cutName{position:absolute;left:0;right:0;top:11%;text-align:center;font-size:clamp(38px,11.5vw,92px);line-height:1.15;text-shadow:0 0 26px var(--ac),0 3px 8px #000}
 #cutName small{display:block;font-size:clamp(13px,3.6vw,20px);letter-spacing:.3em}
+.cutE{display:block;font-size:.62em}@media(min-aspect-ratio:1/1){.cutE{display:inline-block;margin:0 .35em;font-size:.56em}}
 .pop{animation:pop .4s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes pop{from{opacity:0;transform:scale(1.7)}to{opacity:1;transform:none}}
 
@@ -195,6 +203,7 @@ footer{text-align:center;font-size:11.5px;color:#8f889b;padding:18px 16px 26px;l
     <canvas id="tEye" aria-hidden="true"></canvas>
     <h1>開眼</h1>
     <p>目を描くと、その眼の特殊能力が目覚める。</p>
+    <div id="tModeBox" class="hidden"><span id="tModeL">描く眼をえらぶ</span><div class="seg" id="tMode" role="group" aria-labelledby="tModeL"></div></div>
     <div class="tBtn"><button class="btn pri" id="bStart">眼を描く</button><button class="btn ghost" id="bGal">能力図鑑 <span id="tCnt">0</span> / 368</button></div>
     <div id="tProg" class="hidden"><span id="tRank"></span><em id="tVoice"></em></div>
   </div>
@@ -207,6 +216,7 @@ footer{text-align:center;font-size:11.5px;color:#8f889b;padding:18px 16px 26px;l
     <div class="dHead"><h2>瞳の中も、目のまわりも、<br>自由に描いてください</h2><button id="hintB">ヒントを見る</button></div>
     <p id="hint" class="hidden" aria-live="polite"></p>
     <div class="dMain">
+      <div id="eyes" class="hidden" role="group" aria-label="どの眼を描くか"></div><p id="eyeSub" class="hidden"><button id="eVert"></button></p>
       <div id="shapes" role="group" aria-label="眼の形"></div>
       <div class="adj"><label>開き具合<input type="range" id="sOpen" min="55" max="130" value="100"></label><label>傾き<input type="range" id="sTilt" min="-16" max="16" value="0"></label></div>
       <div id="pad" role="img" aria-label="目を描くキャンバス"><canvas id="cArt" width="900" height="900"></canvas><canvas id="cLid" width="900" height="900"></canvas></div>
@@ -233,6 +243,7 @@ footer{text-align:center;font-size:11.5px;color:#8f889b;padding:18px 16px 26px;l
   <nav class="nav"><button id="rTitle">タイトルへ</button><button class="snd" aria-label="音の切り替え">音 オン</button></nav>
   <div class="rWrap">
     <canvas id="rEye" role="img" aria-label="開眼した両目"></canvas>
+    <div id="rEyes" class="hidden" role="group" aria-label="くわしく見る眼"></div>
     <div class="rName"><p id="rStage"></p><h2 id="rName"></h2><em id="rKana"></em></div>
     <p id="rNew" class="hidden">図鑑に新しい能力が登録されました</p>
     <p id="rSecret" class="hidden">図鑑に載っていない眼、「秘眼」を見つけました</p>
@@ -260,7 +271,9 @@ footer{text-align:center;font-size:11.5px;color:#8f889b;padding:18px 16px 26px;l
   <div class="gWrap"><h2>能力図鑑</h2><div class="seg" id="gTabs"><button data-t="all" aria-pressed="true">能力</button><button data-t="rare" aria-pressed="false">めずらしい眼</button><button data-t="deed" aria-pressed="false">記録</button></div>
   <div data-pg="all"><p id="gCnt"></p><p class="gNote">よこは瞳の色、たてが紋様。空いているマスを押すと、描き方がわかります。</p><div id="gTab"></div><h3>特異な眼</h3><p class="gNote">色や紋様より先に、描き方そのもので決まる眼。</p><div class="gGrid" id="gGrid"></div></div>
   <div data-pg="rare" class="hidden"><p class="gNote">いくつもの条件がそろったときだけ、ふつうの能力に代わって目覚める眼。</p>
-    <h3>伝承の眼</h3><p id="lCnt"></p><div class="gGrid" id="lGrid"></div><h3>変わり眼</h3><p id="oCnt"></p><div class="gGrid" id="oGrid"></div><h3>秘眼</h3><p id="hCnt"></p><p class="gNote">色や紋様ではなく、描きかたや見た目で目覚める眼。</p><div class="gGrid" id="hGrid"></div></div>
+    <h3>伝承の眼</h3><p id="lCnt"></p><div class="gGrid" id="lGrid"></div><h3>変わり眼</h3><p id="oCnt"></p><div class="gGrid" id="oGrid"></div><h3>秘眼</h3><p id="hCnt"></p><p class="gNote">色や紋様ではなく、描きかたや見た目で目覚める眼。</p><div class="gGrid" id="hGrid"></div>
+    <div id="xoBox"><h3>オッドアイの眼</h3><p id="xoCnt"></p><p class="gNote">左右の組み合わせが合ったときだけ、二つの眼でひとつの力になる。</p><div class="gGrid" id="xoGrid"></div></div>
+    <div id="xtBox"><h3>三つ目の眼</h3><p id="xtCnt"></p><p class="gNote">額の眼しだいで、三つの眼がひとつの力になる。</p><div class="gGrid" id="xtGrid"></div></div></div>
   <div data-pg="deed" class="hidden"><h3>隠し要素</h3><p id="wCnt"></p><ul class="gList" id="wList"></ul><h3>称号</h3><p id="dCnt"></p><ul class="gList" id="dList"></ul><h3>極意の書</h3><ul class="gList" id="dList2"></ul><h3>瞳の奥の声</h3><div id="vList"></div></div></div>
 </section>
 </main>
@@ -1073,13 +1086,53 @@ function ogiOf(id) {
   return ogiMemo[id] = OGIK[h % OGIK.length];
 }
 const ogiHit = (id, a) => { const [k, v] = ogiOf(id); return a[k] === v; }, ogiHint = id => { const [k, v] = ogiOf(id); return OGI[k][v]; };
+
+/* ============================================================
+   4.6 オッドアイ・三つ目だけの能力（隠し要素）
+   ふだんは眼ごとに能力がひとつ。組み合わせが合ったときだけ、ぜんぶの眼でひとつの、この力になる。上にあるものほど先に決まる
+   [id, 名, よみ, 系統, 演出, 言葉, 説明, 奥義, 奥義の説明, 手がかり, 条件(右, 左, 額)]
+   ============================================================ */
+const bC = e => e.a.base, two = (r, l, x, y) => l && ((x.includes(bC(r)) && y.includes(bC(l))) || (x.includes(bC(l)) && y.includes(bC(r)))), tyT = (r, l, x, y) => l && ((x.includes(r.a.type) && y.includes(l.a.type)) || (x.includes(l.a.type) && y.includes(r.a.type)));
+const XODD = [
+  ['fuugan', '封', 'ふう', '召喚', 'dragon', 'こっちの眼を、開けさせるな。', '片方に瞳がない。からっぽなのではなく、そこにいるものを閉じこめてある。開くたびに、すこしずつ外を覚えていく。', '封印全解', '片目に閉じこめていたものを、三秒だけ外で遊ばせる。帰ってくる保証はない。', '片方の眼だけ、瞳孔を描かずにおく', (r, l) => (r.a.type === 'blank') !== (l.a.type === 'blank')],
+  ['ryuuko', '竜虎', 'りゅうこ', '獣性', 'roar', '先にほえたほうが、勝ちだ。', '片目に竜、片目に虎。同じ顔に住んでいるのに、いちども仲よくしたことがない。敵が来たときだけ、休戦する。', '竜虎相搏', '二匹の獣が、敵をはさんで本気でぶつかる。まんなかは、とてもせまい。', '獣の縦の瞳孔と、刃か稲妻か爪あとのようなひび', (r, l) => tyT(r, l, ['slit'], ['blade', 'bolt', 'crack'])],
+  ['jitsugetsu', '日月', 'じつげつ', '自然', 'moonslash', '昼と夜が、いちどに来たよ。', '右と左に、太陽と月。交互にまばたきすると、一日がすぎる。急いで帰りたいときに便利。', '皆既日食', '太陽と月をかさねて、世界でいちばん短い夜をつくる。', '片目に三日月、もう片目に光か星', (r, l) => tyT(r, l, ['moon'], ['spark', 'star'])],
+  ['katae', '片王', 'かたおう', '支配', 'command', '命令は、一度しか言わない。', '翼の紋様は、片目にだけ宿る。その眼と目が合った者は、理由を思いつく前にしたがっている。', '絶対勅命', 'ひとつだけ、どんな命令でも通る。使いどころを考えているうちに、日が暮れる。', '片方の眼にだけ、王のしるしの翼', (r, l) => (r.a.type === 'wing') !== (l.a.type === 'wing')],
+  ['onmyou', '陰陽', 'いんよう', '空間', 'swap', '黒は、もらう。白は、返す。', '黒い眼が吸いこみ、白い眼がはき出す。入り口と出口があるので、投げたものはだいたい自分に当たる。', '太極反転', '敵の攻撃も、敵のいる場所も、まるごと裏と表を入れかえる。', '黒と白をひとつずつ', (r, l) => two(r, l, ['black'], ['white'])],
+  ['rittai', '立体', 'りったい', '日常', 'glitch', 'あ、飛び出して見える。', '赤と水色の眼。何もかもが手前に飛び出して見えるので、よくのけぞる。敵の攻撃も、見た目より近い。', '大迫力上映', '敵が、画面の外まで飛び出していく。もどり方は、だれも知らない。', '昔の映画館で配られた、紙のめがねの色', (r, l) => two(r, l, ['red'], ['cyan'])],
+  ['soukoku', '相剋', 'そうこく', '属性', 'ice', '片方が熱い。片方が寒い。まんなかが、つらい。', '炎の赤と、氷の青。片方で焼き、片方で冷ます。急に冷やすと、たいていのものは割れる。', '氷炎相剋', '熱した空気をいちどに凍らせる。その場にあるものが、ぜんぶ内側からはじける。', '炎の色と、深い氷の色', (r, l) => two(r, l, ['red', 'orange'], ['blue'])],
+  ['fukuneko', '福猫', 'ふくねこ', '魅了', 'heart', 'なでた人から、いいことがある。', '金と青の眼をもつ白い猫は、昔から幸運を連れてくるという。にらんでも、福が来てしまう。', '千客万来', '敵が客になる。手みやげまで持ってくる。', '幸運を呼ぶ白猫は、金の眼と青い眼をもつ', (r, l) => two(r, l, ['yellow'], ['blue', 'cyan'])],
+  ['kingin', '金銀', 'きんぎん', '王威', 'swords', 'ひざまずくのは、どちらの眼にする？', '金の眼は勝利を、銀の眼は敗北を見る。両方が開いているあいだ、戦の行方は決まっている。', '双璧覇道', '金の軍勢と銀の軍勢が、左右から同時に進む。逃げ道は、上にしかない。', '王冠の金と、剣の銀', (r, l) => two(r, l, ['yellow', 'orange'], ['white', 'gray'])],
+  ['seima', '聖魔', 'せいま', '契約', 'cross', '天使と悪魔が、いま会議中。', '白と紫の眼が、耳もとでちがうことをささやく。多数決にすると、いつも引き分けになる。', '審判満場一致', 'めずらしく意見が合う。そのとき、だれも助からない。', '祈りの白と、魔の紫', (r, l) => two(r, l, ['white'], ['purple'])],
+  ['kousa', '交差', 'こうさ', '日常', 'clock', '片方は進め。片方は止まれ。', '赤と緑が同時についている眼。見た者は、どちらの足から出せばいいのかわからなくなる。', '全方向赤信号', '四方の信号が、いっせいに赤になる。世界でいちばん静かな交差点。', '止まれの色と、進めの色', (r, l) => two(r, l, ['red'], ['green'])],
+  ['kandan', '本気', 'ほんき', '極意', 'push', '左右で、やる気がちがう。', '片方は渾身の力作、片方は三秒で描いたもの。手を抜いた眼のほうが、なぜか強い。', '余力全放出', '手を抜いて残しておいた力を、ここでぜんぶ使う。', '片目は描きこみ、片目は思いきり手をぬく', (r, l) => Math.abs(r.a.den - l.a.den) >= 3]
+];
+const XTRI = [
+  ['sangen', '三原', 'さんげん', '創造', 'rainbow', 'まぜれば、なんでも作れるよ。', '赤と青と黄の三つの眼。すべての色は、ここから生まれた。まぜすぎると、茶色になる。', '天地彩色', '世界をいちど白紙にもどして、塗りなおす。敵は、下書きのうちに消してある。', '左右も変えて、三つの眼に絵の具の三原色', (r, l, t) => l && ['red', 'blue', 'yellow'].every(c => [r, l, t].some(e => bC(e) === c))],
+  ['bansoukou', '絆創', 'ばんそう', '覚醒', 'chuuni', 'はがしたら、べつの人になるからね。', '額の眼が、とても小さい。ばんそうこう一枚でかくせるので、だれも気づいていない。', '剥離覚醒', 'ばんそうこうを、いきおいよくはがす。性格と、声の高さが変わる。', '額の眼の瞳を、ばんそうこうでかくせるくらい小さく', (r, l, t) => t.a.siz === 0 && t.a.type !== 'blank'],
+  ['muga', '無額', 'むがく', '虚無', 'erase', '見ていないから、よく見える。', '額の眼には、瞳孔がない。何も見ていないものだけが、すべてを平等に見ている。', '無念無想', '考えるのをやめる。敵も、なぜ戦っていたのかを忘れる。', '額の眼だけ、瞳孔を描かずにおく', (r, l, t) => t.a.type === 'blank'],
+  ['hitome', '一目惚', 'ひとめぼれ', '魅了', 'heart', '三つあるのに、一目ぼれ。', '額の眼が、勝手に恋をする。ほかの二つは冷静なので、いつも話し合いになる。', '三度見', '一度めで気づき、二度めで恋に落ち、三度めで目をそらす。敵は動けない。', '額の眼に、恋のしるし', (r, l, t) => t.a.type === 'heart'],
+  ['oyatsu', '三時', 'さんじ', '時間', 'clock', 'おやつの時間だよ。', '三つめの眼が時計になっていて、いつ見ても三時を指している。戦いは、かならず休けいに入る。', '永久三時', '時間を三時に固定する。おやつは、なくならない。', '額の眼に、時をきざむ文字盤', (r, l, t) => t.a.type === 'clock'],
+  ['hoshiyomi', '星詠', 'ほしよみ', '未来', 'meteor', 'その星は、あなたの上に落ちる。', '額の星が、夜空の続きを読む。占いはかならず当たる。当たるように、星のほうを動かすから。', '運命星墜', '予言した場所へ、予言した時刻に、星を落とす。', '額の眼に、夜空にあるもの', (r, l, t) => ['star', 'moon', 'spark'].includes(t.a.type)],
+  ['jaen', '邪炎', 'じゃえん', '召喚', 'dragon', 'もう、包帯はいらないな。', '額にあとから開いた、縦に裂けた眼。千里を見とおすかわりに、腕の黒い炎がいつも腹をすかせている。', '黒炎竜葬', '黒い炎の竜を放つ。食べ終わったあと、六時間ねむる。', '額の眼に、縦に裂けた瞳孔', (r, l, t) => t.a.type === 'slit'],
+  ['sanmi', '三位', 'さんみ', '看視', 'multi', '三つで、ひとつ。', '三つの眼が、まったく同じ力で同じものを見る。死角も、迷いも、割り勘のもめごともない。', '三位一体', '三つの視線が一点でまじわる。そこにいた者は、三回ぶん見られる。', '額にも、両目とまったく同じ力の眼（ふつうの黒い眼はのぞく）', (r, l, t) => !l && r.main === t.main && r.main !== 'black-plain'],
+  ['senkou', '閃額', 'せんがく', '属性', 'dazzle', 'みんな、目をつぶって。', '修行のすえに額にひらいた、かざりのない黒い眼。両手をそえると、おでこ全体がまぶしく光る。', '太陽額', 'おでこが太陽になる。帽子をかぶっていると出ない。', '三つとも、かざらない黒い眼。武道家のように', (r, l, t) => !l && bC(r) === 'black' && bC(t) === 'black' && t.a.type === 'plain' && r.a.type === 'plain'],
+  ['fushi', '不死', 'ふし', '治癒', 'heal', '死なないで。わたしの命を、半分あげる。', '額に縦にひらく、金色の眼。命をだれかと分けあうので、どちらかがいるかぎり、どちらも死なない。', '不死同盟', '味方の傷をぜんぶ引きうけて、次の瞬間に忘れる。', '額の眼を縦にして、金色に', (r, l, t) => t.art.vert && ['yellow', 'orange'].includes(bC(t))],
+  ['gouka', '終火', 'ついび', '破壊', 'flame', 'この眼が開いたら、そこで終わり。', 'ふだんは閉じている、破壊の神の眼。開くと、見えた範囲がきれいに灰になる。片づけは早い。', '終末焼尽', '世界の終わりに燃える火を、ひとつまみだけ先に使う。', '額の眼を縦にして、赤く', (r, l, t) => t.art.vert && bC(t) === 'red'],
+  ['tengan', '天', 'てん', '看視', 'far', '雲の上から、手をふってごらん。', '波紋のひろがる額の眼。山のむこうも、来週の天気も、冷蔵庫のおくも見える。', '千里遍照', '見えているすべての場所に、同時に立つ。', '額の眼に、ひろがる波紋', (r, l, t) => t.a.type === 'ripple']
+];
+for (const [L, k] of [[XODD, 'odd'], [XTRI, 'tri']]) for (const s of L) AB['x-' + s[0]] = { id: 'x-' + s[0], core: s[1] + '眼', kana: s[2] + 'がん', kind: s[3], fx: s[4], say: s[5], desc: s[6], waza: s[7], wazaT: s[8], hint: s[9], only: k };
+/* 額の眼があるときは三つ目の力が先。どれにも合わなければ、眼ごとの能力のまま */
+const xOf = (r, l, t) => { const s = t && XTRI.find(s => s[10](r, l, t)) || l && XODD.find(s => s[10](r, l)); return s ? 'x-' + s[0] : null; };
 /* ============================================================
    4.5 遊ぶほど増えるもの：隠し要素・秘眼・称号・深化。記録は端末の中（kaigan-prog）だけ
    ============================================================ */
 /* 隠し要素 [id, 印, 種類, 名, 説明, 開くまでの手がかり, 条件(開眼した回数, 称号の数)]。開いたら P.open に残る */
 const UNLOCKS = [
   ['pl:machi', '町', '舞台', '眠らない町', 'ビルの明かりの中で、眼がひらく。', '何度か開眼していると、たどり着く', n => n >= 5],
+  ['eye:odd', '双', '描き方', 'オッドアイ', '右と左に、ちがう眼を描けるようになった。タイトル画面でえらべる。', '眠らない町が見えるころ、左右がけんかを始める', n => n >= 5],
   ['pl:sakura', '桜', '舞台', '夜桜の丘', '散っているのに、花はすこしも減らない。', '通いつづけた人だけが、花見に呼ばれる', n => n >= 10],
+  ['eye:tri', '三', '描き方', '三つ目', '額にも、眼を描けるようになった。タイトル画面でえらべる。', '花見に呼ばれるころ、額がむずむずしてくる', n => n >= 10],
   ['pl:umi', '海', '舞台', '月の海', '波の上に、もうひとつの眼が映る。', '称号を集めていると、潮の音がする', (n, d) => d >= 8],
   ['pl:uchu', '宙', '舞台', '星のない場所', '空気がないので、悲鳴は聞こえない。', '奥義を放った者が、うっかり飛び出す', () => P.deed.oku1],
   ['pl:arano', '荒', '舞台', '赤い月の荒野', '月のほうが、こちらを見ている。', '見てはいけない眼を、見た者だけが迷いこむ', () => P.deed.sec1],
@@ -1130,6 +1183,7 @@ const DEEDS = [
 ];
 for (const t of TYPES) DEEDS.push(['row-' + t[0], `${t[2]}の極意`, `紋様「${t[2]}」を、十二の色すべてで`, 1]);
 for (const c of COLS) DEEDS.push(['colm-' + c, `${CR[c][0]}を極めし者`, `${JP[c]}の瞳で、二十四の紋様すべて`, 1]);
+DEEDS.unshift(['eyeodd', '右と左の言いぶん', '左右にちがう眼を描いて開眼する'], ['eyetri', '額がむずむずする', '額に三つめの眼をひらく'], ['eye3', '三者三様', '三つの眼に、ぜんぶちがう力を宿す'], ['xodd1', '左右の和解', 'オッドアイだけの力に目覚める'], ['xtri1', '額で考える', '三つ目だけの力に目覚める'], ['xall', '六つの瞳', 'オッドアイと三つ目の力を、すべて見つける']);
 const DEED = Object.fromEntries(DEEDS.map(d => [d[0], d]));
 /* 奥義の結び：紋様ごとに、世界に残るもの */
 const OGIEND = { plain: 'あとには、色だけが残る。', tomoe: 'だれも、いつ始まったのかを思い出せない。', blade: '空に、閉じない傷がひとすじ残る。', petal: '焼けあとに、名前のない花が咲く。', crystal: '一瞬が結晶になって、手のひらに落ちてくる。', clock: '時計だけが、すこし遅れて歩きだす。', ripple: '波は、地球を一周して背中に届く。', heart: '敵の手紙が、一通だけ届く。', star: '昼の空に、星がひとつ消えのこる。', spark: '影のない正午が、三秒つづく。', tri: 'すべての嘘が、いちどに白状される。', square: '世界の角が、すこしだけ丸くなる。', moon: '月が、照れて雲にかくれる。', cross: '許された者から順に、立ちあがる。', bolt: '音が追いつくのは、三日後になる。', spiral: '東西南北が、一度だけくじ引きになる。', inf: '終わったはずなのに、また始まっている。', wing: '空のほうが、ひざをつく。', crack: '世界の継ぎ目から、朝がもれてくる。', twin: 'もうひとりの自分が、先に帰っている。', swarm: '無数の瞳が、いっせいにまばたきをする。', slit: '山の奥で、本物の竜が寝返りをうつ。', goat: '請求書は、来世あてに送られる。', blank: 'そこには最初から、だれもいなかったことになる。' };
@@ -1149,19 +1203,22 @@ function deed(id, quiet) { if (P.deed[id] || !DEED[id]) return 0; P.deed[id] = 1
 const bump = (k, n, id) => { P.c[k] = (P.c[k] || 0) + 1; if (P.c[k] >= n) deed(id); else saveP(); };
 function findSecret(r, ops, ms) { const c = { a: r.a, f: r.f, ops, main: r.main, core: r.core, ms, n: P.n + 1, recent: P.recent }; const s = SECRETS.find(s => !(s[8] && P.sec[s[0]]) && s[9](c)); return s ? s[0] : null; }
 /* 開眼ひとつぶんの記録。新しく見つけたものの一覧を返す */
+const sigOf = (ops, s) => ops.length + ':' + ops.reduce((n, o) => { for (const v of [parseInt(o.color.slice(1), 16), o.size, o.sym, o.pts.length, ...o.pts[0], ...o.pts[o.pts.length - 1]]) n = (n * 31 + Math.round(v) + 7) % 1000003; return n; }, 7) + s.id + s.open + s.tilt;
+/* r.subs＝左右や額に、ほかの力の眼があるとき（オッドアイ・三つ目）。回数は1回ぶん、力はそれぞれ記録する */
 function progress(r, ops, ms) {
-  const g = [], sig = ops.length + ':' + ops.reduce((n, o) => { for (const v of [parseInt(o.color.slice(1), 16), o.size, o.sym, o.pts.length, ...o.pts[0], ...o.pts[o.pts.length - 1]]) n = (n * 31 + Math.round(v) + 7) % 1000003; return n; }, 7) + SH.id + SH.open + SH.tilt;
+  const subs = r.subs || [], g = [], sig = sigOf(ops, SH) + subs.map(s => s.slot + sigOf(s.ops, s.art.sh)).join(''); for (const s of subs) s.ogi = ogiHit(s.main, s.a);
   const turn = s => { r.main = 'h-' + s; r.a.sp = r.main; r.flip = null; };
-  if (sig === P.sig) { if (P.sigSec) turn(P.sigSec); r.ogi = ogiHit(r.main, r.a); r.deep = deepOf(P.cnt[r.main] || 0); return { g, same: 1 }; } P.sig = sig;
-  const sec = P.sigSec = findSecret(r, ops, ms); if (sec) turn(sec);
+  if (r.x) { r.main = r.x; r.a.sp = r.x; r.flip = null; } if (sig === P.sig) { if (P.sigSec) turn(P.sigSec); r.ogi = ogiHit(r.main, r.a); r.deep = deepOf(P.cnt[r.main] || 0); for (const s of subs) s.deep = deepOf(P.cnt[s.main] || 0); return { g, same: 1 }; } P.sig = sig;
+  const sec = P.sigSec = r.x ? null : findSecret(r, ops, ms); if (sec) turn(sec);
   P.n++; P.c.play = P.n; const t = dayKey(); if (!P.days.includes(t)) P.days.push(t);
   if (sec && !P.sec[sec]) { P.sec[sec] = 1; g.push('秘眼'); } else if (!sec && !found[r.main]) g.push('新しい能力');
   r.ogi = ogiHit(r.main, r.a); if (r.ogi && !P.ogi[r.main]) { P.ogi[r.main] = 1; g.push('新しい奥義'); }
+  for (const s of subs) { if (!found[s.main]) g.push('新しい能力'); if (s.ogi && !P.ogi[s.main]) { P.ogi[s.main] = 1; g.push('新しい奥義'); } s.deep = deepOf(P.cnt[s.main] = (P.cnt[s.main] || 0) + 1); P.recent.push(s.main); }
   const k = P.cnt[r.main] = (P.cnt[r.main] || 0) + 1; r.deep = deepOf(k);
   if (k === 3 || k === 6) { g.push(DEEPS[r.deep]); Q.push({ small: '同じ力を呼びつづけた', kan: k === 3 ? '深' : '極', name: AB[r.main].core + '・' + DEEPS[r.deep], text: k === 3 ? '瞳の奥で、印が輪になって回りはじめた。発動の姿が変わる。' : 'もう、この力に底はない。印の輪が、二重になる。' }); deed(k === 3 ? 'deep' : 'kiwami'); }
-  P.recent.push(r.main); if (P.recent.length > 12) P.recent.shift();
-  P.ev[r.a.eye] = 1; const F = Object.keys(found).concat(r.main).map(i => AB[i]).filter(Boolean), sz = f => new Set(F.map(f).filter(Boolean)).size, S = Object.keys(P.sec).length;
-  const nO = Object.keys(P.ogi).length, chk = [[P.n >= 1, 'n1'], [P.n >= 10, 'n10'], [P.n >= 30, 'n30'], [P.n >= 100, 'n100'], [r.stage === 5, 'stage5'], [!r.acc && r.stage >= 3, 'pure'], [r.a.den === 3, 'big'], [r.a.siz === 0 && !r.f.empty, 'tiny'], [SH.open <= .56, 'slim'], [nO >= 1, 'oku1'], [nO >= 3, 'oku3'], [nO >= 10, 'oku10'], [nO >= 30, 'oku30'], [nO >= 100, 'oku100'], [sz(a => a.color) >= 12, 'col12'], [sz(a => a.type) >= 24, 'typ24'], [['std', 'maru', 'kire', 'tsuri', 'tare', 'neko', 'jito', 'ikari'].every(e => P.ev[e]), 'eyes'], [new Set(F.map(a => a.id).filter(i => LEGS.includes(i))).size >= 1, 'leg1'], [new Set(F.map(a => a.id).filter(i => LEGS.includes(i))).size >= 10, 'leg10'], [new Set(F.map(a => a.id).filter(i => LEGS.includes(i))).size >= LEGS.length, 'legall'], [new Set(F.map(a => a.id).filter(i => ODDS.includes(i))).size >= 1, 'odd1'], [new Set(F.map(a => a.id).filter(i => ODDS.includes(i))).size >= 10, 'odd10'], [new Set(F.map(a => a.id).filter(i => ODDS.includes(i))).size >= ODDS.length, 'oddall'], [new Set(F.map(a => a.id).filter(i => SPECIAL.includes(i))).size >= 10, 'sp10'], [P.days.length >= 3, 'd3'], [P.days.length >= 7, 'd7'], [S >= 1, 'sec1'], [S >= 8, 'sec8'], [S >= SECRETS.length, 'secall'], [Object.values(P.cnt).filter(v => v >= 3).length >= 3, 'deep3'], [Object.keys(P.foes).length >= 7, 'foes']];
+  P.recent.push(r.main); while (P.recent.length > 12) P.recent.shift();
+  P.ev[r.a.eye] = 1; const F = Object.keys(found).concat(r.main, subs.map(s => s.main)).map(i => AB[i]).filter(Boolean), sz = f => new Set(F.map(f).filter(Boolean)).size, S = Object.keys(P.sec).length;
+  const nO = Object.keys(P.ogi).length, chk = [[!!r.odd, 'eyeodd'], [!!r.tri, 'eyetri'], [XODD.some(s => F.some(a => a.id === 'x-' + s[0])), 'xodd1'], [XTRI.some(s => F.some(a => a.id === 'x-' + s[0])), 'xtri1'], [XODD.concat(XTRI).every(s => F.some(a => a.id === 'x-' + s[0])), 'xall'], [subs.length >= 2, 'eye3'], [P.n >= 1, 'n1'], [P.n >= 10, 'n10'], [P.n >= 30, 'n30'], [P.n >= 100, 'n100'], [r.stage === 5, 'stage5'], [!r.acc && r.stage >= 3, 'pure'], [r.a.den === 3, 'big'], [r.a.siz === 0 && !r.f.empty, 'tiny'], [SH.open <= .56, 'slim'], [nO >= 1, 'oku1'], [nO >= 3, 'oku3'], [nO >= 10, 'oku10'], [nO >= 30, 'oku30'], [nO >= 100, 'oku100'], [sz(a => a.color) >= 12, 'col12'], [sz(a => a.type) >= 24, 'typ24'], [['std', 'maru', 'kire', 'tsuri', 'tare', 'neko', 'jito', 'ikari'].every(e => P.ev[e]), 'eyes'], [new Set(F.map(a => a.id).filter(i => LEGS.includes(i))).size >= 1, 'leg1'], [new Set(F.map(a => a.id).filter(i => LEGS.includes(i))).size >= 10, 'leg10'], [new Set(F.map(a => a.id).filter(i => LEGS.includes(i))).size >= LEGS.length, 'legall'], [new Set(F.map(a => a.id).filter(i => ODDS.includes(i))).size >= 1, 'odd1'], [new Set(F.map(a => a.id).filter(i => ODDS.includes(i))).size >= 10, 'odd10'], [new Set(F.map(a => a.id).filter(i => ODDS.includes(i))).size >= ODDS.length, 'oddall'], [new Set(F.map(a => a.id).filter(i => SPECIAL.includes(i))).size >= 10, 'sp10'], [P.days.length >= 3, 'd3'], [P.days.length >= 7, 'd7'], [S >= 1, 'sec1'], [S >= 8, 'sec8'], [S >= SECRETS.length, 'secall'], [Object.values(P.cnt).filter(v => v >= 3).length >= 3, 'deep3'], [Object.keys(P.foes).length >= 7, 'foes']];
   const ids = new Set(F.map(a => a.id).filter(i => ORDER.includes(i))); chk.push([ids.size >= 149, 'half'], [ids.size >= ORDER.length, 'all']);
   for (const T of TYPES) chk.push([COLS.every(c => ids.has(c + '-' + T[0])), 'row-' + T[0]]); for (const c of COLS) chk.push([TYPES.every(T => ids.has(c + '-' + T[0])), 'colm-' + c]);
   if (r.a.scl === 'black') bump('ura', 5, 'ura');
@@ -1277,10 +1334,13 @@ function drawEye0(g, art, { o = 1, rot = 0, out = 1, lit = 0, sc = '#fffefb', li
   }
   if (lid) drawLids(g, o, lid);
 }
-/* 両目：w×h の枠いっぱいに、右に描いた眼・左に鏡うつし */
+/* 両目：w×h の枠いっぱいに、右に描いた眼・左に鏡うつし。art.L＝左だけちがう眼、art.T＝額の眼（T.vert で縦）、art.only＝開いている眼、shut＝何も描いていない眼は閉じたまま */
 function drawPair(g, x, y, w, h, art, opt) {
-  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); const s = Math.min(w / 1800, h / 760);
-  for (const m of [1, -1]) { g.save(); g.translate(x + w / 2, y + h / 2); g.scale(m * s, s); g.translate(26, -EC.y + (opt.dy || 0)); drawEye(g, art, opt); g.restore(); }
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); const T = art.T, s = Math.min(w / 1800, h / (T ? 1080 : 760)), dy = (opt.dy || 0) + (T ? 205 : 0);
+  if (art.L) { const q = g.createLinearGradient(x, 0, x + w * .56, 0); q.addColorStop(0, rgba(art.L.col, .6)); q.addColorStop(1, rgba(art.L.col, 0)); g.fillStyle = q; g.fillRect(x, y, w, h); }
+  const one = (a, slot, pose) => { g.save(); g.translate(x + w / 2, y + h / 2); g.scale(s, s); pose(); drawEye(g, a, { ...opt, col: a.col || opt.col, o: a.shut || (art.only && !art.only.includes(slot)) ? 0 : opt.o == null ? 1 : opt.o }); g.restore(); };
+  one(art, 'R', () => g.translate(26, -EC.y + dy)); one(art.L || art, art.L ? 'L' : 'R', () => { g.scale(-1, 1); g.translate(26, -EC.y + dy); });
+  if (T) one(T, 'T', () => { g.translate(0, -475 + dy); g.scale(.56, .56); if (T.vert) g.rotate(-Math.PI / 2); g.translate(-EC.x, -EC.y); });
   g.restore();
 }
 const face = (g, x, y, w, h, c, d) => { const r = g.createRadialGradient(x + w / 2, y + h / 2, 0, x + w / 2, y + h / 2, Math.hypot(w, h) * .52); r.addColorStop(0, mix(c, '#fff8f0', .72)); r.addColorStop(.5, mix(c, '#fff8f0', .4)); r.addColorStop(1, d); g.fillStyle = r; g.fillRect(x, y, w, h); };
@@ -1645,7 +1705,7 @@ const fit = (cv, w, h) => { const d = Math.min(2, window.devicePixelRatio || 1);
 const PAL = ['#17141b', '#ffffff', '#e0182d', '#ff7a1a', '#ffcc1f', '#1fae5b', '#35cdf0', '#2458e6', '#8a3be0', '#ff6fae', '#7a4a24', '#8b8d96', '#8f0a1c', '#165e83', '#c3d825', '#bbbcde', '#39ff6a', '#ff3df2', '#3df5ff', '#f6ff3d'];
 const cArt = $('cArt'), gA = cArt.getContext('2d', { willReadFrequently: true });
 const BRN = { fude: '毛筆', ten: '点描', niju: '二重線' };
-const D = { tool: 'pen', color: PAL[0], size: 12, sym: 1, br: '', t0: 0, ops: [], snaps: [], live: null };
+const D = { tool: 'pen', color: PAL[0], size: 12, sym: 1, br: '', t0: 0, ops: [], snaps: [], live: null, eye: 'R' };
 function buildTools() {
   $('brs').innerHTML = ['', ...Object.keys(BRN)].map(k => `<button data-b="${k}" aria-pressed="${k === D.br}">${BRN[k] || 'ふつう'}</button>`).join('');
   $('brs').onclick = e => { const b = e.target.closest('button'); if (b) { D.br = b.dataset.b; press($('brs'), b); if (!['pen', 'circle'].includes(D.tool)) tool('pen'); } };
@@ -1662,12 +1722,12 @@ function buildTools() {
 }
 function lidLayer() { const g = $('cLid').getContext('2d'); g.clearRect(0, 0, W, H); drawLids(g); if (D.sym !== 1) { g.strokeStyle = 'rgba(36,88,230,.35)'; g.lineWidth = 2; g.setLineDash([8, 10]); g.beginPath(); if (D.sym === -1) { g.moveTo(EC.x, 60); g.lineTo(EC.x, 840); } else for (let i = 0; i < D.sym; i++) { const a = i * TAU / D.sym - Math.PI / 2; g.moveTo(EC.x + Math.cos(a) * 14, EC.y + Math.sin(a) * 14); g.lineTo(EC.x + Math.cos(a) * 190, EC.y + Math.sin(a) * 190); } g.stroke(); g.setLineDash([]); disc(g, EC.x, EC.y, 6, 'rgba(36,88,230,.6)'); } }
 const LY2 = newLayers(), recomp = () => compose(gA, LY2);
-const btns = () => { $('undo').disabled = !D.ops.length && !D.wiped; $('clear').disabled = !D.ops.length; $('go').disabled = !D.ops.length; };
+const btns = () => { $('undo').disabled = !D.ops.length && !D.wiped; $('clear').disabled = !D.ops.length; goUI(); eyeThumb(); };
 const snap = () => { D.snaps.push([LY2.gi, LY2.go].map(g => g.getImageData(0, 0, W, H))); if (D.snaps.length > 8) D.snaps.shift(); };
 const wipe = () => { LY2.gi.clearRect(0, 0, W, H); LY2.go.clearRect(0, 0, W, H); };
 function redraw() { wipe(); for (const o of D.ops) applyOp(LY2, o); recomp(); }
 function commit(op) { D.wiped = null; if (!D.t0) D.t0 = performance.now(); D.ops.push(op); btns(); }
-function pos(e) { const r = $('pad').getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; }
+function pos(e) { const r = $('pad').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H; return D.eye === 'L' ? [W - x, y] : D.eye === 'T' && EY.T.vert ? [H - y, x] : [x, y]; }
 function padInit() {
   const pad = $('pad');
   pad.addEventListener('pointerdown', e => {
@@ -1693,6 +1753,31 @@ function padInit() {
   $('clear').onclick = () => { if (D.live || !D.ops.length) return; const o = D.ops; reset(); D.wiped = o; btns(); toast('ぜんぶ消しました。「戻す」で元に戻せます'); bump('wipe', 5, 'wipe'); };
 }
 function reset() { D.wiped = null; D.t0 = 0; D.ops = []; D.snaps = []; wipe(); recomp(); btns(); }
+/* ---- どの眼を描くか：R＝両目（左を変えたら右目）、L＝左だけちがう眼、T＝額の眼 ----
+   紙はひとつ。切りかえるたびに EY へしまい、描いた手順（ops）から描きなおす。左目は紙ごと鏡うつし、縦の額の眼は紙ごと回して見せる */
+const EY = { R: { ops: [], sh: SH }, L: null, T: null }, EYN = () => ({ R: EY.L ? '右目' : '両目', L: '左目', T: '額の眼' }), turnOf = (b, k) => { b.classList.toggle('flip', k === 'L'); b.classList.toggle('vert', k === 'T' && !!(EY.T && EY.T.vert)); };
+const stash = () => { const e = EY[D.eye]; e.ops = D.ops; e.sh = SH; e.wiped = D.wiped; }, opsOf = k => k === D.eye ? D.ops : EY[k].ops, slots = () => ['R', 'L', 'T'].filter(k => EY[k]), nextEye = () => slots().find(k => !opsOf(k).length);
+/* 開眼のボタン。まだ描いていない眼があれば、その眼へ案内する */
+function goUI() { const k = D.ops.length ? nextEye() : null; $('go').disabled = !D.ops.length; $('go').textContent = k ? `つぎは、${EYN()[k]}を描く` : '開眼する'; }
+function eyeThumb(k = D.eye) { const cv = $('eyes').querySelector(`[data-k="${k}"] canvas`); if (!cv) return; const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 84, 84); g.scale(84 / 900, 84 / 900); g.drawImage(cArt, 0, 0); drawLids(g); }
+function eyeUI() {
+  const many = slots().length > 1, box = $('eyes'), keep = {}; box.querySelectorAll('[data-k]').forEach(b => keep[b.dataset.k] = b.querySelector('canvas')); box.classList.toggle('hidden', !many); $('sDraw').classList.toggle('multi', many);
+  box.innerHTML = slots().map(k => `<button data-k="${k}" aria-pressed="${k === D.eye}"><span>${EYN()[k]}</span></button>`).join(''); box.querySelectorAll('[data-k]').forEach(b => { const k = b.dataset.k; turnOf(b, k); b.prepend(EY[k].fresh ? mk(84, 84) : keep[k] || mk(84, 84)); EY[k].fresh = 0; }); eyeThumb();
+  turnOf($('pad'), D.eye); turnOf($('shapes'), D.eye); $('eyeSub').classList.toggle('hidden', D.eye !== 'T'); $('eVert').textContent = EY.T && EY.T.vert ? '額の眼を横向きにする' : '額の眼を縦向きにする'; goUI();
+}
+function loadEye(k) { const e = EY[k]; D.eye = k; D.ops = e.ops; D.snaps = []; D.wiped = e.wiped || null; useShape(e.sh); $('sOpen').value = Math.round(SH.open * 100); $('sTilt').value = SH.tilt; shapeUI(); lidLayer(); redraw(); btns(); eyeUI(); }
+function pickEye(k) {
+  if (D.live || k === D.eye) return; stash(); const e = EY[k]; if (k === 'L' && !e.seen) { e.seen = 1; e.sh = EY.R.sh; if (EY.R.ops.length) { e.ops = EY.R.ops.map(o => ({ ...o })); toast('右目を写しました。色を塗りかえても、全消しして描きなおしても大丈夫です', 4200); } } loadEye(k);
+}
+$('eyes').onclick = e => { const b = e.target.closest('[data-k]'); if (b) pickEye(b.dataset.k); };
+$('eVert').onclick = () => { if (D.live) return; EY.T.vert = EY.T.vert ? 0 : 1; eyeUI(); };
+/* タイトルでえらぶ描き方。''＝ふつう、L＝オッドアイ、T＝三つ目、LT＝両方。隠し要素が開くまでは出ない */
+const MODES = [['', 'ふつう'], ['L', 'オッドアイ'], ['T', '三つ目'], ['LT', '両方']], canMode = m => (!m.includes('L') || has('eye:odd')) && (!m.includes('T') || has('eye:tri'));
+const newEye = k => k === 'L' ? { ops: [], sh: SH, fresh: 1 } : { ops: [], sh: makeShape('std'), vert: 0, fresh: 1 };
+function applyMode() { const m = canMode(P.mode || '') ? P.mode || '' : ''; stash(); if (D.eye !== 'R' && !m.includes(D.eye)) loadEye('R'); for (const k of ['L', 'T']) EY[k] = m.includes(k) ? EY[k] || newEye(k) : null; eyeUI(); }
+function modeUI() { const l = MODES.filter(m => canMode(m[0])); $('tModeBox').classList.toggle('hidden', l.length < 2); $('tMode').innerHTML = l.map(m => `<button data-m="${m[0]}" aria-pressed="${m[0] === (P.mode || '')}">${m[1]}</button>`).join(''); }
+$('tMode').onclick = e => { const b = e.target.closest('button'); if (!b) return; P.mode = b.dataset.m; saveP(); modeUI(); audio(); sTick(); };
+function resetAll() { if (D.eye !== 'R') loadEye('R'); EY.L = EY.T = null; reset(); EY.R.fresh = 1; applyMode(); }
 let hintI = 0; function hint() { const pool = P.n < 3 ? ORDER : hintI % 2 ? LEGALL : ORDER, u = pool.filter(k => !found[k]), p = u.length ? u : pool; if (!hintI) hintI = Math.random() * p.length | 0; $('hint').textContent = p.length ? 'こんな眼はどう？　' + AB[p[hintI++ % p.length]].hint : ''; $('hint').classList.remove('hidden'); $('hintB').textContent = '別のヒント'; bump('hint', 10, 'hint'); }
 
 /* ---- 眼の形 ---- */
@@ -1709,19 +1794,28 @@ function shapeUI() {
 
 /* ---- 読み取り ---- */
 function analyze(src, ops) { const c = mk(G, G), g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0, G, G); const f = features(g.getImageData(0, 0, G, G).data, ops), r = infer(f); r.f = f; return r; }
-let R = null, ART = null, runId = 0, isNew = false, GOT = null;
+let R = null, ART = null, runId = 0, V = null, GOT = null;
+const SLOT = () => ({ R: ART && ART.L ? '右の眼' : '両目', L: '左の眼', T: '額の眼' }), team = () => [...(R.subs || []), R].sort((a, b) => 'RLT'.indexOf(a.slot) - 'RLT'.indexOf(b.slot)), kindOf = () => [R.odd && 'オッドアイ', R.tri && '三つ目'].filter(Boolean).join('・');
+const eyeArt = () => R.art || ART, poseEye = (g, s, r = R) => { g.scale(r.slot === 'L' ? -s : s, s); if (r.art && r.art.vert) g.rotate(-Math.PI / 2); };
+function readEye(k) { const e = EY[k], old = useShape(e.sh), on = k === D.eye, L = on ? LY2 : render(e.ops), r = analyze(on ? cArt : L.c, e.ops); r.slot = k; r.ops = e.ops; r.art = makeArt(L, r.f, CR[r.color][2]); r.art.col = CR[r.color][2]; useShape(old); return r; }
+/* 描いた眼をぜんぶ読む。眼ひとつに能力はひとつ。同じ能力の眼はまとめる。組み合わせが専用の力（xOf）に合えば、ぜんぶでひとつ。奥義の条件に合った眼があればそれが主役（R）、ほかは R.subs */
+function readAll() {
+  stash(); const r = readEye('R'), l = EY.L ? readEye('L') : null, t = EY.T ? readEye('T') : null; if (t) t.art.vert = EY.T.vert; ART = { ...r.art, L: l && l.art, T: t && t.art };
+  const all = [r, l, t].filter(Boolean), x = xOf(r, l, t), lead = x ? r : all.find(e => ogiHit(e.main, e.a)) || r; R = lead; R.all = all; R.x = x; R.odd = l ? 1 : 0; R.tri = t ? 1 : 0; const seen = new Set([lead.main]); R.subs = x ? [] : all.filter(e => !seen.has(e.main) && seen.add(e.main));
+}
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function start() {
+  if (!D.ops.length) return; const nx = nextEye(); if (nx) { pickEye(nx); return $('eyes').scrollIntoView({ block: 'start' }); } stash(); if (EY.L && sigOf(EY.L.ops, EY.L.sh) === sigOf(EY.R.ops, EY.R.sh)) { pickEye('L'); return toast('左目が、右目とまったく同じです。色や紋様を変えてみてください', 4200); }
   const id = ++runId; audio(); $('go').disabled = true;
-  R = analyze(cArt, D.ops); ART = makeArt(LY2, R.f, CR[R.color][2]); pickStage(); GOT = progress(R, D.ops, D.t0 ? performance.now() - D.t0 : 0); setAc(R.color); track('kaigan_awaken', { ability: R.main, stage: R.stage });
-  R.fin = finisher(R); isNew = !found[R.main]; found[R.main] = { img: thumb(), name: nameOf(R).name, stage: R.stage }; if (!store.set('zukan', found)) { found[R.main].img = null; store.set('zukan', found); }
+  readAll(); pickStage(); { const old = useShape(R.art.sh); GOT = progress(R, R.ops, D.t0 ? performance.now() - D.t0 : 0); useShape(old); } setAc(R.color); track('kaigan_awaken', { ability: R.main, stage: R.stage, eyes: 1 + R.subs.length, odd: R.odd, third: R.tri });
+  for (const e of team()) { e.fin = finisher(e); e.isNew = !found[e.main]; found[e.main] = { img: thumb(e.art, e.x), name: nameOf(e).name, stage: e.stage }; if (!store.set('zukan', found)) { found[e.main].img = null; store.set('zukan', found); } }
   prepareCard();
-  btns(); show('sAna'); $('aList').innerHTML = ''; $('aGuess').textContent = ''; $('aTtl').textContent = '眼を読み取っています';
-  const g = $('aCv').getContext('2d'); g.clearRect(0, 0, W, H); drawEye(g, ART); const sc = $('aScan');
-  sc.style.transition = 'none'; sc.style.top = '-26%'; sc.offsetHeight; sc.style.transition = 'top 1.1s linear'; sc.style.top = '100%'; tone(300, 900, 1, .06, 'triangle');
-  await wait(1000); if (id !== runId) return;
+  btns(); show('sAna'); $('aList').innerHTML = ''; $('aGuess').textContent = ''; const g = $('aCv').getContext('2d'), sc = $('aScan'), n = R.subs.length, many = R.all.length > 1;
+  const scan = (e, s) => { $('aTtl').textContent = `${many ? SLOT()[e.slot] : '眼'}を読み取っています`; document.documentElement.style.setProperty('--ac', CR[e.color][2]); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.translate(W / 2, H / 2); poseEye(g, 1, e); g.translate(-W / 2, -H / 2); drawEye(g, e.art); sc.style.transition = 'none'; sc.style.top = '-26%'; sc.offsetHeight; sc.style.transition = `top ${s}s linear`; sc.style.top = '100%'; tone(300, 900, s, .06, 'triangle'); };
+  for (const e of R.all) { if (e === R) continue; scan(e, .8); await wait(900); if (id !== runId) return; $('aGuess').innerHTML = R.x ? '……なにかと、ひびきあっている。' : `${SLOT()[e.slot]}に、「${AB[e.main].kind}」の力。`; sBeat(); await wait(700); if (id !== runId) return; }
+  setAc(R.color); $('aGuess').textContent = ''; scan(R, 1.1); await wait(1000); if (id !== runId) return;
   for (const e of R.ax) { const d = document.createElement('div'); d.className = 'seal pop'; d.innerHTML = `<small>${e.item}</small><b>${e.kan}</b><small>${e.role}</small>`; $('aList').appendChild(d); tone(150, 60, .1, .4); sTick(); await wait(330); if (id !== runId) return; }
-  $('aTtl').textContent = '十の鑑定が、そろいました'; const a = AB[R.main], nw = R.ogi; $('aGuess').innerHTML = R.main.startsWith('h-') ? 'おかしい。<br>この眼は、図鑑のどこにも載っていません。' : `この眼に眠るのは、「${a.kind}」の力。<br>${nw ? '……もうひとつ、何かが動いています。' : 'あとは、目覚めさせるだけです。'}`; sBeat();
+  $('aTtl').textContent = '十の鑑定が、そろいました'; const a = AB[R.main], nw = R.ogi; $('aGuess').innerHTML = R.x ? `眼と眼が、ひびきあっている。<br>すべての眼が、ひとつの「${a.kind}」の力になる。` : R.main.startsWith('h-') ? 'おかしい。<br>この眼は、図鑑のどこにも載っていません。' : `${n ? SLOT()[R.slot] : 'この眼'}に眠るのは、「${a.kind}」の力。<br>${nw ? '……もうひとつ、何かが動いています。' : n ? `${n > 1 ? '三つ' : '二つ'}の力が、同時に目を覚まします。` : 'あとは、目覚めさせるだけです。'}`; sBeat();
   await wait(2000); if (id !== runId) return; awaken();
 }
 
@@ -1736,8 +1830,8 @@ function pickStage() { FOE = draw1(Object.keys(FOES).filter(k => k !== P.foe)); 
 function finish() { if (Q.length) return wake(Q.shift(), finish); fxClose(); result(); }
 /* 結果画面をはなれるとき（とタイトルから描きはじめるとき）に、開いた隠し要素を一つずつ見せてから進む */
 function leave(go) {
-  const id = P.news[0]; if (!id) { if (mode) fxClose(); return go(); } const u = UNLOCKS.find(x => x[0] === id), pl = id.startsWith('pl:') ? id.slice(3) : ''; audio(); let cv = null; if (!pl && R && ART) { cv = mk(1200, 675); drawCard(cv.getContext('2d'), id); }
-  wake({ small: pl ? '新しい舞台がひらいた' : '隠し要素がひらいた', kan: u[1], name: u[3], text: u[4], pl, cv, col: id === 'waku' ? '#c9ced8' : id === 'end' ? '#e8c15a' : null, len: 7 }, () => { P.news.shift(); saveP(); leave(go); });
+  const id = P.news[0]; if (!id) { if (mode) fxClose(); return go(); } const u = UNLOCKS.find(x => x[0] === id), pl = id.startsWith('pl:') ? id.slice(3) : ''; audio(); let cv = null; const ey = id.startsWith('eye:') && id.slice(4); if (ey) { cv = mk(1200, 675); const g = cv.getContext('2d'), A = { ...demo(0).art, col: CR.red[2] }; if (ey === 'odd') A.L = { ...demo(1).art, col: CR.blue[2] }; else A.T = { ...demo(3).art, col: CR.purple[2], vert: 1 }; face(g, 0, 0, 1200, 675, CR[ey === 'odd' ? 'red' : 'purple'][3], '#0b090f'); drawPair(g, 0, 0, 1200, 675, A, { glow: .2, rot: .4 }); } else if (!pl && R && ART) { cv = mk(1200, 675); drawCard(cv.getContext('2d'), id); }
+  wake({ small: pl ? '新しい舞台がひらいた' : ey ? '新しい描き方がひらいた' : '隠し要素がひらいた', kan: u[1], name: u[3], text: u[4], pl, cv, col: id === 'waku' ? '#c9ced8' : id === 'end' ? '#e8c15a' : id === 'eye:odd' ? CR.red[2] : id === 'eye:tri' ? CR.purple[2] : null, len: 7 }, () => { P.news.shift(); saveP(); leave(go); });
 }
 function wake(it, then) { fxOpen(); $('hold').classList.add('hidden'); mode = { k: 'wake', it, then, t0: performance.now() }; loop(); }
 const pop = (a, b) => { $('cutName').innerHTML = a; $('cutSay').textContent = b || ''; ['cutName', 'cutSay'].forEach(k => { $(k).classList.remove('pop'); $(k).offsetHeight; $(k).classList.add('pop'); }); };
@@ -1749,16 +1843,16 @@ function press(d) {
 }
 function skip() { const m = mode; if (!m) return; if (m.k === 'wake') return m.then(); if ((m.k === 'open' || m.k === 'hold') && R.ogi) { $('hold').classList.add('hidden'); return startFx(); } finish(); }
 function drawHold(g, w, h, c, t) {
-  const col = CR[R.color][2]; g.fillStyle = '#000'; g.fillRect(0, 0, w, h); const sh = calm ? 0 : c * c * 7, x = (Math.random() - .5) * sh, y = (Math.random() - .5) * sh, s = Math.min(w * 1.12, h * .9) / 900, pl = .5 + .5 * Math.sin(t * (3 + c * 14));
+  const col = CR[R.color][2], A = eyeArt(); g.fillStyle = '#000'; g.fillRect(0, 0, w, h); const sh = calm ? 0 : c * c * 7, x = (Math.random() - .5) * sh, y = (Math.random() - .5) * sh, s = Math.min(w * 1.12, h * .9) / 900, pl = .5 + .5 * Math.sin(t * (3 + c * 14));
   g.save(); g.translate(x, y); g.globalAlpha = .3 + c * .5; face(g, 0, 0, w, h, CR[R.color][3], '#000000'); g.globalAlpha = 1;
-  g.save(); g.translate(w / 2, h * .46); g.scale(s, s); g.translate(-EC.x, -EC.y - 60); drawEye(g, ART, { o: c * .07, out: .75, glow: c });
-  g.globalCompositeOperation = 'lighter'; const old = useShape(ART.sh), [, l] = lids(c * .07); useShape(old); g.beginPath(); g.moveTo(...l[0]); g.bezierCurveTo(...l[1], ...l[2], ...l[3]); g.lineCap = 'round'; for (const [a, b] of [[60, .1], [28, .22], [8, .8]]) { g.strokeStyle = rgba(col, c * b * (.7 + pl * .3)); g.lineWidth = a * c; g.stroke(); }
+  g.save(); g.translate(w / 2, h * .46); poseEye(g, s); g.translate(-EC.x, -EC.y - 60); drawEye(g, A, { o: c * .07, out: .75, glow: c });
+  g.globalCompositeOperation = 'lighter'; const old = useShape(A.sh), [, l] = lids(c * .07); useShape(old); g.beginPath(); g.moveTo(...l[0]); g.bezierCurveTo(...l[1], ...l[2], ...l[3]); g.lineCap = 'round'; for (const [a, b] of [[60, .1], [28, .22], [8, .8]]) { g.strokeStyle = rgba(col, c * b * (.7 + pl * .3)); g.lineWidth = a * c; g.stroke(); }
   for (let i = 0; i < 46 * c; i++) { const z = 1 - ((t * (.8 + c) + rnd(i)) % 1), a = rnd(i + 5) * TAU, r = 120 + z * 640; disc(g, EC.x + Math.cos(a) * r, EC.y + 60 + Math.sin(a) * r * .8, 5 * z + 1, rgba(col, (1 - z) * .9)); }
   g.restore(); g.restore();
 }
 function drawOpen(g, w, h, t) {      // 見開く → 紋様が回る → 両目のカットイン
   const col = CR[R.color][2], dk = CR[R.color][3];
-  if (t < 1.75) { const o = Math.min(1.06, ease(K(t, .05, .22)) * 1.06 - K(t, .22, .4) * .06), z = 1 + ease(K(t, .3, 1.75)) * .5, s = Math.min(w * 1.12, h * .9) / 900 * z; face(g, 0, 0, w, h, dk, '#000000'); if (!calm) { g.save(); g.translate(w / 2, h * .46); g.strokeStyle = rgba(col, .5 * (1 - K(t, .1, 1.2))); for (let i = 0; i < 50; i++) { const a = rnd(i) * TAU, r = h * (.42 + rnd(i + 3) * .2); g.lineWidth = 1 + rnd(i) * 5; g.beginPath(); g.moveTo(Math.cos(a) * r, Math.sin(a) * r); g.lineTo(Math.cos(a) * h * 1.4, Math.sin(a) * h * 1.4); g.stroke(); } g.restore(); } g.save(); g.translate(w / 2, h * .46); g.scale(s, s); g.translate(-lerp(EC.x, R.f.cx, K(t, .3, 1.5)), -lerp(EC.y + 60, R.f.cy, K(t, .3, 1.5))); drawEye(g, ART, { o, rot: ease(K(t, .35, 1.7)) * TAU * 1.5, glow: .5 * (1 - K(t, .2, 1.6)) + .12, col }); g.restore(); const f = (calm ? .4 : .85) * (1 - K(t, .04, .4)); if (f > 0) { g.fillStyle = rgba(mix(col, '#ffffff', .6), f); g.fillRect(0, 0, w, h); } }
+  if (t < 1.75) { const o = Math.min(1.06, ease(K(t, .05, .22)) * 1.06 - K(t, .22, .4) * .06), z = 1 + ease(K(t, .3, 1.75)) * .5, s = Math.min(w * 1.12, h * .9) / 900 * z; face(g, 0, 0, w, h, dk, '#000000'); if (!calm) { g.save(); g.translate(w / 2, h * .46); g.strokeStyle = rgba(col, .5 * (1 - K(t, .1, 1.2))); for (let i = 0; i < 50; i++) { const a = rnd(i) * TAU, r = h * (.42 + rnd(i + 3) * .2); g.lineWidth = 1 + rnd(i) * 5; g.beginPath(); g.moveTo(Math.cos(a) * r, Math.sin(a) * r); g.lineTo(Math.cos(a) * h * 1.4, Math.sin(a) * h * 1.4); g.stroke(); } g.restore(); } g.save(); g.translate(w / 2, h * .46); poseEye(g, s); g.translate(-lerp(EC.x, R.f.cx, K(t, .3, 1.5)), -lerp(EC.y + 60, R.f.cy, K(t, .3, 1.5))); drawEye(g, eyeArt(), { o, rot: ease(K(t, .35, 1.7)) * TAU * 1.5, glow: .5 * (1 - K(t, .2, 1.6)) + .12, col }); g.restore(); const f = (calm ? .4 : .85) * (1 - K(t, .04, .4)); if (f > 0) { g.fillStyle = rgba(mix(col, '#ffffff', .6), f); g.fillRect(0, 0, w, h); } }
   else { const q = ease(K(t, 1.75, 1.95)), bh = Math.min(h * .5, w * .5) * q, y = h * .5 - bh / 2; g.fillStyle = '#050407'; g.fillRect(0, 0, w, h); for (let i = 0; i < 30; i++) { const z = (t * 2.4 + rnd(i)) % 1; g.fillStyle = rgba(col, .3 * rnd(i + 2)); g.fillRect(w - z * w * 1.8, rnd(i + 4) * h, w * .5, 1 + rnd(i) * 3); } if (bh > 2) { face(g, 0, y, w, bh, dk, dk); drawPair(g, 0, y, w, bh, ART, { rot: t * 2, glow: .16, col }); g.fillStyle = col; g.fillRect(0, y - 3, w, 3); g.fillRect(0, y + bh, w, 3); } }
 }
 function loop() {
@@ -1770,17 +1864,22 @@ function loop() {
   } else {
     const t = m.t = m.fix != null ? m.fix : (now - m.t0) / 1000;
     if (m.k === 'open') { drawOpen(g, w, h, t); if (t > 1.75 && !m.s1) { m.s1 = 1; sCut(); cutText(); } if (t > 3.7) { startFx(); return loop(); } }
-    if (m.k === 'fx') { const B = m.B || (m.B = m.ogi ? { ...R, a: { ...R.a, den: 3 }, deep: 2, fin: R.fin.end } : { ...R, ogi: 0, fin: null }), L = m.L || (m.L = plan(B)); if (!m.cue) m.cue = battleCues(B, BS); drawBattle(g, w, h, t, B, ART); while (m.cue.length && t >= m.cue[0][0]) m.cue.shift()[1](); if (t > L.len) return finish(); }
+    if (m.k === 'fx') { if (!m.segs) m.segs = volleys(m.ogi); const s = m.segs.find(s => t < s.at + s.to - s.from) || m.segs[m.segs.length - 1], T = t - s.at + s.from; if (m.s !== s) { m.s = s; if (m.segs.length > 1) { setAc(s.r.color); BS.clear(); } }
+      drawBattle(g, w, h, T, s.B, s.art); while (s.cue.length && T >= s.cue[0][0]) s.cue.shift()[1](); if (T > s.L.len) return finish(); }
     if (m.k === 'wake') { const c = m.it.col || CR[R ? R.color : 'red'][2]; if (m.it.pl) drawStage(g, w, h, t, m.it.pl); else if (m.it.cv) { g.fillStyle = '#08060c'; g.fillRect(0, 0, w, h); const q = ease(K(t, .2, .7)), W1 = Math.min(w * .92, h * .6), H1 = W1 * 675 / 1200; glowD(g, w / 2, h / 2, W1 * .8, m.it.col, .5 * q); g.globalAlpha = q; g.drawImage(m.it.cv, (w - W1) / 2, h * .465 - H1 / 2 + (1 - q) * 30, W1, H1); g.globalAlpha = 1; } else drawWake(g, w, h, t, m.it, c); if (t > .35 && !m.s1) { m.s1 = 1; sOpen(); pop(`<small>${m.it.small}</small>${m.it.name}`, m.it.text); } if (t > (m.it.len || 4.4)) return m.then(); }
   }
   raf = requestAnimationFrame(loop);
 }
-function cutText() { const n = nameOf(R); $('cutName').innerHTML = `<small>${n.kana}</small>${n.name}`; $('cutSay').textContent = `「${AB[R.main].say}」`; ['cutName', 'cutSay'].forEach(k => { $(k).classList.remove('pop'); $(k).offsetHeight; $(k).classList.add('pop'); }); }
+/* 戦闘の順番。眼がいくつもあるときは、一つずつ開いて撃ち、主役（R）がとどめを刺す。二つめからは、時が止まるところから始める */
+function volleys(ogi) {
+  let at = 0; const all = [...(R.subs || []), R], N = all.length; return all.map((r, i) => { const last = i === N - 1, B = last && ogi ? { ...r, a: { ...r.a, den: 3 }, deep: 2, fin: r.fin.end } : { ...r, ogi: 0, fin: null }, L = plan(B), from = i ? L.a : 0, to = last ? L.len : L.f0, s = { r, B, L, from, to, at, cue: battleCues(B, BS).filter(q => q[0] >= from && (last || q[0] < to)), art: last ? ART : { ...ART, only: all.slice(0, i + 1).map(e => e.slot) } }; at += to - from; return s; });
+}
+function cutText() { const n = nameOf(R); $('cutName').innerHTML = R.subs && R.subs.length ? `<small>${kindOf()}</small>` + team().map(e => `<span class="cutE" style="color:${mix(CR[e.color][2], '#ffffff', .25)}">${AB[e.main].core}</span>`).join('') : `<small>${n.kana}</small>${n.name}`; $('cutSay').textContent = `「${AB[R.main].say}」`; ['cutName', 'cutSay'].forEach(k => { $(k).classList.remove('pop'); $(k).offsetHeight; $(k).classList.add('pop'); }); }
 /* 戦闘の音と文字 */
 const buzz = v => { try { navigator.vibrate && navigator.vibrate(v); } catch (e) {} };
 const BS = {
   step: v => { tone(82, 34, .16, v); noise(.09, v * .4, 700, 120); }, roar: () => { tone(190, 58, .5, .3, 'sawtooth'); tone(97, 40, .55, .35, 'square'); noise(.45, .4, 1800, 300); }, freeze: () => { noise(.28, .4, 7000, 200); tone(2100, 2000, .8, .06); tone(60, 30, .7, .5); }, cut: () => sCut(),
-  fire: () => { sFire(); tone(90, 900, .35, .16, 'sawtooth'); buzz(70); }, name: () => pop(AB[R.main].core), ogi: () => pop(`<small>奥義</small><span style="font-size:${Math.min(1, 7.2 / R.fin.name.length)}em">${R.fin.name}</span>`), clear: () => { $('cutName').innerHTML = $('cutSay').textContent = ''; },
+  fire: () => { sFire(); tone(90, 900, .35, .16, 'sawtooth'); buzz(70); }, name: () => { const r = mode.s.r; pop((R.subs && R.subs.length ? `<small>${SLOT()[r.slot]}</small>` : '') + AB[r.main].core); }, ogi: () => pop(`<small>奥義</small><span style="font-size:${Math.min(1, 7.2 / R.fin.name.length)}em">${R.fin.name}</span>`), clear: () => { $('cutName').innerHTML = $('cutSay').textContent = ''; },
   hit: () => { noise(.12, .8, 9000, 700); tone(170, 28, .55, .9); tone(420, 70, .12, .3, 'square'); buzz(50); }, soft: () => [659, 880, 1175].forEach((f, i) => tone(f, f, .5, .08, 'triangle', i * .07)),
   boom: () => { noise(1.6, .9, 3200, 60); tone(120, 22, 1.5, 1); tone(60, 20, 1.7, .7, 'triangle'); buzz([120, 40, 160]); }, fly: () => { tone(900, 2600, .75, .12); noise(.6, .3, 5000, 500); }, twinkle: () => [2093, 2637, 3136].forEach((f, i) => tone(f, f, .5, .07, 'triangle', i * .05)), patter: v => tone(300, 160, .06, .22 * v, 'square'),
   end: k => { const a = FINT[k]; pop(`<small>${FOES[FOE][0]}</small>${a[0]}`, R.ogi ? OGIEND[R.a.type] : a[1]); tone(98, 98, .9, .3, 'triangle'); tone(147, 147, .9, .2, 'triangle', .03); }
@@ -1794,22 +1893,26 @@ function startFx() {
 /* ---- 結果 ---- */
 let resT0 = 0;
 function result() {
-  show('sRes'); progUI(); const a = AB[R.main], n = nameOf(R); resT0 = performance.now();
-  $('rStage').textContent = `${a.secret ? '秘眼　' : a.leg === 1 ? '伝承の眼　' : a.leg ? '変わり眼　' : ''}${a.kind}系　${STG[R.stage]}${R.deep ? '　' + DEEPS[R.deep] : ''}`; $('rName').textContent = n.name; $('rKana').textContent = n.kana; $('rSay').textContent = `「${a.say}」`; $('rDesc').textContent = a.desc; $('rNew').classList.toggle('hidden', !isNew);
+  show('sRes'); V = R; resT0 = performance.now(); paintRes(); resLoop();
+}
+/* いま見ている眼（V）のくわしい結果。眼がいくつもあるときは、上のボタンで見る眼をかえる */
+function paintRes() {
+  const R = V, all = team(), many = all.length > 1; setAc(R.color); progUI(); const a = AB[R.main], n = nameOf(R);
+  $('rEyes').classList.toggle('hidden', !many); $('rEyes').innerHTML = many ? all.map((e, i) => `<button data-i="${i}" style="--c:${CR[e.color][2]}" aria-pressed="${e === V}">${SLOT()[e.slot]}${e.ogi ? '・奥義' : ''}<b>${AB[e.main].core}</b></button>`).join('') : ''; $('rEyes').onclick = e => { const b = e.target.closest('button'); if (b) { V = all[+b.dataset.i]; paintRes(); } };
+  $('rStage').textContent = `${R.x ? (a.only === 'odd' ? 'オッドアイの眼　' : '三つ目の眼　') : a.secret ? '秘眼　' : a.leg === 1 ? '伝承の眼　' : a.leg ? '変わり眼　' : ''}${a.kind}系　${STG[R.stage]}${R.deep ? '　' + DEEPS[R.deep] : ''}`; $('rName').textContent = n.name; $('rKana').textContent = n.kana; $('rSay').textContent = `「${a.say}」`; $('rDesc').textContent = a.desc; $('rNew').classList.toggle('hidden', !R.isNew);
   $('rBars').innerHTML = [['威力', R.st.power], ['範囲', R.st.range], ['持続', R.st.last], ['精密', R.st.prec], ['反動', R.st.risk]].map(b => `<div class="bar"><span>${b[0]}</span><i style="--v:${b[1]}"></i><span>${b[1]}</span></div>`).join('');
   { const f = R.fin || (R.fin = finisher(R)); $('rOgi').classList.toggle('hit', !!R.ogi); $('rOgi').innerHTML = R.ogi ? `<h3>奥義発動</h3><b>${f.name}</b><p>${f.text}</p>` : `<p>奥義はまだ眠っている。目覚めるのは、${ogiHint(R.main)}。</p>`; $('rWhen').innerHTML = a.leg ? `<b>発動</b>${a.when}。<br><b>代償</b>${a.cost}。` : ''; $('rMore').open = false; }
   $('rSeal').innerHTML = R.ax.map((e, i) => `<button class="seal" data-i="${i}" aria-pressed="false"><small>${e.item}</small><b>${e.kan}</b><small>${e.role}</small></button>`).join('');
-  const tip = i => { const e = R.ax[i]; $('rTip').innerHTML = `<b>${e.item}：${e.see}</b>${e.give}。`; $('rSeal').querySelectorAll('button').forEach((x, k) => x.setAttribute('aria-pressed', k === i)); }; $('rSeal').onclick = e => { const b = e.target.closest('button'); if (b) tip(+b.dataset.i); }; tip(a.secret ? 0 : R.a.sp ? 5 : 1);
+  const tip = i => { const e = R.ax[i]; $('rTip').innerHTML = `<b>${e.item}：${e.see}</b>${e.give}。`; $('rSeal').querySelectorAll('button').forEach((x, k) => x.setAttribute('aria-pressed', k === i)); }; $('rSeal').onclick = e => { const b = e.target.closest('button'); if (b) tip(+b.dataset.i); }; tip(a.secret || R.x ? 0 : R.a.sp ? 5 : 1);
   $('rFlipBox').classList.toggle('hidden', !R.flip); if (R.flip) $('rFlip').textContent = R.flip.black ? `白目を黒く塗ると、力が裏返って「${AB[R.flip.id].core}」になる。` : `白目を白に戻すと、「${AB[R.flip.id].core}」になる。`;
-  resLoop();
 }
 /* 結果とタイトルの、記録の欄 */
 const recN = () => `開眼 ${P.n}回　称号 ${Object.keys(P.deed).length}`;
 function progUI() {
-  const k = P.cnt[R.main] || 0, g = GOT ? GOT.g : []; $('pRank').textContent = recN(); $('pGot').innerHTML = GOT && GOT.same ? '<span>同じ絵なので、記録は増えません</span>' : g.map(e => `<b>${e}</b>`).join(''); $('pVoice').textContent = `「${VOICE[voiceN()]}」`;
+  const R = V, k = P.cnt[R.main] || 0, g = GOT ? GOT.g : []; $('pRank').textContent = recN(); $('pGot').innerHTML = GOT && GOT.same ? '<span>同じ絵なので、記録は増えません</span>' : [...new Set(g)].map(e => { const n = g.filter(x => x === e).length; return `<b>${e}${n > 1 ? ' ×' + n : ''}</b>`; }).join(''); $('pVoice').textContent = `「${VOICE[voiceN()]}」`;
   $('pTease').textContent = k && k < 6 ? `この能力は、あと${(k < 3 ? 3 : 6) - k}回呼ぶと深まる` : ''; $('rSecret').classList.toggle('hidden', !AB[R.main].secret); $('rFoe').textContent = `立ち会った者：${FOES[FOE][0]}`;
 }
-function titleUI() { $('tCnt').textContent = nFound() + LEGALL.filter(k => found[k]).length; $('tProg').classList.toggle('hidden', !P.n); $('tRank').textContent = recN(); $('tVoice').textContent = `「${VOICE[voiceN()]}」`; }
+function titleUI() { modeUI(); $('tCnt').textContent = nFound() + LEGALL.filter(k => found[k]).length; $('tProg').classList.toggle('hidden', !P.n); $('tRank').textContent = recN(); $('tVoice').textContent = `「${VOICE[voiceN()]}」`; }
 function blinkAt(t) { const c = t % 4.2; return c > 3.9 ? Math.abs(Math.cos((c - 3.9) / .3 * Math.PI)) : 1; }
 function resLoop() { if (cur !== 'sRes' || mode) return; if (performance.now() - resT0 > 6e4) deed('stay'); const cv = $('rEye'), w = cv.clientWidth, h = cv.clientHeight, g = fit(cv, w, h), t = (performance.now() - resT0) / 1000; face(g, 0, 0, w, h, CR[R.color][3], CR[R.color][3]); drawPair(g, 0, 0, w, h, ART, { o: calm ? 1 : blinkAt(t), rot: calm ? 0 : t * .8, glow: .12, col: CR[R.color][2] }); requestAnimationFrame(resLoop); }
 
@@ -1819,18 +1922,20 @@ function drawCard(g, frame = has('end') ? 'end' : has('waku') ? 'waku' : '') {
   const col = CR[R.color][2], dk = CR[R.color][3], n = nameOf(R), a = AB[R.main]; g.fillStyle = '#0b090f'; g.fillRect(0, 0, 1200, 675);
   face(g, 0, 0, 1200, 417, dk, dk); drawPair(g, 0, 0, 1200, 417, ART, { glow: .14, col, dy: 6 }); g.fillStyle = col; g.fillRect(0, 417, 1200, 6); g.save(); g.translate(0, 45);
   g.textBaseline = 'alphabetic'; g.textAlign = 'left'; const f = (s, w = 800) => g.font = `${w} ${s}px ${MIN}`;
-  f(25, 600); g.fillStyle = '#c9c3d4'; g.fillText(`${n.kana}　${a.kind}系・${STG[R.stage]}`, 56, 424); let s = 80; f(s); while (g.measureText(n.name).width > 700 && s > 40) f(s -= 4); g.fillStyle = col; g.fillText(n.name, 52, 502);
-  g.fillStyle = '#fff'; s = 34; f(s); while (g.measureText(`「${a.say}」`).width > 700 && s > 20) f(s -= 2); g.fillText(`「${a.say}」`, 40, 558);
-  if (R.ogi) { const w = (R.fin || finisher(R)).name; f(22, 600); g.fillStyle = '#c9c3d4'; g.fillText('奥義', 56, 611); s = 28; f(s); while (g.measureText(w).width > 600 && s > 14) f(s -= 2); g.fillStyle = col; g.fillText(w, 110, 612); }
+  const all = team(), N = all.length; let s = 80;
+  if (N > 1) { f(22, 600); g.fillStyle = '#c9c3d4'; g.fillText(kindOf(), 56, 412); const z0 = N > 2 ? 44 : 58, dy = N > 2 ? 48 : 64; all.forEach((e, i) => { const y = 412 + (N > 2 ? 46 : 60) + i * dy, nm = AB[e.main].core; f(20, 600); g.fillStyle = '#c9c3d4'; g.fillText(SLOT()[e.slot], 56, y - 4); let z = z0; f(z); while (g.measureText(nm).width > 590 && z > 24) f(z -= 2); g.fillStyle = CR[e.color][2]; g.fillText(nm, 134, y); }); }
+  else { f(25, 600); g.fillStyle = '#c9c3d4'; g.fillText(`${n.kana}　${a.kind}系・${STG[R.stage]}`, 56, 424); f(s); while (g.measureText(n.name).width > 700 && s > 40) f(s -= 4); g.fillStyle = col; g.fillText(n.name, 52, 502); }
+  g.fillStyle = '#fff'; s = N > 2 ? 26 : 34; f(s); while (g.measureText(`「${a.say}」`).width > 700 && s > 20) f(s -= 2); g.fillText(`「${a.say}」`, N > 2 ? 44 : 40, N > 2 ? 592 : N > 1 ? 584 : 558);
+  if (R.ogi && N < 2) { const w = (R.fin || finisher(R)).name; f(22, 600); g.fillStyle = '#c9c3d4'; g.fillText('奥義', 56, 611); s = 28; f(s); while (g.measureText(w).width > 600 && s > 14) f(s -= 2); g.fillStyle = col; g.fillText(w, 110, 612); }
   g.textAlign = 'center'; R.ax.forEach((x, i) => { const X = 786 + i % 5 * 74, Y = 396 + (i / 5 | 0) * 92; g.fillStyle = '#1c1922'; g.fillRect(X, Y, 66, 84); g.strokeStyle = '#4a4354'; g.lineWidth = 2; g.strokeRect(X, Y, 66, 84); f(42); g.fillStyle = col; g.fillText(x.kan, X + 33, Y + 47); f(12, 600); g.fillStyle = '#c9c3d4'; g.fillText(x.item, X + 33, Y + 72); });
   f(20, 600); g.fillStyle = '#c9c3d4'; g.textAlign = 'right'; g.fillText('開眼｜目を描いて、特殊能力に目覚める', 1144, 606); g.restore();
   if (a.secret) { g.textAlign = 'right'; f(30); g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,.7)'; g.strokeText('秘眼', 1160, 52); g.fillStyle = '#ffd766'; g.fillText('秘眼', 1160, 52); }
   if (frame) { g.strokeStyle = frame === 'end' ? '#e8c15a' : '#c9ced8'; g.lineWidth = 10; g.strokeRect(5, 5, 1190, 665); }
 }
 let cardJob = null; const prepareCard = () => (cardJob = makeCard().catch(() => {}));
-async function makeCard() { cardBlob = null; const me = R, n = nameOf(R), a = AB[R.main]; try { if (document.fonts) await Promise.race([Promise.all([600, 800].map(w => document.fonts.load(`${w} 40px "Shippori Mincho"`, n.name + finisher(R).name + '奥義' + n.kana + a.say + a.kind + R.seal + ITEMS.join('') + '条件がそろったを覚ます開眼｜目を描いて、特殊能力に目覚める系・「」第一二三四五極契約書跪け'))), wait(2500)]); } catch (e) {} if (me !== R) return; const c = mk(1200, 675); drawCard(c.getContext('2d')); const b = await new Promise(k => c.toBlob(k, 'image/png')); if (me === R) cardBlob = b; }
-function thumb() { const c = mk(200, 160), g = c.getContext('2d'); g.fillStyle = '#fffefb'; g.fillRect(0, 0, 200, 160); g.save(); g.scale(200 / 900, 200 / 900); g.translate(0, -100); drawEye(g, ART); g.restore(); return c.toDataURL('image/jpeg', .72); }
-const shareText = () => { const n = nameOf(R), a = AB[R.main]; return `眼を描いたら「${n.name}」に開眼した。\n「${a.say}」\n${R.ogi ? `奥義「${finisher(R).name}」発動\n` : ''}鑑定印：${R.seal}\n\n#開眼ゲーム\nhttps://red-freegames.github.io/kaigan/`; };
+async function makeCard() { const extra = team().map(e => AB[e.main].core).join('') + '右左額の眼両目オッドアイ・三つ目奥義'; cardBlob = null; const me = R, n = nameOf(R), a = AB[R.main]; try { if (document.fonts) await Promise.race([Promise.all([600, 800].map(w => document.fonts.load(`${w} 40px "Shippori Mincho"`, n.name + extra + finisher(R).name + '奥義' + n.kana + a.say + a.kind + R.seal + ITEMS.join('') + '条件がそろったを覚ます開眼｜目を描いて、特殊能力に目覚める系・「」第一二三四五極契約書跪け'))), wait(2500)]); } catch (e) {} if (me !== R) return; const c = mk(1200, 675); drawCard(c.getContext('2d')); const b = await new Promise(k => c.toBlob(k, 'image/png')); if (me === R) cardBlob = b; }
+function thumb(A = eyeArt(), all) { const c = mk(200, 160), g = c.getContext('2d'); g.fillStyle = '#fffefb'; g.fillRect(0, 0, 200, 160); if (all) { drawPair(g, 0, 0, 200, 160, ART, {}); return c.toDataURL('image/jpeg', .78); } g.save(); g.scale(200 / 900, 200 / 900); g.translate(0, -100); drawEye(g, A); g.restore(); return c.toDataURL('image/jpeg', .72); }
+const shareText = () => { const n = nameOf(R), a = AB[R.main]; const m = team(); return `${m.length > 1 ? `${kindOf()}に開眼した。\n${m.map(e => `${SLOT()[e.slot]}「${AB[e.main].core}」`).join('\n')}` : `${kindOf() || '眼'}を描いたら「${n.name}」に開眼した。`}\n「${a.say}」\n${R.ogi ? `奥義「${finisher(R).name}」発動\n` : ''}鑑定印：${R.seal}\n\n#開眼ゲーム\nhttps://red-freegames.github.io/kaigan/`; };
 function download(b) { const u = URL.createObjectURL(b), l = document.createElement('a'); l.href = u; l.download = 'kaigan.png'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 9000); }
 function saveImg() { if (!cardBlob) return toast('画像を準備しています。もう一度押してください'); download(cardBlob); toast('画像を保存しました'); }
 /* 画像つきのシェア（ダイイング・カリグラフィーと同じ仕様）
@@ -1860,7 +1965,7 @@ $('gTabs').onclick = e => { const b = e.target.closest('button'); if (b) tab(b.d
 function gallery2() {
   const n = o => Object.keys(o).length, row = (on, t, s) => `<li class="${on ? 'on' : ''}"><b>${t}</b><span>${s}</span></li>`;
   $('hCnt').textContent = `${n(P.sec)} / ${SECRETS.length} の秘眼を見つけました`; $('hGrid').innerHTML = SECRETS.map(s => { const k = 'h-' + s[0], q = found[k]; return P.sec[s[0]] && q ? `<button data-k="${k}">${q.img ? `<img src="${q.img}" alt="あなたが描いた${AB[k].core}">` : ''}<b>${AB[k].core}</b>${s[7]}</button>` : `<div>${lock}<b>？？？</b>${s[7]}</div>`; }).join('');
-  const lg = (ids, box, cnt, nm) => { $(cnt).textContent = `${ids.filter(k => found[k]).length} / ${ids.length} の${nm}を見つけました`; $(box).innerHTML = ids.map(k => { const q = found[k], a = AB[k]; return q ? `<button data-k="${k}">${q.img ? `<img src="${q.img}" alt="あなたが描いた${a.core}">` : ''}<b>${a.core}</b>${P.ogi[k] ? a.waza : '奥義はまだ眠っている'}</button>` : `<div>${lock}<b>？？？</b>${a.hint}</div>`; }).join(''); }; lg(LEGS, 'lGrid', 'lCnt', '伝承の眼'); lg(ODDS, 'oGrid', 'oCnt', '変わり眼');
+  const lg = (ids, box, cnt, nm) => { $(cnt).textContent = `${ids.filter(k => found[k]).length} / ${ids.length} の${nm}を見つけました`; $(box).innerHTML = ids.map(k => { const q = found[k], a = AB[k]; return q ? `<button data-k="${k}">${q.img ? `<img src="${q.img}" alt="あなたが描いた${a.core}">` : ''}<b>${a.core}</b>${P.ogi[k] ? a.waza : '奥義はまだ眠っている'}</button>` : `<div>${lock}<b>？？？</b>${a.hint}</div>`; }).join(''); }; lg(LEGS, 'lGrid', 'lCnt', '伝承の眼'); lg(ODDS, 'oGrid', 'oCnt', '変わり眼'); for (const [L, k, nm, u] of [[XODD, 'xo', 'オッドアイの眼', 'eye:odd'], [XTRI, 'xt', '三つ目の眼', 'eye:tri']]) { $(k + 'Box').classList.toggle('hidden', !has(u)); lg(L.map(s => 'x-' + s[0]), k + 'Grid', k + 'Cnt', nm); }
   const base = DEEDS.filter(d => !d[3]), big = DEEDS.filter(d => d[3]); $('dCnt').textContent = `${n(P.deed)} / ${DEEDS.length} の称号`; $('dList').innerHTML = base.map(d => row(P.deed[d[0]], P.deed[d[0]] ? d[1] : '？？？', d[2])).join(''); $('dList2').innerHTML = big.map(d => row(P.deed[d[0]], d[1], d[2])).join('');
   const v = voiceN(); $('wCnt').textContent = `${UNLOCKS.filter(u => has(u[0])).length} / ${UNLOCKS.length} を見つけました`; $('wList').innerHTML = UNLOCKS.map(u => row(has(u[0]), has(u[0]) ? u[3] : '？？？', has(u[0]) ? u[4] : u[5])).join(''); $('vList').innerHTML = VOICE.slice(1, v + 1).map(v => `<p>「${v}」</p>`).join('') + (v < 25 ? '<p class="gNote">開眼を重ねると、瞳の奥の声が聞こえてくる。</p>' : '');
 }
@@ -1869,7 +1974,7 @@ function gallery() {
   $('gTab').innerHTML = '<span></span>' + COLS.map(c => `<i style="--c:${CR[c][2]}">${CR[c][4]}</i>`).join('') + TYPES.map(t => `<span>${t[2]}</span>` + COLS.map(c => { const k = c + '-' + t[0], q = found[k]; return `<button data-k="${k}" class="${q ? 'on' : ''}${P.ogi[k] ? ' og' : ''}" style="--c:${CR[c][2]}" aria-label="${JP[c]}・${t[2]}${q ? '　' + AB[k].core : '　まだ見ていない'}">${q ? t[1] : ''}</button>`; }).join('')).join('');
   $('gGrid').innerHTML = SPECIAL.map(k => { const a = AB[k], q = found[k]; return q ? `<button data-k="${k}">${q.img ? `<img src="${q.img}" alt="あなたが描いた${a.core}">` : ''}<b>${a.core}</b>${a.kind}系</button>` : `<div><svg viewBox="0 0 100 80" fill="none" stroke="#6b6478" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M14 40 Q50 62 86 40"/></svg><b>？？？</b>${a.hint}</div>`; }).join('');
 }
-$('lGrid').onclick = $('oGrid').onclick = $('hGrid').onclick = $('gTab').onclick = $('gGrid').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const a = AB[b.dataset.k], q = found[a.id]; $('gBody').innerHTML = q ? `${q.img ? `<img src="${q.img}" alt="">` : ''}<h3>${a.core}</h3><p>${a.kana}　${a.kind}系</p><p>「${a.say}」</p><p>${a.desc}</p>${P.ogi[a.id] ? `<p>奥義${a.waza ? `「${a.waza}」<br>${a.wazaT}` : 'を見つけました'}</p>` : `<p>奥義の手がかり：${ogiHint(a.id)}</p>`}<p>描き方：${a.hint}</p><button class="btn" id="gX">閉じる</button>` : `<h3>？？？</h3><p>${a.kind}系の、まだ見ぬ力。</p><p>描き方：${a.hint}</p><button class="btn" id="gX">閉じる</button>`; $('gMore').classList.remove('hidden'); $('gX').onclick = () => $('gMore').classList.add('hidden'); $('gX').focus(); };
+$('xoGrid').onclick = $('xtGrid').onclick = $('lGrid').onclick = $('oGrid').onclick = $('hGrid').onclick = $('gTab').onclick = $('gGrid').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const a = AB[b.dataset.k], q = found[a.id]; $('gBody').innerHTML = q ? `${q.img ? `<img src="${q.img}" alt="">` : ''}<h3>${a.core}</h3><p>${a.kana}　${a.kind}系</p><p>「${a.say}」</p><p>${a.desc}</p>${P.ogi[a.id] ? `<p>奥義${a.waza ? `「${a.waza}」<br>${a.wazaT}` : 'を見つけました'}</p>` : `<p>奥義の手がかり：${ogiHint(a.id)}</p>`}<p>描き方：${a.hint}</p><button class="btn" id="gX">閉じる</button>` : `<h3>？？？</h3><p>${a.kind}系の、まだ見ぬ力。</p><p>描き方：${a.hint}</p><button class="btn" id="gX">閉じる</button>`; $('gMore').classList.remove('hidden'); $('gX').onclick = () => $('gMore').classList.add('hidden'); $('gX').focus(); };
 $('gMore').onclick = e => { if (e.target === $('gMore')) $('gMore').classList.add('hidden'); };
 
 /* ---- タイトルの眼：お手本の眼が、まばたきのたびに変わる ---- */
@@ -1890,16 +1995,16 @@ function titleLoop() { if (cur === 'sTitle' && !mode) { const cv = $('tEye'), w 
 /* ---- 配線 ---- */
 P = Object.assign(JSON.parse(JSON.stringify(P0)), store.get('prog', {}));
 /* なくなった能力の記録を片づける */
-{ const no = k => k.startsWith('h-') && !AB[k]; for (const o of [found, P.ogi, P.cnt]) for (const k of Object.keys(o)) if (no(k)) delete o[k]; for (const k of Object.keys(P.sec)) if (!AB['h-' + k]) delete P.sec[k]; if (P.sigSec && !AB['h-' + P.sigSec]) P.sig = P.sigSec = ''; P.recent = P.recent.filter(k => !no(k)); for (const k of ['xp', 'kin', 'eyes', 'win', 'day', 'dayN']) delete P[k]; for (const k of Object.keys(P.deed)) if (!DEED[k]) delete P.deed[k]; const nw = P.news; P.news = []; checkOpen(); P.news = nw; }
-buildTools(); shapeUI(); padInit(); lidLayer(); btns(); sndUI(); show('sTitle'); requestAnimationFrame(titleLoop);
-$('bStart').onclick = () => { audio(); sTick(); leave(() => show('sDraw')); }; $('bGal').onclick = $('bGal2').onclick = gallery; $('gBack').onclick = () => { show(galFrom); if (galFrom === 'sRes') resLoop(); };
+{ const no = k => k.startsWith('h-') && !AB[k]; for (const o of [found, P.ogi, P.cnt]) for (const k of Object.keys(o)) if (no(k)) delete o[k]; for (const k of Object.keys(P.sec)) if (!AB['h-' + k]) delete P.sec[k]; if (P.sigSec && !AB['h-' + P.sigSec]) P.sig = P.sigSec = ''; P.recent = P.recent.filter(k => !no(k)); for (const k of ['xp', 'kin', 'eyes', 'win', 'day', 'dayN']) delete P[k]; for (const k of Object.keys(P.deed)) if (!DEED[k]) delete P.deed[k]; const nw = P.news; P.news = []; checkOpen(); P.news = nw.concat(P.news.filter(k => k.startsWith('eye:'))); }
+buildTools(); shapeUI(); eyeUI(); padInit(); lidLayer(); btns(); sndUI(); show('sTitle'); requestAnimationFrame(titleLoop);
+$('bStart').onclick = () => { audio(); sTick(); leave(() => { applyMode(); show('sDraw'); }); }; $('bGal').onclick = $('bGal2').onclick = gallery; $('gBack').onclick = () => { show(galFrom); if (galFrom === 'sRes') resLoop(); };
 $('dBack').onclick = () => show('sTitle'); $('rTitle').onclick = () => leave(() => show('sTitle')); $('hintB').onclick = hint; $('go').onclick = start;
-$('bEdit').onclick = () => show('sDraw'); $('bNew').onclick = () => leave(() => { reset(); show('sDraw'); }); $('bAgain').onclick = () => { bump('encore', 3, 'encore'); fxOpen(); audio(); mode = { k: 'open', t0: performance.now() }; sOpen(); loop(); };
+$('bEdit').onclick = () => show('sDraw'); $('bNew').onclick = () => leave(() => { resetAll(); show('sDraw'); }); $('bAgain').onclick = () => { bump('encore', 3, 'encore'); fxOpen(); audio(); mode = { k: 'open', t0: performance.now() }; sOpen(); loop(); };
 $('bImg').onclick = saveImg; $('bX').onclick = shareX; $('skip').onclick = e => { e.stopPropagation(); skip(); };
 let typed = ''; const fxS = $('sFx'); fxS.addEventListener('pointerdown', e => { if (e.target.id !== 'skip') { e.preventDefault(); press(true); } }); ['pointerup', 'pointercancel', 'blur'].forEach(k => window.addEventListener(k, () => press(false))); fxS.addEventListener('contextmenu', e => e.preventDefault());
 window.addEventListener('keydown', e => { if (e.key === 'Escape') { $('gMore').classList.add('hidden'); $('sheet').classList.add('hidden'); } if (e.key.length === 1) { typed = (typed + e.key.toLowerCase()).slice(-6); if (typed === 'kaigan') deed('type'); } if (mode && ['hold', 'wake'].includes(mode.k) && !(e.repeat && mode.k !== 'hold') && (e.key === ' ' || e.key === 'Enter') && document.activeElement !== $('skip')) { e.preventDefault(); press(true); } if (cur === 'sDraw' && (e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); $('undo').click(); } }); window.addEventListener('keyup', () => press(false));
 /* 確認用（tests/ から使う） */
-window.__kg = { D, features, infer, read, judge, TYPES, COLS, SPECIAL, PUPIL, EYE, SCL, MARK, RHY, DEN, SIZ, OGI, ogiOf, ogiHit, ogiHint, analyze, render, mk, makeArt, drawOpen, drawHold, drawCard, drawPair, AB, ORDER, CR, nameOf, pen, circ, fil, poly2, lashes, circlePts, EC, get LID() { return LID; }, get SH() { return SH; }, SHAPES, makeShape, useShape, bz, W, H, DEMO, SECRETS, LEGS, ODDS, LEGALL, finisher, WT, WE, WR, WS, WP, FX, ENDS, HITS, plan, drawBattle, battleCues, FINT, legOf, OGIK, DEEDS, UNLOCKS, FOES, PLACES, VOICE, voiceN, OGIEND, findSecret, progress, drawWake, drawStage, deed, checkOpen, pickStage, titleUI, saveP, buildTools, shapeUI, unlocked, has, gallery, tab, sideOf, get P() { return P; }, set P(v) { P = v; }, get P0() { return JSON.parse(JSON.stringify(P0)); }, get Q() { return Q; }, setNow(f) { nowF = f; }, setFoe(f, p) { FOE = f; if (p) PLACE = p; }, D2: LY2, setR(r, a) { R = r; ART = a; setAc(r.color); }, get R() { return R; }, get mode() { return mode; }, result, show, btns, redraw };
+window.__kg = { D, EY, XODD, XTRI, xOf, applyMode, modeUI, sigOf, pickEye, readAll, volleys, team, resetAll, get ART() { return ART; }, features, infer, read, judge, TYPES, COLS, SPECIAL, PUPIL, EYE, SCL, MARK, RHY, DEN, SIZ, OGI, ogiOf, ogiHit, ogiHint, analyze, render, mk, makeArt, drawOpen, drawHold, drawCard, drawPair, AB, ORDER, CR, nameOf, pen, circ, fil, poly2, lashes, circlePts, EC, get LID() { return LID; }, get SH() { return SH; }, SHAPES, makeShape, useShape, bz, W, H, DEMO, SECRETS, LEGS, ODDS, LEGALL, finisher, WT, WE, WR, WS, WP, FX, ENDS, HITS, plan, drawBattle, battleCues, FINT, legOf, OGIK, DEEDS, UNLOCKS, FOES, PLACES, VOICE, voiceN, OGIEND, findSecret, progress, drawWake, drawStage, deed, checkOpen, pickStage, titleUI, saveP, buildTools, shapeUI, unlocked, has, gallery, tab, sideOf, get P() { return P; }, set P(v) { P = v; }, get P0() { return JSON.parse(JSON.stringify(P0)); }, get Q() { return Q; }, setNow(f) { nowF = f; }, setFoe(f, p) { FOE = f; if (p) PLACE = p; }, D2: LY2, setR(r, a) { R = r; ART = a; V = r; setAc(r.color); }, get R() { return R; }, get mode() { return mode; }, result, show, btns, redraw };
 </script>
 </body>
 </html>
