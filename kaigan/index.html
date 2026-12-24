@@ -230,6 +230,7 @@ footer{text-align:center;font-size:11.5px;color:#8f889b;padding:18px 16px 26px;l
       <div class="opt"><b>くり返し</b><div class="seg" id="syms"></div></div>
       <div class="opt"><b>瞳の回転</b><div class="seg" id="spin"><button data-r="0" aria-pressed="true">回さない</button><button data-r="1" aria-pressed="false">回す</button></div></div>
       <div id="spinBox" class="hidden">
+        <div class="opt"><b>向き</b><div class="seg" id="spDr"><button data-v="1" aria-pressed="true">時計回り</button><button data-v="-1" aria-pressed="false">反時計回り</button></div></div>
         <div class="opt"><b>軸</b><div class="seg" id="spAx"><button data-v="pupil" aria-pressed="true">瞳の中心</button><button data-v="own" aria-pressed="false">自分で決める</button></div></div>
         <div class="opt"><b>範囲</b><div class="seg" id="spRg"><button data-v="pupil" aria-pressed="true">瞳だけ</button><button data-v="all" aria-pressed="false">目の中ぜんぶ</button><button data-v="own" aria-pressed="false">自分で決める</button></div></div>
         <label class="opt hidden" id="spRL"><b>大きさ</b><input type="range" id="spR" min="30" max="380" value="150"></label>
@@ -1335,7 +1336,7 @@ function drawEye0(g, art, { o = 1, rot = 0, out = 1, lit = 0, sc = '#fffefb', li
     g.save(); eyePath(g, o); g.clip(); if (sc) { g.fillStyle = sc; g.fillRect(0, 0, W, H); }
     if (art) {
       g.drawImage(art.inn, 0, 0);
-      if (rot && art.spin) { const S = art.spin.r ? art.spin : { x: art.f.cx, y: art.f.cy, r: art.rr }; g.save(); g.beginPath(); g.arc(S.x, S.y, S.r, 0, TAU); g.clip(); if (sc) { g.fillStyle = S.bg || sc; g.fillRect(0, 0, W, H); } g.translate(S.x, S.y); g.rotate(rot); g.translate(-S.x, -S.y); g.drawImage(art.inn, 0, 0); g.restore(); }
+      if (rot && art.spin) { const S = art.spin.r ? art.spin : { x: art.f.cx, y: art.f.cy, r: art.rr }; g.save(); g.beginPath(); g.arc(S.x, S.y, S.r, 0, TAU); g.clip(); if (sc) { g.fillStyle = S.bg || sc; g.fillRect(0, 0, W, H); } g.translate(S.x, S.y); g.rotate(rot * (S.dir || 1)); g.translate(-S.x, -S.y); g.drawImage(art.inn, 0, 0); g.restore(); }
       g.drawImage(art.mid, 0, 0);
       if (glow) { g.globalCompositeOperation = 'lighter'; const r = g.createRadialGradient(art.f.cx, art.f.cy, 0, art.f.cx, art.f.cy, art.f.R * 1.7); r.addColorStop(0, col); r.addColorStop(1, 'transparent'); g.globalAlpha *= glow; g.fillStyle = r; g.fillRect(0, 0, W, H); g.globalAlpha /= glow; g.globalCompositeOperation = 'source-over'; }
     }
@@ -1348,8 +1349,9 @@ function drawEye0(g, art, { o = 1, rot = 0, out = 1, lit = 0, sc = '#fffefb', li
 function drawPair(g, x, y, w, h, art, opt) {
   g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); const T = art.T, s = Math.min(w / 1800, h / (T ? 1080 : 760)), dy = (opt.dy || 0) + (T ? 205 : 0);
   if (art.L) { const q = g.createLinearGradient(x, 0, x + w * .56, 0); q.addColorStop(0, rgba(art.L.col, .6)); q.addColorStop(1, rgba(art.L.col, 0)); g.fillStyle = q; g.fillRect(x, y, w, h); }
-  const one = (a, slot, pose) => { g.save(); g.translate(x + w / 2, y + h / 2); g.scale(s, s); pose(); drawEye(g, a, { ...opt, col: a.col || opt.col, o: a.shut || (art.only && !art.only.includes(slot)) ? 0 : opt.o == null ? 1 : opt.o }); g.restore(); };
-  one(art, 'R', () => g.translate(26, -EC.y + dy)); one(art.L || art, art.L ? 'L' : 'R', () => { g.scale(-1, 1); g.translate(26, -EC.y + dy); });
+  const one = (a, slot, pose, mir = 1) => {   // mir：鏡うつしの眼も、見た目の回る向きをそろえる
+     g.save(); g.translate(x + w / 2, y + h / 2); g.scale(s, s); pose(); drawEye(g, a, { ...opt, rot: (opt.rot || 0) * mir, col: a.col || opt.col, o: a.shut || (art.only && !art.only.includes(slot)) ? 0 : opt.o == null ? 1 : opt.o }); g.restore(); };
+  one(art, 'R', () => g.translate(26, -EC.y + dy)); one(art.L || art, art.L ? 'L' : 'R', () => { g.scale(-1, 1); g.translate(26, -EC.y + dy); }, -1);
   if (T) one(T, 'T', () => { g.translate(0, -475 + dy); g.scale(.56, .56); if (T.vert) g.rotate(-Math.PI / 2); g.translate(-EC.x, -EC.y); });
   g.restore();
 }
@@ -1715,7 +1717,7 @@ const fit = (cv, w, h) => { const d = Math.min(2, window.devicePixelRatio || 1);
 const PAL = ['#17141b', '#ffffff', '#e0182d', '#ff7a1a', '#ffcc1f', '#1fae5b', '#35cdf0', '#2458e6', '#8a3be0', '#ff6fae', '#7a4a24', '#8b8d96', '#8f0a1c', '#165e83', '#c3d825', '#bbbcde', '#39ff6a', '#ff3df2', '#3df5ff', '#f6ff3d'];
 const cArt = $('cArt'), gA = cArt.getContext('2d', { willReadFrequently: true });
 const BRN = { fude: '毛筆', ten: '点描', niju: '二重線' };
-const D = { tool: 'pen', color: PAL[0], size: 12, sym: 1, br: '', t0: 0, ops: [], snaps: [], live: null, eye: 'R', spin: 0, ax: 'pupil', rg: 'pupil', axP: [EC.x, EC.y], rgR: 150 };   // spin＝目覚めたあと瞳を回すか。描いた人が選ぶ（勝手に回さない）
+const D = { tool: 'pen', color: PAL[0], size: 12, sym: 1, br: '', t0: 0, ops: [], snaps: [], live: null, eye: 'R', spin: 0, ax: 'pupil', rg: 'pupil', dr: 1, axP: [EC.x, EC.y], rgR: 150 };   // spin＝目覚めたあと瞳を回すか。描いた人が選ぶ（勝手に回さない）
 function buildTools() {
   $('brs').innerHTML = ['', ...Object.keys(BRN)].map(k => `<button data-b="${k}" aria-pressed="${k === D.br}">${BRN[k] || 'ふつう'}</button>`).join('');
   $('brs').onclick = e => { const b = e.target.closest('button'); if (b) { D.br = b.dataset.b; press($('brs'), b); if (!['pen', 'circle'].includes(D.tool)) tool('pen'); } };
@@ -1726,7 +1728,7 @@ function buildTools() {
   const color = (c, b) => { D.color = c; press($('pal'), b); $('pal').querySelector('label').classList.toggle('on', !b); if (D.tool === 'erase') tool('pen'); };
   $('pal').onclick = e => { const b = e.target.closest('button'); if (b) color(b.dataset.c, b); }; $('cust').oninput = e => color(e.target.value, null); $('cust').onclick = e => color(e.target.value, null);
   $('spin').onclick = e => { const b = e.target.closest('button'); if (b) { D.spin = +b.dataset.r; press($('spin'), b); spinUI(); } };
-  for (const [id, k] of [['spAx', 'ax'], ['spRg', 'rg']]) $(id).onclick = e => { const b = e.target.closest('button'); if (b) { D[k] = b.dataset.v; press($(id), b); spinUI(); } };
+  for (const [id, k] of [['spDr', 'dr'], ['spAx', 'ax'], ['spRg', 'rg']]) $(id).onclick = e => { const b = e.target.closest('button'); if (b) { D[k] = b.dataset.v; press($(id), b); spinUI(); } };
   $('spR').oninput = e => { D.rgR = +e.target.value; };
   $('sizes').onclick = e => { const b = e.target.closest('button'); if (b) { D.size = +b.dataset.s; press($('sizes'), b); } };
   $('syms').onclick = e => { const b = e.target.closest('button'); if (b) { D.sym = +b.dataset.y; press($('syms'), b); lidLayer(); } };
@@ -1771,7 +1773,7 @@ function reset() { D.wiped = null; D.t0 = 0; D.ops = []; D.snaps = []; wipe(); r
 function scleraCol(art) { const f = art.f, m = fullMask(art.sh), d = art.inn.getContext('2d').getImageData(0, 0, W, H).data, n = {}; let all = 0; for (let y = 6; y < H; y += 12) for (let x = 6; x < W; x += 12) { const i = y * W + x; if (!m[i] || Math.hypot(x - f.cx, y - f.cy) < f.R + 10) continue; all++; if (d[i * 4 + 3] > 200) { const k = `rgb(${d[i * 4]},${d[i * 4 + 1]},${d[i * 4 + 2]})`; n[k] = (n[k] || 0) + 1; } } const b = Object.entries(n).sort((a, b) => b[1] - a[1])[0]; return b && b[1] > all * .4 ? b[0] : null; }
 function spinOf(f, art) {
   const has = f.R > 0, [x, y] = D.ax === 'own' ? D.axP : D.ax === 'pupil' && has ? [f.cx, f.cy] : [EC.x, EC.y], bg = art.bg === undefined ? art.bg = scleraCol(art) : art.bg;
-  return { x, y, bg, r: D.rg === 'all' ? 2000 : D.rg === 'own' ? D.rgR : has ? Math.hypot(x - f.cx, y - f.cy) + f.R + 6 : 150 };   // 軸が瞳からずれているときは、瞳がまるごと入る大きさにする
+  return { x, y, bg, dir: +D.dr, r: D.rg === 'all' ? 2000 : D.rg === 'own' ? D.rgR : has ? Math.hypot(x - f.cx, y - f.cy) + f.R + 6 : 150 };   // 軸が瞳からずれているときは、瞳がまるごと入る大きさにする
 }
 let spArt = null, spOld = 0, spOn = 0, spHold = 0, spM = null;
 function spinUI() {
@@ -1783,7 +1785,7 @@ function spinLoop() {
   if (!D.spin || cur !== 'sDraw') { spOn = 0; return; } requestAnimationFrame(spinLoop); const cv = $('spCv'), b = cv.getBoundingClientRect(); if (b.bottom < 0 || b.top > innerHeight || !b.width) return; const now = performance.now();
   if (spOld != null && now - spOld > 350 && !D.live) { spOld = null; spArt = null; if (D.ops.length) { const f = analyze(cArt, D.ops).f; spArt = makeArt(LY2, f); } }
   const w = cv.clientWidth, h = cv.clientHeight, g = fit(cv, w, h), s = D.eye === 'T' && EY.T.vert ? h / 780 : h / 600; g.save(); g.translate(w / 2, h / 2); g.scale(D.eye === 'L' ? -s : s, s); if (D.eye === 'T' && EY.T.vert) g.rotate(-Math.PI / 2); g.translate(-EC.x, -EC.y); spM = g.getTransform();
-  let S = null; if (spArt) { spArt.sh = SH; S = spArt.spin = spinOf(spArt.f, spArt); } drawEye(g, spArt, { rot: spHold ? 0 : now / 1000 * .8 });
+  let S = null; if (spArt) { spArt.sh = SH; S = spArt.spin = spinOf(spArt.f, spArt); } drawEye(g, spArt, { rot: spHold ? 0 : now / 1000 * (D.eye === 'L' ? -.8 : .8) });
   if (S) { g.lineWidth = 3; g.strokeStyle = g.fillStyle = '#2458e6'; g.setLineDash([12, 10]); g.beginPath(); if (S.r < 900) g.arc(S.x, S.y, S.r, 0, TAU); else eyePath(g); g.stroke(); g.setLineDash([]); disc(g, S.x, S.y, 13, '#fff'); disc(g, S.x, S.y, 9, '#2458e6'); } g.restore();
 }
 { const cv = $('spCv'), put = e => { if (D.ax !== 'own' || !spM) return; e.preventDefault(); const r = cv.getBoundingClientRect(), k = cv.width / r.width, q = spM.inverse().transformPoint(new DOMPoint((e.clientX - r.left) * k, (e.clientY - r.top) * k)); D.axP = [clamp(q.x, 0, W), clamp(q.y, 0, H)]; };
@@ -1887,7 +1889,7 @@ function drawHold(g, w, h, c, t) {
 }
 function drawOpen(g, w, h, t) {      // 見開く → 紋様が回る → 両目のカットイン
   const col = CR[R.color][2], dk = CR[R.color][3];
-  if (t < 1.75) { const o = Math.min(1.06, ease(K(t, .05, .22)) * 1.06 - K(t, .22, .4) * .06), z = 1 + ease(K(t, .3, 1.75)) * .5, s = Math.min(w * 1.12, h * .9) / 900 * z; face(g, 0, 0, w, h, dk, '#000000'); if (!calm) { g.save(); g.translate(w / 2, h * .46); g.strokeStyle = rgba(col, .5 * (1 - K(t, .1, 1.2))); for (let i = 0; i < 50; i++) { const a = rnd(i) * TAU, r = h * (.42 + rnd(i + 3) * .2); g.lineWidth = 1 + rnd(i) * 5; g.beginPath(); g.moveTo(Math.cos(a) * r, Math.sin(a) * r); g.lineTo(Math.cos(a) * h * 1.4, Math.sin(a) * h * 1.4); g.stroke(); } g.restore(); } g.save(); g.translate(w / 2, h * .46); poseEye(g, s); g.translate(-lerp(EC.x, R.f.cx, K(t, .3, 1.5)), -lerp(EC.y + 60, R.f.cy, K(t, .3, 1.5))); drawEye(g, eyeArt(), { o, rot: ease(K(t, .35, 1.7)) * TAU * 1.5, glow: .5 * (1 - K(t, .2, 1.6)) + .12, col }); g.restore(); const f = (calm ? .4 : .85) * (1 - K(t, .04, .4)); if (f > 0) { g.fillStyle = rgba(mix(col, '#ffffff', .6), f); g.fillRect(0, 0, w, h); } }
+  if (t < 1.75) { const o = Math.min(1.06, ease(K(t, .05, .22)) * 1.06 - K(t, .22, .4) * .06), z = 1 + ease(K(t, .3, 1.75)) * .5, s = Math.min(w * 1.12, h * .9) / 900 * z; face(g, 0, 0, w, h, dk, '#000000'); if (!calm) { g.save(); g.translate(w / 2, h * .46); g.strokeStyle = rgba(col, .5 * (1 - K(t, .1, 1.2))); for (let i = 0; i < 50; i++) { const a = rnd(i) * TAU, r = h * (.42 + rnd(i + 3) * .2); g.lineWidth = 1 + rnd(i) * 5; g.beginPath(); g.moveTo(Math.cos(a) * r, Math.sin(a) * r); g.lineTo(Math.cos(a) * h * 1.4, Math.sin(a) * h * 1.4); g.stroke(); } g.restore(); } g.save(); g.translate(w / 2, h * .46); poseEye(g, s); g.translate(-lerp(EC.x, R.f.cx, K(t, .3, 1.5)), -lerp(EC.y + 60, R.f.cy, K(t, .3, 1.5))); drawEye(g, eyeArt(), { o, rot: ease(K(t, .35, 1.7)) * TAU * (R.slot === 'L' ? -1.5 : 1.5), glow: .5 * (1 - K(t, .2, 1.6)) + .12, col }); g.restore(); const f = (calm ? .4 : .85) * (1 - K(t, .04, .4)); if (f > 0) { g.fillStyle = rgba(mix(col, '#ffffff', .6), f); g.fillRect(0, 0, w, h); } }
   else { const q = ease(K(t, 1.75, 1.95)), bh = Math.min(h * .5, w * .5) * q, y = h * .5 - bh / 2; g.fillStyle = '#050407'; g.fillRect(0, 0, w, h); for (let i = 0; i < 30; i++) { const z = (t * 2.4 + rnd(i)) % 1; g.fillStyle = rgba(col, .3 * rnd(i + 2)); g.fillRect(w - z * w * 1.8, rnd(i + 4) * h, w * .5, 1 + rnd(i) * 3); } if (bh > 2) { face(g, 0, y, w, bh, dk, dk); drawPair(g, 0, y, w, bh, ART, { rot: t * 2, glow: .16, col }); g.fillStyle = col; g.fillRect(0, y - 3, w, 3); g.fillRect(0, y + bh, w, 3); } }
 }
 function loop() {
