@@ -160,6 +160,7 @@ footer{text-align:center;font-size:11.5px;color:#8f889b;padding:18px 16px 26px;l
 #gMore h3{font-family:var(--min);font-size:28px;font-weight:800;margin:10px 0 4px}
 #gMore p{margin-bottom:10px;font-size:14.5px}
 #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#fff;color:#111;font-size:14px;padding:10px 18px;border-radius:4px;z-index:50;width:max-content;max-width:90vw;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+#sheet{position:fixed;inset:0;z-index:45;background:rgba(8,6,12,.86);display:flex;padding:16px;overflow:auto}#sheet.hidden{display:none}#sheet>div{margin:auto;width:100%;max-width:460px;background:#fff;color:#17141b;border-radius:6px;padding:16px}#sheet h3{font-family:var(--min);font-size:19px;font-weight:800;text-align:center;margin-bottom:10px}#sheet img{display:block;width:100%;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}#sheet ol{font-size:14px;line-height:1.7;margin:12px 0 14px 1.5em}#sheet .btn{display:block;width:100%;text-align:center;margin-top:8px}#sheet #shGo{background:#000;color:#fff}#sheet #shX{background:none;color:#17141b;border:1px solid #17141b}
 /* 遊ぶほど増えるもの */
 #tEye{cursor:pointer}#tProg{width:min(340px,100%);margin-top:16px;display:grid;gap:4px;font-size:13px}#tProg em{font-style:normal;font-family:var(--min);font-weight:800;color:#b9b3c4}
 #pRank{font-size:13.5px;font-weight:400;color:#b9b3c4}#pGot{display:flex;flex-wrap:wrap;gap:0 14px;margin:2px 0 4px;font-size:14.5px}#pGot b{color:var(--ac)}#pGot span{color:#b9b3c4;font-size:13.5px}#pVoice{font-family:var(--min);font-weight:800;font-size:17px;margin:4px 0}
@@ -239,7 +240,7 @@ footer{text-align:center;font-size:11.5px;color:#8f889b;padding:18px 16px 26px;l
     <div id="rOgi"></div>
     <div class="kv" id="rProg"><b id="pRank"></b><p id="pGot"></p></div>
     <div class="rBtn">
-      <button class="btn x w" id="bX">Xで見せる</button>
+      <button class="btn x w" id="bX">画像つきでXにシェア</button>
       <button class="btn ghost" id="bImg">画像を保存</button><button class="btn ghost" id="bAgain">もう一度発動</button>
       <button class="btn ghost" id="bEdit">この眼に描き足す</button><button class="btn ghost" id="bGal2">能力図鑑</button>
       <button class="btn pri w" id="bNew">新しい眼を描く</button>
@@ -263,6 +264,7 @@ footer{text-align:center;font-size:11.5px;color:#8f889b;padding:18px 16px 26px;l
   <div data-pg="deed" class="hidden"><h3>隠し要素</h3><p id="wCnt"></p><ul class="gList" id="wList"></ul><h3>称号</h3><p id="dCnt"></p><ul class="gList" id="dList"></ul><h3>極意の書</h3><ul class="gList" id="dList2"></ul><h3>瞳の奥の声</h3><div id="vList"></div></div></div>
 </section>
 </main>
+<div id="sheet" class="hidden" role="dialog" aria-label="画像をつけてXに投稿する"><div><h3>画像をつけてXに投稿する</h3><img id="shImg" alt="シェア画像"><ol><li>上の画像を<b>長押し</b>して「写真に保存」</li><li>下のボタンで投稿画面を開き、保存した画像を添付</li></ol><a class="btn x" id="shGo" target="_blank" rel="noopener">Xの投稿画面を開く</a><button class="btn" id="shX">閉じる</button></div></div>
 
 <section id="sFx" class="hidden" aria-label="開眼の演出">
   <canvas id="fx"></canvas>
@@ -1627,7 +1629,7 @@ function sndUI() { document.querySelectorAll('.snd').forEach(b => { b.textConten
 /* ---- 画面の切り替え ---- */
 let cur = 'sTitle';
 function show(id) { ['sTitle', 'sDraw', 'sAna', 'sRes', 'sGal'].forEach(s => $(s).classList.toggle('hidden', s !== id)); cur = id; window.scrollTo(0, 0); if (id === 'sTitle') titleUI(); }
-let toastT; function toast(s) { $('toast').textContent = s; $('toast').classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.add('hidden'), 3200); }
+let toastT; function toast(s, ms = 3200) { $('toast').textContent = s; $('toast').classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.add('hidden'), ms); }
 const setAc = c => { document.documentElement.style.setProperty('--ac', CR[c][2]); const [r, g, b] = hex(CR[c][2]); document.documentElement.style.setProperty('--on', r * .3 + g * .59 + b * .11 > 130 ? '#17141b' : '#fff'); };
 const fit = (cv, w, h) => { const d = Math.min(2, window.devicePixelRatio || 1); const W0 = Math.round(w * d), H0 = Math.round(h * d); if (cv.width !== W0 || cv.height !== H0) { cv.width = W0; cv.height = H0; } const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); return g; };
 
@@ -1801,26 +1803,41 @@ function resLoop() { if (cur !== 'sRes' || mode) return; if (performance.now() -
 /* ---- 画像と共有 ---- */
 let cardBlob = null;
 function drawCard(g) {
-  const col = CR[R.color][2], dk = CR[R.color][3], n = nameOf(R), a = AB[R.main]; g.fillStyle = '#0b090f'; g.fillRect(0, 0, 1200, 630);
-  face(g, 0, 0, 1200, 372, dk, dk); drawPair(g, 0, 0, 1200, 372, ART, { glow: .14, col, dy: 6 }); g.fillStyle = col; g.fillRect(0, 372, 1200, 6);
+  const col = CR[R.color][2], dk = CR[R.color][3], n = nameOf(R), a = AB[R.main]; g.fillStyle = '#0b090f'; g.fillRect(0, 0, 1200, 675);
+  face(g, 0, 0, 1200, 417, dk, dk); drawPair(g, 0, 0, 1200, 417, ART, { glow: .14, col, dy: 6 }); g.fillStyle = col; g.fillRect(0, 417, 1200, 6); g.save(); g.translate(0, 45);
   g.textBaseline = 'alphabetic'; g.textAlign = 'left'; const f = (s, w = 800) => g.font = `${w} ${s}px ${MIN}`;
   f(25, 600); g.fillStyle = '#c9c3d4'; g.fillText(`${n.kana}　${a.kind}系・${STG[R.stage]}`, 56, 424); let s = 80; f(s); while (g.measureText(n.name).width > 700 && s > 40) f(s -= 4); g.fillStyle = col; g.fillText(n.name, 52, 502);
   g.fillStyle = '#fff'; s = 34; f(s); while (g.measureText(`「${a.say}」`).width > 700 && s > 20) f(s -= 2); g.fillText(`「${a.say}」`, 40, 558);
   if (R.ogi) { const w = (R.fin || finisher(R)).name; f(22, 600); g.fillStyle = '#c9c3d4'; g.fillText('奥義', 56, 611); s = 28; f(s); while (g.measureText(w).width > 600 && s > 14) f(s -= 2); g.fillStyle = col; g.fillText(w, 110, 612); }
   g.textAlign = 'center'; R.ax.forEach((x, i) => { const X = 786 + i % 5 * 74, Y = 396 + (i / 5 | 0) * 92; g.fillStyle = '#1c1922'; g.fillRect(X, Y, 66, 84); g.strokeStyle = '#4a4354'; g.lineWidth = 2; g.strokeRect(X, Y, 66, 84); f(42); g.fillStyle = col; g.fillText(x.kan, X + 33, Y + 47); f(12, 600); g.fillStyle = '#c9c3d4'; g.fillText(x.item, X + 33, Y + 72); });
+  f(20, 600); g.fillStyle = '#c9c3d4'; g.textAlign = 'right'; g.fillText('開眼｜目を描いて、特殊能力に目覚める', 1144, 606); g.restore();
   if (a.secret) { g.textAlign = 'right'; f(30); g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,.7)'; g.strokeText('秘眼', 1160, 52); g.fillStyle = '#ffd766'; g.fillText('秘眼', 1160, 52); }
-  if (has('end') || has('waku')) { g.strokeStyle = has('end') ? '#e8c15a' : '#c9ced8'; g.lineWidth = 10; g.strokeRect(5, 5, 1190, 620); }
-  f(20, 600); g.fillStyle = '#c9c3d4'; g.textAlign = 'right'; g.fillText('開眼｜目を描いて、特殊能力に目覚める', 1144, 606);
+  if (has('end') || has('waku')) { g.strokeStyle = has('end') ? '#e8c15a' : '#c9ced8'; g.lineWidth = 10; g.strokeRect(5, 5, 1190, 665); }
 }
-async function prepareCard() { cardBlob = null; const me = R, n = nameOf(R), a = AB[R.main]; try { if (document.fonts) await Promise.race([Promise.all([600, 800].map(w => document.fonts.load(`${w} 40px "Shippori Mincho"`, n.name + finisher(R).name + '奥義' + n.kana + a.say + a.kind + R.seal + ITEMS.join('') + '条件がそろったを覚ます開眼｜目を描いて、特殊能力に目覚める系・「」第一二三四五極契約書跪け'))), wait(2500)]); } catch (e) {} if (me !== R) return; const c = mk(1200, 630); drawCard(c.getContext('2d')); c.toBlob(b => { if (me === R) cardBlob = b; }, 'image/png'); }
+let cardJob = null; const prepareCard = () => (cardJob = makeCard().catch(() => {}));
+async function makeCard() { cardBlob = null; const me = R, n = nameOf(R), a = AB[R.main]; try { if (document.fonts) await Promise.race([Promise.all([600, 800].map(w => document.fonts.load(`${w} 40px "Shippori Mincho"`, n.name + finisher(R).name + '奥義' + n.kana + a.say + a.kind + R.seal + ITEMS.join('') + '条件がそろったを覚ます開眼｜目を描いて、特殊能力に目覚める系・「」第一二三四五極契約書跪け'))), wait(2500)]); } catch (e) {} if (me !== R) return; const c = mk(1200, 675); drawCard(c.getContext('2d')); const b = await new Promise(k => c.toBlob(k, 'image/png')); if (me === R) cardBlob = b; }
 function thumb() { const c = mk(200, 160), g = c.getContext('2d'); g.fillStyle = '#fffefb'; g.fillRect(0, 0, 200, 160); g.save(); g.scale(200 / 900, 200 / 900); g.translate(0, -100); drawEye(g, ART); g.restore(); return c.toDataURL('image/jpeg', .72); }
 const shareText = () => { const n = nameOf(R), a = AB[R.main]; return `眼を描いたら「${n.name}」に開眼した。\n「${a.say}」\n${R.ogi ? `奥義「${finisher(R).name}」発動\n` : ''}鑑定印：${R.seal}\n\n#開眼ゲーム\nhttps://red-freegames.github.io/kaigan/`; };
-function saveImg() { if (!cardBlob) return toast('画像を準備しています。もう一度押してください'); const u = URL.createObjectURL(cardBlob), l = document.createElement('a'); l.href = u; l.download = 'kaigan.png'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 9000); toast('画像を保存しました'); }
-function shareX() { deed('share');
-  track('kaigan_share', { ability: R.main }); const text = shareText(), open = () => window.open('https://x.com/intent/post?text=' + encodeURIComponent(text), '_blank', 'noopener');
-  if (cardBlob && navigator.canShare && matchMedia('(pointer:coarse)').matches) { const file = new File([cardBlob], 'kaigan.png', { type: 'image/png' }); if (navigator.canShare({ files: [file] })) { navigator.share({ files: [file], text }).catch(e => { if (e && e.name !== 'AbortError') open(); }); return; } }
-  try { if (cardBlob && navigator.clipboard && window.ClipboardItem) navigator.clipboard.write([new ClipboardItem({ 'image/png': cardBlob })]).then(() => toast('画像をコピーしました。投稿画面に貼り付けてください')).catch(() => {}); } catch (e) {} open();
+function download(b) { const u = URL.createObjectURL(b), l = document.createElement('a'); l.href = u; l.download = 'kaigan.png'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 9000); }
+function saveImg() { if (!cardBlob) return toast('画像を準備しています。もう一度押してください'); download(cardBlob); toast('画像を保存しました'); }
+/* 画像つきのシェア（ダイイング・カリグラフィーと同じ仕様）
+   スマホ：共有シートに画像をつけて開く。渡せないとき（Xのアプリ内ブラウザなど）は、画像を見せて長押しで保存してもらう
+   PC：Xの投稿画面を新しいタブで開き、画像を保存する（できればクリップボードにもコピー） */
+async function shareX() {
+  const b = $('bX'); if (b.disabled) return; if (!cardBlob) { const t = b.textContent; b.disabled = true; b.textContent = '画像を準備中…'; await cardJob; b.disabled = false; b.textContent = t; }
+  deed('share'); const blob = cardBlob, text = shareText(), url = 'https://x.com/intent/post?text=' + encodeURIComponent(text), ev = (n, o) => track(n, { ability: R.main, ...o }); ev('kaigan_share');
+  if (blob && matchMedia('(pointer:coarse)').matches) {
+    const file = new File([blob], 'kaigan.png', { type: 'image/png' }); let can = false; try { can = !!navigator.canShare && navigator.canShare({ files: [file] }); } catch (e) {}
+    if (!can) return shareSheet(blob, url, ev); try { await navigator.share({ files: [file], text }); ev('share_native'); } catch (e) { if (!e || e.name !== 'AbortError') shareSheet(blob, url, ev); } return;
+  }
+  let cp = null; try { if (blob && navigator.clipboard && window.ClipboardItem) cp = navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(() => 1, () => 0); } catch (e) {}
+  window.open(url, '_blank', 'noopener'); if (blob) try { download(blob); } catch (e) {}
+  const ok = await Promise.race([cp, wait(1500)]); ev('share_x', { copied: ok ? 1 : 0 }); toast(!blob ? 'Xの投稿画面を開きました' : ok ? '画像を保存＆コピーしました。投稿画面で貼り付け（Ctrl+V）か、保存した画像を添付してください' : '画像を保存しました。投稿画面で画像を添付してください', 6000);
 }
+function shareSheet(blob, url, ev) {
+  ev('share_sheet'); const fr = new FileReader(); fr.onload = () => { $('shImg').src = fr.result; $('shGo').href = url; $('shGo').onclick = () => ev('share_x', { mode: 'sheet' }); $('sheet').classList.remove('hidden'); $('shX').focus(); }; fr.readAsDataURL(blob);
+}
+$('shX').onclick = () => $('sheet').classList.add('hidden'); $('sheet').onclick = e => { if (e.target === $('sheet')) $('sheet').classList.add('hidden'); };
 
 /* ---- 図鑑 ---- */
 let galFrom = 'sTitle';
@@ -1867,7 +1884,7 @@ $('dBack').onclick = $('rTitle').onclick = () => show('sTitle'); $('hintB').oncl
 $('bEdit').onclick = () => show('sDraw'); $('bNew').onclick = () => { reset(); show('sDraw'); }; $('bAgain').onclick = () => { bump('encore', 3, 'encore'); fxOpen(); audio(); mode = { k: 'open', t0: performance.now() }; sOpen(); loop(); };
 $('bImg').onclick = saveImg; $('bX').onclick = shareX; $('skip').onclick = e => { e.stopPropagation(); skip(); };
 let typed = ''; const fxS = $('sFx'); fxS.addEventListener('pointerdown', e => { if (e.target.id !== 'skip') { e.preventDefault(); press(true); } }); ['pointerup', 'pointercancel', 'blur'].forEach(k => window.addEventListener(k, () => press(false))); fxS.addEventListener('contextmenu', e => e.preventDefault());
-window.addEventListener('keydown', e => { if (e.key === 'Escape') $('gMore').classList.add('hidden'); if (e.key.length === 1) { typed = (typed + e.key.toLowerCase()).slice(-6); if (typed === 'kaigan') deed('type'); } if (mode && ['hold', 'wake'].includes(mode.k) && !(e.repeat && mode.k !== 'hold') && (e.key === ' ' || e.key === 'Enter') && document.activeElement !== $('skip')) { e.preventDefault(); press(true); } if (cur === 'sDraw' && (e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); $('undo').click(); } }); window.addEventListener('keyup', () => press(false));
+window.addEventListener('keydown', e => { if (e.key === 'Escape') { $('gMore').classList.add('hidden'); $('sheet').classList.add('hidden'); } if (e.key.length === 1) { typed = (typed + e.key.toLowerCase()).slice(-6); if (typed === 'kaigan') deed('type'); } if (mode && ['hold', 'wake'].includes(mode.k) && !(e.repeat && mode.k !== 'hold') && (e.key === ' ' || e.key === 'Enter') && document.activeElement !== $('skip')) { e.preventDefault(); press(true); } if (cur === 'sDraw' && (e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); $('undo').click(); } }); window.addEventListener('keyup', () => press(false));
 /* 確認用（tests/ から使う） */
 window.__kg = { D, features, infer, read, judge, TYPES, COLS, SPECIAL, PUPIL, EYE, SCL, MARK, RHY, DEN, SIZ, OGI, ogiOf, ogiHit, ogiHint, analyze, render, mk, makeArt, drawOpen, drawHold, drawCard, drawPair, AB, ORDER, CR, nameOf, pen, circ, fil, poly2, lashes, circlePts, EC, get LID() { return LID; }, get SH() { return SH; }, SHAPES, makeShape, useShape, bz, W, H, DEMO, SECRETS, LEGS, ODDS, LEGALL, finisher, WT, WE, WR, WS, WP, FX, ENDS, HITS, plan, drawBattle, battleCues, FINT, legOf, OGIK, DEEDS, UNLOCKS, FOES, PLACES, VOICE, voiceN, OGIEND, findSecret, progress, drawWake, deed, checkOpen, pickStage, titleUI, saveP, buildTools, shapeUI, unlocked, has, gallery, tab, sideOf, get P() { return P; }, set P(v) { P = v; }, get P0() { return JSON.parse(JSON.stringify(P0)); }, get Q() { return Q; }, setNow(f) { nowF = f; }, setFoe(f, p) { FOE = f; if (p) PLACE = p; }, D2: LY2, setR(r, a) { R = r; ART = a; setAc(r.color); }, get R() { return R; }, get mode() { return mode; }, result, show, btns, redraw };
 </script>
