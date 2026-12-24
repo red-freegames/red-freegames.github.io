@@ -1948,17 +1948,17 @@ let CUR = null;
 function phase(k){
   RUN.phase = k;
   const s = RUN.s, it = RUN.items;
-  if (k === 'lock') phaseCard('lock', () => runMg(startLock(Object.assign({ label:s.label }, s.lock, { sense:!!s.lock.sense }), r => {
+  if (k === 'lock') phaseCard('lock', () => runMg(() => startLock(Object.assign({ label:s.label }, s.lock, { sense:!!s.lock.sense }), r => {
     if (r.ok){ RUN.log.push(['🔓 開錠', Math.round(r.time) + '秒']); phase('stealth'); }
     else failMenu(r.why || '開錠に失敗した', () => phase('lock'));
   })));
   if (k === 'stealth') phaseCard('stealth', () => runStealth());
-  if (k === 'drive') phaseCard('drive', () => runMg(startDrive(Object.assign({ label:s.label }, s.drive, { car:VEH.kei, items:{} }), r => {
+  if (k === 'drive') phaseCard('drive', () => runMg(() => startDrive(Object.assign({ label:s.label }, s.drive, { car:VEH.kei, items:{} }), r => {
     if (r.ok){ RUN.loss = r.lossPct; RUN.hp = r.hp; RUN.log.push(['🚗 逃走', Math.round(r.time) + '秒・耐久残り' + r.hp]); finishRun(); }
     else failMenu(r.why || '捕まった', () => phase('drive'));
   })));
 }
-function runMg(mg){ E.stop(); CUR = mg; E.run(mg, $('#view')); }
+function runMg(make){ E.stop(); const mg = make(); CUR = mg; E.run(mg, $('#view')); }
 function runStealth(){
   E.stop();
   const st = startStealth(RUN.s, { items:RUN.items, checkpoint:RUN.cp, lastCheckpoint:RUN.cp, onMemo:() => { RUN.memo++; }, onSub:(kind, id, cb) => sub(kind, id, cb, st) }, r => {
