@@ -93,6 +93,8 @@ a{color:inherit}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .dish .art{width:210px;height:210px;margin:0 auto;border-radius:50%;background:var(--plate);overflow:hidden;font-size:90px;line-height:210px}
 .dish .art img{width:100%;height:100%;display:block}
+.dish .art.ph{display:flex;align-items:center;justify-content:center;line-height:1.3;font:700 20px var(--serif);color:#5c4c40;padding:0 10px;white-space:nowrap;letter-spacing:.04em;
+  background:radial-gradient(circle,#fffdf8 0 56%,#e6d9c6 56.5% 57.5%,#fffdf8 58% 66%,#e6d9c6 66.5% 67.5%,#fdf7e7 68%)}
 .kick{font-size:12px;color:var(--sub);margin-top:14px;letter-spacing:.08em}
 .dish h3{font:800 26px/1.35 var(--serif);margin-top:2px}
 .cm{font-size:14px;color:var(--accentd);margin-top:6px}
@@ -157,12 +159,16 @@ const GAME_URL = "https://red-freegames.github.io/yaruki-meshi/";
 const KEY = "yarukimeshi_v1";
 // 料理イラスト（Muse 作・512px WebP・背景 #FDF7E7）は img/<料理id>.webp。false にすると絵文字表示に戻る（予備）
 const IMG_READY = true;
+// イラストがまだ届いていない料理。届いたら img/<id>.webp を置いて、ここから id を消す
+const IMG_PENDING = new Set(["banana", "dashi-chazuke", "natto-kimchi", "tuna-kan", "cheese-gohan", "saba-don", "wiener-chin", "mayo-toast", "tamagotoji-udon", "natto-pasta", "sake-shioyaki", "saba-tofu", "cabbage-tuna", "wiener-soup", "nasu-renji", "kakitama-soup", "german-potato", "sake-foil", "nasu-miso", "kinoko-pasta", "cheese-omelet", "teriyaki", "yaki-udon", "negishio-butadon", "tofu-hamburg", "chicken-nanban", "potesara", "cream-stew", "sake-meuniere", "mabo-nasu", "meat-sauce", "nasu-hasami", "roast-chicken", "mille-crepe", "nikomi-hamburg", "lasagna", "kakuni", "ganmo", "kakiage", "chirashi"]);
+const hasPic = d => IMG_READY && !IMG_PENDING.has(d.id);
 
 // 食材（調味料はあるものとする）
 const ING = {
   rice: "ご飯", egg: "卵", natto: "納豆", bread: "食パン", nori: "のり", tofu: "豆腐", tuna: "ツナ缶", kimchi: "キムチ", cheese: "チーズ",
   ham: "ハム・ベーコン", milk: "牛乳", udon: "冷凍うどん", pasta: "パスタ", moyashi: "もやし", negi: "長ねぎ", onion: "玉ねぎ",
   cabbage: "キャベツ", carrot: "にんじん", potato: "じゃがいも", pork: "豚肉", chicken: "鶏肉", mince: "ひき肉", flour: "小麦粉",
+  sausage: "ウインナー", salmon: "鮭", saba: "サバ缶", nasu: "なす", mushroom: "きのこ", tomato: "トマト缶", banana: "バナナ",
 };
 
 const LEVELS = [
@@ -273,6 +279,97 @@ const DISHES = [
     st: ["卵6個・水大さじ3・顆粒だし・砂糖・醤油を混ぜる", "フライパンに少しずつ流しては巻く。これを8回", "キッチンペーパーで形を整えて冷ます"] },
   { id: "katsudon", lv: 4, em: "🏆", n: "とんかつから作るカツ丼", min: 90, wash: 6, ing: ["pork", "egg", "onion", "flour", "bread", "rice"], cm: "揚げて、煮て、とじる。勝つまで終わらない。",
     st: ["豚肉に塩こしょう、小麦粉→溶き卵→パン粉の順に衣をつける", "170℃で揚げてとんかつにする", "玉ねぎをめんつゆで煮て、切ったカツを入れて卵でとじる", "ご飯にのせる"] },
+
+  // ---- 2026-12-24 追加分（イラストは Muse に依頼中。届くまでは皿と料理名で表示） ----
+  // 何もしたくない
+  { id: "banana", lv: 0, w: "バナナ", n: "バナナ", min: 0, wash: 0, ing: ["banana"], cm: "皮をむくのが、唯一の調理工程。",
+    st: ["皮をむく", "食べる"] },
+  { id: "dashi-chazuke", lv: 0, w: "茶漬け", n: "だし茶漬け", min: 3, wash: 1, ing: ["rice", "nori"], cm: "お湯はポットが沸かしてくれる。あなたは注ぐだけ。",
+    st: ["ご飯にのりをちぎってのせる", "顆粒だし少しを熱湯で溶いてかける", "醤油をひとたらし"] },
+  { id: "natto-kimchi", lv: 0, w: "納豆キムチ", n: "パックで納豆キムチ", min: 1, wash: 0, ing: ["natto", "kimchi"], cm: "パックが器。混ぜれば発酵が2倍。",
+    st: ["納豆のパックにタレとキムチを入れる", "パックのまま混ぜる"] },
+  { id: "tuna-kan", lv: 0, w: "ツナ缶", n: "ツナ缶に醤油", min: 0, wash: 0, ing: ["tuna"], cm: "缶詰は、もともと完成品。",
+    st: ["缶を開けて油を少し切る", "醤油をちょっとたらす"] },
+  { id: "cheese-gohan", lv: 0, w: "チーズご飯", n: "とろけるチーズご飯", min: 2, wash: 1, ing: ["rice", "cheese"], cm: "とろけたら、それはもうリゾットの親戚。",
+    st: ["ご飯にチーズをのせる", "レンジで30秒", "醤油を少したらす"] },
+  { id: "saba-don", lv: 0, w: "サバ缶ご飯", n: "サバ缶のっけご飯", min: 1, wash: 1, ing: ["rice", "saba"], cm: "魚を食べた。それだけで今日は合格。",
+    st: ["サバ缶を開ける", "汁ごとご飯にのせる"] },
+  { id: "wiener-chin", lv: 0, w: "ウインナー", n: "レンジでウインナー", min: 1, wash: 1, ing: ["sausage"], cm: "焼かないウインナーにも、ちゃんと味方はいる。",
+    st: ["皿にのせてレンジで40秒", "ケチャップをつける"] },
+  { id: "mayo-toast", lv: 0, w: "マヨトースト", n: "マヨトースト", min: 3, wash: 0, ing: ["bread"], cm: "マヨを塗ってトースターへ。待つのは得意。",
+    st: ["パンにマヨネーズを塗る", "トースターで3分"] },
+
+  // あんまり動きたくない
+  { id: "tamagotoji-udon", lv: 1, w: "卵とじうどん", n: "卵とじうどん", min: 8, wash: 1, ing: ["udon", "egg", "negi"], cm: "鍋ひとつ。汁まで飲めば、洗い物も楽。",
+    st: ["鍋に水とめんつゆを入れて沸かす", "冷凍うどんを入れて表示時間煮る", "溶き卵を回し入れ、ねぎを散らす"] },
+  { id: "natto-pasta", lv: 1, w: "納豆パスタ", n: "レンジで納豆パスタ", min: 12, wash: 1, ing: ["pasta", "natto"], cm: "和風を名乗れば、だいたい許される。",
+    st: ["パスタ100gを半分に折り、水250ml・塩ひとつまみと耐熱容器へ", "ラップなしでレンジ600W、袋の表示時間＋4分", "水を切り、納豆とタレ・めんつゆで和える"] },
+  { id: "sake-shioyaki", lv: 1, w: "鮭の塩焼き", n: "鮭の塩焼き", min: 10, wash: 1, ing: ["salmon"], cm: "焼くだけで、ちゃんとした朝ごはんの顔になる。",
+    st: ["フライパンにクッキングシートを敷く", "鮭をのせ、中火で片面4分ずつ焼く"] },
+  { id: "saba-tofu", lv: 1, w: "サバやっこ", n: "サバ缶やっこ", min: 4, wash: 1, ing: ["tofu", "saba", "negi"], cm: "缶と豆腐をのせるだけで、居酒屋の一品。",
+    st: ["豆腐を皿に出す", "サバ缶をほぐしてのせる", "刻んだねぎと醤油をかける"] },
+  { id: "cabbage-tuna", lv: 1, w: "キャベツ蒸し", n: "キャベツとツナのレンジ蒸し", min: 6, wash: 1, ing: ["cabbage", "tuna"], cm: "キャベツが減るたびに、健康に近づいていく。",
+    st: ["キャベツをざく切りにして耐熱容器へ", "ツナをのせ、ラップしてレンジ3分", "マヨと醤油で和える"] },
+  { id: "wiener-soup", lv: 1, w: "ウインナースープ", n: "ウインナーとキャベツのスープ", min: 10, wash: 1, ing: ["sausage", "cabbage"], cm: "切って煮るだけ。スープは心の湯たんぽ。",
+    st: ["キャベツをざく切り、ウインナーを斜め切りに", "水とコンソメで5分煮る", "塩こしょうで味をととのえる"] },
+  { id: "nasu-renji", lv: 1, w: "蒸しなす", n: "レンジ蒸しなす", min: 5, wash: 1, ing: ["nasu"], cm: "包んでチン。なすは、だいたいおいしくなってくれる。",
+    st: ["なすをラップで包み、レンジ600Wで3分", "手で縦に裂く", "しょうがチューブと醤油をかける"] },
+  { id: "kakitama-soup", lv: 1, w: "卵スープ", n: "ふわふわ卵スープ", min: 5, wash: 1, ing: ["egg", "negi"], cm: "溶き卵をくるくる。今日の運動はこれで十分。",
+    st: ["鍋に水と顆粒だし（またはコンソメ）を入れて沸かす", "溶き卵を細く回し入れる", "ねぎを散らす"] },
+
+  // 気力あり
+  { id: "german-potato", lv: 2, w: "ジャーマンポテト", n: "ジャーマンポテト", min: 20, wash: 2, ing: ["potato", "sausage", "onion"], cm: "じゃがいもは先にレンジで。焦らなくていい。",
+    st: ["じゃがいもを一口大に切り、ラップしてレンジ4分", "ウインナーと玉ねぎを炒める", "じゃがいもを加え、塩こしょうで焼き色をつける"] },
+  { id: "sake-foil", lv: 2, w: "ホイル焼き", n: "鮭ときのこのホイル焼き", min: 20, wash: 1, ing: ["salmon", "mushroom", "onion"], cm: "ホイルを開けた瞬間の湯気が、今日のごほうび。",
+    st: ["アルミホイルに玉ねぎ、きのこ、鮭をのせ、バター（なければ油）を少し", "包んでフライパンへ。水を少し入れ、フタをして中火で12分", "醤油をかける"] },
+  { id: "nasu-miso", lv: 2, w: "なすみそ炒め", n: "なすと豚肉のみそ炒め", min: 15, wash: 2, ing: ["nasu", "pork"], cm: "なすが油を吸うのは、愛情を吸っているのと同じ。",
+    st: ["みそ・砂糖・水を大さじ1ずつ混ぜておく", "豚肉と乱切りのなすを多めの油で炒める", "合わせみそを絡める"] },
+  { id: "kinoko-pasta", lv: 2, w: "きのこパスタ", n: "きのことベーコンの和風パスタ", min: 20, wash: 2, ing: ["pasta", "mushroom", "ham"], cm: "きのこを2種類入れると、急にお店の味。",
+    st: ["パスタをゆでる", "ベーコンときのこを炒める", "パスタ、ゆで汁少し、醤油で和える"] },
+  { id: "cheese-omelet", lv: 2, w: "オムレツ", n: "チーズオムレツ", min: 15, wash: 2, ing: ["egg", "milk", "cheese"], cm: "包めなくても、スクランブルエッグと言い張れる。",
+    st: ["卵2個・牛乳大さじ2・塩こしょうを混ぜる", "バター（油）を熱したフライパンに流し、大きく混ぜる", "チーズをのせて半分に折る"] },
+  { id: "teriyaki", lv: 2, w: "照り焼き", n: "鶏の照り焼き", min: 20, wash: 2, ing: ["chicken"], cm: "皮をパリッとさせる。ここだけは譲れない。",
+    st: ["鶏もも肉を皮目から中火で7分焼く", "裏返してフタをし3分", "醤油・砂糖・水を大さじ1ずつ入れて煮からめる"] },
+  { id: "yaki-udon", lv: 2, w: "焼きうどん", n: "焼きうどん", min: 15, wash: 2, ing: ["udon", "pork", "cabbage", "carrot"], cm: "焼きうどんは、冷凍うどんの本気。",
+    st: ["冷凍うどんをレンジで半解凍する", "豚肉と野菜を炒める", "うどんを加え、醤油とめんつゆで焼きつける"] },
+  { id: "negishio-butadon", lv: 2, w: "ねぎ塩豚丼", n: "ねぎ塩豚丼", min: 15, wash: 2, ing: ["pork", "negi", "rice"], cm: "ごま油とねぎの香りで、白米が足りなくなる。",
+    st: ["長ねぎをみじん切りにして、ごま油・塩・顆粒だしと混ぜる", "豚肉を焼く", "ご飯にのせて、ねぎ塩だれをかける"] },
+
+  // 頑張れる
+  { id: "tofu-hamburg", lv: 3, w: "豆腐ハンバーグ", n: "豆腐ハンバーグ", min: 40, wash: 4, ing: ["tofu", "mince", "onion", "egg"], cm: "豆腐が入っているので、実質ヘルシー。",
+    st: ["豆腐をキッチンペーパーで包んで水切りする", "ひき肉・豆腐・玉ねぎのみじん切り・卵・塩こしょうをこねる", "両面を焼き、フタをして弱火で8分", "醤油・砂糖・水を煮立てたたれをかける"] },
+  { id: "chicken-nanban", lv: 3, w: "チキン南蛮", n: "チキン南蛮", min: 50, wash: 5, ing: ["chicken", "flour", "egg", "onion"], cm: "甘酢もタルタルも手作り。気分は二刀流。",
+    st: ["ゆで卵を作り、玉ねぎのみじん切りとマヨでタルタルを作る", "鶏肉に小麦粉→溶き卵をつけて揚げ焼きにする", "酢・醤油・砂糖を大さじ2ずつ煮立てて絡める", "タルタルをたっぷりのせる"] },
+  { id: "potesara", lv: 3, w: "ポテサラ", n: "ポテトサラダ", min: 35, wash: 3, ing: ["potato", "carrot", "onion", "ham"], cm: "じゃがいもをつぶす作業は、ほぼ瞑想。",
+    st: ["じゃがいもとにんじんをゆでて（レンジでも）つぶす", "薄切りの玉ねぎを塩もみして水気をしぼる", "ハムを加え、マヨ・塩こしょう・酢少しで和える"] },
+  { id: "cream-stew", lv: 3, w: "シチュー", n: "ルウなしクリームシチュー", min: 50, wash: 3, ing: ["chicken", "potato", "carrot", "onion", "milk", "flour"], cm: "ルウがなくてもいける、と知っている人は強い。",
+    st: ["鶏肉と野菜を炒め、小麦粉大さじ3をふり入れてさらに炒める", "水300mlとコンソメで15分煮る", "牛乳300mlを加え、とろみがつくまで煮る"] },
+  { id: "sake-meuniere", lv: 3, w: "ムニエル", n: "鮭のムニエル 自家製タルタル", min: 35, wash: 4, ing: ["salmon", "flour", "egg", "onion"], cm: "タルタルのために鮭を焼く。主役はどっちだ。",
+    st: ["ゆで卵と玉ねぎのみじん切り、マヨでタルタルを作る", "鮭に塩こしょうと小麦粉をまぶす", "バター（油）で両面をこんがり焼く", "タルタルを添える"] },
+  { id: "mabo-nasu", lv: 3, w: "麻婆なす", n: "麻婆なす", min: 25, wash: 3, ing: ["nasu", "mince", "negi"], cm: "なすの紫が残ったら、プロの仕事。",
+    st: ["なすを乱切りにして、多めの油で焼いて取り出す", "ひき肉とねぎを炒め、みそ・醤油・砂糖・水で味をつける", "なすを戻して絡め、あれば水溶き片栗粉でとろみ"] },
+  { id: "meat-sauce", lv: 3, w: "ミートソース", n: "ミートソースパスタ", min: 45, wash: 4, ing: ["pasta", "mince", "onion", "carrot", "tomato"], cm: "煮込むほどに、家がイタリアになる。",
+    st: ["玉ねぎとにんじんをみじん切りにして炒める", "ひき肉を加えて炒め、トマト缶・コンソメ・ケチャップで20分煮る", "ゆでたパスタにかける"] },
+  { id: "nasu-hasami", lv: 3, w: "はさみ焼き", n: "なすのはさみ焼き", min: 40, wash: 4, ing: ["nasu", "mince", "flour"], cm: "はさむ。焼く。崩れても、味は同じ。",
+    st: ["なすに切り込みを入れ、内側に小麦粉をふる", "塩こしょうしたひき肉をはさむ", "両面を焼き、フタをして弱火で5分", "醤油・砂糖・水のたれを絡める"] },
+
+  // 天下無双
+  { id: "roast-chicken", lv: 4, w: "ローストチキン", n: "ひと晩漬けのローストチキン", min: 120, wash: 4, ing: ["chicken", "potato", "onion"], cm: "オーブンの前で待つ時間が、いちばん贅沢。",
+    st: ["鶏もも肉を塩・こしょう・にんにく・醤油にひと晩漬ける", "じゃがいもと玉ねぎを天板に敷き、鶏肉をのせる", "200℃のオーブン（またはトースター）で30〜40分焼く", "焼き汁を回しかけて仕上げる"] },
+  { id: "mille-crepe", lv: 4, w: "ミルクレープ", n: "クレープから作るミルクレープ", min: 180, wash: 6, ing: ["flour", "egg", "milk"], cm: "クレープを20枚焼いて、20回重ねる。修行です。",
+    st: ["小麦粉・卵・牛乳・砂糖でクレープ生地を作り、30分休ませる", "薄く20枚焼いて冷ます", "卵・牛乳・砂糖・小麦粉でカスタードクリームを作って冷やす", "クリームを塗りながら20枚重ね、冷蔵庫で2時間"] },
+  { id: "nikomi-hamburg", lv: 4, w: "煮込みハンバーグ", n: "ソースから作る煮込みハンバーグ", min: 120, wash: 6, ing: ["mince", "onion", "egg", "bread", "milk", "tomato", "flour"], cm: "ソースを一から作った人だけが、煮込みを名乗れる。",
+    st: ["玉ねぎを飴色になるまで30分炒め、半分はハンバーグ用に冷ます", "ひき肉・玉ねぎ・卵・パン・牛乳でタネをこね、両面を焼く", "残りの玉ねぎに小麦粉をふって炒め、トマト缶・ケチャップ・ソース・水を加える", "ハンバーグを入れて30分煮込む"] },
+  { id: "lasagna", lv: 4, w: "ラザニア", n: "生地から作るラザニア", min: 180, wash: 7, ing: ["flour", "egg", "mince", "onion", "tomato", "milk", "cheese"], cm: "麺、ミートソース、ホワイトソース。三つの山を越える。",
+    st: ["小麦粉と卵で生地を作り、薄くのばして四角く切る", "ひき肉・玉ねぎ・トマト缶でミートソースを作る", "小麦粉・バター（油）・牛乳でホワイトソースを作る", "生地とソースを交互に重ね、チーズをのせて焼く"] },
+  { id: "kakuni", lv: 4, w: "角煮", n: "豚の角煮", min: 180, wash: 4, ing: ["pork", "negi", "egg"], cm: "下ゆでで1時間、煮込みで1時間。箸で切れたら勝ち。",
+    st: ["豚バラかたまり肉を焼き色がつくまで焼く", "ねぎの青い部分と一緒に、たっぷりの水で1時間下ゆで", "醤油・砂糖・水でゆで卵と一緒に1時間煮込む", "火を止めて冷まし、味をしみこませる"] },
+  { id: "ganmo", lv: 4, w: "がんもどき", n: "手作りがんもどき", min: 120, wash: 5, ing: ["tofu", "carrot", "egg", "flour"], cm: "水切りして、つぶして、揚げる。豆腐の第二の人生。",
+    st: ["豆腐を重しをのせて1時間水切りする", "豆腐をつぶし、細切りのにんじん・卵・小麦粉・塩と混ぜる", "丸く形を作る", "160℃でじっくり揚げる"] },
+  { id: "kakiage", lv: 4, w: "かき揚げ", n: "野菜のかき揚げ天ぷら", min: 90, wash: 6, ing: ["flour", "egg", "nasu", "mushroom", "onion", "carrot"], cm: "衣がサクッといった瞬間、天ぷら職人の気持ちがわかる。",
+    st: ["野菜を切って水気をふく", "冷水と卵、小麦粉をさっくり混ぜて衣を作る（混ぜすぎない）", "なすときのこは1つずつ、玉ねぎとにんじんはまとめてかき揚げに", "170℃で揚げる"] },
+  { id: "chirashi", lv: 4, w: "ちらし寿司", n: "ちらし寿司", min: 90, wash: 6, ing: ["rice", "egg", "carrot", "mushroom", "nori"], cm: "酢飯をうちわで扇ぐ。気分はもうお祝い。",
+    st: ["酢・砂糖・塩で寿司酢を作り、炊きたてのご飯に混ぜて扇ぐ", "にんじんときのこを甘辛く煮る", "薄焼き卵を焼いて細く切り、錦糸卵にする", "酢飯に具を混ぜ、錦糸卵とのりを散らす"] },
 ];
 
 // 「何もしたくない」より下
@@ -301,9 +398,10 @@ const pool = lv => DISHES.filter(d => d.lv === lv && canMake(d));
 const S = { start: 0, lv: 0, downs: 0, rerolls: 0, rot: 0, last: null, cur: null, spinning: false, items: [], slots: [] };
 const G = {};
 
+// 絵がない料理は、空の皿に料理名を置く
 function art(d) {
-  if (IMG_READY) return `<div class="art"><img src="img/${d.id}.webp" alt="${esc(d.n)}" width="210" height="210" onerror="this.replaceWith('${d.em}')"></div>`;
-  return `<div class="art">${d.em}</div>`;
+  if (hasPic(d)) return `<div class="art"><img src="img/${d.id}.webp" alt="${esc(d.n)}" width="210" height="210" onerror="this.parentNode.classList.add('ph');this.replaceWith(Object.assign(document.createElement('span'),{textContent:this.alt}))"></div>`;
+  return `<div class="art ph"><span>${esc(d.w || d.n)}</span></div>`;
 }
 function fmtMin(m) {
   if (m >= 60) return `${Math.floor(m / 60)}時間${m % 60 ? (m % 60) + "分" : ""}`;
@@ -353,8 +451,7 @@ G.stage = () => {
   const L = LEVELS[S.lv];
   S.items = pool(S.lv);
   // 候補が少ないと盤がスカスカ（1品だと絵が中央ボタンの下に隠れる）なので、6マス以上になるまで同じ料理をくり返して並べる
-  S.slots = [];
-  if (S.items.length) while (S.slots.length < 6) S.slots.push(...S.items);
+  buildSlots();
   S.rot = 0;
   if (!S.items.length) {
     render(`<div class="stage" style="--c:${L.c}">${lvLine()}
@@ -371,17 +468,16 @@ G.stage = () => {
     <div id="act"><button class="btn" onclick="G.spin()">ルーレットを回す</button></div>
   </div>`);
   drawWheel();
-  loadPics(S.items);
+  loadPics(S.slots);
 };
 
 // ルーレット盤に描く絵。読み込めたものから描き直す
 const PICS = {};
 function loadPics(items) {
-  if (!IMG_READY) return;
   items.forEach(d => {
-    if (PICS[d.id]) return;
+    if (PICS[d.id] || !hasPic(d)) return;
     const im = new Image();
-    im.onload = () => { PICS[d.id] = im; if ($("wheel") && S.items.includes(d)) drawWheel(); };
+    im.onload = () => { PICS[d.id] = im; if ($("wheel") && S.slots.includes(d)) drawWheel(); };
     im.src = `img/${d.id}.webp`;
   });
 }
@@ -404,8 +500,16 @@ function drawWheel() {
       ctx.beginPath(); ctx.arc(0, 0, sz / 2, 0, Math.PI * 2); ctx.clip();
       ctx.drawImage(pic, -sz / 2, -sz / 2, sz, sz);
     } else {
-      ctx.font = `${Math.round(sz * .45)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
-      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(d.em, 0, 0);
+      // 絵がない料理：空の皿に料理名
+      ctx.beginPath(); ctx.arc(0, 0, sz / 2 + 5, 0, Math.PI * 2); ctx.fillStyle = "#fffdf8"; ctx.fill();
+      ctx.strokeStyle = "#e6d9c6"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, sz * .36, 0, Math.PI * 2); ctx.stroke();
+      const name = d.w || d.n, half = Math.ceil(name.length / 2);
+      const lines = name.length > 4 ? [name.slice(0, half), name.slice(half)] : [name];
+      const fs = Math.min(26, Math.floor(sz * .6 / Math.max(...lines.map(l => l.length))));
+      ctx.fillStyle = "#5c4c40"; ctx.font = `700 ${fs}px "Shippori Mincho B1","Hiragino Mincho ProN",serif`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      lines.forEach((l, k) => ctx.fillText(l, 0, (k - (lines.length - 1) / 2) * fs * 1.15));
     }
     ctx.restore();
   });
@@ -414,8 +518,17 @@ function drawWheel() {
 
 G.hub = () => { if (S.cur) G.reroll(); else G.spin(); };
 
+// 盤に並べる料理。候補が多いと絵が小さくなるので毎回10品を選び直し、少ないと6マス以上になるまでくり返す
+function buildSlots() {
+  const it = S.items.slice();
+  for (let i = it.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [it[i], it[j]] = [it[j], it[i]]; }
+  S.slots = it.slice(0, 10);
+  if (S.slots.length) while (S.slots.length < 6) S.slots.push(...S.slots.slice(0, Math.min(S.slots.length, 6 - S.slots.length)));
+}
+
 G.spin = () => {
   if (S.spinning) return;
+  if (S.items.length > 10 && S.cur) { buildSlots(); drawWheel(); loadPics(S.slots); }
   const L = LEVELS[S.lv], n = S.slots.length, seg = 360 / n;
   // 直前と同じ料理は避ける（候補が2つ以上あるとき）
   let idx, tries = 0;
@@ -632,7 +745,7 @@ G.mu = () => {
 G.decide = () => {
   const d = S.cur, L = LEVELS[S.lv];
   const route = S.downs ? `${LEVELS[S.start].name} → ${L.name}（${S.downs}段ダウン）` : L.name;
-  prepShare({ pic: IMG_READY ? `img/${d.id}.webp` : null, lv: S.lv, lvName: L.name, color: L.c,
+  prepShare({ pic: hasPic(d) ? `img/${d.id}.webp` : null, lv: S.lv, lvName: L.name, color: L.c,
     route: S.downs ? `${LEVELS[S.start].name}から、${S.downs}段さがりました` : "",
     kick: "今日のごはんは", title: d.n, cm: d.cm, facts: [["時間", fmtMin(d.min)], ["洗い物", String(d.wash)]],
     text: `『やる気めし』\n今日のやる気：${route}\n今日のごはん：${d.n}\n${S.rerolls ? `回し直し${S.rerolls}回\n` : ""}#やる気めし`,
