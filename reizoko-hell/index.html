@@ -35,6 +35,7 @@ a{color:inherit}
 #hdT b{overflow:hidden;text-overflow:ellipsis}
 #hp{display:flex;gap:5px;margin-top:4px;height:15px}
 #hp i{width:26px;height:15px;border-radius:3px;background:var(--red)}
+#hud.hpr #hd{position:relative}#hud.hpr #hdL{position:absolute;right:0;bottom:0}#hud #bGive{background:var(--paper);color:var(--ink);width:52px;font-size:14px;box-shadow:0 2px 0 rgba(28,36,54,.3)}#hud #bGive:disabled{opacity:.45}
 #hp i.x{background:rgba(28,36,54,.22)}
 #say{top:calc(var(--st) + 60px);text-align:center;padding:0 10px;z-index:3}
 #say p{display:inline-block;text-wrap:balance;max-width:100%;background:var(--paper);padding:10px 16px;font-size:clamp(17px,5.1vw,23px);line-height:1.55;box-shadow:0 5px 0 rgba(28,36,54,.25);transform:rotate(-1deg);animation:pin .25s cubic-bezier(.2,1.6,.5,1)}
@@ -137,7 +138,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 </head>
 <body>
 <canvas id="cv" aria-label="ゲーム画面"></canvas>
-<div class="col" id="hud" hidden><button id="bHome" type="button">HOME</button><button id="bMenu" type="button">メニュー</button><div id="hd"><div id="hdT"><b id="hdN"></b><span id="hdL"></span></div><div id="hp"></div></div></div>
+<div class="col" id="hud" hidden><button id="bHome" type="button">HOME</button><button id="bMenu" type="button">メニュー</button><div id="hd"><div id="hdT"><b id="hdN"></b><span id="hdL"></span></div><div id="hp"></div></div><button id="bGive" type="button" hidden>降参</button></div>
 <div class="col" id="say" aria-live="polite" hidden></div>
 <div class="col" id="info"></div>
 
@@ -706,7 +707,7 @@ const eq=r=>r.from+' → <i>'+r.to+'</i>';
 const burst=(x,y,n=9,c='#fffdf3',R=1)=>fxs.push({t:0,d:.3,fn:(g,t)=>{g.strokeStyle=c;g.lineWidth=6*(1-t);for(let i=0;i<n;i++){const a=i/n*TAU+.3,r=LS*(.5+t*.7)*R;g.beginPath();g.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r);g.lineTo(x+Math.cos(a)*(r+LS*.3*(1-t)),y+Math.sin(a)*(r+LS*.3*(1-t)));g.stroke()}}});
 const conf=(x,y,k=18)=>{for(let i=0;i<k;i++){const a=Math.random()*TAU,v=70+Math.random()*190,c=PAL[i%6],r=Math.random()*6;fxs.push({t:0,d:.9+Math.random()*.4,fn:(g,t)=>{g.save();g.translate(x+Math.cos(a)*v*t,y+Math.sin(a)*v*t+170*t*t);g.rotate(r+t*7);g.globalAlpha=1-t*t;g.fillStyle=c;g.fillRect(-6,-4,12,7);g.restore()}})}};
 const fall=(l,vx=0)=>deb.push({c:l.c,x:l.x,y:l.y,vx:vx+(Math.random()-.5)*220,vy:-280-Math.random()*160,vr:(Math.random()-.5)*14,rot:0});
-function hud(){const ex=G.st===-2;$('hdN').textContent=ex?'単語力検定':G.st<0?'夜ふかし':STAGES[G.st].t;$('hdL').textContent=ex?Math.min(10,G.n+G.lost.length+1)+' / 10問':G.st<0?G.n+'回 乗り切った':'のこり '+G.left();$('hp').innerHTML=ex?G.score()+'点':G.st===FIN?'':Array.from({length:LIFE},(_,i)=>'<i class="'+(i<G.life?'':'x')+'"></i>').join('')}
+function hud(){const ex=G.st===-2,pr=G.st>=0&&G.st!==FIN;$('hud').classList.toggle('hpr',pr);show('bGive',pr);$('hdN').textContent=ex?'単語力検定':G.st<0?'夜ふかし':STAGES[G.st].t;$('hdL').textContent=ex?Math.min(10,G.n+G.lost.length+1)+' / 10問':G.st<0?G.n+'回 乗り切った':'のこり '+G.left();$('hp').innerHTML=ex?G.score()+'点':G.st===FIN?'':Array.from({length:LIFE},(_,i)=>'<i class="'+(i<G.life?'':'x')+'"></i>').join('')}
 // 文字を置く。置いたあとの並びを返す
 function place(m,L,at){const n={id:lid++,c:m.c,x:at.x,y:at.y,k:1.1};if(m.k==='in')ls.splice(m.i,0,n);else{fall(ls[m.i],(m.i-ls.length/2)*40);ls[m.i]=n}snd('clack');return n}
 async function act(m,L,at){busy=true;idle=0;guide=null;const my=++run,r=G.play(m);lift=L.id;const n=place(m,L,at);await wait(150);burst(n.x,n.y,9,'#ffcb2e');if(my!==run)return;
@@ -725,7 +726,9 @@ const cry=()=>sent(tpl,W[G.word].j,'bad',G.word);
 function nextP(){if(G.step())return finish();enter()}
 function enter(){mood='bad';hc=null;idle=0;tpl=G.tpl;hud();setWord(G.word);wy=y0;setHand();snd('boss');cry();busy=false;pause=false;
  guide=null;if(G.st===0&&!sv.star[0]){if(G.n===0&&G.word==='BEAR')guide={c:'P',k:'sw',i:0}}}
-async function timeup(){busy=true;D=null;const my=++run,j=W[G.word].j,ans=G.miss();shk=1.2;red=1;snd('hurt');ls.forEach(l=>fall(l));ls=[];hand=[];hud();const a=ans[0];sent(a?'「◯」なら、助かった':'間に合わなかった',a?a.j:'','dark',a?eq({from:G.word,to:a.to})+'　'+(a.k==='in'?'間に入れる':'入れ替える'):'');await wait(2300);if(my!==run)return;if(G.over)return finish();nextP()}
+async function timeup(give){busy=true;D=null;sticky=false;guide=null;const my=++run,j=W[G.word].j,ans=G.miss();if(give)snd('soft');else{shk=1.2;red=1;snd('hurt')}ls.forEach(l=>fall(l));ls=[];hand=[];hud();const a=ans[0];sent(a?'「◯」なら、助かった':'間に合わなかった',a?a.j:'','dark',a?eq({from:G.word,to:a.to})+'　'+(a.k==='in'?'間に入れる':'入れ替える'):'');await wait(give?2900:2300);if(my!==run)return;if(G.over)return finish();nextP()}
+// 降参（練習だけ）：答えを見て、つぎへ。時間切れと同じで、ライフが1つへる
+$('bGive').onclick=()=>{if(mode==='play'&&G&&!G.over&&!busy&&!pause&&hand.length&&$('ov').hidden)timeup(true)};
 
 /* ---------- 操作：つかんで運ぶ。押してから、置く場所を押してもよい ---------- */
 const pt=e=>({x:e.clientX,y:e.clientY-(e.pointerType==='touch'?LS*.75:0)});let sticky=false,down=null,lastM={x:innerWidth/2,y:innerHeight*.7};
@@ -756,7 +759,7 @@ async function titleAct(a,L,at){if(!(a.k==='in'&&a.i===4)){snd('no');toast('い�
  busy=true;guide=null;lift=L.id;const my=++run,n=place(a,L,at);hand=[];await wait(180);burst(n.x,n.y,9,'#ffcb2e');mood='joy';snd('good',2);conf(VW/2,wy);show('title',0);sent('地獄が、◯になった','こんにちは','ok','<em>HELL → <i>HELLO</i></em>');sv.intro=1;sv.dict['HELL>HELLO']=1;save();await wait(2000);if(my!==run)return;title()}
 function panel(h){$('pp').innerHTML=h;show('ov',1);$('ov').scrollTop=0}
 const on=(id,f)=>{const e=$(id);if(e)e.onclick=()=>{snd('pick');f()}};
-function story(i){const s=STAGES[i];panel('<h2><small>練習ステージ'+(i+1)+' / '+STAGES.length+'</small>'+s.t+'</h2><p>'+s.n+'</p>'+(i&&i<FIN?'<p>10問。3回つかまったら、やり直し。</p>':'')+(i===0?'<p>1文字を<b>間に入れる</b>か、<b>入れ替える</b>か。<br>ちがう言葉に変えて、ピンチを乗り切ろう。</p>':i===1?'<p>ここからは、言葉がおりてくる。下に着く前に書きかえよう。</p>':i===FIN?'<p>1文字ずつ、間に入れていく。</p>':'')+'<button class="btn pri" id="pGo" type="button">はじめる</button>'+nav('st'));nav();on('pSt',()=>stagesP(lvOf(i)));on('pGo',()=>start(i))}
+function story(i){const s=STAGES[i];panel('<h2><small>練習ステージ'+(i+1)+' / '+STAGES.length+'</small>'+s.t+'</h2><p>'+s.n+'</p>'+(i&&i<FIN?'<p>10問。3回つかまったら、やり直し。<br>ライフ1つで「降参」、答えが見られる。</p>':'')+(i===0?'<p>1文字を<b>間に入れる</b>か、<b>入れ替える</b>か。<br>ちがう言葉に変えて、ピンチを乗り切ろう。</p>':i===1?'<p>ここからは、言葉がおりてくる。下に着く前に書きかえよう。</p>':i===FIN?'<p>1文字ずつ、間に入れていく。</p>':'')+'<button class="btn pri" id="pGo" type="button">はじめる</button>'+nav('st'));nav();on('pSt',()=>stagesP(lvOf(i)));on('pGo',()=>start(i))}
 function start(i,seed){mode='play';home=false;if(!sv.intro){sv.intro=1;save()}reset();show('title',0);show('ov',0);show('end',0);show('hud',1);dawn=0;bg=null;G=new Game(i,seed||Math.random()*1e9|0);music(i===FIN?'last':'night');try{window.gtag&&gtag('event','stage_start',{stage:i+1})}catch(e){}
  if(i===FIN){setWord('I');wy=homeY();setHand();hud();lastSay()}else enter()}
 const lastSay=()=>sent('◯',LAST[G.n][2],'',LAST[G.n][1]+'　'+W[LAST[G.n][1]].j);
@@ -893,7 +896,7 @@ async function graduate(my){const n=G.score(),ms=Math.round(G.ms),best=n>(sv.e3=
 let lt=0;function loop(t){const real=(t-lt)/1000||0,dt=Math.min(.05,real);lt=t;
  if(mode==='play'&&G&&!G.over&&!busy&&!pause&&($('ov').hidden||G.st===-2)){idle+=dt;if(G.sec){const d=G.st===-2?Math.min(real,G.sec*(1-G.t)):dt;G.ms+=d*1000;G.t+=d/G.sec; // 検定は、メニューを開いても時間が進む
   if(G.t>=1){G.t=1;timeup()}}}
- draw(dt);requestAnimationFrame(loop)}
+ $('bGive').disabled=busy;draw(dt);requestAnimationFrame(loop)}
 addEventListener('resize',()=>{size();ls.forEach((l,i)=>l.x=colX(i))});
 if(location.hash==='#test')window.TT={get G(){return G},get busy(){return busy},get mode(){return mode},get ls(){return ls},get hand(){return hand},get tray(){return tray},get LS(){return LS},get wy(){return wy},sv,start,title,story,stagesP,book,act,colX,lx0,cellW,slotX,slotY,setRank(u){RANK=u},scene,cert,fonts,letter,strip,lab,mkc,card,FONT,setDPR(n){DPR=n},W};
 size();title();if(/kentei/.test(location.search))examP();requestAnimationFrame(loop);
