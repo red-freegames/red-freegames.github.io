@@ -50,7 +50,7 @@ a{color:inherit}
 #info .w{font-size:17px;letter-spacing:.05em}
 #info em{font-style:normal;color:var(--yel);letter-spacing:0}
 @keyframes pin{from{transform:rotate(4deg) scale(1.2);opacity:0}}
-.scr{position:fixed;inset:0;z-index:10;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;padding:14px 0;background:rgba(15,20,34,.72)}
+.scr{position:fixed;inset:0;z-index:10;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;padding:14px 0 calc(var(--pb,0px) + 14px);background:rgba(15,20,34,.72)}
 #title,#end{padding:0}
 .pp{position:relative;margin:auto;width:min(430px,calc(100% - 28px));background:var(--paper);padding:26px 20px 20px;box-shadow:0 8px 0 rgba(0,0,0,.3)}
 .pp::before,.pp::after{content:"";position:absolute;top:-9px;width:22px;height:22px;border-radius:50%;background:var(--red);box-shadow:inset -3px -4px 0 rgba(0,0,0,.22),inset 3px 3px 0 rgba(255,255,255,.35)}
@@ -68,7 +68,7 @@ a{color:inherit}
 #tt h1{font-size:clamp(25px,7.4vw,38px);line-height:1.25;letter-spacing:.01em}
 #tt h1 b{font-size:1.5em;letter-spacing:.04em;color:var(--red);font-weight:900}
 #tt p{font-size:clamp(13px,3.7vw,15px);margin-top:8px}
-#tm{position:fixed;left:50%;transform:translateX(-50%);width:min(400px,calc(var(--fw,100%) - 28px));bottom:calc(var(--ib,140px) + 34px);pointer-events:auto}
+#tm{position:fixed;left:50%;transform:translateX(-50%);width:min(400px,calc(var(--fw,100%) - 28px));bottom:var(--tm,140px);pointer-events:auto}
 #tm .two{margin-top:0}
 .lnk{display:block;text-align:center;font-size:12px;margin-top:12px;text-decoration:underline;text-underline-offset:3px;padding:4px}
 .sg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}.th{font-size:14px;margin-top:14px}
@@ -92,7 +92,7 @@ a{color:inherit}
 .bk span{font-size:12px;padding:2px 8px;background:var(--yel);line-height:1.5}
 .bk span.no{background:#e9e7db;color:#76798a}
 #end{background:none;align-items:flex-end}
-#end .in{margin:0 auto;width:min(430px,100%);padding:0 24px calc(var(--sb) + 26px);text-align:center;font-size:15px;line-height:2}
+#end .in{margin:0 auto;width:min(430px,100%);padding:0 24px calc(var(--pb,0px) + 26px);text-align:center;font-size:15px;line-height:2}
 #end .in p{animation:fade 1.2s both}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}}
 .nm{display:block;margin-top:12px;font-size:13px}.nm input{display:block;width:100%;margin-top:4px;padding:10px;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:6px;user-select:text;-webkit-user-select:text}
@@ -607,11 +607,13 @@ const jag=(i,n)=>[-.11,.08,-.05,.12,-.09,.06,-.12,.09,-.06][(i+n)%9],jagY=(i,n)=
 
 /* ---------- 画面の寸法と背景 ---------- */
 let DPR=1,VW=0,VH=0,fw=0,fx=0,pad=7,y0=0,y1=0,tray=0,th=0,LS=0,HS=0,bg=null,dawn=0,wide=false;
+// Xのアプリ内で開くと、画面の下に元のポストが重なる。縦長の画面では、そのぶん下をあけておく
+const LIFT=80;let tmB=0;
 function size(){DPR=Math.min(2,devicePixelRatio||1);VW=innerWidth;VH=innerHeight;cv.width=VW*DPR;cv.height=VH*DPR;
- const pr=document.createElement('div');pr.style.cssText='position:fixed;height:env(safe-area-inset-top,0px);width:env(safe-area-inset-bottom,0px)';document.body.appendChild(pr);const st=pr.offsetHeight,sb=pr.offsetWidth;pr.remove();
- wide=VW>VH*.8;pad=wide?46:10;fw=wide?Math.min(VW,VH*.7+pad*2,680):VW;fx=(VW-fw)/2;
+ const pr=document.createElement('div');pr.style.cssText='position:fixed;height:env(safe-area-inset-top,0px);width:env(safe-area-inset-bottom,0px)';document.body.appendChild(pr);const st=pr.offsetHeight;wide=VW>VH*.8;const sb=pr.offsetWidth+(wide?0:LIFT);pr.remove();
+ pad=wide?46:10;fw=wide?Math.min(VW,VH*.7+pad*2,680):VW;fx=(VW-fw)/2;
  th=cl(VH*.21,122,170)+sb;tray=VH-th;HS=cl(VH*.088,54,78);const top=st+cl(VH*.2,128,168);LS=cl((tray-top)*.2,50,88);y0=top+LS*.72;y1=tray-LS*.9;SP.clear();
- const R=document.documentElement.style;R.setProperty('--fw',fw+'px');R.setProperty('--ib',th+6+'px');R.setProperty('--if',sb+8+'px');bg=null}
+ const R=document.documentElement.style;R.setProperty('--fw',fw+'px');R.setProperty('--ib',th+6+'px');R.setProperty('--if',sb+8+'px');R.setProperty('--pb',sb+'px');tmB=wide?th+40:sb+12;R.setProperty('--tm',tmB+'px');bg=null}
 const mix=(a,b,t)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);return'rgb('+A.map((v,i)=>Math.round(lerp(v,B[i],t)))+')'};
 function scene(g,w,h,x0,fw,ty,d,noTray){
  g.fillStyle=mix('#1a2440','#f3dcb0',d);g.fillRect(0,0,w,h);
@@ -646,7 +648,7 @@ const cellW=n=>Math.min(LS*.92,(fw-pad*2-6)/(n+1.3)),lx0=n=>VW/2-cellW(n)*n/2,co
 const slotX=(i,n=hand.length)=>VW/2+(i-(n-1)/2)*Math.min(HS*1.5,(fw-pad*2)/3.2),slotY=()=>tray+12+HS*.6;
 const setWord=s=>{ls=[...s].map((c,i)=>({id:lid++,c,x:colX(i,s.length),y:-LS*1.5-i*18,k:1}))};
 const setHand=()=>{hand=G.hand.map((l,i,a)=>({...l,x:slotX(i,a.length),y:VH+90}))};
-const homeY=()=>mode==='title'?Math.min(lerp(y0,y1,.36),sv.intro?VH-th-236-LS*.75:1e9):lerp(y0,y1,G&&G.st===FIN?.4:G?G.t:0);
+const homeY=()=>mode==='title'?Math.min(lerp(y0,y1,.36),sv.intro?VH-tmB-(VH<=640?160:190)-LS*.75-10:1e9):lerp(y0,y1,G&&G.st===FIN?.4:G?G.t:0);
 // いまの指の位置が、どこに「入れる」か、どれと「入れ替える」か
 function aim(){if(!D||busy||D.y>tray-4||!ls.length)return null;const n=ls.length,c=cellW(n),r=(D.x-lx0(n))/c;if(r<-1.6||r>n+1.6)return null;const i=Math.floor(r),f=r-i;if(i>=0&&i<n&&f>.25&&f<.75&&ls[i].c!==D.L.c)return{k:'sw',i,c:D.L.c};return{k:'in',i:cl(Math.round(r),0,n),c:D.L.c}}
 const lab=(g,t,x,y,fs,b,f,rot=0)=>{g.save();g.translate(x,y);g.rotate(rot);g.font='700 '+fs+'px '+FONT;const w=g.measureText(t).width+fs*.9;g.fillStyle='rgba(16,20,42,.25)';g.fillRect(-w/2+1,-fs*.68+2,w,fs*1.42);g.fillStyle=b;g.fillRect(-w/2,-fs*.7,w,fs*1.42);g.fillStyle=f;g.textAlign='center';g.textBaseline='middle';g.fillText(t,0,fs*.06);g.restore()};
