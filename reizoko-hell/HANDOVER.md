@@ -31,7 +31,14 @@
 - `LIFT`：縦長の画面で下にあけておく高さ。Xのアプリ内で開くと、下に元のポストが重なるため
 - 保存は localStorage `reizoko-hell-v3`
 
+## 全国ランキング
+- Firebase Realtime Database に、ブラウザから直接読み書きする。`index.html` の `RANK` にデータベースのURL（末尾の / なし）を入れると動く。空なら画面にも出ず、何も送らない
+- ルールは `ranking/database.rules.json`。変えたら Firebase の「ルール」にも貼り直す。登録だけでき、書きかえと削除はできない。点数・タイム・名前の長さの範囲も見る
+- `kentei/年-月` ごとの表なので、毎月1日（日本時間）に新しくなる。送るのは「登録」を押したときの名前・点数・タイムだけ
+- ブラウザだけで採点しているので、範囲内のうその点数は防ぎきれない。おかしな記録は Firebase の画面で消す
+
 ## 確認
+- `node reizoko-hell/tests/rank.js <模擬サーバーのjar>`：ランキングのルールと画面。jar は https://storage.googleapis.com/firebase-preview-drop/emulator/firebase-database-emulator-v4.11.2.jar（Java が必要）
 - `node reizoko-hell/tests/bot.js`：必ず解けることと、辞書のつながりを見る
 - `node reizoko-hell/tests/ui.js [保存先]`：スマホ（タッチ）とPCで、題名の画面からステージ1の終わりまで操作する
 - `node reizoko-hell/tests/og.js`：og.png と kentei/og.png を作り直す

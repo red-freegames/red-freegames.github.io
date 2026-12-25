@@ -96,6 +96,7 @@ a{color:inherit}
 #end .in p{animation:fade 1.2s both}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}}
 .nm{display:block;margin-top:12px;font-size:13px}.nm input{display:block;width:100%;margin-top:4px;padding:10px;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:6px;user-select:text;-webkit-user-select:text}
+.rk{margin-top:6px;border-top:2px solid var(--ink)}.rk li{list-style:none;display:grid;grid-template-columns:2.2em 1fr auto 5.6em;gap:6px;padding:6px 4px;border-bottom:1px solid #d5d3c6;font-size:13px;line-height:1.4}.rk span:nth-child(2){overflow-wrap:anywhere}.rk span:nth-child(3){font-weight:700}.rk span:nth-child(4){text-align:right}.rk .me{background:var(--yel)}.rkm{font-size:20px;font-weight:700}
 #hp{font-size:14px;font-weight:700}#say strong{font-size:18px;color:var(--red)}.eqs small{font-weight:400}
 #ctI,#sheet img{width:100%;display:block;margin:10px 0;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
 #toast{position:fixed;left:50%;bottom:calc(var(--ib,140px) + 40px);transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--paper);font-size:13px;padding:9px 14px;width:max-content;max-width:90vw;border-radius:4px}
@@ -546,7 +547,7 @@ const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.i
 // 単語力検定（st=-2）：やさしい3問、ふつう3問、むずかしい4問
 const EX=[[0,.3,3],[.3,.65,3],[.65,1,4]].map(([a,b,n])=>[POOL.slice(a*POOL.length|0,b*POOL.length|0).filter(w=>w!=='HELL'),n]);
 class Game{
- constructor(st,seed){this.st=st;this.R=rng(seed);this.life=LIFE;this.n=0;this.log=[];this.lost=[];this.over=null;this.t=0;this.id=1;this.recent=[];const S=STAGES[st];this.q=S?S.q.split(' ').filter(Boolean):null;if(st===-2){this.life=99;this.q=EX.flatMap(([a,n])=>{a=a.slice();return Array.from({length:n},()=>a.splice(this.R()*a.length|0,1)[0])})}this.total=st===FIN?LAST.length-1:this.q?this.q.length:0;this.next()}
+ constructor(st,seed){this.st=st;this.R=rng(seed);this.life=LIFE;this.n=0;this.log=[];this.lost=[];this.over=null;this.t=0;this.ms=0;this.id=1;this.recent=[];const S=STAGES[st];this.q=S?S.q.split(' ').filter(Boolean):null;if(st===-2){this.life=99;this.q=EX.flatMap(([a,n])=>{a=a.slice();return Array.from({length:n},()=>a.splice(this.R()*a.length|0,1)[0])})}this.total=st===FIN?LAST.length-1:this.q?this.q.length:0;this.next()}
  get sec(){return this.st===-2?20:this.st<0?Math.max(8,30*Math.pow(.965,this.n)):STAGES[this.st].sec}
  score(){return this.log.reduce((s,r)=>s+r.pt,0)}
  left(){return this.st===FIN?LAST.length-1-this.n:this.q?this.total-this.n-this.lost.length:0}
@@ -801,6 +802,20 @@ setInterval(()=>{if(!AC||sv.mute||document.hidden||!TUNE[mk]||AC.state!=='runnin
 function mute(m){sv.mute=m;save();if(AC)m?AC.suspend():AC.resume();if(!m)snd('pick')}
 document.addEventListener('visibilitychange',()=>{if(AC&&!sv.mute)document.hidden?AC.suspend():AC.resume()});
 
+/* ---------- 全国ランキング（Firebase Realtime Database）。RANK が空なら、何も出さず何も送らない ---------- */
+let RANK='';
+const mmss=m=>{const s=Math.round(m/100)/10,a=Math.floor(s/60);return(a?a+'分':'')+(s-a*60).toFixed(1)+'秒'};
+const month=()=>new Date(Date.now()+324e5).toISOString().slice(0,7); // 日本時間の年月。毎月1日に新しい順位表になる
+const NGN=/死ね|殺す|ちんこ|ちんぽ|まんこ|セックス|レイプ|fuck|shit|nigg|cunt|rape|https?:|www\.|\.com|@/i;
+const cleanN=s=>(s||'').normalize('NFKC').replace(/[\p{C}\u2028\u2029]/gu,'').replace(/\s+/g,' ').trim().slice(0,16);
+const rq=async(u,o={})=>{const c=new AbortController,t=setTimeout(()=>c.abort(),9000);try{const r=await fetch(RANK+u,{...o,signal:c.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}};
+async function rankTo(el,mine){el.innerHTML='<p class="sb">よみこみ中…</p>';try{const d=await rq('/kentei/'+month()+'.json?orderBy=%22r%22&limitToLast=100')||{},a=Object.entries(d).sort((x,y)=>y[1].r-x[1].r),k=a.findIndex(x=>x[0]===mine);
+  el.innerHTML='<h3 class="th">全国ランキング　'+(+month().slice(5))+'月</h3>'+(mine?'<p class="rkm">'+(k<0?'登録しました。100位以内に入ると、ここに出ます。':'全国 '+(k+1)+'位！')+'</p>':'')+(a.length?'<ol class="rk"></ol>':'<p>まだだれもいません。</p>');
+  a.forEach(([id,v],i)=>{const li=document.createElement('li');if(id===mine)li.className='me';[i+1,NGN.test(v.n)?'名なし':cleanN(v.n)||'名なし',v.s+'点',mmss(+v.m)].forEach(t=>{const s=document.createElement('span');s.textContent=t;li.append(s)});el.querySelector('ol').append(li)});return k}
+ catch(e){el.innerHTML='<p>ランキングを読みこめませんでした。</p><button class="btn sub" type="button">もう一度</button>';el.querySelector('button').onclick=()=>rankTo(el,mine)}}
+// r は並べかえ用：点数が高いほど、同点ならタイムが短いほど大きい
+async function rankPost(n,s,m){const r=await rq('/kentei/'+month()+'.json',{method:'POST',body:JSON.stringify({n,s,m,r:s*1e7+9999999-m,at:{'.sv':'timestamp'}})});return r.name}
+
 /* ---------- 単語力検定と学位記 ---------- */
 const DEG=[[100,'Doctor of Letters','文字博士（首席）'],[85,'Doctor of Letters','文字博士'],[70,'Master of Letters','文字修士'],[50,'Bachelor of Letters','文字学士'],[30,'Apprentice of Letters','文字見習い'],[0,'Opener of the Refrigerator','冷蔵庫をあけた人']],degree=n=>DEG.find(d=>n>=d[0]);
 let fontsP=null;const fonts=()=>fontsP||(fontsP=Promise.all(Object.keys(FNT).map(async k=>{try{const f=new FontFace(k,'url(data:font/woff2;base64,'+FNT[k]+')');await f.load();document.fonts.add(f)}catch(e){}})));
@@ -820,7 +835,7 @@ function cert(o){const c=mkc(1200,630),g=c.getContext('2d'),deg=degree(o.score==
  tx('This is to certify that',600,160,'italic 23px '+SERIF);
  const nm=(o.name||'').trim()||'the Bearer',lat=/^[\x20-\x7e]+$/.test(nm);if(nm)tx(nm,600,217,lat?'62px ReizoScript,'+SERIF:'600 46px '+MIN,INK,640);g.fillStyle=GD;g.fillRect(270,232,660,1.5);
  tx(o.score==null?'has survived ten perils, one letter at a time,':'has survived '+o.ok+' of 10 perils, one letter at a time,',600,264,'italic 23px '+SERIF);tx('and is hereby awarded the degree of',600,292,'italic 23px '+SERIF);
- tx(deg[1],600,370,'86px ReizoDiploma,'+SERIF,'#8e1c1b',1020);tx('単語力検定　'+deg[2],600,414,'700 29px '+MIN);
+ tx(deg[1],600,370,'86px ReizoDiploma,'+SERIF,'#8e1c1b',1020);tx('単語力検定　'+deg[2]+(o.ms?'　'+mmss(o.ms):''),600,414,'700 29px '+MIN);
  if(o.r){const r=o.r,s=r.from+' → '+r.to+'　'+say(r.tpl.replace(/！+$/,'。'),r.jt);g.font='600 25px '+MIN;const w=Math.min(720,g.measureText(s).width)+36;g.fillStyle='rgba(31,90,76,.12)';g.fillRect(560-w/2,436,w,42);tx(s,560,466,'600 25px '+MIN,GR,720)}
  tx('P. Pear',235,532,'46px ReizoScript,cursive');tx(o.date,560,531,'italic 25px '+SERIF);g.fillStyle=INK;g.fillRect(110,543,250,1.5);g.fillRect(435,543,250,1.5);tx('President (formerly a Bear)',235,565,'italic 17px '+SERIF);tx('冷蔵庫にHELLと書いてある',560,566,'600 18px '+MIN);
  // 金の印章に点数
@@ -828,18 +843,20 @@ function cert(o){const c=mkc(1200,630),g=c.getContext('2d'),deg=degree(o.score==
  const gd=g.createLinearGradient(X0-80,Y0-80,X0+80,Y0+80);gd.addColorStop(0,'#f8de8c');gd.addColorStop(.45,'#d9a932');gd.addColorStop(.6,'#f3d476');gd.addColorStop(1,'#a8781a');g.fillStyle='rgba(60,40,0,.28)';g.beginPath();g.arc(X0+3,Y0+5,80,0,TAU);g.fill();g.fillStyle=gd;g.beginPath();for(let i=0;i<=72;i++){const r=i%2?83:75,a=i/72*TAU;g.lineTo(X0+Math.cos(a)*r,Y0+Math.sin(a)*r)}g.fill();
  g.strokeStyle='#8a6114';g.lineWidth=2;for(const r of[67,62]){g.beginPath();g.arc(X0,Y0,r,0,TAU);g.stroke()}tx(o.score==null?'?':''+o.score,X0,Y0+19,'700 62px '+SERIF,'#5d3f08',112);tx('POINTS',X0,Y0+42,'700 15px '+SERIF,'#5d3f08');tx('★ ★ ★',X0,Y0-35,'14px '+SERIF,'#5d3f08');return c}
 const today=()=>new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
-function examP(){const n=sv.ex;panel('<h2><small>10問で、文字の学位が決まる</small>単語力検定</h2><p>1文字を<b>間に入れる</b>か、<b>入れ替える</b>か。<br>クマ（BEAR）に P なら、入れ替えて洋なし（PEAR）。D なら、うしろに入れてひげ（BEARD）。</p><p>早く、まちがえずに変えるほど高得点。100点満点。</p>'+(n>=0?'<p>最高　'+n+'点　'+degree(n)[2]+'</p>':'')+'<button class="btn pri" id="pGo" type="button">受ける</button>'+shut);on('pGo',()=>start(-2));close();fonts()}
-async function graduate(my){const n=G.score(),best=n>(sv.ex==null?-1:sv.ex),d=degree(n),r=nice()[0],o={name:sv.name||'',score:n,ok:G.log.length,r,date:today()};if(best)sv.ex=n;save();await fonts();if(my!==run)return;
- panel('<h2><small>単語力検定'+(best?'　自己ベスト':'')+'</small>'+n+'点　'+d[2]+'</h2><img id="ctI" alt="学位記"><label class="nm">学位記に入れる名前<input id="ctN" maxlength="24" autocomplete="off" placeholder="なくてもOK"></label><button class="btn pri" id="pS" type="button">学位記をシェア</button><div class="two"><button class="btn" id="pR" type="button">もう一度受ける</button><button class="btn sub" id="pT" type="button">タイトルへ</button></div>'+(G.log.length?'<ul class="eqs" style="margin-top:16px">'+G.log.map(x=>li(x).replace('</b>','<small>　'+x.pt+'点</small></b>')).join('')+'</ul>':'')+missed());
- const text='単語力検定、'+n+'点。\n'+d[2]+'（'+d[1]+'）になりました。'+(r?'\n\n'+say(r.tpl,r.jf)+'\n→ '+say(r.tpl.replace(/！+$/,'。'),r.jt)+'（'+r.from+'→'+r.to+'）':'')+'\n\n10問で、あなたは何点？';
+function examP(){const n=sv.ex;panel('<h2><small>10問で、文字の学位が決まる</small>単語力検定</h2><p>1文字を<b>間に入れる</b>か、<b>入れ替える</b>か。<br>クマ（BEAR）に P なら、入れ替えて洋なし（PEAR）。D なら、うしろに入れてひげ（BEARD）。</p><p>早く、まちがえずに変えるほど高得点。100点満点。同点なら、タイムの短いほうが上。</p>'+(n>=0?'<p>最高　'+n+'点　'+degree(n)[2]+(sv.exm?'　'+mmss(sv.exm):'')+'</p>':'')+'<button class="btn pri" id="pGo" type="button">受ける</button>'+(RANK?'<button class="btn" id="rkV" type="button">全国ランキング</button>':'')+shut);on('pGo',()=>start(-2));on('rkV',()=>{panel('<h2>単語力検定</h2><div id="rkB"></div>'+shut);on('pB',examP);rankTo($('rkB'))});close();fonts()}
+async function graduate(my){const n=G.score(),ms=Math.round(G.ms),best=n>(sv.ex==null?-1:sv.ex)||(n===sv.ex&&ms<(sv.exm||1e9)),d=degree(n),r=nice()[0],o={name:sv.name||'',score:n,ms,ok:G.log.length,r,date:today()};if(best){sv.ex=n;sv.exm=ms}save();await fonts();if(my!==run)return;
+ panel('<h2><small>単語力検定'+(best?'　自己ベスト':'')+'</small>'+n+'点　'+d[2]+'</h2><p class="cond">タイム　'+mmss(ms)+'</p><img id="ctI" alt="学位記"><label class="nm">学位記に入れる名前<input id="ctN" maxlength="16" autocomplete="off" placeholder="なくてもOK"></label><button class="btn pri" id="pS" type="button">学位記をシェア</button>'+(RANK&&n?'<div id="rkB"><button class="btn" id="rkG" type="button">全国ランキングに登録</button><p class="cond">名前・点数・タイムが、だれでも見られるようになります。</p></div>':'')+'<div class="two"><button class="btn" id="pR" type="button">もう一度受ける</button><button class="btn sub" id="pT" type="button">タイトルへ</button></div>'+(G.log.length?'<ul class="eqs" style="margin-top:16px">'+G.log.map(x=>li(x).replace('</b>','<small>　'+x.pt+'点</small></b>')).join('')+'</ul>':'')+missed());
+ const text='単語力検定、'+n+'点（'+mmss(ms)+'）。\n'+d[2]+'（'+d[1]+'）になりました。'+(r?'\n\n'+say(r.tpl,r.jf)+'\n→ '+say(r.tpl.replace(/！+$/,'。'),r.jt)+'（'+r.from+'→'+r.to+'）':'')+'\n\n10問で、あなたは何点？';
  const S=SH={text,blob:null,url:SITE+'kentei/',file:'diploma.png'};let u=null,tm=0;const make=()=>cert(o).toBlob(b=>{if(SH!==S)return;S.blob=b;if(u)URL.revokeObjectURL(u);$('ctI').src=u=URL.createObjectURL(b)});make();
- const e=$('ctN');e.value=o.name;e.oninput=()=>{o.name=sv.name=e.value;save();clearTimeout(tm);tm=setTimeout(make,150)};on('pS',share);on('pR',()=>start(-2));on('pT',title)}
+ const e=$('ctN');e.value=o.name;e.oninput=()=>{o.name=sv.name=e.value;save();clearTimeout(tm);tm=setTimeout(make,150)};on('pS',share);on('pR',()=>start(-2));on('pT',title);
+ on('rkG',async()=>{const nm=cleanN(e.value);if(NGN.test(nm)){toast('その名前は使えません');return}const b=$('rkG'),box=$('rkB');b.disabled=true;b.textContent='送信中…';try{const id=await rankPost(nm||'名なし',n,ms);$('toast').hidden=true;await rankTo(box,id)}catch(x){b.disabled=false;b.textContent='もう一度、登録する';toast('登録できませんでした。電波のよいところで、もう一度')}})}
 
-let lt=0;function loop(t){const dt=Math.min(.05,(t-lt)/1000||0);lt=t;
- if(mode==='play'&&G&&!G.over&&!busy&&!pause&&$('ov').hidden){idle+=dt;if(G.sec){G.t+=dt/G.sec;if(G.t>=1){G.t=1;timeup()}}}
+let lt=0;function loop(t){const real=(t-lt)/1000||0,dt=Math.min(.05,real);lt=t;
+ if(mode==='play'&&G&&!G.over&&!busy&&!pause&&($('ov').hidden||G.st===-2)){idle+=dt;if(G.sec){const d=G.st===-2?Math.min(real,G.sec*(1-G.t)):dt;G.ms+=d*1000;G.t+=d/G.sec; // 検定は、メニューを開いても時間が進む
+  if(G.t>=1){G.t=1;timeup()}}}
  draw(dt);requestAnimationFrame(loop)}
 addEventListener('resize',()=>{size();ls.forEach((l,i)=>l.x=colX(i))});
-if(location.hash==='#test')window.TT={get G(){return G},get busy(){return busy},get mode(){return mode},get ls(){return ls},get hand(){return hand},get tray(){return tray},get LS(){return LS},get wy(){return wy},sv,start,title,story,stagesP,book,act,colX,lx0,cellW,slotX,slotY,scene,cert,fonts,letter,strip,lab,mkc,card,FONT,setDPR(n){DPR=n},W};
+if(location.hash==='#test')window.TT={get G(){return G},get busy(){return busy},get mode(){return mode},get ls(){return ls},get hand(){return hand},get tray(){return tray},get LS(){return LS},get wy(){return wy},sv,start,title,story,stagesP,book,act,colX,lx0,cellW,slotX,slotY,setRank(u){RANK=u},scene,cert,fonts,letter,strip,lab,mkc,card,FONT,setDPR(n){DPR=n},W};
 size();title();if(/kentei/.test(location.search))examP();requestAnimationFrame(loop);
 
 </script>
