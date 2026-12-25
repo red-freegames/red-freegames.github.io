@@ -72,6 +72,9 @@ a{color:inherit}
 a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
 #title.home{pointer-events:auto;padding:calc(var(--st) + 10px) 0 calc(var(--pb,0px) + 12px)}#title.home #tt{display:none}
 #hm{width:min(430px,calc(var(--fw,100%) - 28px));margin:auto;text-align:center}
+#hm{position:relative}#hmO{position:absolute;z-index:5;left:0;top:-6px;width:48px;height:56px;touch-action:none;cursor:grab}#hmO canvas{width:100%;height:100%;display:block;pointer-events:none}#hmO:not(.on) canvas{animation:wig 4s 1.5s infinite}
+@keyframes wig{0%,84%,100%{transform:none}88%{transform:rotate(-14deg) translateY(-5px)}92%{transform:rotate(12deg)}96%{transform:rotate(-6deg)}}
+.cf{position:fixed;z-index:20;top:-40px;pointer-events:none;white-space:nowrap;animation:cf linear both}@keyframes cf{to{transform:translate(var(--dx),110vh) rotate(var(--rr))}}
 .lg{font-size:clamp(20px,5.8vw,26px);line-height:1.25}.lg b{display:block;height:clamp(56px,11vh,110px);overflow:hidden;color:transparent}
 #hm .btn{margin-top:8px}
 /* 扉にマグネットで貼った紙 */
@@ -119,7 +122,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 #ctI,#sheet img{width:100%;display:block;margin:10px 0;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
 #toast{position:fixed;left:50%;bottom:calc(var(--ib,140px) + 40px);transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--paper);font-size:13px;padding:9px 14px;width:max-content;max-width:90vw;border-radius:4px}
 @media (max-height:640px){.lg{font-size:18px}.lg b{height:52px}.dp{padding:9px 10px 10px;margin-top:12px}#hmX{width:min(100%,29vh)}.dp p{margin-top:2px}.go #tEx{min-height:52px}.pr{margin-top:6px}.lv button{min-height:60px}#tt{padding-top:calc(var(--st) + 14px)}.pp{padding:20px 16px 14px}.btn{min-height:44px;margin-top:8px}.btn.pri{min-height:48px}}
-@media (prefers-reduced-motion:reduce){#say p,#end .in p{animation:none}}
+@media (prefers-reduced-motion:reduce){#say p,#end .in p,#hmO canvas{animation:none!important}}
 </style>
 <!--SITE--><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9601375144116186"
      crossorigin="anonymous"></script>
@@ -143,7 +146,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 <div class="col" id="info"></div>
 
 <section class="scr" id="title"><div id="tt"><h1>冷蔵庫に<b>HELL</b><br>と書いてある</h1><p id="ttP">Oをつかんで、HELLのうしろに足してみて。</p></div>
- <div id="hm" hidden><h1 class="lg">冷蔵庫に<b id="hmW">HELL</b>と書いてある</h1>
+ <div id="hm" hidden><h1 class="lg">冷蔵庫に<b id="hmW">HELL</b>と書いてある</h1><button id="hmO" type="button" aria-label="Oの文字"><canvas></canvas></button>
   <div class="dp"><button id="hmX" type="button" tabindex="-1" aria-hidden="true"><canvas id="hmD" width="1200" height="630"></canvas></button><p id="hmE"></p>
    <div class="go"><button class="btn pri" id="tEx" type="button">単語力検定を受ける</button><button class="btn" id="tRk" type="button">全国<br>ランキング</button></div></div>
   <div class="pr"><h2>練習ステージ</h2><button id="tGo" type="button"></button></div>
@@ -638,8 +641,11 @@ const jag=(i,n)=>[-.11,.08,-.05,.12,-.09,.06,-.12,.09,-.06][(i+n)%9],jagY=(i,n)=
 let DPR=1,VW=0,VH=0,fw=0,fx=0,pad=7,y0=0,y1=0,tray=0,th=0,LS=0,HS=0,bg=null,dawn=0,wide=false;
 // Xのアプリ内で開くと、画面の下に元のポストが重なる。縦長の画面では、そのぶん下をあけておく
 const LIFT=80;
+// 画面の上下の余白（ノッチなど）。Xのアプリ内では、開いたあとで変わることがあるので、loop で見はる
+const INS=document.createElement('div');INS.style.cssText='position:fixed;visibility:hidden;pointer-events:none;height:env(safe-area-inset-top,0px);width:env(safe-area-inset-bottom,0px)';document.body.append(INS);let insK='';
+
 function size(){DPR=Math.min(2,devicePixelRatio||1);VW=innerWidth;VH=innerHeight;cv.width=VW*DPR;cv.height=VH*DPR;
- const pr=document.createElement('div');pr.style.cssText='position:fixed;height:env(safe-area-inset-top,0px);width:env(safe-area-inset-bottom,0px)';document.body.appendChild(pr);const st=pr.offsetHeight;wide=VW>VH*.8;const sb=pr.offsetWidth+(wide?0:LIFT);pr.remove();
+ const st=INS.offsetHeight;insK=INS.offsetHeight+'/'+INS.offsetWidth;wide=VW>VH*.8;const sb=INS.offsetWidth+(wide?0:VH<590?44:LIFT);
  pad=wide?46:10;fw=wide?Math.min(VW,VH*.7+pad*2,680):VW;fx=(VW-fw)/2;
  th=cl(VH*.21,122,170)+sb;tray=VH-th;HS=cl(VH*.088,54,78);const top=st+cl(VH*.2,128,168);LS=cl((tray-top)*.2,50,88);y0=top+LS*.72;y1=tray-LS*.9;SP.clear();
  const R=document.documentElement.style;R.setProperty('--fw',fw+'px');R.setProperty('--ib',th+6+'px');R.setProperty('--if',sb+8+'px');R.setProperty('--pb',sb+'px');bg=null}
@@ -677,7 +683,9 @@ const cellW=n=>Math.min(LS*.92,(fw-pad*2-6)/(n+1.3)),lx0=n=>VW/2-cellW(n)*n/2,co
 const slotX=(i,n=hand.length)=>VW/2+(i-(n-1)/2)*Math.min(HS*1.5,(fw-pad*2)/3.2),slotY=()=>tray+12+HS*.6;
 const setWord=s=>{ls=[...s].map((c,i)=>({id:lid++,c,x:colX(i,s.length),y:-LS*1.5-i*18,k:1}))};
 const setHand=()=>{hand=G.hand.map((l,i,a)=>({...l,x:slotX(i,a.length),y:VH+90}))};
-let home=false;const homeY=()=>home?(r=>r.top+r.height*.52)($('hmW').getBoundingClientRect()):mode==='title'?lerp(y0,y1,.36):lerp(y0,y1,G&&G.st===FIN?.4:G?G.t:0);
+// 上に出ている文（日本語）と重ならない、いちばん高い位置
+const under=id=>{const e=$(id);return e.hidden?0:e.offsetTop+e.offsetHeight+10+wsize()*.72};
+let home=false;const homeY=()=>home?(r=>r.top+r.height*.52)($('hmW').getBoundingClientRect()):mode==='title'?Math.max(lerp(y0,y1,.36),under('tt')):(t=>lerp(Math.min(y1,Math.max(y0,under('say'))),y1,t))(G&&G.st===FIN?.4:G?G.t:0);
 // いまの指の位置が、どこに「入れる」か、どれと「入れ替える」か
 function aim(){if(!D||busy||D.y>tray-4||!ls.length)return null;const n=ls.length,c=cellW(n),r=(D.x-lx0(n))/c;if(r<-1.6||r>n+1.6)return null;const i=Math.floor(r),f=r-i;if(i>=0&&i<n&&f>.25&&f<.75&&ls[i].c!==D.L.c)return{k:'sw',i,c:D.L.c};return{k:'in',i:cl(Math.round(r),0,n),c:D.L.c}}
 const lab=(g,t,x,y,fs,b,f,rot=0)=>{g.save();g.translate(x,y);g.rotate(rot);g.font='700 '+fs+'px '+FONT;const w=g.measureText(t).width+fs*.9;g.fillStyle='rgba(16,20,42,.25)';g.fillRect(-w/2+1,-fs*.68+2,w,fs*1.42);g.fillStyle=b;g.fillRect(-w/2,-fs*.7,w,fs*1.42);g.fillStyle=f;g.textAlign='center';g.textBaseline='middle';g.fillText(t,0,fs*.06);g.restore()};
@@ -702,7 +710,7 @@ let hc=null;function hint(){if(mode!=='play'||!G||G.st<0||G.st===FIN||guide||!(G
 
 /* ---------- 文と演出 ---------- */
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const esc=s=>s;function sent(t,j,cls,sub){$('say').innerHTML='<p class="'+cls+'">'+t.replace('◯','<b>'+esc(j)+'</b>')+'</p><small>'+(sub||'')+'</small>';$('say').hidden=false}
+const esc=s=>s;function sent(t,j,cls,sub){$('say').innerHTML='<p class="'+cls+'">'+t.replace('◯','<b>'+esc(j)+'</b>')+'</p>'+(sub?'<small>'+sub+'</small>':'');$('say').hidden=false}
 const eq=r=>r.from+' → <i>'+r.to+'</i>';
 const burst=(x,y,n=9,c='#fffdf3',R=1)=>fxs.push({t:0,d:.3,fn:(g,t)=>{g.strokeStyle=c;g.lineWidth=6*(1-t);for(let i=0;i<n;i++){const a=i/n*TAU+.3,r=LS*(.5+t*.7)*R;g.beginPath();g.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r);g.lineTo(x+Math.cos(a)*(r+LS*.3*(1-t)),y+Math.sin(a)*(r+LS*.3*(1-t)));g.stroke()}}});
 const conf=(x,y,k=18)=>{for(let i=0;i<k;i++){const a=Math.random()*TAU,v=70+Math.random()*190,c=PAL[i%6],r=Math.random()*6;fxs.push({t:0,d:.9+Math.random()*.4,fn:(g,t)=>{g.save();g.translate(x+Math.cos(a)*v*t,y+Math.sin(a)*v*t+170*t*t);g.rotate(r+t*7);g.globalAlpha=1-t*t;g.fillStyle=c;g.fillRect(-6,-4,12,7);g.restore()}})}};
@@ -722,7 +730,7 @@ async function act(m,L,at){busy=true;idle=0;guide=null;const my=++run,r=G.play(m
 // まちがえた文字をもどす
 function back(r,n){const i=ls.indexOf(n);if(r.m.k==='in')ls.splice(i,1);else ls[i]={id:lid++,c:r.from[r.m.i],x:n.x,y:wy-LS*2,k:1}}
 async function leave(d){const my=run,t0=performance.now();while(my===run){const t=Math.min(1,(performance.now()-t0)/240);al=1-t;big=1+t*.3;if(t>=1)break;await new Promise(requestAnimationFrame)}ls=[];al=1;big=1}
-const cry=()=>sent(tpl,W[G.word].j,'bad',G.word);
+const cry=()=>sent(tpl,W[G.word].j,'bad');
 function nextP(){if(G.step())return finish();enter()}
 function enter(){mood='bad';hc=null;idle=0;tpl=G.tpl;hud();setWord(G.word);wy=y0;setHand();snd('boss');cry();busy=false;pause=false;
  guide=null;if(G.st===0&&!sv.star[0]){if(G.n===0&&G.word==='BEAR')guide={c:'P',k:'sw',i:0}}}
@@ -754,13 +762,28 @@ function homeP(){const n=sv.clear;$('tGo').textContent=(n?'つづき：':'最初
  $('hmL').innerHTML=TIER.map((t,k)=>{const a=LV(k);return'<button type="button" style="--r:'+[-1.5,1,-.6,1.4,-1][k]+'deg;--mg:'+['#2f9e4f','#1f66c4','#ef9a1a','#8a4fc4','#d8322f'][k]+'"'+(k===lvOf(n)?' class="nx"':'')+' data-k="'+k+'"><b>'+t.replace('かなり','かなり<br>')+'</b><small>'+a.filter(i=>sv.star[i]>0).length+' / '+a.length+'</small></button>'}).join('');
  $('hmL').querySelectorAll('button').forEach(b=>b.onclick=()=>{snd('pick');stagesP(+b.dataset.k)});
  const e=sv.e3;$('hmE').textContent=e>=0?'最高 '+e+'点　'+degree(e)[2]:'10問で、あなたの学位が決まる';show('tRk',!!RANK);$('tRk').parentNode.classList.toggle('one',!RANK);
+ od=null;hmO();document.querySelectorAll('.cf').forEach(d=>d.remove());
  fonts().then(()=>{const g=$('hmD').getContext('2d');g.drawImage(cert({name:e>=0?sv.name:'あなたの名前',score:e>=0?e:null,ms:e>=0?sv.m3:0}),0,0)})}
+// HOME の左上にある O。HELL のうしろへ運ぶと HELLO になって、朝がくる
+const hO=$('hmO');let od=null;
+function hmO(){const c=hO.firstElementChild,g=c.getContext('2d');c.width=48*DPR;c.height=56*DPR;g.scale(DPR,DPR);letter(g,'O',24,28,42,-.12);hO.hidden=false;hO.className='';hO.style.transform=''}
+const near=(x,y)=>x>colX(ls.length-1)-10&&x<colX(ls.length-1)+LS*2.4&&Math.abs(y-wy)<LS*1.1;
+hO.onpointerdown=e=>{if(od)return;e.preventDefault();hO.setPointerCapture(e.pointerId);snd('pick');od={id:e.pointerId,x:e.clientX,y:e.clientY,m:0};hO.className='on'};
+hO.onpointermove=e=>{if(!od||e.pointerId!==od.id)return;const x=e.clientX-od.x,y=e.clientY-od.y;od.m=Math.max(od.m,Math.hypot(x,y));hO.style.transform='translate('+x+'px,'+y+'px) scale(1.15)'};
+hO.onpointerup=e=>{if(!od||e.pointerId!==od.id)return;const m=od.m,r=hO.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;od=null;if(m>9&&near(x,y))return hello({x,y});hO.className='';hO.style.transform='';if(m>9)snd('no');toast('Oを、HELLのうしろに運んでみて')};
+hO.onpointercancel=()=>{od=null;hO.className='';hO.style.transform=''};
+hO.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();const r=hO.getBoundingClientRect();hello({x:r.left+24,y:r.top+28})}};
+const HI=['HELLO!','こんにちは','BONJOUR','HOLA','CIAO','안녕','你好','ALOHA','HALLO','OLÁ'];
+async function hello(at){if(!home||ls.length!==4)return;hO.hidden=true;$('toast').hidden=true;const my=++run,n=place({k:'in',i:4,c:'O'},null,at);sv.dict['HELL>HELLO']=1;save();try{window.gtag&&gtag('event','home_hello')}catch(e){}
+ await wait(220);if(my!==run)return;burst(n.x,n.y,12,'#ffcb2e',1.3);mood='joy';snd('good',4);conf(VW/2,wy,30);music('morning');
+ if(!matchMedia('(prefers-reduced-motion:reduce)').matches)for(let i=0;i<46;i++){const d=document.createElement('div'),w=i%4===0;d.className='cf';d.style.cssText='left:'+Math.random()*96+'%;--dx:'+(Math.random()*90-45)+'px;--rr:'+(w?Math.random()*50-25:Math.random()*900-450)+'deg;animation-duration:'+(2.2+Math.random()*1.8)+'s;animation-delay:'+Math.random()*1.3+'s;'+(w?'font-size:'+(17+Math.random()*9)+'px;padding:1px 9px;background:#fffdf3;color:'+PAL[i%6]+';box-shadow:0 2px 0 rgba(28,36,54,.25)':'width:12px;height:8px;background:'+PAL[i%6]);if(w)d.textContent=HI[i/4%HI.length|0];d.onanimationend=()=>d.remove();document.body.append(d)}
+ for(let k=1;k<=20;k++){dawn=k/20;bg=null;await wait(45);if(my!==run)return}}
 async function titleAct(a,L,at){if(!(a.k==='in'&&a.i===4)){snd('no');toast('いちばんうしろに入れる');return}
  busy=true;guide=null;lift=L.id;const my=++run,n=place(a,L,at);hand=[];await wait(180);burst(n.x,n.y,9,'#ffcb2e');mood='joy';snd('good',2);conf(VW/2,wy);show('title',0);sent('地獄が、◯になった','こんにちは','ok','<em>HELL → <i>HELLO</i></em>');sv.intro=1;sv.dict['HELL>HELLO']=1;save();await wait(2000);if(my!==run)return;title()}
 function panel(h){$('pp').innerHTML=h;show('ov',1);$('ov').scrollTop=0}
 const on=(id,f)=>{const e=$(id);if(e)e.onclick=()=>{snd('pick');f()}};
 function story(i){const s=STAGES[i];panel('<h2><small>練習ステージ'+(i+1)+' / '+STAGES.length+'</small>'+s.t+'</h2><p>'+s.n+'</p>'+(i&&i<FIN?'<p>10問。3回つかまったら、やり直し。<br>ライフ1つで「降参」、答えが見られる。</p>':'')+(i===0?'<p>1文字を<b>間に入れる</b>か、<b>入れ替える</b>か。<br>ちがう言葉に変えて、ピンチを乗り切ろう。</p>':i===1?'<p>ここからは、言葉がおりてくる。下に着く前に書きかえよう。</p>':i===FIN?'<p>1文字ずつ、間に入れていく。</p>':'')+'<button class="btn pri" id="pGo" type="button">はじめる</button>'+nav('st'));nav();on('pSt',()=>stagesP(lvOf(i)));on('pGo',()=>start(i))}
-function start(i,seed){mode='play';home=false;if(!sv.intro){sv.intro=1;save()}reset();show('title',0);show('ov',0);show('end',0);show('hud',1);dawn=0;bg=null;G=new Game(i,seed||Math.random()*1e9|0);music(i===FIN?'last':'night');try{window.gtag&&gtag('event','stage_start',{stage:i+1})}catch(e){}
+function start(i,seed){mode='play';home=false;document.querySelectorAll('.cf').forEach(d=>d.remove());if(!sv.intro){sv.intro=1;save()}reset();show('title',0);show('ov',0);show('end',0);show('hud',1);dawn=0;bg=null;G=new Game(i,seed||Math.random()*1e9|0);music(i===FIN?'last':'night');try{window.gtag&&gtag('event','stage_start',{stage:i+1})}catch(e){}
  if(i===FIN){setWord('I');wy=homeY();setHand();hud();lastSay()}else enter()}
 const lastSay=()=>sent('◯',LAST[G.n][2],'',LAST[G.n][1]+'　'+W[LAST[G.n][1]].j);
 const li=r=>'<li><b>'+r.from+' → '+r.to+'</b><span>'+say(r.tpl.replace(/！+$/,'。'),'<em>'+r.jt+'</em>')+'</span></li>',eqs=a=>a.length?'<ul class="eqs">'+a.map(li).join('')+'</ul>':'';
@@ -896,9 +919,9 @@ async function graduate(my){const n=G.score(),ms=Math.round(G.ms),best=n>(sv.e3=
 let lt=0;function loop(t){const real=(t-lt)/1000||0,dt=Math.min(.05,real);lt=t;
  if(mode==='play'&&G&&!G.over&&!busy&&!pause&&($('ov').hidden||G.st===-2)){idle+=dt;if(G.sec){const d=G.st===-2?Math.min(real,G.sec*(1-G.t)):dt;G.ms+=d*1000;G.t+=d/G.sec; // 検定は、メニューを開いても時間が進む
   if(G.t>=1){G.t=1;timeup()}}}
- $('bGive').disabled=busy;draw(dt);requestAnimationFrame(loop)}
+ if(insK!==INS.offsetHeight+'/'+INS.offsetWidth){size();ls.forEach((l,i)=>l.x=colX(i));if(home)hmO()}$('bGive').disabled=busy;draw(dt);requestAnimationFrame(loop)}
 addEventListener('resize',()=>{size();ls.forEach((l,i)=>l.x=colX(i))});
-if(location.hash==='#test')window.TT={get G(){return G},get busy(){return busy},get mode(){return mode},get ls(){return ls},get hand(){return hand},get tray(){return tray},get LS(){return LS},get wy(){return wy},sv,start,title,story,stagesP,book,act,colX,lx0,cellW,slotX,slotY,setRank(u){RANK=u},scene,cert,fonts,letter,strip,lab,mkc,card,FONT,setDPR(n){DPR=n},W};
+if(location.hash==='#test')window.TT={get G(){return G},get busy(){return busy},get mode(){return mode},get ls(){return ls},get hand(){return hand},get tray(){return tray},get LS(){return LS},get wy(){return wy},sv,start,title,story,stagesP,book,act,colX,lx0,cellW,slotX,slotY,PIN,size:wsize,force(w){G.word=G.org=w;G.tpl=PIN[w];G.kind='sw';G.deal();enter()},setRank(u){RANK=u},scene,cert,fonts,letter,strip,lab,mkc,card,FONT,setDPR(n){DPR=n},W};
 size();title();if(/kentei/.test(location.search))examP();requestAnimationFrame(loop);
 
 </script>
