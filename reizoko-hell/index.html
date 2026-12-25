@@ -296,16 +296,8 @@ function sprite(c,s,col){s=Math.max(8,Math.round(s));const k=c+s+col;let o=SP.ge
  q.drawImage(lay(col,0,0),0,0);q.globalAlpha=.55;q.drawImage(lay('#fff',b,b),0,0);q.globalAlpha=.24;q.drawImage(lay('#10142a',-b,-b),0,0);
  SP.set(k,o);return o}
 function letter(g,c,x,y,s,rot=0,sc=1,al=1,col){const o=sprite(c,s*DPR,col||colOf(c));g.save();g.globalAlpha*=al;g.translate(x,y);if(rot)g.rotate(rot);g.scale(sc/DPR,sc/DPR);g.drawImage(o,-o.width/2,-s*DPR*1.3/2);g.restore()}
-// ぎょろ目。lx,ly は黒目の向き（-1〜1）
-function eyes(g,x1,x2,y,r,lx,ly,mood,rot=0){for(const[i,x]of[[-1,x1],[1,x2]]){g.save();g.translate(x,y);g.rotate(rot);
-  g.fillStyle='rgba(16,20,42,.35)';g.beginPath();g.arc(r*.1,r*.18,r*1.06,0,TAU);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(0,0,r,0,TAU);g.fill();g.strokeStyle='#141a2c';g.lineWidth=r*.1;g.stroke();
-  g.fillStyle=g.strokeStyle='#141a2c';g.lineCap='round';
-  if(mood==='joy'){g.lineWidth=r*.3;g.beginPath();g.arc(0,r*.28,r*.52,Math.PI*1.12,Math.PI*1.88);g.stroke()}
-  else if(mood==='dead'){g.lineWidth=r*.24;const d=r*.42;g.beginPath();g.moveTo(-d,-d);g.lineTo(d,d);g.moveTo(d,-d);g.lineTo(-d,d);g.stroke()}
-  else{const m=Math.hypot(lx,ly)||1,k=Math.min(1,m)/m*r*.42;g.beginPath();g.arc(lx*k,ly*k,r*.5,0,TAU);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(lx*k-r*.16,ly*k-r*.18,r*.14,0,TAU);g.fill()}
-  if(mood==='bad'||mood==='fear'){g.strokeStyle='#141a2c';g.lineWidth=r*.36;g.beginPath();const a=(mood==='bad'?1:-1)*i*.36*r;g.moveTo(-r*.95,-r*1.12-a);g.lineTo(r*.95,-r*1.12+a);
-   g.stroke()}
-  g.restore()}}
+// 悪い言葉は、がたがたに傾けて並べる。いい言葉はまっすぐにそろえる
+const jag=(i,n)=>[-.11,.08,-.05,.12,-.09,.06,-.12,.09,-.06][(i+n)%9],jagY=(i,n)=>[.05,-.05,.04,-.03,.06,-.06,.03,-.04,.05][(i*2+n)%9];
 
 /* ---------- 画面の寸法と背景 ---------- */
 let DPR=1,VW=0,VH=0,fw=0,fx=0,pad=7,y0=0,y1=0,tray=0,th=0,LS=0,HS=0,bg=null,dawn=0,wide=false;
@@ -343,10 +335,10 @@ function scene(g,w,h,x0,fw,ty,d,noTray){
 
 
 /* ---------- 盤面 ---------- */
-let G=null,mode='title',ls=[],hand=[],D=null,busy=false,mood='bad',wy=0,T=0,idle=0,shk=0,red=0,deb=[],fxs=[],guide=null,pause=true,tpl='',spin={x:0,y:0,vx:0,vy:0},lid=1,big=1,al=1,run=0,lift=null;
+let G=null,mode='title',ls=[],hand=[],D=null,busy=false,mood='bad',wy=0,T=0,idle=0,shk=0,red=0,deb=[],fxs=[],guide=null,pause=true,tpl='',lid=1,big=1,al=1,run=0,lift=null;
 const cellW=n=>Math.min(LS*.92,(fw-pad*2-6)/(n+1.3)),lx0=n=>VW/2-cellW(n)*n/2,colX=(i,n=ls.length)=>lx0(n)+cellW(n)*(i+.5),wsize=()=>Math.min(LS,cellW(ls.length)*1.16);
 const slotX=(i,n=hand.length)=>VW/2+(i-(n-1)/2)*Math.min(HS*1.5,(fw-pad*2)/3.2),slotY=()=>tray+12+HS*.6;
-const setWord=s=>{ls=[...s].map((c,i)=>({id:lid++,c,x:colX(i,s.length),y:-LS*1.5-i*18,k:1,tilt:((i*7+s.length*3)%5-2)*.022}))};
+const setWord=s=>{ls=[...s].map((c,i)=>({id:lid++,c,x:colX(i,s.length),y:-LS*1.5-i*18,k:1}))};
 const setHand=()=>{hand=G.hand.map((l,i,a)=>({...l,x:slotX(i,a.length),y:VH+90}))};
 const homeY=()=>mode==='title'?Math.min(lerp(y0,y1,.36),sv.intro?VH-th-236-LS*.75:1e9):lerp(y0,y1,G&&G.st===9?.4:G?G.t:0);
 // いまの指の位置が、どこに「入れる」か、どれと「入れ替える」か
@@ -358,11 +350,9 @@ function draw(dt){T+=dt;const g=X;g.setTransform(DPR,0,0,DPR,0,0);if(!bg){bg=mkc
  wy+=(homeY()-wy)*(1-Math.exp(-dt*9));const s=wsize(),c=n?cellW(n):0,sh=late&&!busy?Math.sin(T*46)*G.t*1.6:0;
  if(A&&A.k==='sw'){g.fillStyle='rgba(255,203,46,.75)';g.fillRect(colX(A.i)-c*.5,wy-s*.62,c,s*1.24)}
  if(A&&A.k==='in'){g.fillStyle='rgba(255,203,46,.75)';g.fillRect(lx0(n)+A.i*c-c*.42,wy-s*.62,c*.84,s*1.24)}
- ls.forEach((l,i)=>{let tx=colX(i)+sh,ty=wy+(mood==='joy'?-Math.abs(Math.sin(T*8+i*.5))*s*.2:Math.sin(T*2.1+i*.9)*1.4),a=al,sc=1;if(A&&A.k==='in')tx+=(i<A.i?-1:1)*c*.44;if(A&&A.k==='sw'&&i===A.i){ty-=s*1.02;a*=.6;sc=.72}
-  const k=1-Math.exp(-dt*(l.sp||14));l.x+=(tx-l.x)*k;l.y+=(ty-l.y)*k;l.k=lerp(l.k,sc,1-Math.exp(-dt*12));letter(g,l.c,l.x,l.y,s,l.tilt+Math.sin(T*2+i)*.02,l.k*big,a)});
- if(n){const m=(n-1)/2,p=Math.max(0,Math.floor(m-(n%2?.5:0))),a=ls[p],b=ls[Math.min(n-1,p+1)],r=s*.19*(n>7?.85:1);let x1=a.x,x2=b.x,y=(a.y+b.y)/2-s*.2;if(A&&A.k==='sw')y=wy-s*.2;if(a===b){x1-=r*.95;x2+=r*.95}
-  let lx=Math.sin(T*.7)*.5,ly=.8;if(D){const dx=D.x-(x1+x2)/2,dy=D.y-y,d=Math.hypot(dx,dy)||1;lx=dx/d;ly=dy/d}spin.vx+=((lx-spin.x)*70-spin.vx*7)*dt;spin.vy+=((ly-spin.y)*70-spin.vy*7)*dt;spin.x=cl(spin.x+spin.vx*dt,-1,1);spin.y=cl(spin.y+spin.vy*dt,-1,1);
-  g.globalAlpha=al;eyes(g,x1,x2,y,r,spin.x,spin.y,mood==='bad'?(A||(G&&G.st===9&&mode==='play')?'fear':(T*.31%1)<.03?'joy':'bad'):mood);g.globalAlpha=1}
+ const evil=mood==='bad'&&!(G&&G.st===9&&mode!=='title'),tw=evil&&!A&&T%2.6<.28?Math.sin(T*75)*.07:0;
+ ls.forEach((l,i)=>{let tx=colX(i)+sh,ty=wy+(mood==='joy'?-Math.abs(Math.sin(T*8+i*.5))*s*.2:evil?jagY(i,n)*s:0),a=al,sc=1;if(A&&A.k==='in')tx+=(i<A.i?-1:1)*c*.44;if(A&&A.k==='sw'&&i===A.i){ty-=s*1.02;a*=.6;sc=.72}
+  const k=1-Math.exp(-dt*(l.sp||14));l.x+=(tx-l.x)*k;l.y+=(ty-l.y)*k;l.k=lerp(l.k,sc,1-Math.exp(-dt*12));l.r=lerp(l.r||0,evil?jag(i,n):0,1-Math.exp(-dt*12));letter(g,l.c,l.x,l.y,s,l.r+tw*(i%2?1:-1),l.k*big,a)});
  fxs=fxs.filter(f=>(f.t+=dt/f.d)<1);for(const f of fxs)f.fn(g,f.t);for(const d of deb){d.vy+=1500*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.rot+=d.vr*dt;letter(g,d.c,d.x,d.y,s,d.rot)}deb=deb.filter(d=>d.y<VH+90);
  const tip=!D&&!busy&&hint();hand.forEach((l,i)=>{if(D&&D.L.id===l.id||lift===l.id)return;let ty=slotY();if(tip&&tip.has(l.c))ty-=Math.abs(Math.sin(T*5))*13;const k=1-Math.exp(-dt*13);l.x+=(slotX(i)-l.x)*k;l.y+=(ty-l.y)*k;letter(g,l.c,l.x,l.y,HS,Math.sin(l.id*3)*.05)});
  if(guide&&!D&&!busy){const l=hand.find(l=>l.c===guide.c);if(l){const k=(T*.5)%1,e=cl(k*1.5,0,1),q=e*e*(3-2*e),to={x:guide.k==='sw'?colX(guide.i):lx0(n)+c*(guide.i+(guide.i===n?.5:0)),y:wy},x=lerp(l.x,to.x,q),y=lerp(l.y,to.y,q);letter(g,l.c,x,y,lerp(HS,s,q),0,1,.62);g.fillStyle='#fffdf3';g.strokeStyle='#1c2436';g.lineWidth=3;g.beginPath();g.arc(x+s*.22,y+s*.58,11,0,TAU);g.fill();g.stroke()}}
@@ -382,7 +372,7 @@ const conf=(x,y,k=18)=>{for(let i=0;i<k;i++){const a=Math.random()*TAU,v=70+Math
 const fall=(l,vx=0)=>deb.push({c:l.c,x:l.x,y:l.y,vx:vx+(Math.random()-.5)*220,vy:-280-Math.random()*160,vr:(Math.random()-.5)*14,rot:0});
 function hud(){$('hdN').textContent=G.st<0?'夜ふかし':(G.st+1)+'　'+STAGES[G.st].t;$('hdL').textContent=G.st<0?G.n+'回 乗り切った':'のこり '+G.left();$('hp').innerHTML=G.st===9?'':Array.from({length:LIFE},(_,i)=>'<i class="'+(i<G.life?'':'x')+'"></i>').join('')}
 // 文字を置く。置いたあとの並びを返す
-function place(m,L,at){const n={id:lid++,c:m.c,x:at.x,y:at.y,k:1.1,tilt:.03};if(m.k==='in')ls.splice(m.i,0,n);else{fall(ls[m.i],(m.i-ls.length/2)*40);ls[m.i]=n}snd('clack');return n}
+function place(m,L,at){const n={id:lid++,c:m.c,x:at.x,y:at.y,k:1.1};if(m.k==='in')ls.splice(m.i,0,n);else{fall(ls[m.i],(m.i-ls.length/2)*40);ls[m.i]=n}snd('clack');return n}
 async function act(m,L,at){busy=true;idle=0;guide=null;const my=++run,r=G.play(m);lift=L.id;const n=place(m,L,at);await wait(150);burst(n.x,n.y,9,'#ffcb2e');if(my!==run)return;
  if(['no','plural','worse'].includes(r.t)){await wait(r.t==='no'?230:350);snd(r.t==='no'?'no':'bad');shk=.4;
   if(G.st===9)sent('◯',r.to,'dark','ちがう言葉をさがしているみたい');else if(r.t==='worse')sent(tpl,r.jt,'dark','<em>'+r.to+'</em>　それも、悪い言葉');else if(r.t==='plural')sent('◯が、ふえてしまった！',r.jf,'dark',r.from+' に S で、複数形');else sent('◯',r.to,'dark','この冷蔵庫の辞書には、ない');
@@ -393,7 +383,7 @@ async function act(m,L,at){busy=true;idle=0;guide=null;const my=++run,r=G.play(m
  if(r.t==='bad'){snd('bad');shk=.5;sent(tpl,r.jt,'dark','<em>'+eq(r)+'</em>　まだピンチ！');await wait(1300);if(my!==run)return;setHand();busy=false;return}
  mood='joy';snd('good',Math.min(6,1+G.log.length%6));conf(VW/2,wy);sent(tpl.replace(/！+$/,'。'),r.jt,'ok','<em>'+eq(r)+'</em>　'+r.jf+' → '+r.jt);hud();await wait(1750);if(my!==run)return;await leave(-1);if(my!==run)return;nextP()}
 // まちがえた文字をもどす
-function back(r,n){const i=ls.indexOf(n);if(r.m.k==='in')ls.splice(i,1);else ls[i]={id:lid++,c:r.from[r.m.i],x:n.x,y:wy-LS*2,k:1,tilt:.02}}
+function back(r,n){const i=ls.indexOf(n);if(r.m.k==='in')ls.splice(i,1);else ls[i]={id:lid++,c:r.from[r.m.i],x:n.x,y:wy-LS*2,k:1}}
 async function leave(d){const my=run,t0=performance.now();while(my===run){const t=Math.min(1,(performance.now()-t0)/240);al=1-t;big=1+t*.3;if(t>=1)break;await new Promise(requestAnimationFrame)}ls=[];al=1;big=1}
 const cry=()=>sent(tpl,W[G.word].j,'bad',G.word);
 function nextP(){if(G.step())return finish();enter()}
@@ -439,7 +429,7 @@ async function finish(){const g=G,my=run,i=G.st,win=G.over==='win';busy=pause=tr
  prep();on('pR',()=>start(i));on('pT',title);on('pS',share)}
 async function ending(){const my=run;mode='end';sv.star[9]=3;const first=sv.clear<10;sv.clear=10;save();hand=[];show('hud',0);music('stop');for(let k=1;k<=24;k++){dawn=k/24;bg=null;await wait(60)}if(my!==run)return;$('say').hidden=true;music('morning');const b=$('end').firstElementChild;show('end',1);
  for(const s of['どの言葉のなかにも、ずっと I がいた。','悪い言葉を書いていたのは、<br>ひとりぼっちの「わたし」だった。','つぎの朝。']){b.innerHTML='<p>'+s+'</p>';await wait(3300);if(my!==run)return}
- setWord('HELLO');mood='joy';snd('good',3);conf(VW/2,wy,30);b.innerHTML='<p style="margin-bottom:22px">冷蔵庫には、HELLO と書いてあった。</p><button class="btn pri" id="pS" type="button">シェア</button><button class="btn" id="pT" type="button">タイトルへ</button>';prep();on('pS',share);on('pT',title)}
+ setWord('HELLO');mood='joy';snd('good',3);conf(VW/2,wy,30);b.innerHTML='<p style="margin-bottom:44px">冷蔵庫には、HELLO と書いてあった。</p><button class="btn pri" id="pS" type="button">シェア</button><button class="btn" id="pT" type="button">タイトルへ</button>';prep();on('pS',share);on('pT',title)}
 $('bMenu').onclick=()=>{if(mode!=='play'||G.over)return;D=null;panel('<h2>ひとやすみ</h2><button class="btn pri" id="pC" type="button">つづける</button><button class="btn sub" id="pM" type="button">音：'+(sv.mute?'なし':'あり')+'</button><div class="two"><button class="btn sub" id="pR" type="button">やり直す</button><button class="btn sub" id="pT" type="button">タイトルへ</button></div>');on('pC',()=>show('ov',0));on('pM',()=>{mute(!sv.mute);$('pM').textContent='音：'+(sv.mute?'なし':'あり')});on('pR',()=>start(G.st));on('pT',title)};
 const shut='<button class="btn sub" id="pB" type="button">もどる</button>',close=()=>on('pB',()=>show('ov',0));
 function stagesP(){const n=Math.min(9,sv.clear);panel('<h2>ステージ</h2><div class="sg">'+STAGES.map((s,i)=>'<button type="button" data-i="'+i+'"'+(i>sv.clear?' disabled':'')+(i===n&&sv.clear<10?' class="nx"':'')+'><b>'+(i+1)+'</b><span>'+(i>sv.clear?'？？？':s.t)+'</span><i>'+(i>sv.clear?'':i===n&&sv.clear<10?'つぎはここ':'★'.repeat(sv.star[i]||0)+'☆'.repeat(3-(sv.star[i]||0)))+'</i></button>').join('')+'</div>'+shut);$('pp').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{snd('pick');story(+b.dataset.i)});close()}
@@ -450,7 +440,7 @@ on('tGo',()=>story(sv.clear>=10?0:sv.clear));on('tSt',stagesP);on('tBk',book);on
 
 /* ---------- シェア ---------- */
 let SH=null;
-function word2(g,s,cx,y,size,md,sp=.92){const u=size*sp,n=s.length,x0=cx-(n-1)*u/2;[...s].forEach((c,i)=>letter(g,c,x0+i*u,y+(md==='joy'?Math.sin(i*1.9)*size*.07:0),size,Math.sin(i*2.7+n)*.06));const p=Math.max(0,Math.floor((n-1)/2-(n%2?.5:0)));eyes(g,x0+p*u-(n<2?size*.18:0),x0+Math.min(n-1,p+1)*u+(n<2?size*.18:0),y-size*.2,size*.185,md==='joy'?0:.5,.7,md)}
+function word2(g,s,cx,y,size,md,sp=.92){const u=size*sp,n=s.length,x0=cx-(n-1)*u/2,b=md==='bad';[...s].forEach((c,i)=>letter(g,c,x0+i*u,y+(b?jagY(i,n)*size:0),size,b?jag(i,n):0))}
 function strip(g,t,j,cx,y,fs,b,f){g.font='700 '+fs+'px '+FONT;let[p,q]=t.split('◯');let w=[p,j,q].map(s=>g.measureText(s).width);const pd=fs*.28,all=w[0]+w[1]+w[2]+pd*2;if(all>1080)return strip(g,t,j,cx,y,fs*1070/all,b,f);let x=cx-all/2;g.textAlign='left';g.textBaseline='middle';g.fillStyle='#1c2436';g.fillText(p,x,y);x+=w[0];g.fillStyle=b;g.fillRect(x,y-fs*.68,w[1]+pd*2,fs*1.32);g.fillStyle=f;g.fillText(j,x+pd,y);g.fillStyle='#1c2436';g.fillText(q,x+w[1]+pd*2,y)}
 function card(r,sub){const o=DPR;DPR=1;const c=mkc(1200,630),g=c.getContext('2d');scene(g,1200,630,0,1200,630,0,true);
  word2(g,r.from,600,82,Math.min(108,800/r.from.length/.92),'bad');strip(g,r.tpl,r.jf,600,172,34,'#1c2436','#fffdf3');g.fillStyle='#d8322f';g.beginPath();g.moveTo(572,208);g.lineTo(628,208);g.lineTo(600,240);g.fill();
@@ -501,7 +491,7 @@ let lt=0;function loop(t){const dt=Math.min(.05,(t-lt)/1000||0);lt=t;
  if(mode==='play'&&G&&!G.over&&!busy&&!pause&&$('ov').hidden){idle+=dt;if(G.sec){G.t+=dt/G.sec;if(G.t>=1){G.t=1;timeup()}}}
  draw(dt);requestAnimationFrame(loop)}
 addEventListener('resize',()=>{size();ls.forEach((l,i)=>l.x=colX(i))});
-if(location.hash==='#test')window.TT={get G(){return G},get busy(){return busy},get mode(){return mode},get ls(){return ls},get hand(){return hand},get tray(){return tray},get LS(){return LS},get wy(){return wy},sv,start,title,story,stagesP,book,act,colX,lx0,cellW,slotX,slotY,scene,letter,eyes,strip,lab,mkc,card,FONT,setDPR(n){DPR=n},W};
+if(location.hash==='#test')window.TT={get G(){return G},get busy(){return busy},get mode(){return mode},get ls(){return ls},get hand(){return hand},get tray(){return tray},get LS(){return LS},get wy(){return wy},sv,start,title,story,stagesP,book,act,colX,lx0,cellW,slotX,slotY,scene,letter,strip,lab,mkc,card,FONT,setDPR(n){DPR=n},W};
 size();title();requestAnimationFrame(loop);
 
 </script>
