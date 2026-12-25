@@ -20,6 +20,7 @@ const out = process.argv[2], url = 'file://' + path.resolve(__dirname, '../index
     for (let ep = 0; ep < 5; ep++) {
       await p.waitForTimeout(900); await shot('card' + (ep + 1));
       await until(() => T.G.st === 'fight' && T.G.time > 2.2); await shot('fight' + (ep + 1));
+      const mv = (ep + { sp: 0, se: 5, pc: 2 }[nm]) % 8; await p.evaluate(i => { T.G.wt = i }, mv);
       await until(() => { const G = T.G, w = T.okWindow(G.plan, G.E.thr); return G.time + 3 > w.from + w.dur * .5 });
       await p.dispatchEvent('#act', 'pointerdown'); await p.waitForTimeout(1300); await shot('mem' + (ep + 1));
       await until(() => T.G.st !== 'fight'); assert.equal(await p.evaluate(() => T.G.st), 'awaken', nm + ' 第' + (ep + 1) + '話');
@@ -27,6 +28,8 @@ const out = process.argv[2], url = 'file://' + path.resolve(__dirname, '../index
       await until(() => T.G.st === 'rush'); for (let i = 0; i < 12; i++) { await p.dispatchEvent('#act', 'pointerdown'); await p.waitForTimeout(70) } await shot('rush' + (ep + 1));
       await until(() => T.G.st === 'finish' && T.G.t > .8); await shot('waza' + (ep + 1)); await until(() => T.G.t > 1.7); await shot('beam' + (ep + 1));
       await until(() => T.G.st === 'won'); await p.waitForTimeout(150); await shot('win' + (ep + 1));
+      assert.equal(await p.evaluate(() => T.store.get().un), ep + 1, '解禁の記録'); assert.equal(await p.locator('#nwB').count(), 1, '解禁の案内');
+      if (ep === 2) { await p.click('#nwB'); await p.waitForTimeout(700); await shot('pick'); assert.equal(await p.evaluate(() => T.G.wt), 5); await p.click('#pkG button:nth-child(8)'); assert.equal(await p.evaluate(() => T.G.wt), 5, '未解禁は選べない'); await p.click('#pkOk'); assert(await p.locator('text=必殺技の型：龍神').count()) }
       await p.click('#nx');
     }
     await p.waitForTimeout(200); await shot('end'); assert(await p.locator('text=全5話 完結').count());
