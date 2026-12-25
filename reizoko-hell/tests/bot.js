@@ -14,6 +14,10 @@ for (const w of POOL) for (const x of goods(w)) {
   ok(x.to.length === w.length + (x.k === 'in' ? 1 : 0) && x.to !== w + 'S' && W[x.to].j !== W[w].j, '答えが変 ' + w + '→' + x.to);
 }
 console.log('設問と正解の組', pairs);
+// 検定：5つの難易度から2問ずつ、入れる・入れ替えるが1問ずつ。まちがいは約10点
+{ const tier = w => STAGES.findIndex(s => s.q.split(' ').includes(w)) / 8 | 0, seen = new Set;
+  for (let s = 1; s <= 300; s++) { const g = new Game(-2, s); g.q.forEach(w => seen.add(w)); ok(g.q.map(tier).join('') === '0011223344', '検定の難易度 ' + g.q); for (let k = 0; k < 10; k += 2) ok(g.kd[g.q[k]] !== g.kd[g.q[k + 1]], '検定の2択 ' + g.q[k]); }
+  const pt = miss => { const g = new Game(-2, 5); g.t = .2; for (let i = 0; i < miss; i++) ok(g.play({ k: 'in', i: 0, c: 'Q' }).t === 'no', 'QはNO'); return g.play(g.answers()[0]).pt; }, d = [pt(0) - pt(1), pt(1) - pt(2)]; ok(d.every(x => x === 10 || x === 11), '減点 ' + d); console.log('検定に出る単語', seen.size, '減点', d.join()); }
 let deals = 0, two = 0, sw = 0, bad = 0;
 for (let st = -1; st < STAGES.length - 1; st++) for (let seed = 1; seed <= 12; seed++) {
   const g = new Game(st, seed); let r = seed * 7919; const R = () => (r = r * 16807 % 2147483647) / 2147483647; let n = 0;
