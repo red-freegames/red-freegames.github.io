@@ -25,6 +25,17 @@ const { chromium } = require('playwright'), path = require('path'), out = proces
       await p.evaluate(() => TT.start(8)); for (let i = 0; i < 3; i++) { await ready(); await p.evaluate(() => { TT.G.t = .999; }); await p.waitForFunction(k => TT.G.life === k, 2 - i); } await p.waitForSelector('#pR'); await shot('lose');
     } catch (e) { ok(0, n + ' ' + e.message.split('\n')[0]); }
   }));
+  // HOME から、ステージ・検定・ゲーム中を行き来する
+  const nav = Promise.all([[375, 600], [1280, 720]].map(async ([w, h]) => { const n = '行き来' + w; try {
+    const p = await b.newPage({ viewport: { width: w, height: h } }); p.setDefaultTimeout(9000); p.on('pageerror', e => ok(0, n + ' ' + e.message)); await p.route(/googlesyndication|googletagmanager/, r => r.abort());
+    await p.addInitScript(() => localStorage.setItem('reizoko-hell-v3', JSON.stringify({ intro: 1, clear: 9, star: { 8: 2 }, dict: {}, hi: 3 }))); await p.goto('file://' + path.resolve(__dirname, '../index.html') + '#test');
+    const home = async m => ok(await p.evaluate(() => TT.mode === 'title' && !document.getElementById('hm').hidden && document.getElementById('ov').hidden), n + ' HOMEに戻る：' + m), other = async m => ok(await p.locator('a:visible', { hasText: '他のゲームを見る' }).count() === 1 && await p.locator('a:visible', { hasText: '他のゲームを見る' }).getAttribute('href') === 'https://red-freegames.github.io/', n + ' 他のゲーム：' + m);
+    await home('はじめ'); await other('HOME'); ok(await p.evaluate(() => { const t = document.getElementById('title'); return t.scrollHeight <= t.clientHeight + 1; }), n + ' HOMEが1画面に入る');
+    for (let k = 0; k < 5; k++) { await p.click(`#hmL [data-k="${k}"]`); ok(await p.locator('#pp [data-i]').count() === 8 && await p.locator(`#pp [data-i="${k * 8}"]`).isEnabled(), n + ' レベル' + k); await p.click('#pT'); await home('レベル' + k); }
+    await p.click('#tEx'); await p.click('#pSt'); await p.click('#pp [data-k="4"]'); await p.click('#pEx'); await p.click('#pSt'); await p.click('#pp [data-i="8"]'); await p.click('#pSt'); await p.click('#pp [data-i="8"]'); await p.click('#pGo'); await p.waitForFunction(() => !TT.busy && TT.hand.length);
+    const t0 = await p.evaluate(() => { TT.G.t = .3; return TT.G.word; }); await p.click('#bHome'); await p.click('#pC'); await p.click('#bMenu'); await p.click('#pEx'); await p.click('#pBk'); ok(await p.evaluate(w => TT.G.word === w && TT.G.t < .5, t0), n + ' 続きから'); await p.click('#bHome'); await p.click('#pT'); await home('ゲーム中');
+    for (const i of [8, -1, -2]) { await p.evaluate(i => { TT.start(i); if (i !== -2) TT.G.life = 1; }, i); for (let k = 0; k < (i === -2 ? 10 : 1); k++) { await p.waitForFunction(k => TT.G.lost.length === k && !TT.busy && TT.hand.length, k); await p.evaluate(() => { TT.G.t = .999; }); } await p.waitForSelector('#pR'); await p.waitForTimeout(100); await other('結果' + i); if (out) await p.screenshot({ path: `${out}/nav${w}${i}.png` }); await p.click('#pSt'); await p.click('#pT'); await home('結果' + i); }
+  } catch (e) { ok(0, n + ' ' + e.message.split('\n')[0]); } }));
   // 単語力検定：シェアのリンクから入り、10問解いて、名前入りの学位記をシェアするところまで
   const exam = (async () => { try {
     const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }), p = await c.newPage(); p.setDefaultTimeout(9000); p.on('pageerror', e => ok(0, '検定 ' + e.message)); await p.route(/googlesyndication|googletagmanager/, r => r.abort());
@@ -33,5 +44,5 @@ const { chromium } = require('playwright'), path = require('path'), out = proces
     await p.waitForSelector('#ctN'); const n = await p.evaluate(() => TT.G.score()); ok(n >= 84 && n <= 88, '検定の点 ' + n); await p.fill('#ctN', 'Taro Yamada'); await p.waitForTimeout(500); ok(await p.evaluate(() => document.getElementById('ctI').naturalWidth === 1200), '学位記の画像'); if (out) await p.screenshot({ path: out + '/ex-2.png' });
     await p.click('#pS'); await p.waitForTimeout(300); const u = decodeURIComponent(await p.getAttribute('#shX', 'href')); ok(u.includes(n + '点') && u.includes('/kentei/'), 'シェア文 ' + u); if (out) { console.log(u); await p.screenshot({ path: out + '/ex-3.png' }); }
   } catch (e) { ok(0, '検定 ' + e.message.split('\n')[0]); } })();
-  await Promise.all([play, exam]); await b.close(); console.log(ng ? 'NG ' + ng : 'OK'); process.exit(ng ? 1 : 0);
+  await Promise.all([play, nav, exam]); await b.close(); console.log(ng ? 'NG ' + ng : 'OK'); process.exit(ng ? 1 : 0);
 })();
