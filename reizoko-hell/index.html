@@ -746,7 +746,7 @@ function homeP(){const n=sv.clear;$('tGo').textContent=(n?'つづき：':'最初
  $('hmL').innerHTML=TIER.map((t,k)=>{const a=LV(k);return'<button type="button" style="--r:'+[-1.5,1,-.6,1.4,-1][k]+'deg;--mg:'+['#2f9e4f','#1f66c4','#ef9a1a','#8a4fc4','#d8322f'][k]+'"'+(k===lvOf(n)?' class="nx"':'')+' data-k="'+k+'"><b>'+t.replace('かなり','かなり<br>')+'</b><small>'+a.filter(i=>sv.star[i]>0).length+' / '+a.length+'</small></button>'}).join('');
  $('hmL').querySelectorAll('button').forEach(b=>b.onclick=()=>{snd('pick');stagesP(+b.dataset.k)});
  const e=sv.ex;$('hmE').textContent=e>=0?'最高 '+e+'点　'+degree(e)[2]:'10問で、あなたの学位が決まる';show('tRk',!!RANK);$('tRk').parentNode.classList.toggle('one',!RANK);
- fonts().then(()=>{const g=$('hmD').getContext('2d');g.drawImage(cert({name:e>=0?sv.name:'あなたの名前',score:e>=0?e:null,ms:e>=0?sv.exm:0,date:'2:00 A.M.'}),0,0)})}
+ fonts().then(()=>{const g=$('hmD').getContext('2d');g.drawImage(cert({name:e>=0?sv.name:'あなたの名前',score:e>=0?e:null,ms:e>=0?sv.exm:0}),0,0)})}
 async function titleAct(a,L,at){if(!(a.k==='in'&&a.i===4)){snd('no');toast('いちばんうしろに入れる');return}
  busy=true;guide=null;lift=L.id;const my=++run,n=place(a,L,at);hand=[];await wait(180);burst(n.x,n.y,9,'#ffcb2e');mood='joy';snd('good',2);conf(VW/2,wy);show('title',0);sent('地獄が、◯になった','こんにちは','ok','<em>HELL → <i>HELLO</i></em>');sv.intro=1;sv.dict['HELL>HELLO']=1;save();await wait(2000);if(my!==run)return;title()}
 function panel(h){$('pp').innerHTML=h;show('ov',1);$('ov').scrollTop=0}
@@ -856,7 +856,7 @@ async function rankPost(n,s,m){const r=await rq('/kentei/'+month()+'.json',{meth
 const DEG=[[100,'Doctor of Letters','文字博士（首席）'],[85,'Doctor of Letters','文字博士'],[70,'Master of Letters','文字修士'],[50,'Bachelor of Letters','文字学士'],[30,'Apprentice of Letters','文字見習い'],[0,'Opener of the Refrigerator','冷蔵庫をあけた人']],degree=n=>DEG.find(d=>n>=d[0]);
 let fontsP=null;const fonts=()=>fontsP||(fontsP=Promise.all(Object.keys(FNT).map(async k=>{try{const f=new FontFace(k,'url(data:font/woff2;base64,'+FNT[k]+')');await f.load();document.fonts.add(f)}catch(e){}})));
 const SERIF='"Hoefler Text","Times New Roman","Liberation Serif","Noto Serif","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif',MIN='"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif';
-// o={name,score(null なら ?),ok,r:いちばん笑える変換,date}
+// o={name,score(null なら ?),ms}
 function cert(o){const c=mkc(1200,630),g=c.getContext('2d'),deg=degree(o.score==null?85:o.score),GR='#1f5a4c',GD='#a37a22',INK='#22201c';
  const bg=g.createRadialGradient(600,300,80,600,315,720);bg.addColorStop(0,'#fffcf0');bg.addColorStop(.7,'#f8efd6');bg.addColorStop(1,'#ead9b0');g.fillStyle=bg;g.fillRect(0,0,1200,630);
  // 地紋
@@ -869,18 +869,16 @@ function cert(o){const c=mkc(1200,630),g=c.getContext('2d'),deg=degree(o.score==
  const tx=(s,x,y,f,col=INK,max=1000,al='center')=>{g.textAlign=al;g.textBaseline='alphabetic';g.fillStyle=col;g.font=f;const w=g.measureText(s).width;if(w>max)g.font=f.replace(/([\d.]+)px/,(_,n)=>n*max/w+'px');g.fillText(s,x,y);return Math.min(w,max)};
  tx('The University of Refrigerator',600,116,'50px ReizoDiploma,'+SERIF,GR);tx('単語力検定　学位記',600,170,'700 40px '+MIN);
  const nm=(o.name||'').trim()||'この学位記を持つ人',nf=/^[\x20-\x7e]+$/.test(nm)?'66px ReizoScript,'+SERIF:'700 52px '+MIN;g.font=nf;const nw=Math.min(600,g.measureText(nm).width);tx(nm,576,240,nf,INK,600);tx('殿',576+nw/2+18,240,'700 36px '+MIN,INK,60,'left');g.fillStyle=GD;g.fillRect(230,256,740,2);
- tx(deg[2],600,358,'700 '+(deg[2].length>6?84:96)+'px '+MIN,'#8e1c1b',960);tx(deg[1],600,412,'46px ReizoDiploma,'+SERIF,'#8e1c1b',900);
- if(o.r){const r=o.r,s=r.from+' → '+r.to+'　'+say(r.tpl.replace(/！+$/,'。'),r.jt);g.font='700 28px '+MIN;const w=Math.min(720,g.measureText(s).width)+36;g.fillStyle='rgba(31,90,76,.12)';g.fillRect(500-w/2,433,w,46);tx(s,500,466,'700 28px '+MIN,GR,720)}
+ tx(deg[2],600,366,'700 '+(deg[2].length>6?88:104)+'px '+MIN,'#8e1c1b',960);tx(deg[1],600,430,'54px ReizoDiploma,'+SERIF,'#8e1c1b',900);
  tx('P. Pear',225,530,'46px ReizoScript,cursive');g.fillStyle=INK;g.fillRect(100,541,250,1.5);tx('学長　洋なし（元クマ）',225,566,'600 20px '+MIN);
  tx(o.ms?'タイム　'+mmss(o.ms):'10問・100点満点',625,526,'700 32px '+MIN);tx('冷蔵庫にHELLと書いてある',625,563,'700 26px '+MIN);
  // 金の印章に点数
  const X0=985,Y0=492;g.fillStyle='#b3262a';for(const s of[-1,1]){g.save();g.translate(X0+s*24,Y0+30);g.rotate(-s*.2);g.beginPath();g.moveTo(-21,0);g.lineTo(21,0);g.lineTo(21,74);g.lineTo(0,58);g.lineTo(-21,74);g.fill();g.restore();g.fillStyle='#8e1c1b'}
  const gd=g.createLinearGradient(X0-80,Y0-80,X0+80,Y0+80);gd.addColorStop(0,'#f8de8c');gd.addColorStop(.45,'#d9a932');gd.addColorStop(.6,'#f3d476');gd.addColorStop(1,'#a8781a');g.fillStyle='rgba(60,40,0,.28)';g.beginPath();g.arc(X0+3,Y0+5,80,0,TAU);g.fill();g.fillStyle=gd;g.beginPath();for(let i=0;i<=72;i++){const r=i%2?83:75,a=i/72*TAU;g.lineTo(X0+Math.cos(a)*r,Y0+Math.sin(a)*r)}g.fill();
  g.strokeStyle='#8a6114';g.lineWidth=2;for(const r of[67,62]){g.beginPath();g.arc(X0,Y0,r,0,TAU);g.stroke()}tx(o.score==null?'?':''+o.score,X0,Y0+19,'700 62px '+SERIF,'#5d3f08',112);tx('点',X0,Y0+46,'700 24px '+MIN,'#5d3f08');tx('★ ★ ★',X0,Y0-35,'14px '+SERIF,'#5d3f08');return c}
-const today=()=>new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
 function rankP(back){panel('<h2>単語力検定</h2><div id="rkB"></div><button class="btn pri" id="pEx" type="button">単語力検定を受ける</button><button class="btn sub" id="pB" type="button">もどる</button>');nav();on('pB',back);rankTo($('rkB'))}
 function examP(){const n=sv.ex;panel('<h2><small>10問で、文字の学位が決まる</small>単語力検定</h2><p>1文字を<b>間に入れる</b>か、<b>入れ替える</b>か。<br>クマ（BEAR）に P なら、入れ替えて洋なし（PEAR）。D なら、うしろに入れてひげ（BEARD）。</p><p>早く、まちがえずに変えるほど高得点。100点満点。同点なら、タイムの短いほうが上。</p>'+(n>=0?'<p>最高　'+n+'点　'+degree(n)[2]+(sv.exm?'　'+mmss(sv.exm):'')+'</p>':'')+'<button class="btn pri" id="pGo" type="button">受ける</button>'+(RANK?'<button class="btn" id="rkV" type="button">全国ランキング</button>':'')+nav('st'));on('pGo',()=>start(-2));on('rkV',()=>rankP(examP));nav();fonts()}
-async function graduate(my){const n=G.score(),ms=Math.round(G.ms),best=n>(sv.ex==null?-1:sv.ex)||(n===sv.ex&&ms<(sv.exm||1e9)),d=degree(n),r=nice()[0],o={name:sv.name||'',score:n,ms,ok:G.log.length,r,date:today()};if(best){sv.ex=n;sv.exm=ms}save();await fonts();if(my!==run)return;
+async function graduate(my){const n=G.score(),ms=Math.round(G.ms),best=n>(sv.ex==null?-1:sv.ex)||(n===sv.ex&&ms<(sv.exm||1e9)),d=degree(n),o={name:sv.name||'',score:n,ms};if(best){sv.ex=n;sv.exm=ms}save();await fonts();if(my!==run)return;
  panel('<h2><small>単語力検定'+(best?'　自己ベスト':'')+'</small>'+n+'点　'+d[2]+'</h2><p class="cond">タイム　'+mmss(ms)+'</p><img id="ctI" alt="学位記"><label class="nm">学位記に入れる名前<input id="ctN" maxlength="16" autocomplete="off" placeholder="なくてもOK"></label><button class="btn pri" id="pS" type="button">学位記をXでシェア</button>'+(RANK&&n?'<div id="rkB"><button class="btn" id="rkG" type="button">全国ランキングに登録</button><p class="cond">名前・点数・タイムが、だれでも見られるようになります。本名は入れないでください。</p></div>':'')+'<div class="two"><button class="btn" id="pR" type="button">もう一度受ける</button><button class="btn sub" id="pSt" type="button">練習ステージ</button></div><button class="btn" id="pT" type="button">HOME</button>'+more+(G.log.length?'<ul class="eqs" style="margin-top:16px">'+G.log.map(x=>li(x).replace('</b>','<small>　'+x.pt+'点</small></b>')).join('')+'</ul>':'')+missed());
  const text='単語力検定、'+n+'点（'+mmss(ms)+'）。\n'+d[2]+'（'+d[1]+'）になりました。';
  const S=SH={text,blob:null,url:SITE+'kentei/',file:'diploma.png'};let u=null,tm=0;const make=()=>S.wait=new Promise(ok=>cert(o).toBlob(b=>{ok();if(SH!==S)return;S.blob=b;if(u)URL.revokeObjectURL(u);$('ctI').src=u=URL.createObjectURL(b)}));make();

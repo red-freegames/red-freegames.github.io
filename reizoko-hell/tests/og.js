@@ -12,7 +12,7 @@ const { chromium } = require('playwright'), path = require('path');
     return c.toDataURL('image/png');
   });
   // 検定のリンク用（kentei/og.png）
-  const k = await p.evaluate(async () => { await TT.fonts(); return TT.cert({ name: 'あなたの名前', score: null, r: { from: 'BEAR', to: 'PEAR', tpl: '◯が追いかけてくる！', jt: '洋なし' }, date: '2:00 A.M.' }).toDataURL('image/png'); });
+  const k = await p.evaluate(async () => { await TT.fonts(); return TT.cert({ name: 'あなたの名前', score: null }).toDataURL('image/png'); });
   require('fs').writeFileSync(path.resolve(__dirname, '../kentei/og.png'), Buffer.from(k.split(',')[1], 'base64'));
   require('fs').writeFileSync(path.resolve(__dirname, '../og.png'), Buffer.from(u.split(',')[1], 'base64')); await b.close(); console.log('og.png');
 })();
