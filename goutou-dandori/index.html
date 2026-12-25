@@ -534,7 +534,7 @@ const STAGES = [
 
   { id:4, label:'STAGE 4', name:'しろがね銀行 雪国本店', area:'雪の積もる城下町', norm:1100, time:'深夜 3:00（大雪）',
     intro:'雪の城下町。番犬が1匹いる。犬は鼻が利く——近づきすぎると見えていなくてもバレる。逃走は雪道でスリップ注意。',
-    lock:{ pins:5, tol:0.11, time:48, picks:3, speed:0.36 },
+    lock:{ pins:5, tol:0.11, time:55, picks:3, speed:0.36 },
     codes:[{ len:4, tries:6, mode:'pos' }],
     dial:{ nums:3, tol:1, time:75, decoy:0.55 },
     drive:{ blocks:9, police:4, time:105, snow:true, hp:3 },
@@ -563,7 +563,7 @@ const STAGES = [
 
   { id:5, label:'STAGE 5', name:'ミナミ中央銀行 本店', area:'ネオン街の真ん中', norm:1600, time:'深夜 3:30',
     intro:'大都市の本店。扉は2枚、警備員4人、点滅するレーザーセンサー。レーザーは消えた瞬間に抜けろ。',
-    lock:{ pins:5, tol:0.10, time:42, picks:2, speed:0.38 },
+    lock:{ pins:5, tol:0.10, time:50, picks:2, speed:0.38 },
     codes:[{ len:4, tries:6, mode:'pos' }, { len:4, tries:6, mode:'pos' }],
     dial:{ nums:4, tol:1, time:90, decoy:0.65 },
     drive:{ blocks:10, police:5, time:100, traffic:true, hp:3 },
@@ -598,7 +598,7 @@ const STAGES = [
 
   { id:6, label:'FINAL', name:'中央銀行「黄金の間」', area:'首都のど真ん中', norm:2500, time:'深夜 4:00',
     intro:'最後の大仕事。国中の金が眠る「黄金の間」。警備員5人、カメラ、レーザー、5桁の暗証番号。すべての段取りを出し切れ。',
-    lock:{ pins:6, tol:0.09, time:45, picks:2, speed:0.4 },
+    lock:{ pins:6, tol:0.09, time:60, picks:2, speed:0.4 },
     codes:[{ len:5, tries:7, mode:'pos' }],
     dial:{ nums:4, tol:1, time:85, decoy:0.8 },
     drive:{ blocks:11, police:6, time:100, traffic:true, heli:true, hp:2 },
@@ -639,8 +639,8 @@ const STAGES = [
 const VEH = { kei:{ id:'kei', name:'軽バン', speed:1.0, grip:1.0, hp:3, col:0xf5c542 } };
 
 /* ===== ミニゲーム1：開錠（ピッキング） =====
-  ピンが左から順に1本ずつ上下に動く。すき間が金色の線に重なった瞬間にタップすると「カチッ」と止まる。
-  外すとピックが傷む（ミスできる回数が減る）。全部止めれば開く。 */
+  押している間ピンが上がり、離すとばねで下がる。すき間を緑の帯（金色の線）に保ち続けると「カチッ」と止まる。
+  左から順に全部止めれば開く。後半のステージはピンがぶるぶる揺れて保ちにくい。 */
 function startLock(cfg, done){
   const N = cfg.pins, TOL = cfg.tol, SHEAR = 0.9, KEYTOP = 0.1, CH_TOP = 2.75;
   const scene = new T.Scene();
@@ -701,70 +701,74 @@ function startLock(cfg, done){
   /* 当たりの帯（そろった瞬間に緑に光る） */
   const zone = bx(basic(0x3dff8a, { transparent:true, opacity:0.0, depthWrite:false }), spacing * 0.95, 0.3, 0.02, 0, SHEAR, 0.3); lockG.add(zone);
   const cam0 = new T.Vector3(0.6, 1.2, 9.2);
-  let cur = 0, timeLeft = cfg.time, picks = cfg.picks, state = 'play', tEnd = 0, shake = 0, ph = 0, wasIn = false;
+  marker.visible = false;
+  let cur = 0, timeLeft = cfg.time, state = 'play', tEnd = 0, shake = 0, vel = 0, hold = 0, pressing = false, wasIn = false;
   let pickX = pins[0].x;
-  const SPD = cfg.speed * 3; // 上下する速さ
-  const top = pn => pn.pSet + 0.55;
+  const NEED = cfg.hold || 1.0;          // そろえたまま保つ秒数
+  const PUSH = 1.2, GRAV = 1.0;           // 押す力・ばねの戻す力
+  const top = pn => pn.pSet + 0.7;
   const inWin = pn => Math.abs(pn.p - pn.pSet) <= TOL;
+  let wob = 0;
 
   function hud(){
     const lowT = timeLeft < 10;
     setHud('<div class="row"><span class="pill stage">🔓 開錠 ' + esc(cfg.label) + '</span><button id="btnPause">⏸</button></div>' +
-      '<div class="row"><span class="pill">⏱ ' + Math.ceil(timeLeft) + '秒</span><span class="pill">🪛 ミスできる回数 ' + '■'.repeat(picks) + '<span style="opacity:.3">' + '■'.repeat(Math.max(0, cfg.picks - picks)) + '</span></span><span class="pill">📌 ' + cur + '/' + N + '</span></div>' +
+      '<div class="row"><span class="pill">⏱ ' + Math.ceil(timeLeft) + '秒</span><span class="pill">📌 ' + cur + '/' + N + '</span></div>' +
       '<div class="row"><div class="bar' + (lowT ? ' low' : '') + '"><i style="width:' + (timeLeft / cfg.time * 100) + '%"></i></div></div>');
   }
   let hudT = 0;
-  setCtrl('<div class="help">ピンが上下に動く。すき間が<b style="color:#ffd25a">金色の線</b>に重なった瞬間にタップ！</div>' +
-    '<div class="crow"><button class="cbtn hot" id="lkUp" style="height:84px;font-size:22px">カチッ！（タップ）</button></div>');
-  tapBtn($('#lkUp'), () => tap());
-  E.on(E.cv, 'pointerdown', () => tap());
-  E.on(window, 'keydown', e => { if (e.code === 'Space' || e.code === 'Enter'){ e.preventDefault(); tap(); } });
+  setCtrl('<div class="help">押している間ピンが上がり、離すと下がる。すき間を<b style="color:#3dff8a">緑の帯</b>の中に保つとゲージがたまって「カチッ」</div>' +
+    '<div style="display:flex;align-items:center;gap:8px;pointer-events:none"><span id="lkKeepL" style="font-size:12px;font-weight:900;width:64px;text-align:right">キープ</span><div style="flex:1;height:16px;border-radius:9px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);overflow:hidden"><i id="lkKeep" style="display:block;height:100%;width:0;background:#3dff8a"></i></div></div>' +
+    '<div class="crow"><button class="cbtn hot" id="lkUp" style="height:88px;font-size:22px">⬆ 押して上げる</button></div>');
+  holdBtn($('#lkUp'), () => { pressing = true; }, () => { pressing = false; });
+  E.on(E.cv, 'pointerdown', e => { pressing = true; try { E.cv.setPointerCapture(e.pointerId); } catch (x) {} });
+  E.on(E.cv, 'pointerup', () => { pressing = false; }); E.on(E.cv, 'pointercancel', () => { pressing = false; });
 
-  function tap(){
-    if (state !== 'play') return;
+  function setPin(){
     const pn = pins[cur];
-    if (inWin(pn)){
-      pn.set = true; cur++; Snd.click(0.35); Snd.tick(0.2); shake = 0.12; ph = 0;
-      wrench.rotation.z = -0.05 * cur; plug.rotation.z = -0.008 * cur;
-      if (cur === N){ state = 'open'; tEnd = 0; Snd.clack(); banner('開いた！', '', 1400, '#ffd866'); }
-      else toast('カチッ！（' + cur + '/' + N + '）', 900);
-    } else {
-      picks--; shake = 0.25; Snd.snap(); flash();
-      if (picks <= 0){ state = 'fail'; tEnd = 0; banner('ピックが折れた…', '', 1600, '#ff7a6e'); }
-      else toast('ずれた！ もう一度（ミスできる回数 -1）', 1100);
-    }
+    pn.set = true; cur++; Snd.click(0.35); Snd.tick(0.2); shake = 0.12; hold = 0; vel = 0;
+    wrench.rotation.z = -0.05 * cur; plug.rotation.z = -0.008 * cur;
+    if (cur === N){ state = 'open'; tEnd = 0; Snd.clack(); banner('開いた！', '', 1400, '#ffd866'); }
+    else toast('カチッ！（' + cur + '/' + N + '）次のピン', 1000);
     hud();
   }
 
   function update(dt, t){
+    const kp = Keys.has('Space') || Keys.has('ArrowUp');
+    const up = pressing || kp;
     if (state === 'play'){
       timeLeft -= dt;
       if (timeLeft <= 0){ timeLeft = 0; state = 'fail'; tEnd = 0; banner('時間切れ', '見回りが来た…', 1600, '#ff7a6e'); Snd.buzz(); }
     }
     for (let i = 0; i < N; i++){
       const pn = pins[i];
-      if (pn.set){ pn.p = Math.max(0, pn.p - dt * 3); }
-      else if (i === cur && state === 'play'){
-        // 0 → 上 → 0 を三角波で往復
-        ph += dt * SPD / top(pn);
-        const u = ph % 2; pn.p = (u < 1 ? u : 2 - u) * top(pn);
+      if (i === cur && state === 'play'){
+        // 押すと上向きの力、離すとばねで下へ。ステージが進むとピンがぶるぶる揺れる
+        wob += dt * (3 + cfg.speed * 10);
+        const shakeF = Math.sin(wob * 2.3) * cfg.speed * 1.6 + Math.sin(wob * 5.1) * cfg.speed * 0.8;
+        vel += ((up ? PUSH : -GRAV) + shakeF * 0.4) * dt;
+        vel *= Math.pow(0.03, dt); // 粘り
+        pn.p += vel * dt;
+        if (pn.p < 0){ pn.p = 0; vel = Math.max(0, vel); }
+        if (pn.p > top(pn)){ pn.p = top(pn); vel = Math.min(0, vel); }
         const w = inWin(pn);
-        if (w && !wasIn && cfg.sense) Snd.tick(0.12);
+        if (w){ hold += dt; if (!wasIn) Snd.tick(0.1); } else hold = Math.max(0, hold - dt * 1.5);
         wasIn = w;
-        zone.position.x = pn.x; zone.material.opacity = w ? 0.95 : 0.3; zone.scale.y = w ? 1.3 : 1;
+        zone.position.x = pn.x; zone.material.opacity = w ? 0.9 : 0.35;
+        const kb = $('#lkKeep'), kl = $('#lkKeepL'); if (kb){ kb.style.width = Math.min(100, hold / NEED * 100) + '%'; } if (kl){ kl.textContent = w ? 'キープ！' : 'ずれてる'; kl.style.color = w ? '#3dff8a' : '#ff9a8a'; }
+        if (hold >= NEED) setPin();
       } else pn.p = Math.max(0, pn.p - dt * 3);
-      const kp = pn.p;
-      pn.keyPin.position.y = KEYTOP + kp;
-      const drvBottom = pn.set ? SHEAR + 0.004 : KEYTOP + kp + pn.kl;
+      const kp2 = pn.p;
+      pn.keyPin.position.y = KEYTOP + kp2;
+      const drvBottom = pn.set ? SHEAR + 0.004 : KEYTOP + kp2 + pn.kl;
       pn.drvPin.position.y = drvBottom + 0.31;
       const sb = drvBottom + 0.62, len = Math.max(0.15, CH_TOP - sb);
       pn.spring.position.y = sb; pn.spring.scale.y = len;
     }
-    if (state !== 'play') zone.material.opacity = 0;
+    if (state !== 'play'){ zone.material.opacity = 0; }
     const cp = pins[Math.min(cur, N - 1)];
     pickX = lerp(pickX, cp.x, Math.min(1, dt * 12));
     pick.position.set(pickX, KEYTOP - 0.5 + (cur < N ? cp.p : 0), 0);
-    marker.position.x = pickX; marker.position.y = CH_TOP + 0.45 + Math.sin(t * 5) * 0.06;
     shearGlow.material.opacity = 0.18 + Math.sin(t * 3) * 0.06;
     shake = Math.max(0, shake - dt);
     const s = shake * 0.4;
@@ -777,10 +781,10 @@ function startLock(cfg, done){
     if (state === 'fail'){ tEnd += dt; if (tEnd > 1.6 && tEnd - dt <= 1.6) finish(false); }
     hudT -= dt; if (hudT <= 0){ hudT = 0.25; hud(); }
   }
-  function finish(ok){ done({ ok, time:cfg.time - timeLeft, picksUsed:cfg.picks - picks, why: ok ? '' : (picks <= 0 ? 'タイミングを外しすぎてピックが折れた' : '時間切れで見回りに見つかった') }); }
+  function finish(ok){ done({ ok, time:cfg.time - timeLeft, why: ok ? '' : '時間切れで見回りに見つかった' }); }
   function resize(w, h){ camera.fov = w / h < 0.7 ? 52 : 36; camera.updateProjectionMatrix(); cam0.z = w / h < 0.7 ? 10.8 : 9.2; }
   hud();
-  return { scene, camera, update, resize, debug:{ pins, get cur(){ return cur; }, tap, inWin:() => cur < N && inWin(pins[cur]) } };
+  return { scene, camera, update, resize, debug:{ pins, get cur(){ return cur; }, set press(v){ pressing = v; }, inWin:() => cur < N && inWin(pins[cur]), get hold(){ return hold; } } };
 }
 
 /* ===== ミニゲーム4：金庫のダイヤル =====
@@ -1675,7 +1679,44 @@ function startDrive(cfg, done){
     '<button class="cbtn" id="dvSpk" style="flex:none;width:84px">📍 スパイク<br><small id="dvSpkN"></small></button>' +
     '<button class="cbtn" id="dvFlr" style="flex:none;width:84px">🎆 発煙筒<br><small id="dvFlrN"></small></button></div>' +
     '<div class="crow"><button class="cbtn" id="dvL" style="height:78px;font-size:26px">◀</button><button class="cbtn" id="dvR" style="height:78px;font-size:26px">▶</button></div>');
-  let tl = 0, tr = 0;
+  let tl = 0, tr = 0, go = false;
+  /* 出発前に街全体の地図を見せる */
+  const goBox = document.createElement('div');
+  goBox.style.cssText = 'position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));padding:0 10px;display:flex;flex-direction:column;gap:8px;z-index:6';
+  goBox.innerHTML = '<div style="background:rgba(6,12,22,.86);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:10px 12px;font-size:13px;font-weight:800;line-height:1.6;text-align:center">🗺 地図を確認しよう<br><b style="color:#ffd866">黄色</b>＝あなたの車　<b style="color:#4fe08f">緑</b>＝隠れ家　<b style="color:#ff6b6b">赤</b>＝パトカー<br><span style="font-weight:600;color:#cfd9e8">走り出したら右上のミニマップでいつでも確認できる</span></div><button class="cbtn hot" id="dvGo" style="height:72px;font-size:20px">🚗 出発する</button>';
+  $('#play').appendChild(goBox); $('#ctrl').style.visibility = 'hidden';
+  tapBtn($('#dvGo'), () => { go = true; });
+  /* ミニマップ */
+  const mm = document.createElement('canvas'); mm.width = mm.height = 300;
+  mm.style.cssText = 'position:absolute;right:10px;top:calc(118px + env(safe-area-inset-top,0px));width:150px;height:150px;border-radius:14px;border:2px solid rgba(255,255,255,.25);background:rgba(4,8,14,.82);pointer-events:none;z-index:5;display:none';
+  $('#play').appendChild(mm);
+  const big = document.createElement('canvas'); big.width = big.height = 700;
+  big.style.cssText = 'position:absolute;left:50%;top:calc(120px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(92vw,52vh);height:min(92vw,52vh);border-radius:18px;border:2px solid rgba(255,255,255,.25);background:rgba(4,8,14,.92);pointer-events:none;z-index:5';
+  $('#play').appendChild(big);
+  function drawMap(cv, full){
+    const x = cv.getContext('2d'), W = cv.width, pad = W * 0.06, span = HI - LO, k = (W - pad * 2) / span;
+    const X = v => pad + (v - LO) * k, Z = v => pad + (v - LO) * k;
+    x.clearRect(0, 0, W, W);
+    x.fillStyle = '#3a4352'; x.fillRect(X(LO), Z(LO), span * k, span * k);
+    x.fillStyle = '#121822';
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) x.fillRect(X(i * BS + RW), Z(j * BS + RW), (BS - RW * 2) * k, (BS - RW * 2) * k);
+    const tt = performance.now() / 1000;
+    // 隠れ家
+    x.fillStyle = 'rgba(61,255,138,' + (0.35 + Math.sin(tt * 4) * 0.2) + ')'; x.beginPath(); x.arc(X(hide.x), Z(hide.z), W * (full ? 0.05 : 0.07), 0, 7); x.fill();
+    x.fillStyle = '#4fe08f'; x.beginPath(); x.arc(X(hide.x), Z(hide.z), W * (full ? 0.022 : 0.032), 0, 7); x.fill();
+    if (full){ x.font = 'bold ' + (W * 0.045) + 'px sans-serif'; x.textAlign = 'center'; x.fillStyle = '#7dffb0'; x.fillText('隠れ家', X(hide.x), Z(hide.z) - W * 0.06); }
+    // パトカー
+    for (const p of pol){ x.fillStyle = p.stun > 0 ? '#7a6a6a' : (Math.sin(tt * 10) > 0 ? '#ff4b4b' : '#4b8bff'); x.beginPath(); x.arc(X(p.x), Z(p.z), W * (full ? 0.016 : 0.025), 0, 7); x.fill(); }
+    // 自分の車（向き付き）
+    x.save(); x.translate(X(C.x), Z(C.z)); x.rotate(-C.h); const r = W * (full ? 0.03 : 0.045);
+    x.fillStyle = '#ffd23a'; x.strokeStyle = '#000'; x.lineWidth = W * 0.008; x.beginPath(); x.moveTo(0, r); x.lineTo(r * 0.7, -r * 0.7); x.lineTo(-r * 0.7, -r * 0.7); x.closePath(); x.fill(); x.stroke(); x.restore();
+    if (full){ x.font = 'bold ' + (W * 0.045) + 'px sans-serif'; x.textAlign = 'center'; x.fillStyle = '#ffd866'; x.fillText('スタート', X(C.x), Z(C.z) + W * 0.075); }
+  }
+  function startRun(){
+    if (state !== 'intro') return;
+    state = 'play'; goBox.remove(); big.remove(); mm.style.display = 'block'; $('#ctrl').style.visibility = '';
+    banner('逃げろ！', '緑の光の柱が隠れ家', 1500, '#ffd866');
+  }
   holdBtn($('#dvL'), () => tl = 1, () => tl = 0); holdBtn($('#dvR'), () => tr = 1, () => tr = 0); 
   tapBtn($('#dvSpk'), useSpike); tapBtn($('#dvFlr'), useFlare);
   E.on(window, 'keydown', e => { if (e.code === 'KeyZ') useSpike(); if (e.code === 'KeyX') useFlare(); });
@@ -1754,8 +1795,8 @@ function startDrive(cfg, done){
 
   function lose(why){ if (state !== 'play') return; state = 'lose'; tEnd = 0; Snd.alarm(); banner('確保…', why, 2000, '#ff7a6e'); }
   function update(dt, t){
-    elapsed += dt;
-    if (state === 'intro'){ introT += dt; if (introT > 1.6){ state = 'play'; banner('逃げろ！', '緑の光の柱が隠れ家', 1500, '#ffd866'); } }
+    if (state !== 'intro') elapsed += dt;
+    if (state === 'intro'){ introT += dt; if (go || introT > 30) startRun(); }
     if (state === 'play'){
       time -= dt; if (time <= 0){ time = 0; lose('時間切れ。街じゅうが封鎖された'); }
       steer = (tr || Keys.has('ArrowRight') || Keys.has('KeyD') ? 1 : 0) - (tl || Keys.has('ArrowLeft') || Keys.has('KeyA') ? 1 : 0);
@@ -1821,6 +1862,14 @@ function startDrive(cfg, done){
     if (flakes){ flakes.position.set(C.x, 0, C.z); const a = flakes.geometry.attributes.position.array; for (let i = 1; i < a.length; i += 3){ a[i] -= dt * 4; if (a[i] < 0) a[i] += 30; } flakes.geometry.attributes.position.needsUpdate = true; }
     // カメラ
     C.shake = Math.max(0, C.shake - dt);
+    if (state === 'intro'){
+      const cx0 = (LO + HI) / 2, h = (HI - LO) * (camera.aspect < 0.8 ? 1.5 : 0.95);
+      camera.position.set(cx0, h, cx0 + h * 0.18); camera.lookAt(cx0, 0, cx0);
+      drawMap(big, true);
+      hudT -= dt; if (hudT <= 0){ hudT = 0.2; hud(); }
+      return;
+    }
+    mmT -= dt; if (mmT <= 0){ mmT = 0.1; drawMap(mm, false); }
     const portrait = camera.aspect < 0.8, back = portrait ? 13 : 11, up = portrait ? 9 : 6.5;
     const cx = C.x - Math.sin(C.h) * back, cz = C.z - Math.cos(C.h) * back;
     camera.position.x = lerp(camera.position.x, cx, Math.min(1, dt * 4)); camera.position.z = lerp(camera.position.z, cz, Math.min(1, dt * 4)); camera.position.y = lerp(camera.position.y, up, Math.min(1, dt * 3));
@@ -1829,12 +1878,12 @@ function startDrive(cfg, done){
     moon.position.set(C.x - 30, 60, C.z + 20); moon.target.position.set(C.x, 0, C.z);
     hudT -= dt; if (hudT <= 0){ hudT = 0.2; hud(); }
   }
-  let hudT = 0;
+  let hudT = 0, mmT = 0;
   function resize(w, h){ camera.fov = w / h < 0.7 ? 70 : 58; camera.updateProjectionMatrix(); }
-  camera.position.set(C.x - 12, 7, C.z);
-  function dispose(){ eng.stop(); siren.stop(); }
+  camera.position.set((LO + HI) / 2, 60, (LO + HI) / 2);
+  function dispose(){ eng.stop(); siren.stop(); goBox.remove(); big.remove(); mm.remove(); $('#ctrl').style.visibility = ''; }
   hud();
-  return { scene, camera, update, resize, dispose, debug:{ C, pol, hide, get state(){ return state; }, set steer(v){ tr = v > 0 ? 1 : 0; tl = v < 0 ? 1 : 0; }, set brake(v){ braking = v; } } };
+  return { scene, camera, update, resize, dispose, debug:{ C, pol, hide, get state(){ return state; }, set steer(v){ tr = v > 0 ? 1 : 0; tl = v < 0 ? 1 : 0; }, set brake(v){ braking = v; }, start(){ go = true; } } };
 }
 
 /* ===== 全体の流れ：タイトル → ステージ選択 → 5つのミニゲームを順に → 結果 ===== */
@@ -1917,7 +1966,7 @@ function openBrief(i){
 /* ---------- 本番 ---------- */
 const PHASE_INFO = {
   lock:{ ic:'🔓', t:'開錠', s:'裏口の鍵を開けろ',
-    how:'<ul><li>ピンが上下に動く。すき間が<b>金色の線</b>に重なった瞬間に<b>タップ</b>。</li><li>全部のピンを止めれば開く。</li></ul>' },
+    how:'<ul><li>ボタンを<b>押している間</b>ピンが上がり、<b>離すと</b>下がる。</li><li>すき間を<b>緑の帯</b>の中に保つと輪がたまり「カチッ」。左から順に全部止めれば開く。</li></ul>' },
   stealth:{ ic:'🥷', t:'潜入', s:'見つからずに金庫へ',
     how:'<ul><li>画面をドラッグして移動。</li><li>警備員とカメラの<b>光の扇</b>に入らないように進む。扉と金庫は近づくだけで開けにかかる。</li><li>金庫を開けたら<b>入口の車</b>へ戻る。</li></ul>' },
   code:{ ic:'🔢', t:'暗証番号', s:'扉のロックを推理で解け',
@@ -1925,7 +1974,7 @@ const PHASE_INFO = {
   dial:{ ic:'🎛', t:'金庫ダイヤル', s:'音を聞いて番号を探せ',
     how:'<ul><li>ダイヤルを回す。<b>「ゴトッ」</b>と鳴って波形が大きく跳ねたら「<b>ここだ！</b>」。</li><li>音はイヤホン推奨。まちがえると5秒減る。</li></ul>' },
   drive:{ ic:'🚗', t:'逃走', s:'パトカーから逃げて隠れ家へ',
-    how:'<ul><li>◀▶でハンドルだけ。アクセルは自動。</li><li><b>緑の光の柱</b>（矢印の方向）の隠れ家まで走る。パトカーにぶつかると耐久が減る。</li></ul>' }
+    how:'<ul><li>出発前に<b>街の地図</b>で隠れ家の場所を確認できる。</li><li>◀▶でハンドルだけ。アクセルは自動。右上の<b>ミニマップ</b>の<b style="color:#4fe08f">緑</b>をめざす。</li></ul>' }
 };
 function startRun(){
   const s = RUN.s;
@@ -2049,7 +2098,7 @@ function ending(){
 
 /* ---------- 起動 ---------- */
 $('#btnStart').onclick = () => { Snd.ensure(); renderSelect(); show('select'); };
-$('#btnHow').onclick = () => modal('遊び方', '<p>1つの銀行は5つのミニゲームを順にクリアしていく。</p><ul><li>🔓 <b>開錠</b>：タイミングよくタップ</li><li>🥷 <b>潜入</b>：光の扇をよけて金庫へ</li><li>🔢 <b>暗証番号</b>：ランプのヒントで当てる</li><li>🎛 <b>金庫</b>：「ゴトッ」と鳴ったら「ここだ！」</li><li>🚗 <b>逃走</b>：左右だけで隠れ家へ</li></ul><p>ステージが進むほど時間が短く、難しくなる。失敗してもそのミニゲームからやり直せる。</p>');
+$('#btnHow').onclick = () => modal('遊び方', '<p>1つの銀行は5つのミニゲームを順にクリアしていく。</p><ul><li>🔓 <b>開錠</b>：長押しでピンを上げ、線の位置に保つ</li><li>🥷 <b>潜入</b>：光の扇をよけて金庫へ</li><li>🔢 <b>暗証番号</b>：ランプのヒントで当てる</li><li>🎛 <b>金庫</b>：「ゴトッ」と鳴ったら「ここだ！」</li><li>🚗 <b>逃走</b>：地図で隠れ家を確認して左右だけで走る</li></ul><p>ステージが進むほど時間が短く、難しくなる。失敗してもそのミニゲームからやり直せる。</p>');
 $('#btnHome').onclick = () => { if (RUN && $('#play').classList.contains('on')) return; show('title'); };
 if (!E.ok){
   $('#titleNote').insertAdjacentHTML('afterbegin', '<b style="color:#ff8a7a">この端末・ブラウザでは3D表示（WebGL）が使えないため遊べません。別のブラウザでお試しください。</b><br>');
