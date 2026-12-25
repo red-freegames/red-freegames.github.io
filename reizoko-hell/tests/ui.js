@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'), path = require('path'), out = process.argv[2];
 (async () => {
   const b = await chromium.launch(); let ng = 0; const ok = (c, m) => { if (!c) { ng++; console.log('NG', m); } };
-  await Promise.all([['sp', 390, 844, true], ['se', 375, 600, true], ['pc', 1280, 720, false]].map(async ([n, w, h, touch]) => {
+  const play = Promise.all([['sp', 390, 844, true], ['se', 375, 600, true], ['pc', 1280, 720, false]].map(async ([n, w, h, touch]) => {
     try {
       const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 2 : 1 }), p = await c.newPage(); p.setDefaultTimeout(9000);
       p.on('pageerror', e => ok(0, n + ' ' + e.message)); await p.route(/googlesyndication|googletagmanager/, r => r.abort());
@@ -16,7 +16,7 @@ const { chromium } = require('playwright'), path = require('path'), out = proces
       const tap = t => touch ? p.touchscreen.tap(t.x, t.y) : p.mouse.click(t.x, t.y), ready = () => p.waitForFunction(() => !TT.busy && TT.hand.length && TT.G && !TT.G.over);
       await shot('title'); await drag(await pos('O', 'in', 4)); await p.click('#pGo'); await ready(); await p.waitForTimeout(700);
       await drag(await pos('P', 'sw', 0), 'swap'); await p.waitForTimeout(300); ok(await p.evaluate(() => TT.G.log[0] && TT.G.log[0].to === 'PEAR'), n + ' BEAR→PEAR');
-      for (let i = 1; i < 5; i++) {
+      for (let i = 1; i < 8; i++) {
         await p.waitForFunction(i => TT.G.n === i && !TT.busy && TT.hand.length, i); await p.waitForTimeout(700); const a = await p.evaluate(() => { const a = TT.G.answers()[0]; return { k: a.k, i: a.i, c: a.c, to: a.to }; }), q = await pos(a.c, a.k, a.i);
         if (i % 2) { await tap(q.a); await p.waitForTimeout(100); await tap(q.b); } else await drag(q); await p.waitForTimeout(250); ok(await p.evaluate(([i, to]) => TT.G.log[i] && TT.G.log[i].to === to, [i, a.to]), `${n} ${i + 1}問目 ${a.to}`); // 押して置く／運ぶ を交互に
       }
@@ -25,5 +25,13 @@ const { chromium } = require('playwright'), path = require('path'), out = proces
       await p.evaluate(() => TT.start(8)); for (let i = 0; i < 3; i++) { await ready(); await p.evaluate(() => { TT.G.t = .999; }); await p.waitForFunction(k => TT.G.life === k, 2 - i); } await p.waitForSelector('#pR'); await shot('lose');
     } catch (e) { ok(0, n + ' ' + e.message.split('\n')[0]); }
   }));
-  await b.close(); console.log(ng ? 'NG ' + ng : 'OK'); process.exit(ng ? 1 : 0);
+  // 単語力検定：シェアのリンクから入り、10問解いて、名前入りの学位記をシェアするところまで
+  const exam = (async () => { try {
+    const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }), p = await c.newPage(); p.setDefaultTimeout(9000); p.on('pageerror', e => ok(0, '検定 ' + e.message)); await p.route(/googlesyndication|googletagmanager/, r => r.abort());
+    await p.goto('file://' + path.resolve(__dirname, '../index.html') + '?kentei#test'); await p.waitForTimeout(300); if (out) await p.screenshot({ path: out + '/ex-0.png' }); await p.click('#pGo');
+    for (let i = 0; i < 10; i++) { await p.waitForFunction(i => TT.G && TT.G.n + TT.G.lost.length === i && !TT.busy && TT.hand.length, i); if (i === 4) { await p.evaluate(() => { TT.G.t = .999; }); continue; } if (i === 6) await p.evaluate(() => { TT.G.t = .6; }); await p.evaluate(() => { const a = TT.G.answers()[0]; TT.act({ k: a.k, i: a.i, c: a.c }, TT.hand.find(l => l.c === a.c), { x: TT.colX(a.i), y: TT.wy }); }); if (i === 6 && out) { await p.waitForTimeout(700); await p.screenshot({ path: out + '/ex-1.png' }); } }
+    await p.waitForSelector('#ctN'); const n = await p.evaluate(() => TT.G.score()); ok(n >= 84 && n <= 88, '検定の点 ' + n); await p.fill('#ctN', 'Taro Yamada'); await p.waitForTimeout(500); ok(await p.evaluate(() => document.getElementById('ctI').naturalWidth === 1200), '学位記の画像'); if (out) await p.screenshot({ path: out + '/ex-2.png' });
+    await p.click('#pS'); await p.waitForTimeout(300); const u = decodeURIComponent(await p.getAttribute('#shX', 'href')); ok(u.includes(n + '点') && u.includes('/kentei/'), 'シェア文 ' + u); if (out) { console.log(u); await p.screenshot({ path: out + '/ex-3.png' }); }
+  } catch (e) { ok(0, '検定 ' + e.message.split('\n')[0]); } })();
+  await Promise.all([play, exam]); await b.close(); console.log(ng ? 'NG ' + ng : 'OK'); process.exit(ng ? 1 : 0);
 })();

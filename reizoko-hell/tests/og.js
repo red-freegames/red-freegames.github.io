@@ -1,4 +1,4 @@
-// node reizoko-hell/tests/og.js … og.png（1200×630）を作り直す
+// node reizoko-hell/tests/og.js … og.png（1200×630）と kentei/og.png を作り直す
 const { chromium } = require('playwright'), path = require('path');
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1200, height: 630 } }); await p.route(/googlesyndication|googletagmanager/, r => r.abort());
@@ -11,5 +11,8 @@ const { chromium } = require('playwright'), path = require('path');
     g.textAlign = 'right'; g.font = '700 25px ' + TT.FONT; g.fillText('1文字で、', 1164, 538); g.fillText('ピンチを乗り切れ', 1164, 574);
     return c.toDataURL('image/png');
   });
+  // 検定のリンク用（kentei/og.png）
+  const k = await p.evaluate(async () => { await TT.fonts(); return TT.cert({ name: 'Your Name', score: null, r: { from: 'BEAR', to: 'PEAR', tpl: '◯が追いかけてくる！', jt: '洋なし' }, date: '2:00 A.M.' }).toDataURL('image/png'); });
+  require('fs').writeFileSync(path.resolve(__dirname, '../kentei/og.png'), Buffer.from(k.split(',')[1], 'base64'));
   require('fs').writeFileSync(path.resolve(__dirname, '../og.png'), Buffer.from(u.split(',')[1], 'base64')); await b.close(); console.log('og.png');
 })();
