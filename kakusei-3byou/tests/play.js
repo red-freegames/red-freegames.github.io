@@ -1,5 +1,5 @@
 // 使い方: node kakusei-3byou/tests/play.js [スクショの保存先]
-// 全5話を「読みどおりに押す」ボットで通し、失敗3種と予定表の公平さも確かめる
+// 全5話と番外編（裏ボス）を「読みどおりに押す」ボットで通し、失敗3種と予定表の公平さも確かめる
 const { chromium } = require('playwright'), path = require('path'), assert = require('assert');
 const out = process.argv[2], url = 'file://' + path.resolve(__dirname, '../index.html') + '#test';
 (async () => {
@@ -16,11 +16,18 @@ const out = process.argv[2], url = 'file://' + path.resolve(__dirname, '../index
       console.table(st); st.forEach(s => assert(s.min >= s.need - 1e-6, '成功できる時間が短すぎる'));
     }
     const until = f => p.waitForFunction(f, null, { timeout: 40000, polling: 'raf' });
-    await p.click('#go');
-    for (let ep = 0; ep < 5; ep++) {
+    // RANGE=0-2 のように、話の範囲で分けて同時に走らせられる（途中からの分は、続きの記録を入れて始める）
+    const [from, to] = (process.env.RANGE || '0-5').split('-').map(Number);
+    if (from) { await p.evaluate(n => { T.store.set({ un: n, ep: n, rec: Array.from({ length: n }, (_, i) => ({ ep: i, hp: 5, p: 90, t: '', taps: 9 })), fails: 0 }) }, from); await p.reload(); await p.waitForTimeout(300); await p.click('#cont') } else await p.click('#go');
+    for (let ep = from; ep <= to; ep++) {
+      if (ep === 5) { // 完結の画面から、裏ボスへ
+        await p.waitForTimeout(200); await shot('end'); assert(await p.locator('text=全5話 完結').count()); await p.click('#ex'); assert.equal(await p.evaluate(() => T.G.ep), 5);
+        // 下書きの描き直しは、必ず3秒より先で終わっていること。毎フレーム見張る
+        await p.evaluate(() => { window.RD = { n: 0, bad: 0 }; const seen = new Set(), k = () => { const G = T.G; if (G.st === 'fight') for (const e of G.plan) { if (e.re && e.t - G.time <= 3) RD.bad++; if (e.rt && !seen.has(e)) { seen.add(e); RD.n++; if (e.t - e.rt <= 3) RD.bad++ } } requestAnimationFrame(k) }; k() });
+      }
       await p.waitForTimeout(900); await shot('card' + (ep + 1));
       await until(() => T.G.st === 'fight' && T.G.time > 2.2); await shot('fight' + (ep + 1));
-      const mv = (ep + { sp: 0, se: 5, pc: 2 }[nm]) % 8; await p.evaluate(i => { T.G.wt = i }, mv);
+      const mv = ep === 5 ? 7 : (ep + { sp: 0, se: 5, pc: 2 }[nm]) % 8; await p.evaluate(i => { T.G.wt = i }, mv);
       await until(() => { const G = T.G, w = T.okWindow(G.plan, G.E.thr); return G.time + 3 > w.from + w.dur * .5 });
       await p.dispatchEvent('#act', 'pointerdown'); await p.waitForTimeout(1300); await shot('mem' + (ep + 1));
       await until(() => T.G.st !== 'fight'); assert.equal(await p.evaluate(() => T.G.st), 'awaken', nm + ' 第' + (ep + 1) + '話');
@@ -30,10 +37,12 @@ const out = process.argv[2], url = 'file://' + path.resolve(__dirname, '../index
       await until(() => T.G.st === 'won'); await p.waitForTimeout(150); await shot('win' + (ep + 1));
       assert.equal(await p.evaluate(() => T.store.get().un), ep + 1, '解禁の記録'); assert.equal(await p.locator('#nwB').count(), 1, '解禁の案内');
       if (ep === 2) { await p.click('#nwB'); await p.waitForTimeout(700); await shot('pick'); assert.equal(await p.evaluate(() => T.G.wt), 5); await p.click('#pkG button:nth-child(8)'); assert.equal(await p.evaluate(() => T.G.wt), 5, '未解禁は選べない'); await p.click('#pkOk'); assert(await p.locator('text=必殺技の型：龍神').count()) }
+      if (ep === 5) { const q = await p.evaluate(() => RD); console.log(nm, '描き直し', q.n, '回'); assert(q.n > 0); assert.equal(q.bad, 0, '3秒以内の描き直し'); assert.equal(await p.locator('#nwB').getAttribute('id'), 'nwB'); await p.click('#nwB'); await p.waitForTimeout(1800); assert.equal(await p.evaluate(() => T.G.wt), 8); await shot('pick9'); await p.click('#pkOk') }
       await p.click('#nx');
     }
-    await p.waitForTimeout(200); await shot('end'); assert(await p.locator('text=全5話 完結').count());
+    if (to === 5) { assert.equal(await p.evaluate(() => T.G.st), 'title'); assert(await p.locator('#extra').isVisible(), 'タイトルから番外編へ'); await shot('title2') }
     const over = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth); assert(!over, '横にはみ出している');
+    if (from && !process.env.FAIL) { await c.close(); return }
     // 失敗3種
     const fail = async (n, f) => { await p.evaluate(() => T.startEp(0)); await until(() => T.G.st === 'fight' && T.G.time > .5); await f(); await until(() => T.G.st === 'lost'); await p.waitForTimeout(100); console.log(nm, n, await p.locator('.big').innerText()); await shot('lose-' + n); return p.evaluate(() => T.G.cause) };
     assert.equal(await fail('early', () => p.dispatchEvent('#act', 'pointerdown')), 'early');
