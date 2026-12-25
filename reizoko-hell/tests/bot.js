@@ -18,8 +18,8 @@ for (let st = -1; st < STAGES.length - 1; st++) for (let seed = 1; seed <= 12; s
   if (st >= 0) ok(g.over === 'win' && g.log.length === g.total, `ステージ${st + 1} が終わらない`);
 }
 { const g = new Game(2, 1); for (let i = 0; i < 3; i++) { g.miss(); if (!g.over) g.step(); } ok(g.over === 'lose', '3回で終わる'); const h = new Game(0, 1); ok(h.play({ k: 'in', i: 4, c: 'S' }).t === 'plural', '複数形'); ok(h.play({ k: 'sw', i: 0, c: 'P' }).to === 'PEAR', 'PEAR'); }
-// 単語力検定：10問ちがうピンチ。すぐ解けば300点、全部のがせば0点
-for (let seed = 1; seed <= 200; seed++) for (const good of [1, 0]) { const g = new Game(-2, seed); ok(new Set(g.q).size === 10 && g.q.every(w => PIN[w]), '検定の問題'); let n = 0; while (!g.over && n++ < 20) { const a = g.answers(); ok(a.length, '検定が解けない ' + g.word); if (good) g.play(a[0]); else g.miss(); g.step(); } ok(n === 10 && g.score() === good * 300, '検定の点 ' + g.score()); }
+// 単語力検定：10問ちがうピンチ。すぐ解けば500点、全部のがせば0点
+for (let seed = 1; seed <= 200; seed++) for (const good of [1, 0]) { const g = new Game(-2, seed); ok(new Set(g.q).size === 10 && g.q.every(w => PIN[w]), '検定の問題'); let n = 0; while (!g.over && n++ < 20) { const a = g.answers(); ok(a.length, '検定が解けない ' + g.word); if (good) g.play(a[0]); else g.miss(); g.step(); } ok(n === 10 && g.score() === good * 500, '検定の点 ' + g.score()); }
 console.log(`手札 ${deals} 回：正解が2文字以上 ${Math.round(two / deals * 100)}%、入れ替え ${Math.round(sw / deals * 100)}%、べつのピンチ ${bad} 回`);
 ok(new Set(STAGES.flatMap(s => s.q.split(' ').filter(Boolean))).size === POOL.length - 1, 'ステージに出ない問題がある');
 console.log('ステージ', STAGES.length, ' 単語', Object.keys(W).length, ' ピンチ', POOL.length, ' ことば帳', POOL.reduce((a, s) => a + goods(s).length, 0), ng ? 'NG ' + ng : 'OK'); process.exit(ng ? 1 : 0);

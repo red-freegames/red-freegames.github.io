@@ -592,7 +592,7 @@ class Game{
   if(!w){this.t=Math.min(1,this.t+.12);return{...r,t:m.k==='in'&&to===from+'S'&&PL.has(from)?'plural':'no'}}
   if(w.bad&&!goods(to).length){this.t=Math.min(1,this.t+.12);return{...r,t:'worse'}} // 変えても行き止まりになる言葉
   if(w.bad){this.word=to;this.t=this.st===-2?Math.min(1,this.t+.12):Math.max(0,this.t-.3);this.deal();return{...r,t:'bad'}}
-  r.pt=30-Math.floor(Math.max(0,this.t-.1)*22); // 検定の点。2秒までは30点、そのあと約1秒ごとに1点へり、時間ぎりぎりで11点
+  r.pt=50-Math.floor(Math.max(0,this.t-.1)*39); // 検定の点。2秒までは50点、そのあと約0.5秒ごとに1点へり、時間ぎりぎりで15点
   this.log.push({pt:r.pt,from,to,org:this.org,tpl:this.tpl,jf:r.jf,jt:w.j,k:m.k,c:m.c,o:m.k==='sw'?from[m.i]:''});this.n++;return{...r,t:'good'}}
  // つぎのピンチへ。終わりなら over
  step(){if(this.q&&!this.left())this.over='win';else this.next();return this.over}
@@ -758,7 +758,7 @@ const lastSay=()=>sent('◯',LAST[G.n][2],'',LAST[G.n][1]+'　'+W[LAST[G.n][1]].
 const li=r=>'<li><b>'+r.from+' → '+r.to+'</b><span>'+say(r.tpl.replace(/！+$/,'。'),'<em>'+r.jt+'</em>')+'</span></li>',eqs=a=>a.length?'<ul class="eqs">'+a.map(li).join('')+'</ul>':'';
 const missed=()=>{const s=[...new Set(G.lost)].filter(w=>goods(w).length).slice(-3);return s.length?'<p class="sb">こうすれば、助かった</p><ul class="eqs">'+s.map(w=>goods(w).slice().sort((a,b)=>fun(b)-fun(a)).slice(0,1).map(a=>'<li><b>'+w+' → '+a.to+'</b><span>'+W[w].j+' → <em>'+a.j+'</em></span></li>').join('')).join('')+'</ul>':''};
 const nice=()=>G.log.slice().sort((a,b)=>fun({hard:W[b.to].hard,j:b.jt})-fun({hard:W[a.to].hard,j:a.jt}));
-async function finish(){const g=G,my=run,i=G.st,win=G.over==='win';busy=pause=true;music('stop');snd(i===-2?(G.score()>=150?'win':'lose'):win?'win':'lose');$('say').hidden=true;await wait(500);if(my!==run)return;try{window.gtag&&gtag('event','stage_end',{stage:i+1,result:g.over,n:g.n})}catch(e){}
+async function finish(){const g=G,my=run,i=G.st,win=G.over==='win';busy=pause=true;music('stop');snd(i===-2?(G.score()>=250?'win':'lose'):win?'win':'lose');$('say').hidden=true;await wait(500);if(my!==run)return;try{window.gtag&&gtag('event','stage_end',{stage:i+1,result:g.over,n:g.n})}catch(e){}
  if(i===-2)return graduate(my);
  const btm=(a,b)=>'<div class="two"><button class="btn" id="pS" type="button">Xでシェア</button><button class="btn sub" id="'+a+'" type="button">'+b+'</button></div>';
  if(i<0){const nb=G.n>sv.hi;sv.hi=Math.max(sv.hi,G.n);save();panel('<h2><small>夜ふかし</small>'+G.n+'回、乗り切った</h2><p class="cond">'+(nb?'自己ベスト！':'ベスト '+sv.hi+'回')+'</p>'+eqs(nice().slice(0,5))+missed()+'<button class="btn pri" id="pR" type="button">もう一晩</button><button class="btn" id="pS" type="button">Xでシェア</button>'+toEx+nav('st')+more)}
@@ -845,19 +845,19 @@ const month=()=>new Date(Date.now()+324e5).toISOString().slice(0,7); // 日本�
 const NGN=/死ね|殺す|ちんこ|ちんぽ|まんこ|セックス|レイプ|fuck|shit|nigg|cunt|rape|https?:|www\.|\.com|@/i;
 const cleanN=s=>(s||'').normalize('NFKC').replace(/[\p{C}\u2028\u2029]/gu,'').replace(/\s+/g,' ').trim().slice(0,16);
 const rq=async(u,o={})=>{const c=new AbortController,t=setTimeout(()=>c.abort(),9000);try{const r=await fetch(RANK+u,{...o,signal:c.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}};
-async function rankTo(el,mine){el.innerHTML='<p class="sb">よみこみ中…</p>';try{const d=await rq('/kentei300/'+month()+'.json?orderBy=%22r%22&limitToLast=100')||{},a=Object.entries(d).sort((x,y)=>y[1].r-x[1].r),k=a.findIndex(x=>x[0]===mine);
+async function rankTo(el,mine){el.innerHTML='<p class="sb">よみこみ中…</p>';try{const d=await rq('/kentei500/'+month()+'.json?orderBy=%22r%22&limitToLast=100')||{},a=Object.entries(d).sort((x,y)=>y[1].r-x[1].r),k=a.findIndex(x=>x[0]===mine);
   el.innerHTML='<h3 class="th">全国ランキング　'+(+month().slice(5))+'月</h3>'+(mine?'<p class="rkm">'+(k<0?'登録しました。100位以内に入ると、ここに出ます。':'全国 '+(k+1)+'位！')+'</p>':'')+(a.length?'<ol class="rk"></ol>':'<p>まだだれもいません。</p>');
   a.forEach(([id,v],i)=>{const li=document.createElement('li');if(id===mine)li.className='me';[i+1,NGN.test(v.n)?'名なし':cleanN(v.n)||'名なし',v.s+'点',mmss(+v.m)].forEach(t=>{const s=document.createElement('span');s.textContent=t;li.append(s)});el.querySelector('ol').append(li)});return k}
  catch(e){el.innerHTML='<p>ランキングを読みこめませんでした。</p><button class="btn sub" type="button">もう一度</button>';el.querySelector('button').onclick=()=>rankTo(el,mine)}}
 // r は並べかえ用：点数が高いほど、同点ならタイムが短いほど大きい
-async function rankPost(n,s,m){const r=await rq('/kentei300/'+month()+'.json',{method:'POST',body:JSON.stringify({n,s,m,r:s*1e7+9999999-m,at:{'.sv':'timestamp'}})});return r.name}
+async function rankPost(n,s,m){const r=await rq('/kentei500/'+month()+'.json',{method:'POST',body:JSON.stringify({n,s,m,r:s*1e7+9999999-m,at:{'.sv':'timestamp'}})});return r.name}
 
 /* ---------- 単語力検定と学位記 ---------- */
-const DEG=[[270,'Doctor of Letters','文字博士（首席）'],[240,'Doctor of Letters','文字博士'],[200,'Master of Letters','文字修士'],[150,'Bachelor of Letters','文字学士'],[90,'Apprentice of Letters','文字見習い'],[0,'Opener of the Refrigerator','冷蔵庫をあけた人']],degree=n=>DEG.find(d=>n>=d[0]);
+const DEG=[[450,'Doctor of Letters','文字博士（首席）'],[400,'Doctor of Letters','文字博士'],[330,'Master of Letters','文字修士'],[250,'Bachelor of Letters','文字学士'],[150,'Apprentice of Letters','文字見習い'],[0,'Opener of the Refrigerator','冷蔵庫をあけた人']],degree=n=>DEG.find(d=>n>=d[0]);
 let fontsP=null;const fonts=()=>fontsP||(fontsP=Promise.all(Object.keys(FNT).map(async k=>{try{const f=new FontFace(k,'url(data:font/woff2;base64,'+FNT[k]+')');await f.load();document.fonts.add(f)}catch(e){}})));
 const SERIF='"Hoefler Text","Times New Roman","Liberation Serif","Noto Serif","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif',MIN='"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif';
 // o={name,score(null なら ?),ms}
-function cert(o){const c=mkc(1200,630),g=c.getContext('2d'),deg=degree(o.score==null?240:o.score),GR='#1f5a4c',GD='#a37a22',INK='#22201c';
+function cert(o){const c=mkc(1200,630),g=c.getContext('2d'),deg=degree(o.score==null?400:o.score),GR='#1f5a4c',GD='#a37a22',INK='#22201c';
  const bg=g.createRadialGradient(600,300,80,600,315,720);bg.addColorStop(0,'#fffcf0');bg.addColorStop(.7,'#f8efd6');bg.addColorStop(1,'#ead9b0');g.fillStyle=bg;g.fillRect(0,0,1200,630);
  // 地紋
  const rose=(x,y,R,a,b,n,col,w)=>{g.strokeStyle=col;g.lineWidth=w;for(let k=0;k<n;k++){g.beginPath();for(let i=0;i<=240;i++){const t=i/240*TAU,r=R*(a+b*Math.sin(t*12+k/n*TAU));g[i?'lineTo':'moveTo'](x+Math.cos(t)*r,y+Math.sin(t)*r)}g.stroke()}};
@@ -871,13 +871,13 @@ function cert(o){const c=mkc(1200,630),g=c.getContext('2d'),deg=degree(o.score==
  const nm=(o.name||'').trim()||'この学位記を持つ人',nf=/^[\x20-\x7e]+$/.test(nm)?'66px ReizoScript,'+SERIF:'700 52px '+MIN;g.font=nf;const nw=Math.min(600,g.measureText(nm).width);tx(nm,576,240,nf,INK,600);tx('殿',576+nw/2+18,240,'700 36px '+MIN,INK,60,'left');g.fillStyle=GD;g.fillRect(230,256,740,2);
  tx(deg[2],600,366,'700 '+(deg[2].length>6?88:104)+'px '+MIN,'#8e1c1b',960);tx(deg[1],600,430,'54px ReizoDiploma,'+SERIF,'#8e1c1b',900);
  tx('P. Pear',225,530,'46px ReizoScript,cursive');g.fillStyle=INK;g.fillRect(100,541,250,1.5);tx('学長　洋なし（元クマ）',225,566,'600 20px '+MIN);
- tx(o.ms?'タイム　'+mmss(o.ms):'10問・300点満点',625,526,'700 32px '+MIN);tx('冷蔵庫にHELLと書いてある',625,563,'700 26px '+MIN);
+ tx(o.ms?'タイム　'+mmss(o.ms):'10問・500点満点',625,526,'700 32px '+MIN);tx('冷蔵庫にHELLと書いてある',625,563,'700 26px '+MIN);
  // 金の印章に点数
  const X0=985,Y0=492;g.fillStyle='#b3262a';for(const s of[-1,1]){g.save();g.translate(X0+s*24,Y0+30);g.rotate(-s*.2);g.beginPath();g.moveTo(-21,0);g.lineTo(21,0);g.lineTo(21,74);g.lineTo(0,58);g.lineTo(-21,74);g.fill();g.restore();g.fillStyle='#8e1c1b'}
  const gd=g.createLinearGradient(X0-80,Y0-80,X0+80,Y0+80);gd.addColorStop(0,'#f8de8c');gd.addColorStop(.45,'#d9a932');gd.addColorStop(.6,'#f3d476');gd.addColorStop(1,'#a8781a');g.fillStyle='rgba(60,40,0,.28)';g.beginPath();g.arc(X0+3,Y0+5,80,0,TAU);g.fill();g.fillStyle=gd;g.beginPath();for(let i=0;i<=72;i++){const r=i%2?83:75,a=i/72*TAU;g.lineTo(X0+Math.cos(a)*r,Y0+Math.sin(a)*r)}g.fill();
  g.strokeStyle='#8a6114';g.lineWidth=2;for(const r of[67,62]){g.beginPath();g.arc(X0,Y0,r,0,TAU);g.stroke()}tx(o.score==null?'?':''+o.score,X0,Y0+19,'700 62px '+SERIF,'#5d3f08',112);tx('点',X0,Y0+46,'700 24px '+MIN,'#5d3f08');tx('★ ★ ★',X0,Y0-35,'14px '+SERIF,'#5d3f08');return c}
 function rankP(back){panel('<h2>単語力検定</h2><div id="rkB"></div><button class="btn pri" id="pEx" type="button">単語力検定を受ける</button><button class="btn sub" id="pB" type="button">もどる</button>');nav();on('pB',back);rankTo($('rkB'))}
-function examP(){const n=sv.e3;panel('<h2><small>10問で、文字の学位が決まる</small>単語力検定</h2><p>1文字を<b>間に入れる</b>か、<b>入れ替える</b>か。<br>クマ（BEAR）に P なら、入れ替えて洋なし（PEAR）。D なら、うしろに入れてひげ（BEARD）。</p><p>早く、まちがえずに変えるほど高得点。1問30点、300点満点。同点なら、タイムの短いほうが上。</p>'+(n>=0?'<p>最高　'+n+'点　'+degree(n)[2]+(sv.m3?'　'+mmss(sv.m3):'')+'</p>':'')+'<button class="btn pri" id="pGo" type="button">受ける</button>'+(RANK?'<button class="btn" id="rkV" type="button">全国ランキング</button>':'')+nav('st'));on('pGo',()=>start(-2));on('rkV',()=>rankP(examP));nav();fonts()}
+function examP(){const n=sv.e3;panel('<h2><small>10問で、文字の学位が決まる</small>単語力検定</h2><p>1文字を<b>間に入れる</b>か、<b>入れ替える</b>か。<br>クマ（BEAR）に P なら、入れ替えて洋なし（PEAR）。D なら、うしろに入れてひげ（BEARD）。</p><p>早く、まちがえずに変えるほど高得点。1問50点、500点満点。同点なら、タイムの短いほうが上。</p>'+(n>=0?'<p>最高　'+n+'点　'+degree(n)[2]+(sv.m3?'　'+mmss(sv.m3):'')+'</p>':'')+'<button class="btn pri" id="pGo" type="button">受ける</button>'+(RANK?'<button class="btn" id="rkV" type="button">全国ランキング</button>':'')+nav('st'));on('pGo',()=>start(-2));on('rkV',()=>rankP(examP));nav();fonts()}
 async function graduate(my){const n=G.score(),ms=Math.round(G.ms),best=n>(sv.e3==null?-1:sv.e3)||(n===sv.e3&&ms<(sv.m3||1e9)),d=degree(n),o={name:sv.name||'',score:n,ms};if(best){sv.e3=n;sv.m3=ms}save();await fonts();if(my!==run)return;
  panel('<h2><small>単語力検定'+(best?'　自己ベスト':'')+'</small>'+n+'点　'+d[2]+'</h2><p class="cond">タイム　'+mmss(ms)+'</p><img id="ctI" alt="学位記"><label class="nm">学位記に入れる名前<input id="ctN" maxlength="16" autocomplete="off" placeholder="なくてもOK"></label><button class="btn pri" id="pS" type="button">学位記をXでシェア</button>'+(RANK&&n?'<div id="rkB"><button class="btn" id="rkG" type="button">全国ランキングに登録</button><p class="cond">名前・点数・タイムが、だれでも見られるようになります。本名は入れないでください。</p></div>':'')+'<div class="two"><button class="btn" id="pR" type="button">もう一度受ける</button><button class="btn sub" id="pSt" type="button">練習ステージ</button></div><button class="btn" id="pT" type="button">HOME</button>'+more+(G.log.length?'<ul class="eqs" style="margin-top:16px">'+G.log.map(x=>li(x).replace('</b>','<small>　'+x.pt+'点</small></b>')).join('')+'</ul>':'')+missed());
  const text='単語力検定、'+n+'点（'+mmss(ms)+'）。\n'+d[2]+'（'+d[1]+'）になりました。';
