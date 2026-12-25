@@ -1,0 +1,4 @@
+/* 難易度の表。node tests/balance.js [腕前=slow,casual,mid] [種の数=1] [周回=3]  並列に回す */
+const { fork } = require('child_process'), a = process.argv.slice(2);
+if (a[0] === '--w') { const K = require('./load.js'), { play } = require('./bot.js'), M = K.newMeta(); for (let r = 0; r < +a[3]; r++) { const R = play(M, process.env.SITE || 'arcadia', +a[2] + r, a[1]); console.log(`${a[1]}\t${r + 1}周目\t${K.RANKS[R.rank][0]}\t${R.n}人\t快適${R.c}\t${R.score}点\t図面${Object.keys(M.un).length}(+${R.newUn.length})\t${R.title}`); } }
+else { const q = []; for (const p of (a[0] || 'slow,casual,mid').split(',')) for (let i = 0; i < +(a[1] || 1); i++) q.push([p, i * 1000 + 7]); let n = 0; const go = () => { while (n < require('os').cpus().length && q.length) { n++; const [p, s] = q.shift(); fork(__filename, ['--w', p, s, a[2] || 3]).on('exit', () => { n--; go(); }); } }; go(); }
