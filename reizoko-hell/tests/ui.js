@@ -49,6 +49,13 @@ const { chromium } = require('playwright'), path = require('path'), out = proces
     let low = 1e9; for (const [st, w] of await p.evaluate(() => { const L = TT.PIN; return Object.keys(L).filter(w => w !== 'HELL').sort((a, b) => (L[b] + TT.W[b].j).length - (L[a] + TT.W[a].j).length).slice(0, 8).concat('POND').map(w => [-1, w]); })) { await p.evaluate(w => { TT.start(-1, 1); TT.force(w); }, w); await p.waitForTimeout(700); if (w === 'POND' && out) await p.screenshot({ path: out + '/x-pond.png' }); const g = await gap(); low = Math.min(low, g[0]); ok(g[0] >= 0 && g[1] >= 0, 'X 重なり ' + g); }
     if (out) { await p.evaluate(() => { TT.sv.intro = 1; TT.title(); }); await p.waitForTimeout(400); await p.screenshot({ path: out + '/x-home.png' }); console.log('X 文とのすきま', Math.round(low)); }
   } catch (e) { ok(0, 'X ' + e.message.split('\n')[0]); } })();
+  // 練習のシェア：文も画像も HELL→HELLO でそろえ、解いた問題は出さない
+  const shr = (async () => { try {
+    const c = await b.newContext({ viewport: { width: 1000, height: 700 } }), p = await c.newPage(); p.setDefaultTimeout(9000); p.on('pageerror', e => ok(0, 'S ' + e.message)); await p.route(/googlesyndication|googletagmanager/, r => r.abort());
+    await p.goto('file://' + path.resolve(__dirname, '../index.html') + '#test'); await p.waitForTimeout(300);
+    for (const [st, over, life, want] of [[7, 'win', 3, 'ステージ8 クリア ★★★'], [8, 'lose', 0, 'ステージ9に挑戦中'], [-1, 'lose', 0, '夜ふかし 5回'], [39, 'win', 3, '全40ステージ クリア']]) { const r = await p.evaluate(async ([st, over, life]) => { TT.start(st, 1); Object.assign(TT.G, { over, life, n: 5 }); const s = TT.prep(); await s.wait; const u = await new Promise(k => { const f = new FileReader; f.onload = () => k(f.result); f.readAsDataURL(s.blob); }); return { t: s.text, u }; }, [st, over, life]);
+      ok(r.t === '冷蔵庫のHELLを、1文字でHELLOにした。\n' + want, 'シェア文 ' + r.t); if (out && st === 7) { require('fs').writeFileSync(out + '/share.png', Buffer.from(r.u.split(',')[1], 'base64')); console.log(r.t); } }
+  } catch (e) { ok(0, 'S ' + e.message.split('\n')[0]); } })();
   // 単語力検定：シェアのリンクから入り、10問解いて、名前入りの学位記をシェアするところまで
   const exam = (async () => { try {
     const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }), p = await c.newPage(); p.setDefaultTimeout(9000); p.on('pageerror', e => ok(0, '検定 ' + e.message)); await p.route(/googlesyndication|googletagmanager/, r => r.abort());
@@ -62,5 +69,5 @@ const { chromium } = require('playwright'), path = require('path'), out = proces
     await p.evaluate(() => { const m = window.matchMedia; window.matchMedia = q => /coarse/.test(q) ? { matches: true } : m.call(window, q); navigator.canShare = () => true; navigator.share = async d => { window.__s = d; }; window.__old = document.getElementById('ctI').src; });
     await p.fill('#ctN', '山田 花子'); await p.click('#pS'); await p.waitForFunction(() => window.__s); ok(await p.evaluate(() => __s.files.length === 1 && __s.files[0].type === 'image/png' && __s.files[0].size > 50000 && /単語力検定/.test(__s.text) && document.getElementById('ctI').src !== __old), 'スマホの画像つきシェア'); if (out) await p.screenshot({ path: out + '/ex-3.png' });
   } catch (e) { ok(0, '検定 ' + e.message.split('\n')[0]); } })();
-  await Promise.all([play, nav, xapp, exam]); await b.close(); console.log(ng ? 'NG ' + ng : 'OK'); process.exit(ng ? 1 : 0);
+  await Promise.all([play, nav, xapp, shr, exam]); await b.close(); console.log(ng ? 'NG ' + ng : 'OK'); process.exit(ng ? 1 : 0);
 })();
