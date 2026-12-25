@@ -1,31 +1,22 @@
-// node reizoko-hell/tests/bot.js … ルール部分だけを取り出して自動プレイし、難しさと、進めなくなる場面がないかを見る
+// node reizoko-hell/tests/bot.js … ルール部分だけを取り出し、必ず解けることと、辞書のつながりを確かめる
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
-const src = html.slice(html.indexOf('/*LOGIC*/'), html.indexOf('/*/LOGIC*/'));
-const { Game, STAGES, W, POOL, SRC, recipes, FAM, AZ, PL } = new Function(src + ';return{Game,STAGES,W,POOL,SRC,recipes,FAM,AZ,PL}')();
+const { Game, STAGES, LAST, W, PIN, POOL, goods, ways, put } = new Function(html.slice(html.indexOf('/*LOGIC*/'), html.indexOf('/*/LOGIC*/')) + ';return{Game,STAGES,LAST,W,PIN,POOL,goods,ways,put}')();
 let ng = 0; const ok = (c, m) => { if (!c) { ng++; console.log('NG', m); } };
-for (const c of AZ) ok(FAM[c], c + ' の当たりかたがない');
-for (const w of STAGES.flatMap(s => [...s.q.split(' '), s.b]).concat(POOL)) if (w) { ok(W[w] && W[w].f === '-', w + ' が悪い言葉になっていない'); ok(w === 'STARTLING' || w.length < 8, w + ' が長い'); }
-{ // 手で決めた手順
-  const g = new Game(0, 1), w = g.words[0]; ok(g.hand[0].c === 'I', '最初の手札'); g.throwAt(0, w.x + 3); ok(g.conv[0].to === 'MONEY', 'MONKEY−K');
-  const h = new Game(1, 1); h.words = []; const b = h.put('BEAR', 3); h.hand = h.mk('SDTIO'); h.insertAt(0, b, 4); ok(h.words.filter(x => h.str(x) === 'BEAR').length === 2, 'Sでふえる');
-  h.insertAt(h.hand.findIndex(l => l.c === 'D'), b, 4); ok(h.conv.some(c => c.to === 'BEARD'), 'BEAR+D');
-  const z = new Game(9, 1), s = z.words[0]; z.hand = z.mk('TIIII'); z.throwAt(0, s.x + 4); ok(z.str(s) === 'STARTLING', '最終ボスはまとめてはがれない');
-}
-function run(st, skill, seed) {
-  const g = new Game(st, seed); let r = seed * 7919 % 2147483647, n = 0; const R = () => (r = r * 16807 % 2147483647) / 2147483647;
-  while (!g.over && n++ < 300) {
-    const m = g.moves(); if (!m.length) { g.redraw(); continue; }
-    const th = m.filter(x => x.k === 'th' && x.v < 95), c = R() < skill || !th.length ? m[0] : th[R() * Math.min(8, th.length) | 0];
-    c.k === 'in' ? g.insertAt(c.hi, c.w, c.g) : g.throwAt(c.hi, c.c);
-    const rows = g.words.map(w => w.r); ok(new Set(rows).size === rows.length, '同じ段に2語'); for (const w of g.words) ok(w.x >= 0 && w.x + w.ls.length <= 9, 'はみ出し');
+for (const w of STAGES.flatMap(s => s.q.split(' ')).filter(Boolean)) ok(PIN[w], w + ' のピンチの文がない');
+for (const w of POOL) { ok(W[w] && W[w].bad, w + ' が悪い言葉になっていない'); ok(PIN[w].includes('◯'), w + ' の文に◯がない'); ok(goods(w).length, w + ' を変えられない'); }
+for (let i = 1; i < LAST.length; i++) { const [c, to] = LAST[i], from = LAST[i - 1][1]; ok([...Array(from.length + 1)].some((_, k) => put(from, { k: 'in', c, i: k }) === to) && W[to], from + '→' + to); }
+let deals = 0, two = 0, sw = 0, bad = 0;
+for (let st = -1; st < 9; st++) for (let seed = 1; seed <= 40; seed++) {
+  const g = new Game(st, seed); let r = seed * 7919; const R = () => (r = r * 16807 % 2147483647) / 2147483647; let n = 0;
+  while (!g.over && n++ < 60) {
+    const a = g.answers(); deals++; ok(a.length, `解けない ${g.word} [${g.hand.map(h => h.c)}]`); ok(new Set(g.hand.map(h => h.c)).size === g.hand.length, '同じ文字の手札');
+    if (new Set(a.map(x => x.c)).size > 1) two++;
+    const b = ways(g.word).filter(w => w.bad && goods(w.to).length && g.hand.some(h => h.c === w.c)), x = b.length && R() < .3 ? b[0] : a[R() * a.length | 0]; if (!x) break; if (x.k === 'sw') sw++;
+    const e = g.play({ k: x.k, i: x.i, c: x.c }); ok(e.t === (x.bad ? 'bad' : 'good'), '結果がちがう ' + e.from + e.to); if (e.t === 'bad') bad++; else g.step();
   }
-  ok(g.over, `終わらない ステージ${st + 1} seed${seed}`); return g;
+  if (st >= 0) ok(g.over === 'win' && g.log.length === g.total, `ステージ${st + 1} が終わらない`);
 }
-console.log('うまさ | ステージ1〜10の勝率(%) | 夜ふかし：進んだ手数/点（中央値）');
-for (const sk of [1, .5, .15, 0]) {
-  const l = STAGES.map((_, s) => { let w = 0; for (let i = 1; i <= 24; i++) w += run(s, sk, i * 31 + s).over === 'win'; return Math.round(w / 24 * 100); });
-  const e = []; for (let i = 1; i <= 9; i++) { const g = run(-1, sk, i); e.push([g.turn, g.score]); } e.sort((a, b) => a[1] - b[1]);
-  if (sk === 1) ok(l.every(x => x === 100), 'うまい人が負ける'); console.log(sk, '|', l.join(' '), '|', e[4].join('/'));
-}
-console.log('単語', Object.keys(W).length, ' ことば帳', SRC.reduce((a, s) => a + recipes(s).length, 0), ng ? 'NG ' + ng : 'OK'); process.exit(ng ? 1 : 0);
+{ const g = new Game(2, 1); for (let i = 0; i < 3; i++) { g.miss(); if (!g.over) g.step(); } ok(g.over === 'lose', '3回で終わる'); const h = new Game(0, 1); ok(h.play({ k: 'in', i: 4, c: 'S' }).t === 'plural', '複数形'); ok(h.play({ k: 'sw', i: 0, c: 'P' }).to === 'PEAR', 'PEAR'); }
+console.log(`手札 ${deals} 回：正解が2文字以上 ${Math.round(two / deals * 100)}%、入れ替え ${Math.round(sw / deals * 100)}%、べつのピンチ ${bad} 回`);
+console.log('単語', Object.keys(W).length, ' ピンチ', POOL.length, ' ことば帳', POOL.reduce((a, s) => a + goods(s).length, 0), ng ? 'NG ' + ng : 'OK'); process.exit(ng ? 1 : 0);

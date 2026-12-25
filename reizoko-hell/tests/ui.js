@@ -1,28 +1,29 @@
-// node reizoko-hell/tests/ui.js [保存先] … スマホ（本物のタッチ）とPCで、題名の画面から最初の数手までを操作する
+// node reizoko-hell/tests/ui.js [保存先] … スマホ（本物のタッチ）とPCで、題名の画面からステージ1の終わりまで操作する
 const { chromium } = require('playwright'), path = require('path'), out = process.argv[2];
 (async () => {
   const b = await chromium.launch(); let ng = 0; const ok = (c, m) => { if (!c) { ng++; console.log('NG', m); } };
   await Promise.all([['sp', 390, 844, true], ['se', 375, 600, true], ['pc', 1280, 720, false]].map(async ([n, w, h, touch]) => {
-    const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 2 : 1 }), p = await c.newPage(); p.setDefaultTimeout(9000);
-    p.on('pageerror', e => ok(0, n + ' ' + e.message)); await p.route(/googlesyndication|googletagmanager/, r => r.abort());
-    await p.goto('file://' + path.resolve(__dirname, '../index.html') + '#test'); await p.waitForTimeout(500);
-    const cdp = await c.newCDPSession(p), LS = await p.evaluate(() => TT.LS);
-    const drag = async (a, t, shot) => { // タッチでは文字が指より上に出るので、そのぶん下をさわる
-      if (!touch) { await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.mouse.move(t.x, t.y, { steps: 6 }); if (shot && out) await p.screenshot({ path: `${out}/${n}-${shot}.png` }); await p.mouse.up(); return; }
-      const up = await p.evaluate(() => TT.LS * .95), ev = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-      await ev('touchStart', a.x, a.y); for (let i = 1; i <= 6; i++) await ev('touchMove', a.x + (t.x - a.x) * i / 6, a.y + (t.y + up - a.y) * i / 6); await p.waitForTimeout(120); if (shot && out) await p.screenshot({ path: `${out}/${n}-${shot}.png` }); await ev('touchEnd');
-    };
-    const idle = () => p.waitForFunction(() => !TT.busy);
-    if (out) await p.screenshot({ path: `${out}/${n}-title.png` });
-    await drag(await p.evaluate(() => ({ x: TT.slotX(0), y: TT.slotY() })), await p.evaluate(() => { const w = TT.G.words[0]; return { x: TT.colX(w.x + 4), y: TT.rowY(w.r) }; }), 'O');
-    await p.click('#pGo'); ok(await p.evaluate(() => TT.sv.dict['HELL>HELLO']), n + ' HELL+O'); await p.waitForTimeout(300);
-    await drag(await p.evaluate(() => ({ x: TT.slotX(0), y: TT.slotY() })), await p.evaluate(() => { const w = TT.G.words[0]; return { x: TT.colX(w.x + 3), y: TT.rowY(w.r + 1.3) }; }), 'I');
-    await p.waitForTimeout(150); await idle(); ok(await p.evaluate(() => TT.G.conv[0] && TT.G.conv[0].to === 'MONEY'), n + ' MONKEY−K');
-    // 押してから押す操作（ドラッグなし）で、足す
-    await p.waitForTimeout(700); const q = await p.evaluate(() => { const g = TT.G, m = g.moves().find(m => m.k === 'in'); return m && { a: { x: TT.slotX(m.hi), y: TT.slotY() }, b: { x: TT.colX(m.w.x + m.g) - TT.cell / 2, y: TT.rowY(m.w.r) + (matchMedia('(pointer:coarse)').matches ? TT.LS * .95 : 0) } }; });
-    if (q) { const tap = t => touch ? p.touchscreen.tap(t.x, t.y) : p.mouse.click(t.x, t.y); await tap(q.a); await p.waitForTimeout(120); await tap(q.b); await p.waitForTimeout(150); await idle(); ok(await p.evaluate(() => TT.G.conv.length === 2), n + ' 押して足す'); } else ok(0, n + ' 足せる手がない');
-    if (out) { await p.waitForTimeout(300); await p.screenshot({ path: `${out}/${n}-play.png` }); }
-    ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), n + ' 横にはみ出し');
+    try {
+      const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 2 : 1 }), p = await c.newPage(); p.setDefaultTimeout(9000);
+      p.on('pageerror', e => ok(0, n + ' ' + e.message)); await p.route(/googlesyndication|googletagmanager/, r => r.abort());
+      await p.goto('file://' + path.resolve(__dirname, '../index.html') + '#test'); await p.waitForTimeout(500); const cdp = await c.newCDPSession(p), shot = k => out && p.screenshot({ path: `${out}/${n}-${k}.png` });
+      // 文字 ch を、k（in=間に入れる / sw=入れ替える）の i 番目へ。タッチでは文字が指より上に出るので、そのぶん下をさわる
+      const pos = (ch, k, i) => p.evaluate(([ch, k, i]) => { const m = TT.ls.length, up = matchMedia('(pointer:coarse)').matches ? TT.LS * .75 : 0; return { a: { x: TT.slotX(TT.hand.findIndex(l => l.c === ch)), y: TT.slotY() }, b: { x: Math.min(innerWidth - 3, k === 'sw' ? TT.colX(i) : TT.lx0(m) + TT.cellW(m) * i), y: TT.wy + up } }; }, [ch, k, i]);
+      const drag = async (q, name) => {
+        if (!touch) { await p.mouse.move(q.a.x, q.a.y); await p.mouse.down(); await p.mouse.move(q.b.x, q.b.y, { steps: 6 }); await p.waitForTimeout(200); if (name) await shot(name); return p.mouse.up(); }
+        const ev = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }); await ev('touchStart', q.a.x, q.a.y); for (let i = 1; i <= 6; i++) await ev('touchMove', q.a.x + (q.b.x - q.a.x) * i / 6, q.a.y + (q.b.y - q.a.y) * i / 6); await p.waitForTimeout(200); if (name) await shot(name); await ev('touchEnd');
+      };
+      const tap = t => touch ? p.touchscreen.tap(t.x, t.y) : p.mouse.click(t.x, t.y), ready = () => p.waitForFunction(() => !TT.busy && TT.hand.length && TT.G && !TT.G.over);
+      await shot('title'); await drag(await pos('O', 'in', 4)); await p.click('#pGo'); await ready(); await p.waitForTimeout(700);
+      await drag(await pos('P', 'sw', 0), 'swap'); await p.waitForTimeout(300); ok(await p.evaluate(() => TT.G.log[0] && TT.G.log[0].to === 'PEAR'), n + ' BEAR→PEAR');
+      for (let i = 1; i < 5; i++) {
+        await p.waitForFunction(i => TT.G.n === i && !TT.busy && TT.hand.length, i); await p.waitForTimeout(700); const a = await p.evaluate(() => { const a = TT.G.answers()[0]; return { k: a.k, i: a.i, c: a.c, to: a.to }; }), q = await pos(a.c, a.k, a.i);
+        if (i % 2) { await tap(q.a); await p.waitForTimeout(100); await tap(q.b); } else await drag(q); await p.waitForTimeout(250); ok(await p.evaluate(([i, to]) => TT.G.log[i] && TT.G.log[i].to === to, [i, a.to]), `${n} ${i + 1}問目 ${a.to}`); // 押して置く／運ぶ を交互に
+      }
+      await p.waitForSelector('#pN'); await p.waitForTimeout(200); await shot('win'); ok(await p.evaluate(() => TT.sv.clear === 1 && TT.sv.star[0] === 3), n + ' クリアの記録'); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), n + ' 横にはみ出し');
+      // 時間切れ3回で終わる
+      await p.evaluate(() => TT.start(8)); for (let i = 0; i < 3; i++) { await ready(); await p.evaluate(() => { TT.G.t = .999; }); await p.waitForFunction(k => TT.G.life === k, 2 - i); } await p.waitForSelector('#pR'); await shot('lose');
+    } catch (e) { ok(0, n + ' ' + e.message.split('\n')[0]); }
   }));
   await b.close(); console.log(ng ? 'NG ' + ng : 'OK'); process.exit(ng ? 1 : 0);
 })();
