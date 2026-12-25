@@ -34,7 +34,8 @@ a{color:inherit}
 #act.wait{background:#2b2840;color:#b9b2cf}
 #act.late{background:#6d2030}
 #act.go,#act.rush{background:var(--aw);color:var(--ink)}
-#mute{position:fixed;right:10px;top:max(8px,env(safe-area-inset-top));z-index:9;min-width:44px;height:36px;padding:0 8px;border:0;background:rgba(20,18,31,.6);color:var(--paper);font-size:12px;font-weight:700}
+#home{left:10px}#mute{right:10px}
+#home,#mute{position:fixed;top:max(8px,env(safe-area-inset-top));z-index:9;min-width:44px;height:36px;padding:0 8px;border:0;background:rgba(20,18,31,.6);color:var(--paper);font-size:12px;font-weight:700}
 .scr{position:fixed;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;z-index:5}
 .in{margin:auto;width:min(440px,100%);padding:52px 20px calc(var(--bot) + 14px)}
 #title{background:linear-gradient(180deg,rgba(20,18,31,.05) 0,rgba(20,18,31,.35) 34%,rgba(20,18,31,.93) 56%)}
@@ -110,6 +111,7 @@ h1 em{font-style:normal;color:var(--aw)}
 </head>
 <body>
 <canvas id="cv" aria-label="ゲーム画面"></canvas>
+<button id="home" type="button" hidden>HOME</button>
 <button id="mute" type="button" aria-pressed="false">音 ON</button>
 <button id="act" type="button" hidden></button>
 
@@ -141,30 +143,30 @@ const HAIR=[['金','#ffc21a'],['紅','#ff4a3d'],['蒼','#39b8ff'],['翠','#35d98
 
 /* ================= 台本 =================
    thr=覚醒に必要なHP（これ以下）  vis=攻撃予告が何秒先まで見えるか  gap=攻撃の間隔
-   w=弱中強の出やすさ  talk=語りの出やすさ  feint=寸止め  hide=？  win=成功できる時間の下限（秒） */
+   w=弱中強の出やすさ  talk=語りの出やすさ  feint=寸止め  hide=？  win〜max=成功できる時間の幅（秒） */
 const EPS=[
- {t:'放課後、河川敷にて',foe:'番長・岩倉',k:'bancho',bg:0,thr:45,vis:4.6,gap:[.95,1.35],w:[4,4,1],talk:0,feint:0,hide:0,win:2,
+ {t:'放課後、河川敷にて',foe:'番長・岩倉',k:'bancho',bg:0,thr:32,vis:3.2,gap:[.7,1.05],w:[4,4,1],talk:0,feint:0,hide:0,win:1.2,max:2.6,
   open:'「おい。俺の土手で弁当食ってんじゃねえ」',taunt:['「立てよ、弁当野郎」','「まだ寝るには早えぞ」'],
   mem:['母さんの声「お弁当、持った？」','母さんの声「今日は唐揚げよ」','……まだ、食べてない。'],fin:'「唐揚げの、かたきだ」',
   pre:'川に落ちた番長。その番長を倒した男に、闇の軍勢が目をつけた。早い。',sub:'弁当を守りきった。'},
- {t:'四天王、最弱',foe:'四天王 ゲルド',k:'geld',bg:1,thr:35,vis:4.6,gap:[.75,1.15],w:[3,4,2],talk:.26,feint:0,hide:0,win:1.5,
+ {t:'四天王、最弱',foe:'四天王 ゲルド',k:'geld',bg:1,thr:25,vis:2.6,gap:[.52,.86],w:[3,4,2],talk:.22,feint:0,hide:0,win:.9,max:1.9,
   open:'「ククク……我は四天王の中でも最弱」',taunt:['「冥土の土産に教えてやろう」','「なぜ我が最弱か、聞きたいか」','「あれは三百年前のこと……」'],
   mem:['師匠の声「お前に才能はない」','師匠の声「運もない」','師匠の声「だが、声はでかい」'],fin:'「うおおおおお！！（でかい）」',
   pre:'四天王の残り3人は、相談のうえ辞退した。そして雨の屋上に、あの男が立つ。',sub:'残りの四天王は、相談のうえ辞退した。'},
- {t:'雨の屋上',foe:'宿敵・氷室',k:'himuro',bg:2,thr:28,vis:3.9,gap:[.32,.8],w:[8,2,1],talk:.1,feint:0,hide:0,win:1.1,
+ {t:'雨の屋上',foe:'宿敵・氷室',k:'himuro',bg:2,thr:22,vis:2.3,gap:[.26,.58],w:[8,3,1],talk:.1,feint:0,hide:0,win:.8,max:1.6,
   open:'「弱くなったな。……あの日の約束も忘れたか」',taunt:['「遅い」','「それが、お前の答えか」'],
   mem:['幼い氷室「大きくなったらさ」','幼い氷室「どっちが先に」','幼い氷室「犬を飼うか、勝負だ」'],fin:'「俺は、もう飼ってる！！」',
   pre:'氷室は泣いた。犬を見せる約束をした。その帰り道、師匠が闇に堕ちていた。',sub:'今度、犬を見せる約束をした。'},
- {t:'師、堕つ',foe:'闇の師匠',k:'shisho',bg:3,thr:24,vis:3.2,gap:[.6,1.1],w:[3,4,2],talk:.12,feint:.24,hide:0,win:1,
+ {t:'師、堕つ',foe:'闇の師匠',k:'shisho',bg:3,thr:20,vis:2.1,gap:[.5,.92],w:[3,4,2],talk:.12,feint:.24,hide:0,win:.75,max:1.6,
   open:'「修行は終わりじゃ。……月謝も未納じゃ」',taunt:['「目に頼るな」','「甘い」'],stop:'「……寸止めじゃ」',
   mem:['いつかの師匠「わしを超えてゆけ」','いつかの師匠「あと、月謝は」','いつかの師匠「月末までにな」'],fin:'「今月ぶん、だあああ！！」',
   pre:'師匠は光を取り戻した。月謝は取り戻せなかった。空が割れる。最終回。',sub:'月謝は、分割になった。'},
- {t:'最終回',foe:'魔王ゼルヴ',k:'maou',bg:4,thr:15,vis:2.9,gap:[.44,.88],w:[3,4,3],talk:.12,feint:.14,hide:.26,win:.7,
+ {t:'最終回',foe:'魔王ゼルヴ',k:'maou',bg:4,thr:18,vis:2,gap:[.42,.8],w:[3,4,3],talk:.12,feint:.14,hide:.2,win:.7,max:1.6,
   open:'「人間よ。最終回まで、よくぞ続いた」',taunt:['「絶望せよ」','「尺は、まだある」','「お前の仲間は、もういない」'],stop:'「……フッ」',
   mem:['番長の声「立てよ、弁当野郎！」','氷室の声「犬が待ってるぞ！」','みんなの声「立て、{n}！！」'],fin:'「みんなの声が……聞こえた！！」',
   pre:'',sub:'世界は救われた。お弁当は、唐揚げだった。'},
  // 裏ボス。最終回のあとにだけ出る。redo=攻撃が描き直される確率（RE 秒より先は下書きで、変わることがある）
- {t:'作者、あらわる',foe:'裏ボス・作者',k:'sakusha',bg:5,thr:12,vis:4.6,gap:[.42,.8],w:[4,4,2],talk:.1,feint:.16,hide:0,redo:.6,win:.6,
+ {t:'作者、あらわる',foe:'裏ボス・作者',k:'sakusha',bg:5,thr:12,vis:3.6,gap:[.28,.58],w:[4,4,3],talk:.1,feint:.16,hide:.4,redo:.6,win:.55,max:1.1,
   open:'「おい。最終回のあとに、勝手に動くな」',taunt:['「待て。いま、ネームを切っている」','「編集から電話だ。……出ない」','「ここ、トーン貼っといて」'],stop:'「……いまのコマ、ボツ」',redoL:['「そこ、描き直し」','「いや、こうだな」','「締切？ 知らん」'],
   mem:['いつかの作者「主人公、どうしよう」','いつかの作者「弱くて、声がでかくて」','いつかの作者「……うん。こいつ、好きだな」'],fin:'「俺の続きは、俺が描く！！」',
   pre:'',sub:'作者は、床で寝ている。3日ぶりだという。'}];
@@ -185,8 +187,8 @@ function makePlan(E){
       hp-=e.d;ev.push(e);last=k;t+=rnd(...E.gap)+(k==='l'?.25:0);
     }
     const w=okWindow(ev,E.thr);
-    if(w.dur>bw&&w.from>5){bw=w.dur;best=ev}
-    if(w.dur>=E.win&&w.from>5.5)return ev;
+    if(w.dur>bw&&w.dur<=E.max&&w.from>5){bw=w.dur;best=ev}
+    if(w.dur>=E.win&&w.dur<=E.max&&w.from>5.5)return ev;
   }
   return best;
 }
@@ -612,8 +614,8 @@ function say(s,c,d){sub={s:s.replace('{n}',G.name),c,t:d||2.2}}
 function to(st){G.st=st;G.t=0}
 function btn(cls,a,b){const e=$('act');e.className=cls;e.innerHTML=`${a}<small>${b}</small>`;e.hidden=false}
 function startEp(i){
-  G.ep=i;const E=G.E=EPS[i];hero=new Fig('hero');foe=new Fig(E.k);G.act=null;G.lastHit=0;G.did2=G.did3=0;fx=[];sub=null;G.plan=makePlan(E);G.hp=100;G.show=100;G.time=0;G.press=-1;G.idx=0;G.taps=0;G.dmg=0;G.guts=false;G.beat=0;G.lt=0;G.cause='';G.bk='';CAM=1;
-  $('title').hidden=$('res').hidden=true;$('act').hidden=true;music(null);to('card');track('kakusei_start',{ep:i+1})
+  G.ep=i;G.help=i===0&&!cleared();const E=G.E=EPS[i];hero=new Fig('hero');foe=new Fig(E.k);G.act=null;G.lastHit=0;G.did2=G.did3=0;fx=[];sub=null;G.plan=makePlan(E);G.hp=100;G.show=100;G.time=0;G.press=-1;G.idx=0;G.taps=0;G.dmg=0;G.guts=false;G.beat=0;G.lt=0;G.cause='';G.bk='';CAM=1;
+  $('home').hidden=false;$('title').hidden=$('res').hidden=true;$('act').hidden=true;music(null);to('card');track('kakusei_start',{ep:i+1})
 }
 function press(){
   if(G.st==='card'&&G.t>.5){to('fight');begin();return}
@@ -704,7 +706,7 @@ function draw(){
 function forecast(){const end=(G.press>=0?G.press:G.time)+3;let h=G.hp;for(let i=G.idx;i<G.plan.length;i++){const e=G.plan[i];if(e.t>end)break;if(!e.talk&&!e.feint)h-=KIND[e.k].v}return h}
 function rr2(x,y,w,h,r,f){X.fillStyle=f;X.beginPath();X.roundRect?X.roundRect(x,y,w,h,r):X.rect(x,y,w,h);X.fill()}
 function hud(E){
-  const[x,w]=laneX(),y=48,now=G.time,zone=G.hp<=E.thr,pressed=G.press>=0,fc=G.ep<2?forecast():null,A=col();
+  const[x,w]=laneX(),y=48,now=G.time,zone=G.hp<=E.thr,pressed=G.press>=0,fc=G.help?forecast():null,A=col();
   rr2(x-6,y-6,w+12,158,8,'rgba(16,13,30,.86)');
   // ── HP ──
   txt(G.name,x+2,y+9,14,PAPER,{a:'left',st:0,mw:w*.42});
@@ -721,8 +723,8 @@ function hud(E){
   if(fc!==null){const a=clamp(at0(fc),bx+3,bx+bw);X.fillStyle='#fff';X.beginPath();X.moveTo(a,by+bh-3);X.lineTo(a-7,by+bh+7);X.lineTo(a+7,by+bh+7);X.fill();if(fc>E.thr||at0(E.thr)-bx>140)txt(fc<=0?'3秒後 0':'3秒後 約'+fc,clamp(a+(fc<=E.thr?20:0),bx+(fc<=E.thr?112:118),bx+bw-30),by+bh+14,13,'#fff',{st:3})}
   txt(String(G.hp),x+w,by+bh/2+1,32,zone?'#ff8a70':PAPER,{a:'right',st:0,mw:54});
   // ── これから来る攻撃 ──
-  const ty=y+76,ly=y+110,T=4.6,L=x+14,lw=w-14,at=t=>L+t/T*lw,mark=pressed?Math.max(0,G.press+3-now):3,mx=at(mark);
-  X.save();X.beginPath();X.roundRect?X.roundRect(x,ly-22,w,44,5):X.rect(x,ly-22,w,44);X.clip();X.fillStyle='#231d38';X.fillRect(x,ly-22,w,44);
+  const ty=y+76,ly=y+110,T=4.6,L=x+14,lw=w-14,at=t=>L+t/T*lw,mark=pressed?Math.max(0,G.press+3-now):3,mx=at(mark),en=Math.min(w,at(Math.max(3,E.vis)+.12)-x);
+  X.save();X.beginPath();X.roundRect?X.roundRect(x,ly-22,en,44,5):X.rect(x,ly-22,en,44);X.clip();X.fillStyle='#231d38';X.fillRect(x,ly-22,w,44);
   X.fillStyle=pressed?A:'#b8322c';X.globalAlpha=pressed?.34:.42;X.fillRect(x,ly-22,mx-x,44);X.globalAlpha=1;
   X.strokeStyle='rgba(255,255,255,.1)';X.lineWidth=1;X.beginPath();for(let q=Math.ceil(now);q<now+T;q++){X.moveTo(at(q-now),ly-22);X.lineTo(at(q-now),ly+22)}X.stroke();
   const talk=(a,b)=>{rr2(a,ly-15,b-a,30,6,'#4f7ad0');const m=clamp((Math.max(a,x)+Math.min(b,x+w))/2,x+26,x+w-26);txt(b-a>74?'語り中は安全':'語り',m,ly+.5,12.5,'#fff',{st:0,mw:Math.max(24,b-a-6)})};
@@ -731,14 +733,14 @@ function hud(E){
     const dr=E.redo&&d>RE,K=KIND[e.re||e.k],pop=e.rt?Math.max(0,1-(now-e.rt)/.3):0,r=(e.hide?16:K.r)*(1+pop*.5),inn=d<=mark;X.globalAlpha=e.feint?.42+.34*Math.sin(clock*22):inn?1:dr?.95:.5;
     // 左（主人公）へ向かう弾
     X.fillStyle=dr?'#d9d4e6':e.hide?'#9d88ea':K.c;X.beginPath();X.moveTo(a-r*1.75,ly);X.lineTo(a-r*.3,ly-r*.95);X.lineTo(a-r*.3,ly+r*.95);X.fill();X.beginPath();X.arc(a,ly,r,0,7);X.fill();X.lineWidth=2.5;X.strokeStyle=INK;if(dr)X.setLineDash([4,3]);X.stroke();X.setLineDash([]);if(pop>0){X.strokeStyle='#fff';X.lineWidth=3;X.globalAlpha=pop;X.beginPath();X.arc(a,ly,r+7*(1-pop),0,7);X.stroke();X.globalAlpha=1}{const lt=dr||K===KIND.s&&!e.hide;txt(e.hide?'？':String(K.v),a,ly+1,e.hide?18:K.r*1.05+1,lt?INK:'#fff',{st:lt?0:3.5})}X.globalAlpha=1}
-  if(E.vis<T){const f=at(E.vis),q=X.createLinearGradient(f-16,0,f+10,0);q.addColorStop(0,'rgba(35,29,56,0)');q.addColorStop(1,'#231d38');X.fillStyle=q;X.fillRect(f-16,ly-22,w,44);if(x+w-f>70)txt('見えない',(f+x+w)/2+4,ly,12,'#8d86ac',{st:0})}
+  if(E.vis<3){const f=at(E.vis),q=X.createLinearGradient(f-10,0,f+6,0);q.addColorStop(0,'rgba(13,11,24,0)');q.addColorStop(1,'#0d0b18');X.fillStyle=q;X.fillRect(f-10,ly-22,w,44);txt('？',(f+x+en)/2+2,ly+1,20,'#8d86ac',{st:0})}
   X.restore();
   X.fillStyle='#ff5a4a';X.fillRect(L-1.5,ly-22,3,44);X.fillStyle=pressed?A:'#fff';X.fillRect(mx-2,ly-25,4,50);
   txt('敵の攻撃',x+2,ty+3,13,PAPER,{a:'left',st:0});txt(E.redo?'点線は下書き（変わる）':'数字は減るHP',x+w-1,ty+3,12,'#b9b2cf',{a:'right',st:0});
   // 3秒ぶんのかっこ
   const cy=ly+31,la=pressed?(mx-x>104?'耐えきれば覚醒':'耐えろ'):'押したら、この3秒ぶんをくらう',c2=pressed?A:'#ff9a8a';X.strokeStyle=c2;X.lineWidth=2;X.font='900 12.5px "Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif';const mid=x+(mx-x)/2,tw=Math.min(X.measureText(la).width,Math.max(44,mx-x-24))/2+5;X.beginPath();X.moveTo(x+1,cy-6);X.lineTo(x+1,cy);if(mid-tw>x+3){X.lineTo(mid-tw,cy);X.moveTo(mid+tw,cy);X.lineTo(mx,cy)}else X.moveTo(mx,cy);X.lineTo(mx,cy-6);X.stroke();txt(la,Math.max(mid,x+30),cy+1,12.5,c2,{st:0,mw:Math.max(44,mx-x-24)});
   // 第1話は、ボタンにも今押した結果を出す
-  if(G.ep===0&&!pressed&&G.st==='fight'){const s=fc<=0?'x':fc<=E.thr?'go':'e',key=s+fc;if(key!==G.bk){G.bk=key;btn(s==='go'?'go':s==='x'?'late':'',s==='go'?'今だ！ 覚醒する':'覚醒する',s==='go'?`3秒後のHPは約${fc}。足りている`:s==='x'?'3秒もたないかもしれない':`3秒後のHPは約${fc}。まだ早い`)}}
+  if(G.help&&!pressed&&G.st==='fight'){const s=fc<=0?'x':fc<=E.thr?'go':'e',key=s+fc;if(key!==G.bk){G.bk=key;btn(s==='go'?'go':s==='x'?'late':'',s==='go'?'今だ！ 覚醒する':'覚醒する',s==='go'?`3秒後のHPは約${fc}。足りている`:s==='x'?'3秒もたないかもしれない':`3秒後のHPは約${fc}。まだ早い`)}}
 }
 const kid=new Fig('hero'),kid2=new Fig('himuro'),mas=new Fig('shisho');
 // 回想の挿絵。原点が中心、横320×縦190の枠に描く
@@ -801,7 +803,7 @@ function vsArt(){const h=H*.3,sl=ez(G.t/.35),m=W/2,d=Math.min(34,W*.07),wd=Math.
 function card(E){X.fillStyle='#0d0b16';X.fillRect(0,0,W,H);vsArt();const q=clamp(G.t/.35,0,1);X.globalAlpha=q;const L=Math.max(24,W/2-300);txt(G.ep===4?'第5話（最終話）':epN(G.ep),L,H*.36,20,PAPER,{a:'left',st:0,min:1});
   const px=Math.min(72,(W-L*2)/E.t.length*.98);txt(E.t,L,H*.36+30+px*.6,px,PAPER,{a:'left',st:0,min:1,mw:W-L-20});X.fillStyle=RED;X.fillRect(L,H*.36+48+px*1.2,Math.min(W-L*2,600)*clamp(G.t/.8,0,1),4);
   txt(`VS ${E.foe}`,L,H*.36+80+px*1.2,18,'#d8d2e8',{a:'left',st:0});
-  const tip=['3秒後のHPが「覚醒ゾーン」に入る瞬間に押せ。0になると普通に死ぬ。','敵が語っている間は、攻撃してこない。','もう予測は出ない。飛んでくる数字を、自分で足せ。','ちらつく攻撃は、寸止め。HPは減らない。','「？」は、5か10か18か、わからない。','下書きの数字は、描き直される。赤い範囲に入れば確定。'][G.ep];txt(tip,L,H*.36+116+px*1.2,15,HAIR[0][1],{a:'left',st:0,mw:W-L-20});X.globalAlpha=1}
+  const tip=['3秒後のHPが「覚醒ゾーン」に入る瞬間に押せ。0になると普通に死ぬ。','もう予測は出ない。数字は自分で足せ。語り中は安全。','3秒先までは見えない。足りないぶんは、勘で補え。','ちらつく攻撃は、寸止め。HPは減らない。','「？」は、5か10か18か、わからない。','点線の下書きは描き直される。赤い範囲に入れば確定。'][G.ep];txt(tip,L,H*.36+116+px*1.2,15,HAIR[0][1],{a:'left',st:0,mw:W-L-20});X.globalAlpha=1}
 let tHero=null;
 function titleArt(c,w,h,t){
   const o=[W,H,S,GY];c.fillStyle='#e5342b';c.fillRect(0,0,w,h);const cx=w*.5,cy=h*.27;
@@ -912,11 +914,11 @@ function finStep(dt){const M=mv(),p=G.t-T0;if(p<0){hero.dx+=(-26-hero.dx)*(1-Mat
 /* ---- 技えらび。選ぶたびに、その場で実演する ---- */
 let keep=null;
 function demo(i){G.wt=i;G.E=EPS[[0,0,2,2,3,1,1,4,5][i]];hero=new Fig('hero');foe=new Fig('bancho');hero.aw=1;hero.set('charge',99);hero.step(1);foe.set('hit1',9);fx=[];sub=null;G.did=0;G.pn=-1;G.bt=0;G.rk=null;shake=0;to('finish');G.t=.55}
-function openPick(i,back){keep={st:G.st,hero,foe,E:G.E,wt:G.wt,back};G.waza=$('iWaza').value.trim()||G.waza||'紅蓮唐揚げ拳';for(const e of['title','res','act'])$(e).hidden=true;$('pick').hidden=false;pickUI(i);G.demoH=$('pick').offsetHeight;size();demo(i)}
+function openPick(i,back){keep={st:G.st,hero,foe,E:G.E,wt:G.wt,back};G.waza=$('iWaza').value.trim()||G.waza||'紅蓮唐揚げ拳';for(const e of['title','res','act'])$(e).hidden=true;$('pick').hidden=false;$('home').hidden=true;pickUI(i);G.demoH=$('pick').offsetHeight;size();demo(i)}
 function pickUI(i,lock){const n=cleared(),M=MV[lock??i];$('pkT').textContent=lock==null?`${M.n}の型`:'まだ使えない型';$('pkD').textContent=lock==null?M.s:M.need===6?'最終回の、そのあとで解禁。':M.need===5?'全5話を完結させると解禁。':`第${M.need}話をクリアすると解禁。`;
   $('pkG').innerHTML=MV.map((m,k)=>m.need<=n?`<button type="button" data-i="${k}" aria-pressed="${k===i}"><b>${m.k}</b>${m.n}</button>`:`<button type="button" class="lk" data-i="${k}" aria-label="未解禁。${m.need===6?'？？？':m.need===5?'完結':'第'+m.need+'話'}で解禁"><b>？</b>${m.need===6?'？？？':m.need===5?'完結':`第${m.need}話`}</button>`).join('');
   [...$('pkG').children].forEach(b=>b.onclick=()=>{const k=+b.dataset.i;sfx.ui();if(MV[k].need>cleared())pickUI(G.wt,k);else{pickUI(k);demo(k)}});if(lock!=null)$('pkG').children[lock].focus()}
-function closePick(){const k=keep,w=G.wt;keep=null;G.demoH=0;size();$('pick').hidden=true;store.set({wt:w});hero=k.hero;foe=k.foe;G.E=k.E;fx=[];flash=shake=0;sfx.ui();to(k.st);wtName();if(k.back==='title')$('title').hidden=false;else{$('res').hidden=false;const e=$('pkBtn');if(e)e.textContent=`必殺技の型：${mv().n}（変える）`}}
+function closePick(){const k=keep,w=G.wt;keep=null;G.demoH=0;size();$('pick').hidden=true;store.set({wt:w});hero=k.hero;foe=k.foe;G.E=k.E;fx=[];flash=shake=0;sfx.ui();to(k.st);wtName();if(k.back==='title')$('title').hidden=false;else{$('res').hidden=$('home').hidden=false;const e=$('pkBtn');if(e)e.textContent=`必殺技の型：${mv().n}（変える）`}}
 function wtName(){$('wtN').textContent=mv().n+'の型'}
 
 /* ================= 結果 ================= */
@@ -934,7 +936,7 @@ function bindPick(i){$('pkBtn').onclick=()=>openPick(G.wt,'res');if($('nwB'))$('
 function lose(){
   const xf=G.ep===5?G.xf=(G.xf||0)+1:++G.fails;to('lost');if(G.ep<5)store.set({fails:G.fails});const E=G.E;let t,n,tip;
   if(G.cause==='early'){const h=G.hp;t=h>=100?'まだ殴られてもいない人':h>70?'第1話で全部出す人':h>E.thr+12?'髪が少し動いた人':'あと一発足りなかった人';n=`残りHP${h}で覚醒を試みたが、ピンチが足りなかった。`;tip=`HP${E.thr}以下まで削られてから、3秒後に覚醒しよう。赤い範囲の攻撃は、全部くらう。`}
-  else if(G.cause==='mem'){t=G.left<.6?'あと一瞬で主人公だった人':G.left<1.8?'回想が長すぎた人':'回想の冒頭で散った人';n=`覚醒まで、あと${G.left.toFixed(2)}秒だった。`;tip='赤い範囲に入っている数字の合計が、今のHPより小さければ間に合う。'}
+  else if(G.cause==='mem'){t=G.left<.6?'あと一瞬で主人公だった人':G.left<1.8?'回想が長すぎた人':'回想の冒頭で散った人';n=`覚醒まで、あと${G.left.toFixed(2)}秒だった。`;tip=E.vis<3?'見えているのは'+E.vis+'秒先まで。その先にもう1〜2発あると思って、早めに押そう。':'赤い範囲に入っている数字の合計が、今のHPより小さければ間に合う。'}
   else{t='覚醒を温存したまま散った人';n='覚醒ボタンは、最後まで押されなかった。';tip='HPが0になる3秒前には押しておこう。'}
   const m=G.cause==='early'?clamp(Math.round(40+G.hp*.6),40,100):G.cause==='mem'?Math.round(20+G.left*20):100;track('kakusei_lose',{ep:G.ep+1,cause:G.cause});
   const pn=$('panel');pn.className='panel bad';pn.innerHTML=`<p class="ep">${epN(G.ep)}「${E.t}」 打ち切り</p><p class="big">${t}</p><div class="pct"><span>モブ度</span><b>${m}%</b></div><p class="note">${n}<br>これで打ち切り${xf}回目。</p><p class="tip">${tip}</p>
@@ -969,7 +971,7 @@ async function share(){const o=SH;if(!o)return;const text=o.text+'\n#覚醒ま�
 function sheet(blob,url){const show=src=>{const d=document.createElement('div');d.id='sheet';d.innerHTML=`<div><b>画像をつけてXに投稿する</b>${src?`<img src="${src}" alt="シェア画像">画像を長押しして保存し、投稿画面で添付してください。`:''}<a class="btn pri" href="${url}" target="_blank" rel="noopener">投稿画面を開く</a><button class="btn">閉じる</button></div>`;d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d)};if(!blob)return show('');const r=new FileReader();r.onload=()=>show(r.result);r.onerror=()=>show('');r.readAsDataURL(blob)}
 
 /* ================= タイトルと入力 ================= */
-function title(){music(null);to('title');$('res').hidden=true;$('act').hidden=true;$('title').hidden=false;const s=store.get();$('cont').hidden=!s.ep;$('extra').hidden=cleared()<5;if(s.ep)$('cont').textContent=`第${s.ep+1}話から続ける`}
+function title(){music(null);sub=null;stop=shake=zoom=flash=0;$('home').hidden=true;to('title');$('res').hidden=true;$('act').hidden=true;$('title').hidden=false;const s=store.get();$('cont').hidden=!s.ep;$('extra').hidden=cleared()<5;if(s.ep)$('cont').textContent=`第${s.ep+1}話から続ける`}
 function read(){G.name=$('iName').value.trim()||'レン';G.waza=$('iWaza').value.trim()||'紅蓮唐揚げ拳';store.set({name:G.name,waza:G.waza,hair:G.hair})}
 {const s=store.get();store.seen=s.seen;G.hair=clamp(s.hair|0,0,4);G.wt=MV[s.wt]&&MV[s.wt].need<=cleared()?s.wt:0;wtName();$('wtB').onclick=()=>openPick(G.wt,'title');$('pkOk').onclick=closePick;$('iName').value=s.name||pick(NAMES);$('iWaza').value=s.waza||pick(WA)+pick(WB)+pick(WC);
  HAIR.forEach(([n,c],i)=>{const b=document.createElement('button');b.type='button';b.style.setProperty('--c',c);b.setAttribute('aria-label',n);b.innerHTML='<i></i>';b.onclick=()=>{G.hair=i;paint();sfx.ui()};$('sw').appendChild(b)})}
@@ -980,7 +982,8 @@ $('cont').onclick=()=>{read();const s=store.get();G.rec=s.rec||[];G.fails=s.fail
 $('extra').onclick=()=>{read();G.xf=0;startEp(5)};
 $('act').addEventListener('pointerdown',e=>{e.preventDefault();press()});
 cv.addEventListener('pointerdown',()=>{if(!G.demoH&&(G.st==='card'||G.st==='rush'||G.st==='awaken'))press()});
-addEventListener('keydown',e=>{if(e.repeat||(e.code!=='Space'&&e.code!=='Enter')||!['card','fight','rush','awaken'].includes(G.st))return;e.preventDefault();press()});
+addEventListener('keydown',e=>{if(['home','mute'].includes(e.target.id))return;if(e.repeat||(e.code!=='Space'&&e.code!=='Enter')||!['card','fight','rush','awaken'].includes(G.st))return;e.preventDefault();press()});
+$('home').onclick=()=>{sfx.ui();title()};
 const mb=$('mute'),mp=()=>{mb.textContent=muted?'音 OFF':'音 ON';mb.setAttribute('aria-pressed',muted)};mp();
 mb.onclick=()=>{muted=!muted;store.set({mute:muted});mp();if(muted){if(AC)AC.suspend()}else{audio();if(!mus){if(G.st==='fight')music('tension');else if(['awaken','rush','finish','won'].includes(G.st))music('exec')}}};
 document.addEventListener('visibilitychange',()=>{if(AC)document.hidden?AC.suspend():muted||AC.resume()});

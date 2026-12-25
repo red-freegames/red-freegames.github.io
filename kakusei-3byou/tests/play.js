@@ -47,6 +47,13 @@ const out = process.argv[2], url = 'file://' + path.resolve(__dirname, '../index
     const fail = async (n, f) => { await p.evaluate(() => T.startEp(0)); await until(() => T.G.st === 'fight' && T.G.time > .5); await f(); await until(() => T.G.st === 'lost'); await p.waitForTimeout(100); console.log(nm, n, await p.locator('.big').innerText()); await shot('lose-' + n); return p.evaluate(() => T.G.cause) };
     assert.equal(await fail('early', () => p.dispatchEvent('#act', 'pointerdown')), 'early');
     if (nm === 'sp') { assert.equal(await fail('dead', () => {}), 'dead'); assert.equal(await fail('mem', async () => { await until(() => { const G = T.G, w = T.okWindow(G.plan, G.E.thr); return G.time > w.to - 1.2 }); await p.dispatchEvent('#act', 'pointerdown') }), 'mem'); }
+    // HOME：どの場面からでもタイトルへ戻り、遊び直せる
+    for (const st of ['card', 'fight', 'mem', 'awaken', 'rush', 'finish', 'lost']) {
+      await p.evaluate(s => { T.startEp(0); if (s === 'card') return; T.press(); T.G.time = 1; T.G.t = 9; T.frame(.01); if (s === 'fight') return; if (s === 'mem') { T.press(); return } if (s === 'lost') { T.press(); return } T.G.time = 9; T.G.hp = 9; T.G.press = 6; T.G.plan.length = 0; T.G.idx = 0; T.frame(.02); for (let i = 0; i < 2000 && T.G.st !== s; i++) T.frame(1 / 30) }, st === 'fight' ? 'fight' : st);
+      if (st === 'lost') await until(() => T.G.st === 'lost');
+      await p.click('#home'); assert.equal(await p.evaluate(() => T.G.st), 'title', 'HOME ' + st); await p.waitForTimeout(250);
+      assert.equal(await p.evaluate(() => T.G.st), 'title', 'HOMEのあと ' + st); assert(await p.locator('#title').isVisible()); for (const q of ['#home', '#res', '#act', '#pick']) assert(!(await p.locator(q).isVisible()), q + ' ' + st);
+    }
     await c.close();
   }));
   await b.close(); assert.deepEqual(errs, []); console.log('OK');
