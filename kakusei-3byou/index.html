@@ -34,7 +34,8 @@ a{color:inherit}
 #act.wait{background:#2b2840;color:#b9b2cf}
 #act.late{background:#6d2030}
 #act.go,#act.rush{background:var(--aw);color:var(--ink)}
-#mute{position:fixed;right:10px;top:max(8px,env(safe-area-inset-top));z-index:9;min-width:44px;height:36px;padding:0 8px;border:0;background:rgba(20,18,31,.6);color:var(--paper);font-size:12px;font-weight:700}
+#home{left:10px}#mute{right:10px}
+#home,#mute{position:fixed;top:max(8px,env(safe-area-inset-top));z-index:9;min-width:44px;height:36px;padding:0 8px;border:0;background:rgba(20,18,31,.6);color:var(--paper);font-size:12px;font-weight:700}
 .scr{position:fixed;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;z-index:5}
 .in{margin:auto;width:min(440px,100%);padding:52px 20px calc(var(--bot) + 14px)}
 #title{background:linear-gradient(180deg,rgba(20,18,31,.05) 0,rgba(20,18,31,.35) 34%,rgba(20,18,31,.93) 56%)}
@@ -110,6 +111,7 @@ h1 em{font-style:normal;color:var(--aw)}
 </head>
 <body>
 <canvas id="cv" aria-label="ゲーム画面"></canvas>
+<button id="home" type="button" hidden>HOME</button>
 <button id="mute" type="button" aria-pressed="false">音 ON</button>
 <button id="act" type="button" hidden></button>
 
@@ -613,7 +615,7 @@ function to(st){G.st=st;G.t=0}
 function btn(cls,a,b){const e=$('act');e.className=cls;e.innerHTML=`${a}<small>${b}</small>`;e.hidden=false}
 function startEp(i){
   G.ep=i;G.help=i===0&&!cleared();const E=G.E=EPS[i];hero=new Fig('hero');foe=new Fig(E.k);G.act=null;G.lastHit=0;G.did2=G.did3=0;fx=[];sub=null;G.plan=makePlan(E);G.hp=100;G.show=100;G.time=0;G.press=-1;G.idx=0;G.taps=0;G.dmg=0;G.guts=false;G.beat=0;G.lt=0;G.cause='';G.bk='';CAM=1;
-  $('title').hidden=$('res').hidden=true;$('act').hidden=true;music(null);to('card');track('kakusei_start',{ep:i+1})
+  $('home').hidden=false;$('title').hidden=$('res').hidden=true;$('act').hidden=true;music(null);to('card');track('kakusei_start',{ep:i+1})
 }
 function press(){
   if(G.st==='card'&&G.t>.5){to('fight');begin();return}
@@ -912,11 +914,11 @@ function finStep(dt){const M=mv(),p=G.t-T0;if(p<0){hero.dx+=(-26-hero.dx)*(1-Mat
 /* ---- 技えらび。選ぶたびに、その場で実演する ---- */
 let keep=null;
 function demo(i){G.wt=i;G.E=EPS[[0,0,2,2,3,1,1,4,5][i]];hero=new Fig('hero');foe=new Fig('bancho');hero.aw=1;hero.set('charge',99);hero.step(1);foe.set('hit1',9);fx=[];sub=null;G.did=0;G.pn=-1;G.bt=0;G.rk=null;shake=0;to('finish');G.t=.55}
-function openPick(i,back){keep={st:G.st,hero,foe,E:G.E,wt:G.wt,back};G.waza=$('iWaza').value.trim()||G.waza||'紅蓮唐揚げ拳';for(const e of['title','res','act'])$(e).hidden=true;$('pick').hidden=false;pickUI(i);G.demoH=$('pick').offsetHeight;size();demo(i)}
+function openPick(i,back){keep={st:G.st,hero,foe,E:G.E,wt:G.wt,back};G.waza=$('iWaza').value.trim()||G.waza||'紅蓮唐揚げ拳';for(const e of['title','res','act'])$(e).hidden=true;$('pick').hidden=false;$('home').hidden=true;pickUI(i);G.demoH=$('pick').offsetHeight;size();demo(i)}
 function pickUI(i,lock){const n=cleared(),M=MV[lock??i];$('pkT').textContent=lock==null?`${M.n}の型`:'まだ使えない型';$('pkD').textContent=lock==null?M.s:M.need===6?'最終回の、そのあとで解禁。':M.need===5?'全5話を完結させると解禁。':`第${M.need}話をクリアすると解禁。`;
   $('pkG').innerHTML=MV.map((m,k)=>m.need<=n?`<button type="button" data-i="${k}" aria-pressed="${k===i}"><b>${m.k}</b>${m.n}</button>`:`<button type="button" class="lk" data-i="${k}" aria-label="未解禁。${m.need===6?'？？？':m.need===5?'完結':'第'+m.need+'話'}で解禁"><b>？</b>${m.need===6?'？？？':m.need===5?'完結':`第${m.need}話`}</button>`).join('');
   [...$('pkG').children].forEach(b=>b.onclick=()=>{const k=+b.dataset.i;sfx.ui();if(MV[k].need>cleared())pickUI(G.wt,k);else{pickUI(k);demo(k)}});if(lock!=null)$('pkG').children[lock].focus()}
-function closePick(){const k=keep,w=G.wt;keep=null;G.demoH=0;size();$('pick').hidden=true;store.set({wt:w});hero=k.hero;foe=k.foe;G.E=k.E;fx=[];flash=shake=0;sfx.ui();to(k.st);wtName();if(k.back==='title')$('title').hidden=false;else{$('res').hidden=false;const e=$('pkBtn');if(e)e.textContent=`必殺技の型：${mv().n}（変える）`}}
+function closePick(){const k=keep,w=G.wt;keep=null;G.demoH=0;size();$('pick').hidden=true;store.set({wt:w});hero=k.hero;foe=k.foe;G.E=k.E;fx=[];flash=shake=0;sfx.ui();to(k.st);wtName();if(k.back==='title')$('title').hidden=false;else{$('res').hidden=$('home').hidden=false;const e=$('pkBtn');if(e)e.textContent=`必殺技の型：${mv().n}（変える）`}}
 function wtName(){$('wtN').textContent=mv().n+'の型'}
 
 /* ================= 結果 ================= */
@@ -969,7 +971,7 @@ async function share(){const o=SH;if(!o)return;const text=o.text+'\n#覚醒ま�
 function sheet(blob,url){const show=src=>{const d=document.createElement('div');d.id='sheet';d.innerHTML=`<div><b>画像をつけてXに投稿する</b>${src?`<img src="${src}" alt="シェア画像">画像を長押しして保存し、投稿画面で添付してください。`:''}<a class="btn pri" href="${url}" target="_blank" rel="noopener">投稿画面を開く</a><button class="btn">閉じる</button></div>`;d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d)};if(!blob)return show('');const r=new FileReader();r.onload=()=>show(r.result);r.onerror=()=>show('');r.readAsDataURL(blob)}
 
 /* ================= タイトルと入力 ================= */
-function title(){music(null);to('title');$('res').hidden=true;$('act').hidden=true;$('title').hidden=false;const s=store.get();$('cont').hidden=!s.ep;$('extra').hidden=cleared()<5;if(s.ep)$('cont').textContent=`第${s.ep+1}話から続ける`}
+function title(){music(null);sub=null;stop=shake=zoom=flash=0;$('home').hidden=true;to('title');$('res').hidden=true;$('act').hidden=true;$('title').hidden=false;const s=store.get();$('cont').hidden=!s.ep;$('extra').hidden=cleared()<5;if(s.ep)$('cont').textContent=`第${s.ep+1}話から続ける`}
 function read(){G.name=$('iName').value.trim()||'レン';G.waza=$('iWaza').value.trim()||'紅蓮唐揚げ拳';store.set({name:G.name,waza:G.waza,hair:G.hair})}
 {const s=store.get();store.seen=s.seen;G.hair=clamp(s.hair|0,0,4);G.wt=MV[s.wt]&&MV[s.wt].need<=cleared()?s.wt:0;wtName();$('wtB').onclick=()=>openPick(G.wt,'title');$('pkOk').onclick=closePick;$('iName').value=s.name||pick(NAMES);$('iWaza').value=s.waza||pick(WA)+pick(WB)+pick(WC);
  HAIR.forEach(([n,c],i)=>{const b=document.createElement('button');b.type='button';b.style.setProperty('--c',c);b.setAttribute('aria-label',n);b.innerHTML='<i></i>';b.onclick=()=>{G.hair=i;paint();sfx.ui()};$('sw').appendChild(b)})}
@@ -980,7 +982,8 @@ $('cont').onclick=()=>{read();const s=store.get();G.rec=s.rec||[];G.fails=s.fail
 $('extra').onclick=()=>{read();G.xf=0;startEp(5)};
 $('act').addEventListener('pointerdown',e=>{e.preventDefault();press()});
 cv.addEventListener('pointerdown',()=>{if(!G.demoH&&(G.st==='card'||G.st==='rush'||G.st==='awaken'))press()});
-addEventListener('keydown',e=>{if(e.repeat||(e.code!=='Space'&&e.code!=='Enter')||!['card','fight','rush','awaken'].includes(G.st))return;e.preventDefault();press()});
+addEventListener('keydown',e=>{if(['home','mute'].includes(e.target.id))return;if(e.repeat||(e.code!=='Space'&&e.code!=='Enter')||!['card','fight','rush','awaken'].includes(G.st))return;e.preventDefault();press()});
+$('home').onclick=()=>{sfx.ui();title()};
 const mb=$('mute'),mp=()=>{mb.textContent=muted?'音 OFF':'音 ON';mb.setAttribute('aria-pressed',muted)};mp();
 mb.onclick=()=>{muted=!muted;store.set({mute:muted});mp();if(muted){if(AC)AC.suspend()}else{audio();if(!mus){if(G.st==='fight')music('tension');else if(['awaken','rush','finish','won'].includes(G.st))music('exec')}}};
 document.addEventListener('visibilitychange',()=>{if(AC)document.hidden?AC.suspend():muted||AC.resume()});
