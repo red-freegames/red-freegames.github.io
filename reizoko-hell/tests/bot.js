@@ -6,6 +6,14 @@ let ng = 0; const ok = (c, m) => { if (!c) { ng++; console.log('NG', m); } };
 for (const w of STAGES.flatMap(s => s.q.split(' ')).filter(Boolean)) ok(PIN[w], w + ' のピンチの文がない');
 for (const w of POOL) { ok(W[w], w + ' の訳がない'); ok(PIN[w].includes('◯'), w + ' の文に◯がない'); ok(goods(w).length, w + ' を変えられない'); }
 for (let i = 1; i < LAST.length; i++) { const [c, to] = LAST[i], from = LAST[i - 1][1]; ok([...Array(from.length + 1)].some((_, k) => put(from, { k: 'in', c, i: k }) === to) && W[to], from + '→' + to); }
+// 設問と正解の全組み合わせ：1文字のちがい・訳・判定が合っていること。複数形にしただけの答えや、訳の変わらない答えがないこと
+let pairs = 0;
+for (const w of POOL) for (const x of goods(w)) {
+  pairs++; const g = new Game(-1, 1); g.word = g.org = w; g.tpl = PIN[w]; const e = g.play({ k: x.k, i: x.i, c: x.c });
+  ok(e.t === 'good' && e.to === x.to && e.jt === W[x.to].j && e.jf === W[w].j, '組 ' + w + x.to);
+  ok(x.to.length === w.length + (x.k === 'in' ? 1 : 0) && x.to !== w + 'S' && W[x.to].j !== W[w].j, '答えが変 ' + w + '→' + x.to);
+}
+console.log('設問と正解の組', pairs);
 let deals = 0, two = 0, sw = 0, bad = 0;
 for (let st = -1; st < STAGES.length - 1; st++) for (let seed = 1; seed <= 12; seed++) {
   const g = new Game(st, seed); let r = seed * 7919; const R = () => (r = r * 16807 % 2147483647) / 2147483647; let n = 0;
