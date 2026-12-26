@@ -286,15 +286,15 @@ function pd(P, x, y, z) {
   const k0 = Math.sqrt(ax * ax + ay * ay + az * az), k1 = Math.sqrt(bx * bx + by * by + bz * bz);
   return k1 < 1e-6 ? -Math.min(...P.r) : k0 * (k0 - 1) / k1;
 }
-const sdf = prims => (x, y, z) => {
-  x = Math.abs(x); let d = 9;
+const sdf = (prims, base) => (x, y, z) => {
+  x = Math.abs(x); let d = base ? base(x, y, z) : 9;
   for (const P of prims) { const e = pd(P, x, y, z); d = P.sub ? -smin(-d, e, P.k) : smin(d, e, P.k); }
   return d;
 };
 /* サーフェスネット。面の近くだけ細かく調べ、最後に点を面へ吸いつける */
-function meshSDF(f, mn, mx, cell) {
+function meshSDF(f, mn, mx, cell, safe = 1) { /* safe：距離を大きめに返す形のとき、読み飛ばしを控えて穴を防ぐ */
   const nx = Math.ceil((mx[0] - mn[0]) / cell) + 1, ny = Math.ceil((mx[1] - mn[1]) / cell) + 1, nz = Math.ceil((mx[2] - mn[2]) / cell) + 1;
-  const val = new Float32Array(nx * ny * nz), id = (i, j, k) => i + nx * (j + ny * k), B = 5, half = cell * 2 * 1.75 * 1.35;
+  const val = new Float32Array(nx * ny * nz), id = (i, j, k) => i + nx * (j + ny * k), B = 5, half = cell * 2 * 1.75 * 1.35 / safe;
   for (let k = 0; k < nz; k += B) for (let j = 0; j < ny; j += B) for (let i = 0; i < nx; i += B) {
     const d = f(mn[0] + (i + 2) * cell, mn[1] + (j + 2) * cell, mn[2] + (k + 2) * cell), far = Math.abs(d) > half;
     for (let c = k; c < Math.min(k + B, nz); c++) for (let b = j; b < Math.min(j + B, ny); b++) for (let a = i; a < Math.min(i + B, nx); a++) val[id(a, b, c)] = far ? d : f(mn[0] + a * cell, mn[1] + b * cell, mn[2] + c * cell);
@@ -374,9 +374,10 @@ function bladeShape(cl, w) {
 const plate = (shape, d = .006, b = .003) => { const g = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 20 }); g.translate(0, 0, -d / 2); return g; };
 
 /* --- 毛束。strands=[{p:[4点],w,b?}]。aT=根元0〜毛先1（風で揺れる量） --- */
-function hairGeo(st, segs = 9) {
+function hairGeo(st, seg0 = 9) {
   const p = [], t_ = [], ix = [], sh = [], bi = [], q = V(0, 0, 0), q2 = V(0, 0, 0), T = V(0, 0, 0), S = V(0, 0, 0), N = V(0, 0, 0), up = V(0, 0, 1);
   for (const s of st) {
+    const segs = s.n || seg0;
     const c = new THREE.CubicBezierCurve3(...s.p), base = p.length / 3, sv = s.sh ?? srnd();
     for (let i = 0; i <= segs; i++) {
       const t = i / segs; c.getPoint(t, q); c.getPoint(Math.min(1, t + .02), q2); if (t < 1) T.subVectors(q2, q).normalize(); S.crossVectors(T, s.up || up).normalize(); N.crossVectors(S, T);
@@ -454,47 +455,65 @@ function drawMon(x, i, cx, cy, r) {
 const ink = i => ['白', '金', '銀', '桃', '橙', '萌黄'].includes(COL[i].n) ? '#17130f' : '#f2ead8';
 const decalMat = (mon, col, met = 1) => memo('d' + mon + col + met, () => { const [c, x] = cv(256, 256); x.fillStyle = '#fff'; drawMon(x, mon, 128, 128, 112); const t = tex(c, true, false); const q = COL[col]; return new THREE.MeshStandardMaterial({ color: q.c, alphaMap: null, map: t, transparent: true, alphaTest: .4, metalness: q.m ? 1 : .1, roughness: .3, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }); });
 /* ===== 顔 ===== 頭の中心が原点、+z が顔。顔立ちは寸法の組で作り分ける（既定値が「精悍」）
-   fw 頬の幅 jw 顎の張り jr 顎の太さ cd 顎の長さ cr 顎先の大きさ ck 頬骨 ho 頬こけ br 眉の骨 nl 鼻の高さ nw 小鼻 nh 鷲鼻 eh 目の開き ew 目の幅 et 目尻の上がり lp 唇の厚み mc 口角 fat 頬の肉 old しわ
+   fw 頬の幅 jw 顎の張り jr 顎の太さ cd 顎の長さ cr 顎先の大きさ ck 頬骨 ho 頬こけ br 眉の骨 nl 鼻の高さ nw 小鼻 nh 鷲鼻 eh 目の開き ew 目の幅 et 目尻の上がり lp 唇の厚み mw 口の幅 mc 口角 fat 頬の肉 old しわ
    眉：bn 太さ by 高さ bt 角度 bl 長さ  st 剃り跡 lip 唇の色 blush 頬の赤み sm 肌のなめらかさ lash まつげ lock 鬢の毛 hair 生まれつきの髪色 iris 瞳 */
-const KAO0 = { fw: 1, jw: 1, jr: 1, cd: 0, cr: 1, ck: 1, ho: 1, br: 1, nl: 0, nw: 1, nh: 0, eh: .86, ew: 1.04, et: .0010, lp: 1, mc: 0, fat: 0, old: 0, bn: 1, by: 0, bt: 1, bl: 1, st: .75, lip: '#cc6659', blush: 0, sm: 0, lash: 0, lock: 0, hair: 0, iris: '#2a140a', es: .85 };
+const KAO0 = { fw: 1, jw: 1, jr: 1, cd: 0, cr: 1, ck: 1, ho: 1, br: 1, nl: 0, nw: 1, nh: 0, eh: .90, ew: 1.03, et: .0010, lp: 1, mw: 1, mc: 0, fat: 0, old: 0, bn: 1, by: 0, bt: 1, bl: 1, st: .55, lip: '#a8604f', blush: 0, sm: 0, lash: 0, lock: 0, hair: 0, iris: '#2a140a', es: .5 };
 const KAO = [
   {},
-  { fw: .95, jw: .90, jr: .86, cd: .001, cr: .86, ck: .7, ho: 0, br: .4, nl: -.001, nw: .80, eh: 1.04, ew: 1.08, et: .0018, lp: .95, bn: .62, by: .003, bt: .72, st: 0, sm: .7, lash: .35, lock: 1, iris: '#3a1d0e', es: .55 },
-  { fw: .95, jw: .80, jr: .80, cd: .003, cr: .74, ck: .6, ho: 0, br: .1, nl: -.0035, nw: .70, eh: 1.16, ew: 1.14, et: .0030, lp: 1.2, mc: .0012, fat: .2, bn: .30, by: .0072, bt: .42, bl: .94, st: 0, lip: '#c4202c', blush: .5, sm: 1, lash: 1, lock: 1.5, iris: '#40200f', es: .35 },
-  { fw: 1.06, jw: 1.20, jr: 1.22, cd: .002, cr: 1.42, ck: 1.15, ho: .2, br: 1.7, nl: .002, nw: 1.42, eh: .84, et: .0004, lp: 1.2, mc: -.0014, fat: .3, bn: 1.9, by: -.0008, bt: 1.05, bl: 1.08, st: 1.1, old: .25 },
-  { fw: .93, jw: .94, jr: .82, cd: .004, cr: .92, ck: 1.3, ho: 1.9, br: 1.15, nl: .001, nw: 1.05, nh: .0022, eh: .70, et: -.0022, lp: .6, mc: -.0018, bn: 1.35, by: .002, bt: .35, bl: 1.12, st: .35, old: 1, hair: 3, es: 1 },
-  { fw: .90, jw: .84, jr: .80, cd: .009, cr: .78, ck: 1.05, ho: 1.0, br: .6, nl: .0012, nw: .76, eh: .58, ew: 1.16, et: .0046, lp: .74, mc: .001, bn: .62, by: .0035, bt: 1.35, st: .25, sm: .4, lash: .3, es: .7 },
-  { fw: .95, jw: .92, jr: .85, cd: .010, cr: .98, ck: 1.7, ho: 2.3, br: 1.8, nl: .005, nw: .95, nh: .0050, eh: .74, et: .0030, lp: .55, mc: -.0032, bn: 1.25, by: -.0022, bt: 1.75, st: .7, old: .55, iris: '#7a4a10', es: 1.25 },
-  { fw: 1.14, jw: 1.20, jr: 1.46, cd: -.001, cr: 1.25, ck: .6, ho: 0, br: .3, nl: -.002, nw: 1.35, eh: .66, ew: .92, et: -.0014, lp: 1.35, mc: .0020, fat: 1.5, bn: .95, by: .0066, bt: -.25, bl: .82, st: .3, blush: .7, sm: .5, es: .3 },
-  { fw: 1.02, jw: 1.10, jr: 1.05, cd: .004, cr: 1.2, ck: 1.2, ho: 1.3, br: 1.35, nl: .001, nw: 1.2, nh: .0032, eh: .76, et: -.0008, lp: .85, mc: -.0010, bn: 1.4, by: -.0012, bt: .95, st: 1.7, old: .6, hair: 2 },
+  { fw: .97, jw: .92, jr: .95, cr: .92, ck: .7, ho: .6, br: .3, nl: -.001, nw: .86, eh: 1.02, ew: 1.04, et: .0016, lp: 1, mw: .95, bn: .66, by: .0025, bt: .8, st: 0, lip: '#c07a68', sm: .7, lash: .35, lock: 1, iris: '#3a1d0e', es: .35 },
+  { fw: .96, jw: .85, jr: .85, cd: -.002, cr: .78, ck: .7, ho: .5, br: -.3, nl: -.003, nw: .76, eh: 1.10, ew: 1.08, et: .0024, lp: 1.02, mw: .86, mc: .0008, fat: .12, bn: .32, by: .0055, bt: .55, bl: .95, st: 0, lip: '#a3282f', blush: .4, sm: 1, lash: 1, lock: 1.5, iris: '#40200f', es: .25 },
+  { fw: 1.04, jw: 1.12, jr: 1.35, cd: .001, cr: 1.35, ck: 1.2, ho: .5, br: 2.0, nl: .001, nw: 1.30, eh: .84, et: .0004, lp: 1.12, mw: 1.12, mc: -.0010, fat: .25, bn: 1.7, by: -.0010, bt: 1, bl: 1.05, st: .9, old: .2 },
+  { fw: .97, jw: .95, jr: .9, cd: .002, cr: .95, ck: 1.2, ho: 1.6, br: 1.4, nl: .001, nw: 1.08, nh: .0016, eh: .80, et: -.0016, lp: .66, mc: -.0014, bn: 1.25, by: .001, bt: .45, bl: 1.1, st: .3, old: 1, hair: 3, es: .7 },
+  { fw: .94, jw: .90, jr: .88, cd: .005, cr: .84, ck: .9, ho: 1, br: .6, nl: .001, nw: .82, eh: .72, ew: 1.12, et: .0032, lp: .80, mc: .0006, bn: .6, by: .0025, bt: 1.3, st: .2, sm: .4, lash: .3, es: .45 },
+  { fw: .97, jw: .95, jr: .95, cd: .005, cr: 1, ck: 1.3, ho: 1.7, br: 2.1, nl: .003, nw: 1, nh: .0034, eh: .84, et: .0022, lp: .66, mc: -.0024, bn: 1.15, by: -.0020, bt: 1.6, st: .7, old: .5, iris: '#7a4a10', es: .85 },
+  { fw: 1.06, jw: 1.10, jr: 1.4, cr: 1.15, ck: .7, ho: .2, br: .2, nl: -.002, nw: 1.22, eh: .78, ew: .95, et: -.0010, lp: 1.18, mc: .0016, fat: 1.35, bn: .95, by: .0050, bt: -.1, bl: .85, st: .25, lip: '#b86a58', blush: .5, sm: .5, es: .25 },
+  { fw: 1.01, jw: 1.06, jr: 1.12, cd: .002, cr: 1.12, ck: 1.1, ho: 1.3, br: 1.6, nl: .001, nw: 1.14, nh: .0022, eh: .86, et: -.0004, lp: .88, mc: -.0008, bn: 1.3, by: -.0010, bt: .95, st: 1.3, old: .55, hair: 2, es: .6 },
 ].map(o => ({ ...KAO0, ...o }));
 const HADA = [['#c08a66', '#ff8a66'], ['#dbb094', '#ffb09a'], ['#985f3b', '#e07a4c'], ['#6d412a', '#c07048'], ['#8fa3aa', '#a8d4e6'], ['#a03426', '#ff6a4a']], KAMI = ['', '#15110f', '#4a2a18', '#5c5853', '#d9d4ca', '#7c1a12', '#b98a36'], KAMI0 = ['#15110f', '', '#3a3632', '#d2ccc0'];
 const kaoOf = c => KAO[c.kao] || KAO[0], kamiOf = c => c.kami ? KAMI[c.kami] : KAMI0[kaoOf(c).hair];
+/* 顔の土台：高さごとの輪切り（半幅・前の奥行き・芯の位置・丸みの指数）をなめらかにつないだもの。実際の人の顔の比率に合わせてある */
+const FSEC = [[.095, .050, .050, -.006, 2.1], [.075, .064, .070, -.004, 2.2], [.058, .0700, .0850, 0, 2.3], [.043, .0720, .0925, 0, 2.4], [.030, .0718, .0935, 0, 2.4], [.014, .0708, .0880, 0, 2.35], [-.004, .0702, .0880, .001, 2.3], [-.020, .0690, .0890, .002, 2.25], [-.036, .0665, .0895, .004, 2.2], [-.052, .0632, .0900, .008, 2.15], [-.065, .0594, .0898, .014, 2.1], [-.077, .0540, .0880, .022, 2.1], [-.088, .0468, .0890, .032, 2.15], [-.097, .0378, .0868, .042, 2.25], [-.105, .0270, .0800, .050, 2.3], [-.112, .0130, .0690, .055, 2.2]];
+function faceBase(q) {
+  /* 顔立ちごとの寸法の違いを輪切りに反映してから、細かい表にしておく */
+  const S = FSEC.map(([y, w, f, c, n]) => { const g = (m, s) => Math.exp(-(((y - m) / s) ** 2)), lo = sstep(-.03, -.085, y), ch = sstep(-.085, -.112, y); return [y < -.05 ? y - q.cd * sstep(-.05, -.12, y) : y, w * lerp(1, q.fw, sstep(.04, -.01, y)) * lerp(1, q.jw, lo * (1 - ch)) * lerp(1, q.cr ** .8, ch) + (q.ck - 1) * .0026 * g(-.010, .015) - (q.ho - 1) * .0030 * g(-.052, .017) + q.fat * .0075 * g(-.062, .030) + (q.jr - 1) * .008 * g(-.075, .018), f + (q.br - 1) * .0022 * g(.031, .010) + (q.cr - 1) * .008 * g(-.092, .014) + q.fat * .0008 * g(-.05, .03), c, n + q.fat * .22 * g(-.05, .03) - (q.ho - 1) * .10 * g(-.050, .016) + (q.ck - 1) * .10 * g(-.008, .013) + (q.jr - 1) * .5 * g(-.08, .02)]; });
+  const N = 200, y0 = -.135, y1 = .1, T = new Float32Array(N * 4), h = (a, b, c, d, t) => { const m1 = (c[1] - a[1]) / (c[0] - a[0]), m2 = (d[1] - b[1]) / (d[0] - b[0]), l = c[0] - b[0], u = t * t, v = u * t; return (2 * v - 3 * u + 1) * b[1] + (v - 2 * u + t) * l * m1 + (3 * u - 2 * v) * c[1] + (v - u) * l * m2; };
+  for (let i = 0; i < N; i++) { const y = y0 + (y1 - y0) * i / (N - 1); let k = 0; while (k < S.length - 2 && S[k + 1][0] > y) k++; const P = o => S[clamp(k + o, 0, S.length - 1)], t = clamp((y - P(0)[0]) / (P(1)[0] - P(0)[0]), 0, 1); for (let c = 0; c < 4; c++) { const e = o => { const r = P(o); return [r[0] + (o < 0 && k === 0 ? .02 : 0) - (o > 1 && k === S.length - 2 ? .01 : 0), r[c + 1]]; }; T[i * 4 + c] = h(e(-1), e(0), e(1), e(2), t); } }
+  const lo = S[S.length - 1][0];
+  const at_ = (x, y, z) => { const u = clamp((y - y0) / (y1 - y0) * (N - 1), 0, N - 1.001), i = u | 0, t = u - i, a = i * 4, g = c => T[a + c] + (T[a + 4 + c] - T[a + c]) * t, w = Math.max(.002, g(0)), f = g(1), c = g(2), n = g(3), dz = z - c, rz = dz > 0 ? f - c : .040, X = x / w, Z = Math.abs(dz) / rz; oR = Math.hypot(x, dz) + 1e-5; return oR / Math.max(.05, (X ** n + Z ** n) ** (1 / n)); };
+  let oR = 0; return (x, y, z) => { const a = at_(x, y + .003, z), b = at_(x, y - .003, z), r = at_(x, y, z), m = clamp((a - b) / .006, -4, 4); return Math.max((oR - r) / Math.sqrt(1 + m * m), lo - y, y - .098); };
+}
 function facePrims(q) {
-  const dh = (q.eh - 1) * .0072, X = q.fw, J = q.jw, cy = -.091 - q.cd, e = q.et, ex = .031, ry = .0084 * q.eh, L = [
-    ell([0, .03, -.012], [.076, .092, .094], 0, .02), ell([0, -.005, .03], [.0635 * X, .085, .060], 0, .018), cap([.040 * J, -.03 - q.cd * .3, .02], [.010 * J, cy, .069], .030 * Math.sqrt(q.jr), .0185 * q.cr, 0, .035), cap([0, cy - .006, .072], [.009 * q.cr, cy - .007, .071], .016 * q.cr, .016 * q.cr, 0, .03),
-    cap([0, .024, .083], [0, -.026, .104 + q.nl], .008, .0115, 0, .016), ell([.0105 * q.nw, -.03, .095 + q.nl * .6], [.0085 * q.nw, .0075, .011], 0, .008), cap([.012, .035, .085], [.05 * X, .037, .062], .0085, .008 * q.br ** .3, 0, .014), ell([.046 * X, -.014, .06], [.018, .014, .02], 0, .025)];
-  if (Math.abs(e) > .0003) L.push(sub(ell([ex - .0045, .0115 - e * .5, .098], [.0128 * q.ew, ry, .02], 0, .006)), sub(ell([ex + .0045 * q.ew, .0115 + e * .6, .098], [.0128 * q.ew, ry * .94, .022], 0, .006))); else L.push(sub(ell([ex, .0115, .098], [.0172 * q.ew, ry, .02], 0, .009)));
-  L.push(cap([.0135, .0165 + dh - e * .9, .0852], [.0475 * (.5 + q.ew / 2), .0185 + dh + e * 1.1, .0725 - Math.max(0, q.ew - 1) * .05 - Math.max(0, e) * 1.1], .0056, .0042, 0, .006), cap([.0155, .0008 - dh * .7 - e * .6, .0836], [.046, .0050 - dh * .7 + e * .9, .0722], .0036, .0033, 0, .005),
-    ell([.047 * X, -.021, .066], [.016 * q.ck ** .5, .011, .014 * q.ck ** .6], 0, .018), cap([.054 * J, -.045 - q.cd * .4, .018], [.030 * J, cy - .005, .052], .016 * q.jr, .015 * q.jr, 0, .03), cap([.0095, .030, .0915 + (q.br - 1) * .0035], [.036, .040, .0775 + (q.br - 1) * .003], .0068, .0075, 0, .010));
-  if (q.ho > .05) L.push(sub(ell([.060 * X - (q.ho - 1) * .004, -.056 - q.cd * .5, .062], [.011 * Math.max(.6, q.ho ** .5), .024, .014 * Math.max(.6, q.ho ** .3)], 0, .05)));
-  if (q.fat > 0) L.push(ell([.036 * X, -.044, .055], [.022 + q.fat * .006, .026 + q.fat * .006, .021 + q.fat * .009], 0, .035)); if (q.fat > 1) L.push(cap([-.03, cy - .012, .03], [.03, cy - .012, .03], .030, .030, 0, .03));
-  const na = 1 - q.sm * .85, W = q.lp;
-  L.push(sub(cap([.0185, -.034, .1035], [.030, -.062, .0885], .0022 * na, .0028 * na, 0, .007)), sub(cap([.0045, .030, .1005], [.0050, .044, .0985], .0012 * na, .0015 * na, 0, .004)), sub(cap([.004, .062, .099], [.030, .060, .0925], .0012 * na, .0012 * na, 0, .006)), sub(cap([0, -.046, .1015], [0, -.050, .0975], .0025, .003, 0, .006)), sub(cap([0, -.0795, .0885], [.012, -.0785, .0845], .003, .003, 0, .009)),
-    ell([.0045, -.0335, .1035 + q.nl], [.0062 * q.nw ** .5, .0060, .0062], 0, .006), sub(ell([.0075 * q.nw, -.0395, .1005 + q.nl * .7], [.0036, .0022, .0045], 0, .003)), cap([.0, .0305, .0905], [0, -.018, .1035 + q.nl * .8], .0058 * (.6 + q.nw * .4), .0062, 0, .009),
-    cap([0, -.0555, .0905 + (W - 1) * .002 + q.fat * .003], [.0215, -.0590 + q.mc, .0795 + q.fat * .0045], .0066 * W ** .6, .003, 0, .004), cap([0, -.0680, .0895 + (W - 1) * .003 + q.fat * .003], [.018, -.0660 + q.mc * .8, .0795 + q.fat * .0045], .0076 * W ** .7, .003, 0, .004), cap([0, -.08, -.02], [0, -.2, -.03], q.sm > .9 ? .047 : .055, q.sm > .9 ? .052 : .062, 0, .03), ell([.079, .0, -.005], [.009, .028, .017], 0, .006));
-  if (q.nh) L.push(ell([0, .004, .0985 + q.nh * .5], [.0062, .0105, .0065 + q.nh * .5], 0, .008));
+  const e = q.et, X = q.fw, ry = .0054 * q.eh, W = q.lp ** .7, ml = q.mw, na = 1 - q.sm * .85, zl = q.fat * .0008, cd = q.cd, nz = q.nl, L = [
+    ell([0, .032, -.016], [.0750, .086, .088], 0, .012), cap([0, -.075, -.018], [0, -.2, -.030], q.sm > .9 ? .046 : .054, q.sm > .9 ? .050 : .060, 0, .018),
+    /* 頬の肉・頬骨・眉の骨：広く浅く */
+    ell([.040 * X, -.020, .052], [.026, .022, .0255 + (q.ck - 1) * .0035], 0, .020), cap([.010, .0320, .0835 + (q.br - 1) * .0035], [.045, .0350, .0668 + (q.br - 1) * .003], .0078, .0076, 0, .016),
+    /* 眼窩 */
+    sub(ell([.0315, .0135, .0985], [.0205, .0105, .0165], 0, .014)), sub(ell([.0160, .0110, .0985], [.0070, .0110, .0125], 0, .010)),
+    /* まぶた：眼球を包む */
+    ell([.031, .0120, .0732], [.0142, .0136, .0136], 0, .0060),
+    /* 鼻 */
+    cap([0, .0230, .0838 + q.nh * .3], [0, -.0210, .1010 + nz * .8], .0062 * (.55 + q.nw * .45), .0072 * (.5 + q.nw * .5), 0, .013), ell([0, -.0265, .1025 + nz], [.0098 * (.5 + q.nw * .5), .0084, .0098], 0, .008), ell([.0124 * q.nw, -.0300, .0915 + nz * .5], [.0066 * (.5 + q.nw * .5), .0074, .0098], 0, .0055), cap([0, -.0335, .1020 + nz * .8], [0, -.0385, .0920], .0036, .0044, 0, .005),
+    sub(ell([.0068 * q.nw, -.0382, .0990 + nz * .7], [.0036 * (.5 + q.nw * .5), .0026, .0058], 0, .0025))];
+  if (q.nh) L.push(ell([0, .003, .0945 + q.nh * .55], [.0060, .0110, .0060 + q.nh * .5], 0, .010));
+  /* 目の切れ込み */
+  L.push(sub(ell([.0262, .0114 - e * .35, .0920], [.0112 * q.ew, ry * .94, .0150], 0, .0020)), sub(ell([.0355, .0117 + e * .55, .0885], [.0112 * q.ew, ry * .88, .0160], 0, .0020)));
+  if (q.sm < .9) L.push(sub(cap([.0175, .0118 + ry * 1.0 + .0030, .0885], [.0440, .0112 + ry * .9 + .0034 + e, .0808], .0007, .0009, 0, .0022)));
+  if (q.old > .2) L.push(ell([.0315, .0010, .0800], [.0125, .0040, .0050 + q.old * .0008], 0, .006));
+  /* 人中・唇・顎の窪み */
+  L.push(sub(cap([0, -.0425, .0945], [0, -.0520, .0945], .0016, .0020, 0, .006)), sub(cap([.0165, -.0350, .0945], [.0300, -.0600, .0835], .0011 * na, .0016 * na, 0, .010)),
+    cap([.0035, -.0565, .0893 + zl], [.0215 * ml, -.0608 + q.mc * .8, .0800 + zl * 2], .0050 * W, .0024, 0, .0040), cap([0, -.0675, .0882 + zl], [.0185 * ml, -.0645 + q.mc * .8, .0798 + zl * 2], .0062 * W, .0026, 0, .0050), sub(cap([0, -.0618, .0962 + zl], [.0245 * ml, -.0618 + q.mc, .0845 + zl * 2], .0008, .0002, 0, .0022)), sub(cap([0, -.0792 - cd * .3, .0935], [.010, -.0785 - cd * .3, .0905], .0030, .0030, 0, .010)));
+  if (q.fat > 1) L.push(cap([-.024, -.096, .028], [.024, -.096, .028], .028, .028, 0, .05));
   return L;
 }
-const faceFs = KAO.map(q => sdf(facePrims(q))), faceF = faceFs[0];
+const faceFs = KAO.map(q => sdf(facePrims(q), faceBase(q))), faceF = faceFs[0];
 /* 肌：毛穴・赤み・目元の影・剃り跡・しわ・傷・化粧。傷と化粧の番号は ITEM.kizu の並び */
-const skinMat = c => { const q = kaoOf(c), hg = c.mask === 0 && c.hige === 1, key = `${c.kao}-${c.hada}-${c.kizu}-${hg ? 'h' + c.kami : 0}`; return memo('skin4' + key, () => {
-  const [col, sc] = HADA[c.hada] || HADA[0], m = new THREE.MeshPhysicalMaterial({ color: col, roughness: .56 - q.sm * .06, sheen: .5, sheenRoughness: .5, sheenColor: new THREE.Color(sc) }), pale = c.hada === 4;
-  const lip = new THREE.Color(q.lip); if (pale && q.sm < 1) lip.set('#6d6f86'); if (c.kizu === 7) lip.set('#b8101c');
-  const U = { uA: { value: new THREE.Vector4(q.old, hg ? 2.4 : c.hada === 5 ? q.st * .5 : q.st, q.sm, Math.max(q.blush, c.kizu === 7 ? .45 : 0)) }, uB: { value: new THREE.Vector4(c.kizu, q.es, c.kizu === 7 ? Math.max(q.lash, .9) : q.lash, q.eh) }, uLip: { value: lip }, uC: { value: new THREE.Vector4(q.mc, q.et, q.lp, c.kizu === 7 || q.sm >= 1 ? 1 : 0) }, uInv: { value: new THREE.Color(col) }, uHr: { value: new THREE.Color(kamiOf(c)) } };
+const skinMat = c => { const q = kaoOf(c), hg = c.mask === 0 && c.hige === 1, key = `${c.kao}-${c.hada}-${c.kizu}-${hg ? 'h' + c.kami : 0}`; return memo('skin5' + key, () => {
+  const [col, sc] = HADA[c.hada] || HADA[0], m = new THREE.MeshPhysicalMaterial({ color: col, roughness: .58 - q.sm * .05, sheen: .22, sheenRoughness: .45, sheenColor: new THREE.Color(sc) }), pale = c.hada === 4;
+  const lip = new THREE.Color(q.lip); if (pale && q.sm < 1) lip.set('#6d6f86'); if (c.kizu === 7 && q.sm > .6) lip.set('#9c1c25');
+  const U = { uA: { value: new THREE.Vector4(q.old, hg ? 2.4 : c.hada === 5 ? q.st * .5 : q.st, q.sm, Math.max(q.blush, c.kizu === 7 ? .45 : 0)) }, uB: { value: new THREE.Vector4(c.kizu, q.es, c.kizu === 7 ? Math.max(q.lash, .9) : q.lash, q.eh) }, uLip: { value: lip }, uC: { value: new THREE.Vector4(q.mc, q.et, q.lp, q.sm > .6 && (c.kizu === 7 || q.sm >= 1) ? 1 : 0) }, uD: { value: new THREE.Vector2(q.mw, 0) }, uInv: { value: new THREE.Color(col) }, uHr: { value: new THREE.Color(kamiOf(c)) } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U); s.vertexShader = 'varying vec3 vR;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=position;');
-    s.fragmentShader = `varying vec3 vR;uniform vec4 uA,uB,uC;uniform vec3 uLip,uInv,uHr;float sH=0.;vec3 sC=vec3(1.),sP=vec3(0.);float sK=0.;
+    s.fragmentShader = `varying vec3 vR;uniform vec4 uA,uB,uC;uniform vec2 uD;float sL=0.;uniform vec3 uLip,uInv,uHr;float sH=0.;vec3 sC=vec3(1.),sP=vec3(0.);float sK=0.;
       float h1(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
       float n1(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z);}
       float bl(vec3 p,vec3 c,vec3 r){return exp(-dot((p-c)/r,(p-c)/r));}
@@ -504,20 +523,20 @@ const skinMat = c => { const q = kaoOf(c), hg = c.mask === 0 && c.hige === 1, ke
       void skin(vec3 r){vec3 p=vec3(abs(r.x),r.y,r.z);float fd=1.-smoothstep(.4,1.4,length(fwidth(r))*620.),po=n1(r*620.),mo=n1(r*60.)*.6+n1(r*150.)*.4,old=uA.x,ft=smoothstep(.015,.045,r.z);
         sH=(mix(0.,po*.00022,fd)+n1(r*vec3(120.,300.,120.))*.00025)*(1.-uA.z*.75);
         sC=vec3(1.)*(1.+(mo-.5)*(.22-.13*uA.z+.12*old));
-        sC*=mix(vec3(1.),vec3(1.10,.80,.74),clamp(bl(p,vec3(.044,-.018,.078),vec3(.022,.018,.03))*(.55+uA.w)*(1.-.4*uA.z)+bl(p,vec3(0.,-.034,.108),vec3(.012,.014,.02))*(.8-.5*uA.z)+bl(p,vec3(.08,.0,-.005),vec3(.02,.03,.03))*.6,0.,1.));
+        sC*=mix(vec3(1.),vec3(1.08,.84,.78),clamp(bl(p,vec3(.040,-.022,.078),vec3(.024,.020,.03))*(.45+uA.w)*(1.-.4*uA.z)+bl(p,vec3(0.,-.034,.108),vec3(.012,.014,.02))*(.8-.5*uA.z)+bl(p,vec3(.08,.0,-.005),vec3(.02,.03,.03))*.6,0.,1.));
         sC*=mix(vec3(1.),vec3(.52,.40,.38),clamp((bl(p,vec3(.032,.010,.080),vec3(.026,.012,.03))+bl(p,vec3(0.,.036,.1),vec3(.006,.012,.02))*.3)*uB.y,0.,1.));
         /* 剃り跡 */
         float bd=smoothstep(-.036,-.058,r.y)*smoothstep(-.135,-.11,r.y)*smoothstep(.0,.03,r.z);bd=max(bd*smoothstep(.0,.03,r.z),bl(p,vec3(.012,-.047,.1),vec3(.02,.008,.03)))*(1.-bl(p,vec3(0.,-.0615,.09),vec3(.024,.010,.03)));
         sC*=mix(vec3(1.),vec3(.66,.66,.70),clamp(bd*(.55+.45*n1(r*900.)*fd)*uA.y,0.,1.));if(uA.y>2.){float g=smoothstep(.34,.60,n1(r*vec3(1100.,650.,1100.)));sP=uHr;sK=bd*mix(.50,.34+.42*g,fd);}
         /* しわ */
         if(old>.01){vec2 q=p.xy;q.y+=(n1(r*40.)-.5)*.004;float w=0.;for(int i=0;i<3;i++){float f=float(i);w+=ln(q,vec2(-.006,.056+f*.0115),vec2(.047,.053+f*.0115),.0011)*.9;w+=.6*ln(q,vec2(.054,.013-f*.0035),vec2(.068,.021-f*.0105),.0010)*.9;}
-          w+=ln(q,vec2(.006,.028),vec2(.0055,.046),.0012);w+=ln(q,vec2(.018,-.032),vec2(.034,-.068),.0019)*1.2;w+=ln(q,vec2(.024,-.066),vec2(.027,-.086),.0013)*.8;w+=ln(q,vec2(.018,-.006),vec2(.046,-.0045),.0013)*.8;w+=ln(q,vec2(.040,-.030),vec2(.052,-.062),.0014)*.5;
-          w*=old*ft;sH-=min(w,1.2)*.0011;sC*=1.-.28*min(w,1.);sC*=1.-.30*old*smoothstep(.60,.76,n1(r*95.+7.))*ft;}
+          w+=.5*ln(q,vec2(.0065,.030),vec2(.0050,.043),.0014);w+=ln(q,vec2(.018,-.034),vec2(.032,-.064),.0028)*1.1;w+=ln(q,vec2(.028,-.068),vec2(.029,-.086),.0020)*.6;w+=ln(q,vec2(.018,-.006),vec2(.046,-.0045),.0013)*.8;w+=ln(q,vec2(.040,-.030),vec2(.052,-.062),.0014)*.5;
+          w*=old*ft;sH-=min(w,1.2)*.00065;sC*=1.-.20*min(w,1.);sC*=1.-.17*old*smoothstep(.55,.85,n1(r*95.+7.+n1(r*260.)*.6))*ft;}
         /* 口 */
-        float my=-.0618+uC.x*smoothstep(0.,.022,p.x);sC=mix(sC,uLip/max(uInv,vec3(.02)),min(1.,bl(p,vec3(.004,my,.092),vec3(.0175,.0088*uC.z,.03))*mix(.9,1.25,uC.w))*mix(.75,.95,uC.w));
-        sC*=1.-.88*bl(p,vec3(.007,my-.0002,.094),vec3(.018,.0014,.04));
+        float my=-.0618+uC.x*smoothstep(0.,.022,p.x),mx=clamp(p.x/(.0245*uD.x),0.,1.),up=.0088*uC.z*pow(1.-mx*mx,.75)*(1.-.16*bl(p,vec3(0.,-.053,.09),vec3(.0035,.02,.05))),dn=.0104*uC.z*pow(1.-mx*mx,.62),q0=(r.y-my)/max(.0004,r.y>my?up:dn),lm=(1.-smoothstep(mix(.55,.86,uC.w),mix(1.15,1.02,uC.w),abs(q0)))*step(p.x,.0245*uD.x)*smoothstep(.06,.075,r.z);sC=mix(sC,uLip/max(uInv,vec3(.02))*(1.+.12*(n1(r*vec3(900.,120.,300.))-.5)),lm*mix(.62,.95,uC.w));sL=lm;
+        sC*=1.-.80*exp(-pow((r.y-my)/.0009,2.))*smoothstep(.0262*uD.x,.022*uD.x,p.x)*smoothstep(.06,.075,r.z);
         /* 目のふち */
-        sC*=1.-.8*uB.z*br(p.xy,vec2(.014,.0165),vec2(.032,.0215+.007*(uB.w-1.)),vec2(.056,.0205+uC.y*2.2),.0011,.0016)*ft;
+        sC*=1.-.8*uB.z*br(p.xy,vec2(.0165,.0130),vec2(.031,.0205+.0054*(uB.w-1.)),vec2(.0505,.0140+uC.y*2.6),.0008,.0014)*ft;
         sC*=1.-.35*smoothstep(-.1,-.15,r.y);
         int K=int(uB.x+.5);
         if(K==1){vec2 q=vec2(-r.x,r.y);q.x+=(n1(r*70.)-.5)*.0010;float a=ln(q,vec2(.024,.068),vec2(.037,-.044),.0030)*ft,b=ln(q,vec2(.024,.068),vec2(.037,-.044),.0062)*ft;sC*=mix(vec3(1.),vec3(.80,.52,.48),b);sC=mix(sC,vec3(1.34,1.02,.96),a*.85);sH+=(a*.0012-b*.0004);}
@@ -528,12 +547,15 @@ const skinMat = c => { const q = kaoOf(c), hg = c.mask === 0 && c.hige === 1, ke
         else if(K==7){float a=br(p.xy,vec2(.036,.0205),vec2(.052,.0195),vec2(.069,.036+uC.y),.0030,.0024);sP=vec3(.62,.016,.03);sK=a*ft*.85;}
       }
       vec3 sB(vec3 vp,vec3 n,float f){vec3 dx=dFdx(vp),dy=dFdy(vp);vec3 a=cross(dy,n),b=cross(n,dx);float d=dot(dx,a)*f;return normalize(abs(d)*n-sign(d)*(dFdx(sH)*a+dFdy(sH)*b));}
-      ` + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nskin(vR);diffuseColor.rgb=mix(diffuseColor.rgb*sC,sP,sK);').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=sB(-vViewPosition,normal,faceDirection);');
+      ` + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nskin(vR);diffuseColor.rgb=mix(diffuseColor.rgb*sC,sP,sK);').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n{vec3 p=vec3(abs(vR.x),vR.y,vR.z);roughnessFactor*=1.-.20*bl(p,vec3(0.,.04,.09),vec3(.03,.03,.04))-.18*bl(p,vec3(0.,-.01,.105),vec3(.012,.03,.03))+.10*(n1(vR*400.)-.5);roughnessFactor=mix(roughnessFactor,.40,sL);}').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=sB(-vViewPosition,normal,faceDirection);');
   };
-  m.customProgramCacheKey = () => 'skin4'; return m;
+  m.customProgramCacheKey = () => 'skin5'; return m;
 }); };
 const sdfCache = new Map(), sdfGeo = (k, f) => { if (!sdfCache.has(k)) { const g = f(); g.userData.keep = 1; sdfCache.set(k, g); } return sdfCache.get(k); };
-const headGeo = k => sdfGeo('head' + k, () => meshSDF(faceFs[k], [-.105, -.2, -.12], [.105, .14, .135], .0037));
+const headGeo = k => sdfGeo('head' + k, () => { const f = faceFs[k], q = KAO[k], back = meshSDF(f, [-.1, -.2, -.125], [.1, .14, .042], .0062, .3), face = meshSDF(f, [-.084, -.150 - q.cd, .032], [.084, .074, .122], .0026, .4), top = meshSDF(f, [-.084, .068, .032], [.084, .14, .1], .006);
+  /* 耳 */
+  const c3 = (a, b, r0, r1, k) => cap(a, b, r0, r1, 0, k), ear = meshSDF(sdf([ell([.0770, .0060, -.0065], [.0058, .0290, .0180], 0, .004), ell([.0750, -.0185, -.0015], [.0044, .0100, .0080], 0, .006), c3([.0760, .0030, .0085], [.0815, .0200, .0070], .0024, .0028, .004), c3([.0815, .0200, .0070], [.0840, .0325, -.0050], .0028, .0028, .003), c3([.0840, .0325, -.0050], [.0850, .0290, -.0180], .0028, .0028, .003), c3([.0850, .0290, -.0180], [.0820, .0060, -.0240], .0028, .0026, .003), c3([.0820, .0060, -.0240], [.0770, -.0120, -.0140], .0026, .0034, .004), sub(ell([.0862, .0080, -.0045], [.0062, .0190, .0105], 0, .003)), c3([.0800, .0190, -.0100], [.0800, -.0020, -.0150], .0024, .0026, .004), c3([.0770, .0020, .0070], [.0785, -.0040, .0055], .0030, .0026, .003), sub(ell([.0846, .0010, .0000], [.0075, .0062, .0052], 0, .003))]), [.062, -.034, -.032], [.092, .040, .016], .0026);
+  return merge([back, face, top, both(ear.translate(.0042, 0, 0))]); });
 /* 眼帯：刀の鍔の形。顔の面に沿わせて切り出す */
 const gantaiGeo = k => sdfGeo('gan' + k, () => { const f = faceFs[k], ball = sdf([ell([.031, .011, .074], [.024, .018, .016], 0, .01)]), hole = (u, v) => Math.hypot(Math.abs(u) - .0125, v) - .0042; return meshSDF((x, y, z) => { const u = x - .032, v = y - .0105, a = Math.atan2(v, u), R = .0225 + .0016 * Math.cos(a * 4) * 1.6, d = smin(f(x, y, z), z > .02 ? ball(x, y, z) : 1, .012); return Math.max(d - .0042, -(d - .0012), Math.hypot(u, v * 1.06) - R, -z + .03, -hole(u, v)); }, [.004, -.02, .03], [.062, .042, .108], .0024); });
 const gantaiHimo = k => sdfGeo('himo' + k, () => { const f = faceFs[k]; return meshSDF((x, y, z) => { const v = y - .0125 - (x - .032) * (x > .032 ? .55 : -.72); return Math.max(f(x, y, z) - .0032, -(f(x, y, z) + .002), Math.abs(v) - .0021, -z - .02, Math.min(.018 - Math.abs(x - .032), 1)); }, [-.09, -.01, -.03], [.092, .125, .11], .0028); });
@@ -604,7 +626,7 @@ function menpoGeo(k = 0) {
       const ax = Math.abs(x), wr = .0032 * Math.sin((ax * 1.1 + y * .8 + .02) * 330) * sstep(.02, .035, ax) * sstep(.075, .06, ax) * sstep(-.1, -.07, y);
       let d = faceF(x, y, z) - .0125 - wr; d = smin(d, nose(x, y, z) - .002, .012); d = smin(d, chin(x, y, z), .018); d = Math.max(d, -mouth(x, y, z));
       return Math.max(d, y - (.002 + .012 * sstep(.02, 0, ax) + ax * .10), -z - .03 + (y + .06) * .3, -y - .128);
-    }, [-.1, -.135, -.05], [.1, .03, .155], .0046);
+    }, [-.1, -.135, -.05], [.1, .03, .155], .0035);
   });
 }
 function oniGeo() {
@@ -626,27 +648,28 @@ function buildHead(c) {
   if (!full) add(headGeo(c.kao), skinMat(c));
   else add(at(new THREE.SphereGeometry(.088, 24, 16), 0, .02, -.01, 0, 0, 0, [.95, 1.1, 1.05]), std('ura', { color: '#0b0a0c', roughness: 1 }));
   /* 目 */
-  const glow = EYEC[c.eye], ey = .012, ez = full ? .088 : .0735, ek = full ? 1 : 1 + (q.eh - 1) * .12, ir = full ? 1 : 1.10 + q.sm * .10;
-  add(pair(at(new THREE.SphereGeometry(.0118 * ek, 14, 10), .031, ey, ez)), std('eyeW', { color: '#cfc6b8', roughness: .22 }));
+  const glow = EYEC[c.eye], ey = .012, ez = full ? .088 : .0735, ek = 1, ir = full ? 1 : 1 + q.sm * .10;
+  add(pair(at(new THREE.SphereGeometry(.0118 * ek, 14, 10), .031, ey, ez)), std('eyeW', { color: '#b8ada0', roughness: .2 }));
   add(pair(at(new THREE.SphereGeometry(.0062 * ir, 12, 8), .0305, ey - .0005, ez + .0092 + (ek - 1) * .012, 0, 0, 0, [1, 1, .55])), glow ? std('eg' + c.eye, { color: '#000', emissive: glow, emissiveIntensity: 7 }) : std('iris' + q.iris, { color: q.iris, roughness: .08 }));
   if (!glow) { add(pair(at(new THREE.SphereGeometry(.0034 * ir, 10, 8), .0305, ey - .0005, ez + .0113 + (ek - 1) * .014, 0, 0, 0, [1, 1, .45])), std('pupil', { color: '#040303', roughness: .05 })); add(pair(at(new THREE.SphereGeometry(.0011 * ir * ir, 6, 5), .0290, ey + .0018 * ir, ez + .0126 + (ek - 1) * .015)), std('eglint', { color: '#000', emissive: '#fff', emissiveIntensity: 1 })); }
   if (glow) add(pair(at(new THREE.SphereGeometry(.0122 * ek, 14, 10), .031, ey, ez + .0006)), std('eg2' + c.eye, { color: '#000', emissive: glow, emissiveIntensity: .5 }));
-  const black = hairMat(hc, .008), hairS = L => add(hairGeo(L, 6), black);
+  const black = hairMat(hc, .008), hairS = L => add(hairGeo(L, 3), black);
   if (!full) {
     /* 眉とまつげ */
-    const L = [], sl = Math.min(1, .55 + q.bn * .45), n = Math.round(46 * Math.max(.8, q.bn)), dh = (q.eh - 1) * .0072, f = faceFs[c.kao], onF = (x, y) => { let z = .125; for (let i = 0; i < 24; i++) { const d = f(x, y, z); if (d < .0004) break; z -= Math.max(.0006, d * .8); } return z; };
-    for (const s of [1, -1]) for (let i = 0; i < n; i++) { const t = i / (n - 1), x = .0095 + t * .040 * q.bl, y = .0275 + q.by + t * .0125 * q.bt - Math.max(0, t - .72) * (q.bt < .5 ? .034 : .022) + (srnd() - .5) * .0062 * q.bn * (1 - t * .6), z = onF(x, y) + .0012, w = q.bn > 1.2 ? 1.25 : 1; L.push({ p: [V(s * x, y - .0015, z - .002), V(s * (x + .004 * sl), y + (.001 + t * .001) * sl, z + .0008 * q.bn), V(s * (x + .009 * sl), y + (.0025 - t * .001) * w * sl * sl, z - .0012 + .0008 * q.bn), V(s * (x + .0145 * w * sl), y + (.0022 - t * .002) * w * sl * sl, z - .006)], w: .0021 * (q.bn < .6 ? .75 : 1), up: V(0, 0, 1) }); } hairS(L);
-    const e = q.et; add(pair(tube([[.014, .0172 + dh - e * .9, .0888], [.03, .0182 + dh + e * .1, .0868], [.0485 * (.5 + q.ew / 2), .0145 + dh * .9 + e * 1.4, .0775]], [.0008, .0017 + q.lash * .0008, .0012 + q.lash * .0004], 6)), std('lash', { color: '#17100d', roughness: .8 }));
-    if (q.lash > .8) { const M = []; for (const s of one ? [1] : [1, -1]) for (let i = 0; i < 15; i++) { const t = i / 14, x = .020 + t * .0285, y = .0182 + dh + e * (t * 2.2 - .7) - t * t * .003, z = .0872 - t * t * .0085; M.push({ p: [V(s * x, y, z), V(s * (x + .0012 + t * .002), y + .001, z + .0035), V(s * (x + .003 + t * .005), y + .0042 + t * .001, z + .0052 - t * .002)], w: .0011, up: V(0, 0, 1) }); } add(hairGeo(M, 4), std('lash2', { color: '#17100d', roughness: .8, side: THREE.DoubleSide })); }
+    const L = [], f = faceFs[c.kao], onF = (x, y) => { let z = .125; for (let i = 0; i < 26; i++) { const d = f(x, y, z); if (d < .0003) break; z -= Math.max(.0005, d * .8); } return z; };
+    { const n = Math.round(150 * Math.max(.75, Math.min(1.5, q.bn))), wd = .0034 * q.bn; for (const s of [1, -1]) for (let i = 0; i < n; i++) { const t = (i + srnd()) / n, v = srnd() - .5, th = Math.sin(Math.PI * clamp(t * .80 + .2, 0, 1)) ** .7, x = .0095 + t * .0405 * q.bl, y = .0290 + q.by + t * .0095 * q.bt - Math.max(0, t - .66) ** 2 * (q.bt < .5 ? .10 : .075) + v * wd * 2 * th, z = onF(x, y), l = (.0062 + srnd() * .003) * Math.min(1.25, .6 + q.bn * .4), a = lerp(1.0, .12, Math.min(1, t * 2.2)) * (q.bt < 0 ? .8 : 1) - v * .9 - t * .35, dx = Math.cos(a) * l, dy = Math.sin(a) * l, x2 = x + dx, z2 = onF(x2, y + dy); L.push({ p: [V(s * x, y, z - .0004), V(s * (x + dx * .35), y + dy * .4, lerp(z, z2, .35) + .0010 + q.bn * .0003), V(s * (x + dx * .7), y + dy * .75, lerp(z, z2, .7) + .0010 + q.bn * .0002), V(s * x2, y + dy, z2 + .0002)], w: .00105 * (q.bn < .5 ? .8 : 1), up: V(0, 0, 1) }); } } hairS(L);
+    const e = q.et, ry = .0054 * q.eh, lid = (x, o = 0) => { const u = (x - .031) / (.0162 * q.ew), y = .0115 + ry * .92 * Math.sqrt(Math.max(0, 1 - u * u * .92)) + e * (u * .55 + .1) + o; return V(x, y, Math.max(onF(x, y + .0016), .0735) + .0002); }, xs = [.0165, .0215, .0265, .031, .0355, .040, .0450];
+    add(pair(tube(xs.map(x => { const p = lid(x); return [p.x, p.y + .0002, p.z]; }), xs.map((x, i) => (.0003 + .0006 * Math.sin(Math.PI * Math.min(1, i / 6 * .85 + .1))) * (1 + q.lash * .7)), 5)), std('lash', { color: '#1a110d', roughness: .8 }));
+    { const M = [], nl = q.lash > .8 ? 26 : 18, ll = q.lash > .8 ? .0052 : .0026 + q.lash * .003; for (const s of one ? [1] : [1, -1]) for (let i = 0; i < nl; i++) { const t = i / (nl - 1), x = .019 + t * .0265, p = lid(x), l = ll * (.55 + .6 * t); M.push({ p: [V(s * p.x, p.y, p.z), V(s * (p.x + (t - .3) * l * .3), p.y - l * .05, p.z + l * .45), V(s * (p.x + (t - .25) * l * .6), p.y + l * .15, p.z + l * .8), V(s * (p.x + (t - .2) * l * .95), p.y + l * .5, p.z + l)], w: .0006, up: V(0, 0, 1) }); } add(hairGeo(M, 4), std('lash2', { color: '#17100d', roughness: .8, side: THREE.DoubleSide })); }
     /* 鬢の毛 */
-    if (q.lock && c.mask < 2) { const M = []; for (const s of [1, -1]) for (let i = 0; i < 34; i++) { const t = srnd(), l = (.75 + srnd() * .4) * q.lock, x = .0665 + t * .010 + srnd() * .002, z = .045 - t * .030; M.push({ p: [V(s * x * .97, .062, z), V(s * (x + .010), .012, z + .010), V(s * (x + .004), -.040 * l, z + .013 + srnd() * .004), V(s * (x - .004 - srnd() * .006), -.085 * l, z + .008 + srnd() * .012)], w: .0034, up: V(s, 0, .3) }); } add(hairGeo(M, 8), hairMat(hc, .02)); }
+    if (q.lock && c.mask < 2) { const M = []; for (const s of [1, -1]) for (let i = 0; i < 60; i++) { const t = srnd(), l = (.75 + srnd() * .4) * q.lock, x = .0665 + t * .010 + srnd() * .002, z = .045 - t * .030; M.push({ p: [V(s * x * .97, .062, z), V(s * (x + .010), .012, z + .010), V(s * (x + .004), -.040 * l, z + .013 + srnd() * .004), V(s * (x - .004 - srnd() * .006), -.085 * l, z + .008 + srnd() * .012)], w: .0020, up: V(s, 0, .3) }); } add(hairGeo(M, 5), hairMat(hc, .02)); }
     if (one) { add(mirrorX(gantaiGeo(c.kao)), std('gantai', { color: '#17151a', roughness: .42, metalness: .75 })); add(mirrorX(gantaiHimo(c.kao)), std('himo', { color: '#1a1012', roughness: .9 })); }
     /* 髭 */
     if (c.mask === 0 && c.hige > 1) {
       const M = [], put = (x, y, dx, dy, dz, l, w) => { const z = onF(Math.abs(x), y); M.push({ p: [V(x, y, z - .001), V(x + dx * l * .35, y + dy * l * .3, z + dz * l * .5), V(x + dx * l * .7, y + dy * l * .65, z + dz * l * .75), V(x + dx * l, y + dy * l, z + dz * l * .5)], w }); }, R = srnd, my = q.mc, cd = q.cd, h = c.hige;
-      if (h === 2 || h === 5) for (const s of [1, -1]) for (let i = 0; i < 44; i++) { const t = R(); put(s * (.002 + t * .024), -.0465 - t * .006 + R() * .003, s * (.55 + t * .4), -.5 - R() * .3, .25, .013 + t * .004, .0026); }
-      if (h === 3 || h === 5) for (let i = 0; i < (h === 5 ? 190 : 90); i++) { const wd = h === 5 ? .066 : .021, x = (R() - .5) * 2 * wd, a = Math.abs(x), y = h === 5 ? -.079 - cd + a * a * 9 - R() * .016 + Math.max(0, a - .03) * .5 : -.080 - cd - R() * .014; put(x, Math.min(y, -.03), x * (h === 5 ? 1.5 : -6), -1, .32, h === 5 ? .030 + R() * .022 - a * .1 : .040 + R() * .022 - a * .5, .0038); }
-      if (h === 4) for (const s of [1, -1]) for (let i = 0; i < 46; i++) { const t = i / 45, r = R(), a = R() * TAU, v = .0022 * (1 - t * .5), ox = Math.cos(a) * v, oy = Math.sin(a) * v, zz = (x, y, u) => onF(x, y) + u + Math.max(0, ox); const P = [[.003 + t * .012, -.0470], [.022 + t * .010, -.0545], [.044 + t * .010, -.0535], [.064 + t * .012, -.0330 + t * .008]]; M.push({ p: P.map(([x, y], k) => V(s * x, y + oy, k === 3 ? .070 + r * .004 : zz(Math.min(x, .05), y, .002 + k * .0024))), w: .0026 }); }
+      if (h === 2 || h === 5) for (const s of [1, -1]) for (let i = 0; i < 110; i++) { const t = R(); put(s * (.002 + t * .024), -.0465 - t * .006 + R() * .004, s * (.55 + t * .4), -.5 - R() * .3, .25, .010 + t * .004 + R() * .003, .0013); }
+      if (h === 3 || h === 5) for (let i = 0; i < (h === 5 ? 620 : 260); i++) { const big = h === 5, wd = big ? .056 : .020, x = (R() - .5) * 2 * wd, a = Math.abs(x), top = big ? -.080 - cd + Math.max(0, a - .016) * 1.05 : -.078 - cd, y = top - R() * (big ? .030 : .018) * (1 - a * 7), ex = x + (big ? x * .10 : -x * .25); put(x, y, (ex - x) / .04, -1, .30, big ? (.020 + R() * .024) * (1 - a * 8) + .008 : .030 + R() * .026 - a * .5, .0017); }
+      if (h === 4) for (const s of [1, -1]) for (let i = 0; i < 90; i++) { const t = i / 89, r = R(), a = R() * TAU, v = .0022 * (1 - t * .5), ox = Math.cos(a) * v, oy = Math.sin(a) * v, zz = (x, y, u) => onF(x, y) + u + Math.max(0, ox); const P = [[.003 + t * .012, -.0470], [.022 + t * .010, -.0545], [.040 + t * .010, -.0545], [.054 + t * .010, -.0400 + t * .007]]; M.push({ p: P.map(([x, y], k) => V(s * x, y + oy, k === 3 ? .070 + r * .004 : zz(Math.min(x, .05), y, .002 + k * .0024))), w: .0017 }); }
       add(hairGeo(M, 6), hairMat(hc, .01));
     }
   }
@@ -661,15 +684,15 @@ function buildHead(c) {
   }
   if (c.mask === 4) { add(kitsuneGeo(), paint(c.mcol === 0 ? 0 : c.mcol)); const r = std('kred', { color: '#c5161d', roughness: .4 }); add(both(merge([tube([[.018, .004, .122], [.036, .027, .118], [.06, .036, .093]], [.001, .003, .001], 6), tube([[.03, -.03, .118], [.05, -.022, .098], [.064, -.005, .082]], [.001, .0028, .001], 6), tube([[.022, -.043, .124], [.042, -.04, .1], [.058, -.027, .084]], [.001, .0024, .001], 6)])), r); add(at(new THREE.SphereGeometry(.009, 10, 8), 0, -.041, .167), std('hana', { color: '#141014', roughness: .3 })); add(at(new THREE.SphereGeometry(.007, 10, 8), 0, .06, .121, 0, 0, 0, [1, 1.6, .5]), r); }
   /* 襟：首と着物の境目 */
-  if (!full) { const n = q.sm > .9 ? .052 : .060; add(ringGeo([{ y: -.092, rx: n + .003, rz: n + .004, z: -.026 }, { y: -.096, rx: n + .008, rz: n + .009, z: -.026 }, { y: -.150, rx: n + .013, rz: n + .014, z: -.026 }, { y: -.185, rx: n + .022, rz: n + .022, z: -.028 }], 28, Math.PI), std('eri', { color: '#17161c', roughness: .95, side: THREE.DoubleSide })); }
+  if (!full) { const n = q.sm > .9 ? .054 : .062; add(ringGeo([{ y: -.098, rx: n, rz: n, z: -.0195 }, { y: -.102, rx: n + .005, rz: n + .006, z: -.0195 }, { y: -.150, rx: n + .012, rz: n + .014, z: -.0245 }, { y: -.190, rx: n + .024, rz: n + .024, z: -.027 }], 28, Math.PI), std('eri', { color: '#17161c', roughness: .95, side: THREE.DoubleSide })); }
   /* 喉元の垂 */
   if (c.mask >= 2 && c.mask < 4) add(lames(3, -.115, .085, t => ({ rx: .078 + t * .03, rz: .082 + t * .028, z: .012 }), 1.25, 12, .006), laceMat(3, 0, c.urushi, c.ito, c.ito2, 0));
   if (bare) {
     add(sdfGeo('scalp', () => { const e = sdf([ell([0, .036, -.018], [.0835, .097, .1], 0, .02), cap([0, .06, -.08], [0, .078, -.112], .04, .018, 0, .04)]); return meshSDF((x, y, z) => Math.max(e(x, y, z), Math.min(z - .012 - Math.max(0, y - .02) * .35, .078 - y - z * .12) * .8, -y - .03), [-.1, -.05, -.14], [.1, .15, .1], .006); }), std('scalp' + hc, { color: hc, roughness: .6 }));
-    const L = []; for (let i = 0; i < 420; i++) { const a = srnd() * TAU, h = Math.pow(srnd(), .8), y = .0 + h * .118, r = Math.sqrt(Math.max(.02, 1 - ((y - .036) / .1) ** 2)); if (Math.cos(a) > .1 && y < .082) continue; const n = V(Math.sin(a) * r, (y - .036) / .1, Math.cos(a) * r).normalize(), p = V(Math.sin(a) * .083 * r, y, -.018 + Math.cos(a) * .099 * r), e = V(srnd() * .02 - .01, .076 + srnd() * .014, -.118), m = p.clone().lerp(e, .5); m.sub(V(0, .036, -.018)); m.multiply(V(1 / .083, 1 / .096, 1 / .1)).normalize().multiply(V(.087, .1, .104)).add(V(0, .036, -.018)); L.push({ p: [p, p.clone().lerp(m, .5).addScaledVector(n, .008), m.clone(), e], w: .0062, up: n }); }
-    for (let i = 0; i < 70; i++) { const a = srnd() * TAU, q = .012 * srnd(); L.push({ p: [V(Math.cos(a) * q, .08 + Math.sin(a) * q, -.1), V(Math.cos(a) * .035, .15 + srnd() * .04, -.17), V(Math.cos(a) * .06, .02, -.26 - srnd() * .06), V(Math.cos(a) * .08, -.2 - srnd() * .16, -.24 - srnd() * .12)], w: .009 }); }
-    { const M = []; for (const s of [1, -1]) for (let i = 0; i < 16; i++) { const t = srnd(), l = .5 + srnd() * .6; M.push({ p: [V(s * (.014 + t * .03), .124 - t * .012, .058 - t * .02), V(s * (.044 + t * .022), .112, .096 - t * .030), V(s * (.074 + t * .012), .062, .094 - t * .036), V(s * (.080 + t * .012), .058 - .085 * l, .080 - t * .034)], w: .0034 }); } add(hairGeo(M, 9), hairMat(hc === '#15110f' ? '#1b1614' : hc, .025)); }
-    add(hairGeo(L, 9), hairMat(hc === '#15110f' ? '#1b1614' : hc, .12)); add(at(new THREE.TorusGeometry(.017, .007, 8, 16), 0, .078, -.108), cloth(c.fusa));
+    const L = []; for (let i = 0; i < 900; i++) { const a = srnd() * TAU, h = Math.pow(srnd(), .8), y = .0 + h * .118, r = Math.sqrt(Math.max(.02, 1 - ((y - .036) / .1) ** 2)); if (Math.cos(a) > .1 && y < .082) continue; const n = V(Math.sin(a) * r, (y - .036) / .1, Math.cos(a) * r).normalize(), p = V(Math.sin(a) * .083 * r, y, -.018 + Math.cos(a) * .099 * r), e = V(srnd() * .02 - .01, .076 + srnd() * .014, -.118), m = p.clone().lerp(e, .5); m.sub(V(0, .036, -.018)); m.multiply(V(1 / .083, 1 / .096, 1 / .1)).normalize().multiply(V(.087, .1, .104)).add(V(0, .036, -.018)); L.push({ p: [p, p.clone().lerp(m, .5).addScaledVector(n, .008), m.clone(), e], w: .0040, up: n }); }
+    for (let i = 0; i < 170; i++) { const a = srnd() * TAU, q = .012 * srnd(); L.push({ p: [V(Math.cos(a) * q, .08 + Math.sin(a) * q, -.1), V(Math.cos(a) * .035, .15 + srnd() * .04, -.17), V(Math.cos(a) * .06, .02, -.26 - srnd() * .06), V(Math.cos(a) * .08, -.2 - srnd() * .16, -.24 - srnd() * .12)], w: .0052, n: 15 }); }
+    { const M = []; for (const s of [1, -1]) for (let i = 0; i < 40; i++) { const t = srnd(), l = .5 + srnd() * .6; M.push({ p: [V(s * (.014 + t * .03), .124 - t * .012, .058 - t * .02), V(s * (.044 + t * .022), .112, .096 - t * .030), V(s * (.074 + t * .012), .062, .094 - t * .036), V(s * (.080 + t * .012), .058 - .085 * l, .080 - t * .034)], w: .0019 }); } add(hairGeo(M, 9), hairMat(hc === '#15110f' ? '#1b1614' : hc, .025)); }
+    add(hairGeo(L, 6), hairMat(hc === '#15110f' ? '#1b1614' : hc, .12)); add(at(new THREE.TorusGeometry(.017, .007, 8, 16), 0, .078, -.108), cloth(c.fusa));
     add(ringGeo([{ y: .078, rx: .083, rz: .101, z: -.01 }, { y: .05, rx: .086, rz: .104, z: -.01 }], 40, Math.PI), cloth(c.ito)); add(ringGeo([{ y: .084, rx: .083, rz: .103, z: -.008 }, { y: .066, rx: .088, rz: .108, z: -.008 }, { y: .046, rx: .087, rz: .107, z: -.008 }], 16, .8), kane);
   } else buildKabuto(c, g, add);
   return g;
@@ -732,7 +755,7 @@ function buildWarrior(c) {
   const { hips, torso, neck } = W; hips.add(torso); torso.add(neck); neck.position.set(0, .625, .018);
   const full = Math.PI, P = (y, rx, rz, z = 0, v = y / .12) => ({ y, rx, rz, z, v });
   /* 体の芯 */
-  add(ringGeo([P(-.12, .15, .13), P(0, .165, .13), P(.2, .165, .125), P(.4, .17, .11), P(.47, .11, .085, -.005), P(.5, .062, .06, 0), P(.56, .057, .057, .005)], 32, full), under, torso);
+  add(ringGeo([P(-.12, .15, .13), P(0, .165, .13), P(.2, .165, .125), P(.4, .17, .11), P(.47, .11, .085, -.005), P(.495, .062, .06, 0), P(.522, .052, .052, .002)], 32, full), under, torso);
   add(both(at(new THREE.SphereGeometry(.082, 20, 14), .175, .405, -.005, 0, 0, 0, [1.05, 1, .95])), under, torso);
   /* 胴 */
   const dp = t => { const y = 1 - t; return { rx: .176 + .036 * Math.sin(clamp(y * 1.25, 0, 1) * Math.PI * .62), rz: .142 + .036 * Math.sin(clamp(y * 1.2, 0, 1) * Math.PI * .6), z: .004 }; };
