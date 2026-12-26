@@ -11,7 +11,7 @@ const secrets = async b => {
     go('itten', [dot(K, 24, 456, 474)]);
     { const s = []; for (let i = 0; i <= 260; i++) { const a = i / 260 * Math.PI * 7, r = 8 + i / 260 * 140; s.push([456 + Math.cos(a) * r, 474 + Math.sin(a) * r]); } go('hitofude', [pen('#8a3be0', 12, s)]); }
     go('senpitsu', [...base, ...Array.from({ length: 100 }, (_, i) => dot(K, 6, 300 + i * 3, 700))]); go('shoseki', [circ(K, 14, 100), { tool: 'erase', color: K, size: 400, sym: 1, pts: poly2([[200, 474], [700, 474]]) }]);
-    go('awasekagami', [0, 1, 2, 3].map(i => pen('#e0182d', 14, poly2([[456 + 20 + i * 26, 400], [456 + 20 + i * 26, 540]]), -1))); go('shippu', base, { ms: 4000 }); go('jukkou', base, { ms: 4e5 });
+    go('awasekagami', [0, 1, 2, 3].map(i => pen('#e0182d', 14, poly2([[456 + 20 + i * 26, 400], [456 + 20 + i * 26, 540]]), -1))); go('shippu', base, { ms: 4000 }); go('jukkou', base, { ms: 13e5 });
     go('shukujitsu', [circ('#e0182d', 10, 120), fil('#e0182d', 456, 474)]); go('hanjuku', [circ('#ffffff', 10, 150), fil('#ffffff', 456, 474), circ('#ffcc1f', 10, 80), fil('#ffcc1f', 456, 474)]);
     go('suika', [circ('#1fae5b', 24, 150), fil('#e0182d', 456, 474), ...[0, 1, 2, 3, 4, 5].map(i => dot(K, 18, 456 + Math.cos(i * 1.047) * 80, 474 + Math.sin(i * 1.047) * 80))]);
     go('aoboshi', [circ('#2458e6', 12, 150), fil('#2458e6', 456, 474), circ('#1fae5b', 10, 40, 410, 430), fil('#1fae5b', 410, 430), circ('#1fae5b', 10, 34, 520, 520), fil('#1fae5b', 520, 520)]);
