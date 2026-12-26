@@ -1246,7 +1246,7 @@ const POSES = [
   { ride: 0, h: 'calm', horse: [.95, -.55, -.32], hipY: .915, w: W => ({ torso: [-.02, .06, 0], head: [.02, -.04, 0], R: { p: V(-.37, -.04, .10), d: V(-.2, -.75, .6), e: V(-.25, -.5, -.8) }, L: { p: V(.37, -.04, .10), d: V(.2, -.75, .6), e: V(.25, -.5, -.8) }, F: [V(-.2, -.83, .08), V(.2, -.83, -.03)], kn: [V(-.3, 0, 1), V(.4, 0, 1)], fy: .35 }) },
 ];
 class Bushou {
-  constructor(c) { this.c = c; this.root = new THREE.Group(); this.w = buildWarrior(c); this.h = buildHorse(c); this.root.add(this.h.group, ...this.h.rein); this.t = srnd() * 9; this.gp = 0; this.setPose(c.pose); }
+  constructor(c) { this.c = c; this.root = new THREE.Group(); this.w = buildWarrior(c); this.h = buildHorse(c); this.root.add(this.h.group, ...this.h.rein); this.t = srnd() * 9; this.gp = 0; this.setPose(c.pose); this.tb = tabane(this); }
   setPose(i) { this.pi = i; this.P = POSES[i]; const P = this.P, { w, h } = this; this.wp = P.w(w); if (P.ride) { h.seat.add(w.hips); w.hips.position.set(0, 0, 0); h.group.position.set(0, 0, 0); h.group.rotation.y = 0; } else { this.root.add(w.hips); w.hips.position.set(0, P.hipY, 0); h.group.position.set(P.horse[0], 0, P.horse[1]); h.group.rotation.y = P.horse[2]; } w.saya.visible = true; if (w.sword.parent !== w.arm[0].hand) { w.arm[0].hand.add(w.sword); w.sword.position.set(0, .052, 0); } this.update(0); }
   static fill(W, p) { if (p.two) { const g = W.K.g, d = p.R.d.clone().normalize(); p.L = { p: p.R.p.clone().addScaledVector(d, -g * .56), d: p.R.d, e: p.R.e, k: V(.9, -.7, -.1) }; } return p; }
   /* over: 斬る動きなどで上書きする武将の構え */
@@ -1263,7 +1263,41 @@ class Bushou {
     for (const o of h.rein) { const s = o.userData.s, a = V(s * .066, 1.765 - 2.1, 1.385 - 1.03).applyMatrix4(h.b.head.matrixWorld).applyMatrix4(inv), P = o.geometry.attributes.position, L = a.distanceTo(end), sg = held ? .05 : .16; for (let i = 0; i <= 12; i++) { const t = i / 12, q = a.clone().lerp(end, t), k = Math.sin(t * Math.PI); q.y -= k * sg; const side = V(1, 0, 0).applyQuaternion(h.group.quaternion); q.addScaledVector(side, s * k * .2); P.setXYZ(i * 2, q.x, q.y + .009, q.z); P.setXYZ(i * 2 + 1, q.x, q.y - .009, q.z); } P.needsUpdate = true; }
   }
   blade(t, sec) { const S = sec ? this.w.sword2 : this.w.sword, K = this.w.K; return V(0, .02 + K.L * t, -K.s * 4 * (t * t * .25 + t * .02) - K.s * .3 * t).applyMatrix4(S.matrixWorld); }
-  dispose() { this.root.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); }); this.h.skel.dispose(); this.root.removeFromParent(); }
+  dispose() { this.root.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); }); this.h.skel.dispose(); if (this.tb) this.tb.dispose(); this.root.removeFromParent(); }
+}
+/* ===== 束ね ===== 武将ひとりは150あまりの部品でできている。そのまま描くと描画命令が多すぎて重いので、
+   同じ材質の部品を1つの形にまとめ、部品それぞれの動き（matrixWorld）を「骨」として渡して1回で描く。
+   元の部品は木に残し、動き・見える見えない（visible）・影の有無（castShadow）は、毎コマ元の部品から読む。だから、ほかの所はこれまで通り部品を動かせばよい。
+   束ねないもの：骨で曲がる形・透ける材質・毛（太さを画面で決める）・手綱（毎コマ形が変わる） */
+const TBZ = new Float32Array(16), TBL = 7; /* 束ねた元の部品は、誰も映さない層へ移す */
+class TabaneSkel extends THREE.Skeleton {
+  constructor(L, root, sh) { super(L, L.map(() => new THREE.Matrix4())); this.root_ = root; this.sh = sh; this.computeBoneTexture(); }
+  update() { const L = this.bones, A = this.boneMatrices, R = this.root_, sh = this.sh; for (let i = 0; i < L.length; i++) { const m = L[i]; let v = m.visible && (!sh || m.castShadow), o = m.parent; while (v && o !== R) { if (!o || !o.visible) v = false; else o = o.parent; } A.set(v ? m.matrixWorld.elements : TBZ, i * 16); } this.boneTexture.needsUpdate = true; }
+}
+const tbOK = o => { const m = o.material, g = o.geometry; return o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !Array.isArray(m) && !m.transparent && !m.alphaTest && !o.customDepthMaterial && !g.groups.length && !g.morphAttributes.position && g.attributes.normal && Object.keys(g.attributes).every(k => /^(position|normal|uv|color)$/.test(k)) && !/hair/.test(m.customProgramCacheKey()); };
+/* L＝[部品, 骨の番号]。pos だけなら影用 */
+function tbGeo(L, pos) {
+  let n = 0, k = 0; for (const [o] of L) { const g = o.geometry; n += g.attributes.position.count; k += g.index ? g.index.count : g.attributes.position.count; }
+  const P = new Float32Array(n * 3), N = pos ? null : new Float32Array(n * 3), uv = !pos && L.some(([o]) => o.geometry.attributes.uv), U = uv ? new Float32Array(n * 2) : null, C = !pos && L[0][0].geometry.attributes.color ? new Float32Array(n * 3) : null, I = new Uint32Array(k), B = new Uint16Array(n * 4), W = new Uint8Array(n * 4), M = new THREE.Matrix4(), Q = new THREE.Matrix3(), q3 = new THREE.Matrix3(), v = V(0, 0, 0); let a = 0, b = 0;
+  for (const [o, i] of L) {
+    const g = o.geometry, A = g.attributes, c = A.position.count; P.set(A.position.array.subarray(0, c * 3), a * 3); for (let j = a; j < a + c; j++) { B[j * 4] = i; W[j * 4] = 255; }
+    if (N) { const e = o.matrixWorld.elements, l = [0, 4, 8].map(q => Math.hypot(e[q], e[q + 1], e[q + 2])), z = A.normal.array; const x = [[0, 4], [0, 8], [4, 8]].some(([p, q]) => Math.abs(e[p] * e[q] + e[p + 1] * e[q + 1] + e[p + 2] * e[q + 2]) > 1e-3 * l[p / 4] * l[q / 4]);
+      if (x || Math.max(...l) / Math.min(...l) > 1.001) { /* 縦横で違う伸び縮み：法線がずれないよう、先に直しておく */ Q.setFromMatrix4(M.copy(o.matrixWorld)).invert(); q3.copy(Q).transpose(); Q.multiply(q3); for (let j = 0; j < c; j++) { v.fromArray(z, j * 3).applyMatrix3(Q).normalize(); v.toArray(N, (a + j) * 3); } } else N.set(z.subarray(0, c * 3), a * 3); }
+    if (U && A.uv) U.set(A.uv.array.subarray(0, c * 2), a * 2); if (C) C.set(A.color.array.subarray(0, c * 3), a * 3);
+    const m = g.index ? g.index.count : c, x = g.index && g.index.array, f = o.matrixWorld.determinant() < 0; for (let j = 0; j < m; j++) I[b + j] = a + (x ? x[j] : j); if (f) for (let j = b; j < b + m; j += 3) { const t = I[j]; I[j] = I[j + 1]; I[j + 1] = t; } a += c; b += m;
+  }
+  const G = new THREE.BufferGeometry(), s = (k, A, z, nz) => A && G.setAttribute(k, new THREE.BufferAttribute(A, z, nz)); s('position', P, 3); s('normal', N, 3); s('uv', U, 2); s('color', C, 3); s('skinIndex', B, 4); s('skinWeight', W, 4, true); G.setIndex(new THREE.BufferAttribute(I, 1)); return G;
+}
+function tabane(B) {
+  const L = [], rein = new Set(B.h.rein); B.root.traverse(o => { if (o.isMesh && !rein.has(o) && tbOK(o)) L.push(o); }); if (!L.length) return null;
+  const sk = new TabaneSkel(L, B.root, false), ss = new TabaneSkel(L, B.root, true), G = new Map(), H = new Map(), put = (M, k, x) => { M.has(k) ? M.get(k).push(x) : M.set(k, [x]); }, I = new THREE.Matrix4(), out = [];
+  const mk = (g, m, s) => { const o = new THREE.SkinnedMesh(g, m); o.frustumCulled = false; o.bind(s, I); o.name = 'tabane'; B.root.add(o); out.push(o); return o; };
+  L.forEach((o, i) => { put(G, [o.material.uuid, o.receiveShadow, o.renderOrder, !!o.geometry.attributes.color].join(), [o, i]); put(H, o.material.shadowSide ?? o.material.side, [o, i]); });
+  for (const A of G.values()) { const o = mk(tbGeo(A), A[0][0].material, sk); o.receiveShadow = A[0][0].receiveShadow; o.renderOrder = A[0][0].renderOrder; }
+  /* 影：ひとまとめ。画面には描かず（描く範囲を0に）、影を写すときだけ全部描く */
+  for (const [side, A] of H) { const g = tbGeo(A, 1), o = mk(g, memo('tbS' + side, () => new THREE.MeshBasicMaterial({ side, colorWrite: false, depthWrite: false })), ss); o.castShadow = true; o.customDepthMaterial = memo('tbD' + side, () => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })); g.setDrawRange(0, 0); o.onBeforeShadow = () => g.setDrawRange(0, Infinity); o.onAfterShadow = () => g.setDrawRange(0, 0); }
+  for (const o of L) o.layers.set(TBL); B.root.updateMatrixWorld(true);
+  return { L, out, dispose() { sk.dispose(); ss.dispose(); } };
 }
 /* ===== 舞台 ===== */
 const canvas = document.getElementById('cv');
@@ -1383,12 +1417,14 @@ function emitAura(B, dt, sp = 0) {
 
 /* ===== 描画 ===== */
 const comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })), rpass = new RenderPass(scene, cam), bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .3, .5, 1); comp.addPass(rpass); comp.addPass(bloom); comp.addPass(new OutputPass());
+/* にじみは、画面の密度によらず同じ細かさで計算する（密度の高いスマホで、ぼかしだけが重くなるのを防ぐ。にじみの広がりも揃う） */
+bloom.setSize = (w, h) => { const k = Math.max(1, comp._pixelRatio || 1); UnrealBloomPass.prototype.setSize.call(bloom, w / k, h / k); };
 /* にじみの元になる光に上限を付ける。細い所の反射が点いただけで画面全体が光るのを防ぐ */
 bloom.threshold = .85; bloom.highPassUniforms.smoothWidth.value = .6; bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace('float v = luminance( texel.xyz );', 'texel.rgb = max( texel.rgb, vec3( 0. ) ); texel.rgb *= min( 1., 3. / max( 3., max( texel.r, max( texel.g, texel.b ) ) ) ); float v = luminance( texel.xyz );');
 const view = { W: 1, H: 1, dpr: 1, q: 0, dx: 0, dy: 0, tx: 0, ty: 0 };
 /* 大きさを変えると画面が一度消えるので、変わったときだけ行い、その場で描き直す */
 let rsKey = '';
-function resize() { const dpr = Math.min(devicePixelRatio || 1, [2, 1.5, 1.15, .9][view.q]), k = [innerWidth, innerHeight, dpr].join(); if (k === rsKey) return; rsKey = k; view.W = innerWidth; view.H = innerHeight; view.dpr = dpr; renderer.setPixelRatio(view.dpr); renderer.setSize(view.W, view.H, false); comp.setPixelRatio(view.dpr); comp.setSize(view.W, view.H); cam.aspect = view.W / view.H; offset(); if (scene.children.length) comp.render(); }
+function resize() { /* 合戦は動きが速く、細かさの差が見えにくいので、画素を減らして軽くする */ const dpr = Math.min(devicePixelRatio || 1, (G.mode === 'war' ? [1.5, 1.25, 1.05, .85] : [2, 1.5, 1.15, .9])[view.q]), k = [innerWidth, innerHeight, dpr].join(); if (k === rsKey) return; rsKey = k; view.W = innerWidth; view.H = innerHeight; view.dpr = dpr; renderer.setPixelRatio(view.dpr); renderer.setSize(view.W, view.H, false); comp.setPixelRatio(view.dpr); comp.setSize(view.W, view.H); cam.aspect = view.W / view.H; offset(); if (scene.children.length) comp.render(); }
 function offset() { cam.setViewOffset(view.W, view.H, view.dx, view.dy, view.W, view.H); WIND.uPx.value = au.o.material.uniforms.uH.value = renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)); cam.updateProjectionMatrix(); }
 addEventListener('resize', resize);
 /* カメラ：狙う点・向き・距離 */
@@ -1462,7 +1498,7 @@ function bgm(m) { bgmMode = m; if (!bgmT) bgmT = setInterval(() => { if (!bgmMod
 let tsT; function toast(t, ms = 2600) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(tsT); tsT = setTimeout(() => { $('toast').hidden = true; }, ms); }
 const el = (tag, cls, tx) => { const e = document.createElement(tag); if (cls) e.className = cls; if (tx !== undefined) e.textContent = tx; return e; }, wait = ms => new Promise(r => setTimeout(r, ms));
 const G = { mode: 'boot', B: null, c: null, foe: null, hist: [], guest: null, idle: 0, auto: true };
-function show(m) { G.mode = m; for (const [k, i] of [['title', 'title'], ['edit', 'edit'], ['cine', 'cine'], ['fuda', 'fuda'], ['war', 'war'], ['kore', 'kore']]) $(i).hidden = k !== m; $('titleNav').hidden = m !== 'title'; document.body.classList.toggle('play', m === 'war'); }
+function show(m) { G.mode = m; for (const [k, i] of [['title', 'title'], ['edit', 'edit'], ['cine', 'cine'], ['fuda', 'fuda'], ['war', 'war'], ['kore', 'kore']]) $(i).hidden = k !== m; $('titleNav').hidden = m !== 'title'; document.body.classList.toggle('play', m === 'war'); if (scene.children.length) resize(); }
 const CC = () => JSON.parse(JSON.stringify(G.c));
 function build(c, keep) { if (G.B) G.B.dispose(); G.B = new Bushou(c); scene.add(G.B.root); setScene(c.scene); if (G.mode === 'edit' || G.mode === 'kore') heyaOn(); }
 /* 部屋：刀・鎧武者・馬を別々に作る。部屋の中では主役だけを映す（保存される構えは変えない） */
@@ -2269,7 +2305,7 @@ function gauge(ms) {
   if (ms > 200) return; if (GQ.mode !== G.mode) { GQ.mode = G.mode; GQ.base = GQ.n = GQ.sum = 0; GQ.wait = 20; } if (GQ.wait > 0) { GQ.wait--; return; }
   GQ.sum += ms; if (++GQ.n < 40) return; const a = GQ.sum / GQ.n; GQ.n = GQ.sum = 0;
   if (GQ.base) { const b = GQ.base; GQ.base = 0; if (a > b * .92) { setQ(GQ.from); GQ.off = b * 1.25; GQ.wait = 20; return; } keepQ(); }
-  if (a > Math.max(21, GQ.off) && view.q < 3) { GQ.base = a; GQ.from = view.q; setQ(view.q === 0 && devicePixelRatio <= 1.5 ? 2 : view.q + 1); GQ.wait = 12; }
+  if (a > Math.max(21, GQ.off) && view.q < 3) { GQ.base = a; GQ.from = view.q; setQ(Math.min(3, view.q === 0 && (devicePixelRatio <= 1.5 || a > 34) ? 2 : view.q + 1)); /* とても重ければ1段とばす */ GQ.wait = 12; }
 }
 /* 影：止まって眺めているあいだは、2コマに1回だけ描き直す */
 let shN = 0; const calm = () => G.mode !== 'war' && !G.act && !(G.B && G.B.P.gallop);
