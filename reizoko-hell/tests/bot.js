@@ -16,7 +16,7 @@ for (const w of POOL) for (const x of goods(w)) {
 console.log('設問と正解の組', pairs);
 // 検定：5つの難易度から2問ずつ、入れる・入れ替えるが1問ずつ。まちがいは約10点
 { const tier = w => STAGES.findIndex(s => s.q.split(' ').includes(w)) / 8 | 0, seen = new Set;
-  for (let s = 1; s <= 300; s++) { const g = new Game(-2, s); g.q.forEach(w => seen.add(w)); ok(g.q.map(tier).join('') === '0011223344', '検定の難易度 ' + g.q); for (let k = 0; k < 10; k += 2) ok(g.kd[g.q[k]] !== g.kd[g.q[k + 1]], '検定の2択 ' + g.q[k]); }
+  for (let s = 1; s <= 300; s++) { const g = new Game(-2, s); g.q.forEach(w => seen.add(w)); if (s <= 40) { const h = new Game(-2, s); let o = ''; while (!h.over) { o += h.hand.length; if (h.n % 3 === 2 && !h.lost.length) h.miss(); else h.play(h.answers()[0]); h.step(); } ok(o === '3333334444', '検定の手札 ' + o); } ok(g.q.map(tier).join('') === '0011223344', '検定の難易度 ' + g.q); for (let k = 0; k < 10; k += 2) ok(g.kd[g.q[k]] !== g.kd[g.q[k + 1]], '検定の2択 ' + g.q[k]); }
   const pt = miss => { const g = new Game(-2, 5); g.t = .2; for (let i = 0; i < miss; i++) ok(g.play({ k: 'in', i: 0, c: 'Q' }).t === 'no', 'QはNO'); return g.play(g.answers()[0]).pt; }, d = [pt(0) - pt(1), pt(1) - pt(2)]; ok(d.every(x => x === 10 || x === 11), '減点 ' + d); console.log('検定に出る単語', seen.size, '減点', d.join()); }
 let deals = 0, two = 0, sw = 0, bad = 0;
 for (let st = -1; st < STAGES.length - 1; st++) for (let seed = 1; seed <= 12; seed++) {
@@ -24,8 +24,11 @@ for (let st = -1; st < STAGES.length - 1; st++) for (let seed = 1; seed <= 12; s
   while (!g.over && n++ < 60) {
     const a = g.answers(); deals++; ok(a.length, `解けない ${g.word} [${g.hand.map(h => h.c)}]`); ok(new Set(g.hand.map(h => h.c)).size === g.hand.length, '同じ文字の手札');
     if (new Set(a.map(x => x.c)).size > 1) two++;
-    const b = ways(g.word).filter(w => w.bad && goods(w.to).length && g.hand.some(h => h.c === w.c)), x = b.length && R() < .3 ? b[0] : a[R() * a.length | 0]; if (!x) break; if (x.k === 'sw') sw++;
-    const e = g.play({ k: x.k, i: x.i, c: x.c }); ok(e.t === (x.bad ? 'bad' : 'good'), '結果がちがう ' + e.from + e.to); if (e.t === 'bad') bad++; else g.step();
+    // べつのピンチの単語を作っても、元の単語と手札のまま。検定では減点もある
+    const b = ways(g.word).find(w => w.bad && g.hand.some(h => h.c === w.c));
+    if (b && R() < .3) { const w0 = g.word, h0 = g.hand, t0 = g.t, e = g.play({ k: b.k, i: b.i, c: b.c }); ok(e.t === 'worse' && g.word === w0 && g.hand === h0 && g.t > t0, 'べつのピンチで変わった ' + w0 + b.to); bad++; }
+    const x = a[R() * a.length | 0]; if (!x) break; if (x.k === 'sw') sw++;
+    const e = g.play({ k: x.k, i: x.i, c: x.c }); ok(e.t === 'good', '結果がちがう ' + e.from + e.to); g.step();
   }
   if (st >= 0) ok(g.over === 'win' && g.log.length === g.total, `ステージ${st + 1} が終わらない`);
 }
