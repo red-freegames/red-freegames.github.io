@@ -19,6 +19,7 @@ const secrets = async b => {
     go('mike', [circ(K, 12, 150), fil('#ffffff', 456, 474), circ('#ff7a1a', 10, 90, 430), fil('#ff7a1a', 430, 474), circ(K, 10, 40), fil(K, 456, 474)], { shape: 'neko' });
     go('yottsume', [[390, 420], [522, 420], [390, 530], [522, 530]].flatMap(([x, y]) => [circ(K, 10, 40, x, y), fil(K, x, y)]));
     { const q = (c, r) => pen(c, 26, poly2([[456, 474], [456 + Math.cos(r) * 145, 474 + Math.sin(r) * 145]])); const bl = (c, i) => { const a = i * Math.PI / 2 - Math.PI / 2, u = (r, d) => [456 + Math.cos(a + d) * r, 474 + Math.sin(a + d) * r]; return [pen(c, 8, poly2([u(20, -.6), u(80, -.28), u(148, 0), u(80, .28), u(20, .6), u(20, -.6)])), fil(c, ...u(70, 0))]; }; go('hyouen', [...bl('#e0182d', 0), ...bl('#35cdf0', 1), ...bl('#e0182d', 2), ...bl('#35cdf0', 3)]); }
+    { const X = 456, Y = 474, C = [['#e0182d', X, Y - 60], ['#ffcc1f', X - 56, Y + 38], ['#2458e6', X + 56, Y + 38]], tri = [...C.map(([c, x, y]) => circ(c, 8, 92, x, y)), fil(C[0][0], X, Y - 115), fil(C[1][0], X - 102, Y + 70), fil(C[2][0], X + 102, Y + 70)]; go('sangenshoku', [...tri, fil('#ff7a1a', X - 46, Y - 24), fil('#8a3be0', X + 46, Y - 24), fil('#1fae5b', X, Y + 66)]); }
     go('shoshin', black, { n: 40 }); { const m = go('_', base).main; go('ichizu', base, { recent: [m, m] }); go('toiro', base, { recent: [...'abcdefghi'] }); }
     delete out._; return { out, all: k.SECRETS.map(s => s[0]) };
   });
