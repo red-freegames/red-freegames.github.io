@@ -63,6 +63,24 @@ if(yes(.06)){tag.push('bag');ops.push(L(yes(.5)?B:K('gray'),12,[[270,720],[440,7
 if(yes(.05)){tag.push('shadow');const c=K(W(COLW));for(let i=0;i<4;i++)ops.push(L(c,48,[[190,250-i*30],[440,170-i*30],[700,240-i*30]],8))}
 if(yes(.04)){tag.push('vein');for(let i=0;i<3;i++)ops.push(L(B,12,[[770,430+i*40],[850,410+i*45],[890,415+i*50]],3))}
 if(yes(.03)){tag.push('third');ops.push(ring(B,12,50,456,100,true),fil(K(W(COLW)),456,100))}
+// 目元（ひたい・頬・目じりの外・眼のふち）
+if(yes(.3)){tag.push('face');const sp=P([[450,120],[560,800],[400,800],[620,780],[840,560],[60,620]]),fx=sp[0]+r()*50,fy=sp[1]+r()*30,fc=yes(.35)?B:K(W({...COLW,white:4,skin2:0})),S=30+R()*45,mk=W({line:12,bars:8,dots:9,star:4,heart:4,tri:7,cross:5,dia:2,moon:3,stitch:5,eye:5,rim:7,shade:6,skin:7,circ:4,drop:3,bolt:2,scars:2,glass:2,blob:4,spi:1}),low=[[380+r()*60,740],[560+r()*60,740]][R()*2|0];
+if(mk==='line')for(let i=0,n=1+R()*3|0;i<n;i++)ops.push(L(fc,P([5,12,24]),[[low[0]+i*50,low[1]],[low[0]+i*50+r()*50,low[1]+110]],4));
+else if(mk==='bars')for(let i=0,n=1+R()*3.3|0;i<n;i++)ops.push(L(fc,P([5,12,24]),[[570,760+i*42],[740,745+i*46]],4));
+else if(mk==='dots')for(let i=0,n=1+R()*5|0;i<n;i++)ops.push(dot(fc,P([12,24,24,48]),380+i*70+r()*30,790+r()*50));
+else if(mk==='star')ops.push(L(fc,12,poly(5,S,.45,fx,fy),4),fil(fc,fx,fy));
+else if(mk==='heart'){const o=[];for(let i=0;i<=30;i++){const a=i/30*6.283;o.push([fx+S*Math.sin(a)**3,fy-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))*S/16])}ops.push(L(fc,12,o,3),fil(fc,fx,fy))}
+else if(mk==='tri')ops.push(L(fc,12,poly(3,S,0,fx,fy,1.57),4),fil(fc,fx,fy));else if(mk==='dia')ops.push(L(fc,12,poly(4,S,0,fx,fy),3),fil(fc,fx,fy));
+else if(mk==='cross')ops.push(L(fc,P([12,24]),[[fx-S,fy-S],[fx+S,fy+S]],4),L(fc,12,[[fx+S,fy-S],[fx-S,fy+S]],4));
+else if(mk==='moon'){const o=[];for(let i=0;i<=24;i++){const a=.75+i/24*4.78;o.push([fx+Math.cos(a)*S,fy+Math.sin(a)*S])}for(let i=0;i<=24;i++){const a=5.25-i/24*4.2;o.push([fx+S*.4+Math.cos(a)*S*.8,fy+Math.sin(a)*S*.8])}o.push(o[0]);ops.push(L(fc,8,o,2),fil(fc,fx-S*.7,fy))}
+else if(mk==='stitch'){const n=3+R()*4|0;ops.push(L(fc,8,[[360,790],[640,800]],4));for(let i=0;i<n;i++){const x=385+i*230/n;ops.push(L(fc,8,[[x,765],[x+r()*16,828]],3))}}
+else if(mk==='eye'){const o=[];for(let i=0;i<=24;i++){const a=i/24*6.283;o.push([520+Math.cos(a)*95,800+Math.sin(a)*42])}ops.push(L(B,8,o,4),ring(K(W(COLW)),12,18,520,800,false));if(yes(.7))ops.push(dot(ops[ops.length-1].color,24,520,800))}
+else if(mk==='rim'||mk==='shade'){const u=[],l=[];for(let i=0;i<=20;i++){const a=bz(LID.u,i/20),b=bz(LID.l,i/20);u.push([a[0],a[1]-22]);l.push([b[0],b[1]+22])}ops.push(L(fc,48,u,6));if(mk==='rim')ops.push(L(fc,48,l,6),L(fc,48,[u[0],l[0]],4),L(fc,48,[u[20],l[20]],4));else ops.push(L(fc,48,u.map(p=>[p[0],p[1]-34]),6))}
+else if(mk==='skin')ops.push(fil(yes(.6)?'#f2c9a4':K(W(COLW)),10,10));
+else if(mk==='circ')ops.push(ring(fc,12,S,fx,fy,neat),fil(fc,fx,fy));else if(mk==='drop')ops.push(L(fc,12,[[fx,fy-S*1.2],[fx+S*.55,fy+S*.2],[fx,fy+S*.7],[fx-S*.55,fy+S*.2],[fx,fy-S*1.2]],3),fil(fc,fx,fy));
+else if(mk==='bolt')ops.push(L(fc,12,[[fx+20,fy-S],[fx-20,fy+5],[fx+20,fy-5],[fx-15,fy+S]],3));else if(mk==='scars')for(let i=0,n=2+R()*2|0;i<n;i++)ops.push(L(yes(.5)?B:K('red'),12,[[420+i*100,150],[380+i*100,800]],4));
+else if(mk==='glass'){const o=[];for(let i=0;i<=40;i++){const a=i/40*6.283;o.push([456+Math.cos(a)*400,480+Math.sin(a)*285])}ops.push(L(fc,12,o,4))}
+else if(mk==='blob')ops.push(scrib(fc,24,S,fx,fy));else if(mk==='spi'){const o=[];for(let i=0;i<90;i++){const a=i/90*16;o.push([fx+Math.cos(a)*i/90*S*1.3,fy+Math.sin(a)*i/90*S*1.3])}ops.push(L(fc,8,o,2))}tag.push('f-'+mk)}
 const L0=k.render(ops),r0=k.analyze(L0.c,ops),a={...r0.a};out.push({m:r0.main,leg:r0.leg||null,ogi:r0.ogi?1:0,a,area:r0.f.area,s:style,t:tag.join(' '),w:style==='doodle'?'-':main,sh:shape});
 if(it<shots){const c=document.createElement('canvas');c.width=180;c.height=180;const g=c.getContext('2d');g.fillStyle='#f4f1ea';g.fillRect(0,0,180,180);k.drawHold?0:0;g.drawImage(L0.c,0,0,180,180);g.strokeStyle='#000';g.lineWidth=3;for(const z of[LID.u,LID.l].filter(Boolean)){g.beginPath();for(let i=0;i<=20;i++){const e=bz(z,i/20);g.lineTo(e[0]/L0.c.width*180,e[1]/L0.c.height*180)}g.stroke()}g.fillStyle='#000';g.font='11px sans-serif';g.fillText(k.AB[r0.main].core+' '+r0.main,3,12);pics.push(c.toDataURL())}}
 return{out,pics}},[N,S0*10+w,w<4?16:0])}));

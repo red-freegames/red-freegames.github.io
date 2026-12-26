@@ -1,4 +1,4 @@
-/* 色と形の組み合わせ（表 b〜g）：1046種あること、名前の重複、すべてに届く描き方と奥義があること、実際に絵を描いて目覚めること。 node ext.js [すべて描くなら all] */
+/* 色と形の組み合わせ（表 b〜g）：すべてあること、名前の重複、すべてに届く描き方と奥義があること、実際に絵を描いて目覚めること。 node ext.js [すべて描くなら all] */
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), all = process.argv[2] === 'all';
 const draw = eval('(' + fs.readFileSync(path.join(__dirname, 'legend.js'), 'utf8').match(/const draw = (list => \{[\s\S]*?\n  \});\n/)[1] + ')');
 (async () => {
