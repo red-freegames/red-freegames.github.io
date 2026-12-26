@@ -47,6 +47,13 @@ const out = process.argv[2], url = 'file://' + path.resolve(__dirname, '../index
     const fail = async (n, f) => { await p.evaluate(() => T.startEp(0)); await until(() => T.G.st === 'fight' && T.G.time > .5); await f(); await until(() => T.G.st === 'lost'); await p.waitForTimeout(100); console.log(nm, n, await p.locator('.big').innerText()); await shot('lose-' + n); return p.evaluate(() => T.G.cause) };
     assert.equal(await fail('early', () => p.dispatchEvent('#act', 'pointerdown')), 'early');
     if (nm === 'sp') { assert.equal(await fail('dead', () => {}), 'dead'); assert.equal(await fail('mem', async () => { await until(() => { const G = T.G, w = T.okWindow(G.plan, G.E.thr); return G.time > w.to - 1.2 }); await p.dispatchEvent('#act', 'pointerdown') }), 'mem'); }
+    // シェア文：どの結果でも必殺技の名前が入り、名前と技名が最長でもXの上限（280）に収まる
+    const len = t => [...t.replace(/https:\S+/, 'x'.repeat(23))].reduce((a, c) => a + (c.codePointAt(0) < 0x1100 ? 1 : 2), 0);
+    for (const k of ['win', 'extra', 'end', 'early', 'mem', 'dead']) {
+      const t = await p.evaluate(k => { const G = T.G; G.name = '主'.repeat(document.getElementById('iName').maxLength); G.waza = '技'.repeat(document.getElementById('iWaza').maxLength); T.startEp(k === 'extra' ? 5 : 4); if (k === 'end') { G.rec = [0, 1, 2, 3, 4].map(i => ({ ep: i, hp: 9, p: 90 })); G.fails = 99; T.ending() } else if (k === 'win' || k === 'extra') { G.hp = 7; T.win() } else { G.cause = k; G.left = 2.55; G.hp = 100; T.lose() } return T.shareText() }, k);
+      assert(t.includes('技技技'), k + ' に技名がない'); assert(len(t) <= 280, k + ' が長すぎる ' + len(t)); if (nm === 'pc') console.log(k, len(t), '\n' + t);
+    }
+    await p.evaluate(() => T.title());
     // HOME：どの場面からでもタイトルへ戻り、遊び直せる
     for (const st of ['card', 'fight', 'mem', 'awaken', 'rush', 'finish', 'lost']) {
       await p.evaluate(s => { T.startEp(0); if (s === 'card') return; T.press(); T.G.time = 1; T.G.t = 9; T.frame(.01); if (s === 'fight') return; if (s === 'mem') { T.press(); return } if (s === 'lost') { T.press(); return } T.G.time = 9; T.G.hp = 9; T.G.press = 6; T.G.plan.length = 0; T.G.idx = 0; T.frame(.02); for (let i = 0; i < 2000 && T.G.st !== s; i++) T.frame(1 / 30) }, st === 'fight' ? 'fight' : st);
