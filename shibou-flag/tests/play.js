@@ -57,11 +57,22 @@ const ok = (c, m) => { if (!c) { bad++; console.log('NG', m); } };
     }
     await p.click('#dx'); await p.waitForTimeout(200); await shot('dex'); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), n + ' 図鑑'); await p.click('#dc'); await p.click('#dx'); await p.click('#dh'); ok(await p.evaluate(() => TT.G.st === 'title' && !document.getElementById('dexv')), n + ' 図鑑からHOME');
     await p.click('#dex'); ok(!await p.$('#dh'), n + ' タイトルの図鑑'); await p.click('#dc');
-    if (n === 'sp' && out) for (const s of ['dead', 'hero']) { const d = await p.evaluate(s => TT.card(s === 'dead' ? TT.G.end : { ok: true, head: '勇者', ttl: '5場面すべて生還', p: TT.HERO, id: 'boss', crown: 1, ks: [0, 0, 0, 0, 0] }).toDataURL(), s); require('fs').writeFileSync(`${out}/card-${s}.png`, Buffer.from(d.split(',')[1], 'base64')); }
+    // シェア：1回押すだけで、挑戦回数の入った画像がつく
+    await p.click('#go'); await play([0], 0, 'f'); await p.evaluate(() => { window._s = []; window.open = u => { _s.push(['open', u]); return {}; }; HTMLAnchorElement.prototype.click = function () { _s.push(['save', this.download]); };
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { write: async a => { _s.push(['copy', a[0].types[0]]); } } }); window._mm = window.matchMedia; });
+    const sh = async (touch, can, err) => { await p.evaluate(([touch, can, err]) => { _s.length = 0; window.matchMedia = q => /coarse/.test(q) ? { matches: touch } : _mm(q); navigator.canShare = () => can;
+      navigator.share = async d => { _s.push(['share', d.files[0].type, d.files[0].size > 20000, d.text, navigator.userActivation.isActive]); if (err) throw new DOMException('x', err); }; }, [touch, can, err]);
+      await p.click('#sh'); await p.waitForTimeout(250); const v = await p.evaluate(() => ({ s: _s, sheet: !!document.querySelector('#sheet img') })); if (v.sheet) await p.click('#sheet button'); return v; };
+    let v = await sh(false); ok(v.s.map(x => x[0]).join() === 'copy,open,save' && /x\.com\/intent\/post/.test(v.s[1][1]) && !v.sheet, n + ' PCのシェア ' + JSON.stringify(v));
+    v = await sh(true, true); ok(v.s.length === 1 && v.s[0][0] === 'share' && v.s[0][1] === 'image/png' && v.s[0][2] && /回目の挑戦/.test(v.s[0][3]) && v.s[0][4] && !v.sheet, n + ' スマホのシェア ' + JSON.stringify(v));
+    v = await sh(true, true, 'AbortError'); ok(!v.sheet, n + ' やめたのに別画面が出る'); v = await sh(true, true, 'NotAllowedError'); ok(v.sheet, n + ' 共有に失敗したときの画面'); v = await sh(true, false); ok(v.sheet && !v.s.length, n + ' 共有できない端末の画面');
+    if (n === 'sp' && out) for (const [s, c, o] of [['dead', 7], ['hero', 38, { ok: true, head: '勇者', sub: 'いちばん危ない死亡フラグ、5本ぜんぶ折った', p: .0162, id: 'boss', crown: 1, ks: [0, 0, 0, 0, 0] }], ['near', 1204, { ok: true, head: '主人公補正', sub: 'いちばん危ない死亡フラグ 3本 / 5本', p: .0713, id: 'camp', ks: [0, 1, 0, 2, 0] }], ['legend', 52, { ok: true, leg: true, head: '伝説の勇者', sub: '死亡フラグを立て続けて、結婚した', p: .00162, id: 'legend', ks: [0, 0, 0, 0, 0, 3] }], ['lost', 52, { ok: false, word: 'もう何も怖くない。俺たち、ずっと幸せに暮らすんだ', sub: '勇者、自分の結婚式で散る', id: 'legend', crown: 1, ks: [0, 0, 0, 0, 0, 3] }]]) {
+      const d = await p.evaluate(([c, o]) => { const k = TT.DB.n; TT.DB.n = c; const u = TT.card(o || TT.G.end).toDataURL(); TT.DB.n = k; return u; }, [c, o]); require('fs').writeFileSync(`${out}/card-${s}.png`, Buffer.from(d.split(',')[1], 'base64')); }
+    await p.evaluate(() => { window.matchMedia = _mm; TT.title(); });
     // 演出の途中と結果画面からHOMEへ。勇者の記録は残る
     await p.evaluate(() => { TT.DB.rights = 1; TT.title(); }); const lg = await p.evaluate(() => TT.DB.legend); await leg('#leg', .05); await p.waitForFunction(() => TT.G.st === 'show'); await p.click('#home'); await p.waitForTimeout(300);
     ok(await p.evaluate(v => TT.G.st === 'title' && TT.DB.legend === v + 1 && document.getElementById('skip').hidden, lg), n + ' 演出中のHOME');
-    await p.click('#go'); await play([0], 0, 'e'); await p.click('#hm'); ok(await p.evaluate(() => TT.G.st === 'title'), n + ' 結果からHOME'); await p.reload(); await p.waitForTimeout(300); ok(await p.evaluate(() => TT.DB.n === 6 && Object.keys(TT.DB.dex).length >= 6), n + ' 保存');
+    await p.click('#go'); await play([0], 0, 'e'); await p.click('#hm'); ok(await p.evaluate(() => TT.G.st === 'title'), n + ' 結果からHOME'); await p.reload(); await p.waitForTimeout(300); ok(await p.evaluate(() => TT.DB.n === 7 && Object.keys(TT.DB.dex).length >= 6), n + ' 保存');
     await p.close();
   };
   await Promise.all([['se', 320, 568], ['sp', 390, 844], ['pc', 1280, 720]].map(run));
