@@ -26,6 +26,8 @@ const ok = (c, m) => { if (!c) { bad++; console.log('NG', m); } };
       if (picks.every(k => k === 0)) { // 勇者のエンディング。sp は最後まで待つ。ほかは区切りごとにスキップし、「おわり」から先はスキップできない
         const at = () => p.evaluate(() => TT.G.S.t), M = await p.evaluate(() => TT.EN), txt = () => p.evaluate(() => document.getElementById('panel').hidden);
         if (n !== 'sp') { for (const k of ['recap', 'crown', 'roll', 'fin']) { if (await at() < M[k]) await p.click('#skip'); await p.waitForTimeout(80); const v = await at(); ok(v >= M[k] && v < M[k] + 2, `${n} スキップ ${k} ${v}`); } }
+        // 別のアプリに行っている間は、演出が進まない
+        { const [x, y] = await p.evaluate(async () => { const s = v => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); }, w = ms => new Promise(r => setTimeout(r, ms)); const x = TT.G.S.t; s(true); await w(1200); s(false); await w(80); return [x, TT.G.S.t]; }); ok(y - x < .5, `${n} 中断中に演出が進む ${x}→${y}`); }
         await p.waitForFunction(f => TT.G.st === 'show' && TT.G.S.t > f + .5, M.fin); ok(!await p.isVisible('#skip') && await txt(), n + ' 「おわり」でスキップや結果が見えている');
         await p.waitForFunction(() => TT.G.st === 'clear'); ok(await p.evaluate(() => TT.DB.rights === 1), n + ' 招待状'); }
       await p.waitForTimeout(1300); await fit('res'); await shot(tag + '9clear');
@@ -54,7 +56,7 @@ const ok = (c, m) => { if (!c) { bad++; console.log('NG', m); } };
     const ad = () => p.evaluate(() => { const a = document.getElementById('adR'), l = [...document.querySelectorAll('#pi .btn')].pop(); return { h: a.hidden, n: a.querySelectorAll('ins').length, q: (window.adsbygoogle || []).length - window._q, gap: l ? a.getBoundingClientRect().top - l.getBoundingClientRect().bottom : 0 }; });
     for (let k = 0; k < 2; k++) {
       await p.click('#rt'); await p.waitForTimeout(100); ok((await ad()).h, n + ' プレイ中に広告枠が出ている'); await play([0], 0, 'c');
-      const v = await ad(); ok(!v.h && v.n === 1 && v.q === 1 && v.gap >= 40, n + ' リザルト広告 ' + JSON.stringify(v));
+      ok(await p.evaluate(() => document.querySelector('#adR ins').dataset.adFormat === 'autorelaxed'), n + ' 広告の形式'); const v = await ad(); ok(!v.h && v.n === 1 && v.q === 1 && v.gap >= 40, n + ' リザルト広告 ' + JSON.stringify(v));
     }
     await p.click('#dx'); await p.waitForTimeout(200); await shot('dex'); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), n + ' 図鑑'); await p.click('#dc'); await p.click('#dx'); await p.click('#dh'); ok(await p.evaluate(() => TT.G.st === 'title' && !document.getElementById('dexv')), n + ' 図鑑からHOME');
     await p.click('#dex'); ok(!await p.$('#dh'), n + ' タイトルの図鑑'); await p.click('#dc');
@@ -73,7 +75,7 @@ const ok = (c, m) => { if (!c) { bad++; console.log('NG', m); } };
     // 演出の途中と結果画面からHOMEへ。勇者の記録は残る
     await p.evaluate(() => { TT.DB.rights = 1; TT.title(); }); const lg = await p.evaluate(() => TT.DB.legend); await leg('#leg', .05); await p.waitForFunction(() => TT.G.st === 'show'); await p.click('#home'); await p.waitForTimeout(300);
     ok(await p.evaluate(v => TT.G.st === 'title' && TT.DB.legend === v + 1 && document.getElementById('skip').hidden, lg), n + ' 演出中のHOME');
-    await p.click('#go'); await play([0], 0, 'e'); await p.click('#hm'); ok(await p.evaluate(() => TT.G.st === 'title'), n + ' 結果からHOME'); await p.reload(); await p.waitForTimeout(300); ok(await p.evaluate(() => TT.DB.n === 7 && Object.keys(TT.DB.dex).length >= 6), n + ' 保存');
+    { const k = await p.evaluate(() => { const g = document.getElementById('go'), a = TT.DB.n; g.click(); g.click(); g.click(); return TT.DB.n - a; }); ok(k === 1, n + ' 連打で挑戦回数が増える ' + k); } await play([0], 0, 'e'); await p.click('#hm'); ok(await p.evaluate(() => TT.G.st === 'title'), n + ' 結果からHOME'); await p.reload(); await p.waitForTimeout(300); ok(await p.evaluate(() => TT.DB.n === 7 && Object.keys(TT.DB.dex).length >= 6), n + ' 保存');
     await p.close();
   };
   await Promise.all([['se', 320, 568], ['sp', 390, 844], ['pc', 1280, 720]].map(run));
