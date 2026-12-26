@@ -648,8 +648,7 @@ class Game{
   if(this.st===FIN){if(to!==LAST[this.n+1][1])return{...r,t:'no'};this.word=to;this.n++;if(this.n===LAST.length-1)this.over='win';else this.deal();return{...r,t:'last',line:LAST[this.n][2]}}
   if(!w&&RE.has(to))return{...r,t:'real'};
   if(!w){this.t=Math.min(1,this.t+this.err);return{...r,t:m.k==='in'&&to===from+'S'&&PL.has(from)?'plural':'no'}}
-  if(w.bad&&!goods(to).length){this.t=Math.min(1,this.t+this.err);return{...r,t:'worse'}} // 変えても行き止まりになる言葉
-  if(w.bad){this.word=to;this.t=this.st===-2?Math.min(1,this.t+this.err):Math.max(0,this.t-.3);this.deal();return{...r,t:'bad'}}
+  if(w.bad){this.t=Math.min(1,this.t+this.err);return{...r,t:'worse'}} // べつの悪い言葉。元の単語のまま、やり直し
   r.pt=50-Math.floor(Math.max(0,this.t-.1)*39); // 検定の点。2秒までは50点、そのあと約0.5秒ごとに1点へり、時間ぎりぎりで15点
   this.log.push({pt:r.pt,from,to,org:this.org,tpl:this.tpl,jf:r.jf,jt:w.j,k:m.k,c:m.c,o:m.k==='sw'?from[m.i]:''});this.n++;return{...r,t:'good'}}
  // つぎのピンチへ。終わりなら over
@@ -769,12 +768,11 @@ function hud(){const ex=G.st===-2,pr=G.st>=0&&G.st!==FIN;$('hud').classList.togg
 function place(m,L,at){const n={id:lid++,c:m.c,x:at.x,y:at.y,k:1.1};if(m.k==='in')ls.splice(m.i,0,n);else{fall(ls[m.i],(m.i-ls.length/2)*40);ls[m.i]=n}snd('clack');return n}
 async function act(m,L,at){busy=true;idle=0;guide=null;const my=++run,r=G.play(m);lift=L.id;const n=place(m,L,at);await wait(150);burst(n.x,n.y,9,'#ffcb2e');if(my!==run)return;
  if(['no','plural','worse','real'].includes(r.t)){await wait(r.t==='no'?230:350);snd(r.t==='no'?'no':'bad');shk=.4;
-  if(G.st===FIN)sent('◯',r.to,'dark','ちがう言葉をさがしているみたい');else if(r.t==='real')sent('◯',r.to,'dark','ほんとうにある言葉。でも、ここでは使えない（減点なし）');else if(r.t==='worse')sent(tpl,r.jt,'dark','<em>'+r.to+'</em>　それも、悪い言葉');else if(r.t==='plural')sent('◯が、ふえてしまった！',r.jf,'dark',r.from+' に S で、複数形');else sent('◯',r.to,'dark','この冷蔵庫の辞書には、ない');
+  if(G.st===FIN)sent('◯',r.to,'dark','ちがう言葉をさがしているみたい');else if(r.t==='real')sent('◯',r.to,'dark','ほんとうにある言葉。でも、ここでは使えない（減点なし）');else if(r.t==='worse')sent(tpl,r.jt,'dark','<em>'+r.to+'</em>　まだピンチ！　元にもどる');else if(r.t==='plural')sent('◯が、ふえてしまった！',r.jf,'dark',r.from+' に S で、複数形');else sent('◯',r.to,'dark','この冷蔵庫の辞書には、ない');
   await wait(r.t==='no'?750:1150);if(my!==run)return;const h=hand.find(l=>l.id===L.id);if(h){h.x=n.x;h.y=n.y}back(r,n);lift=null;busy=false;if(G.st===FIN)lastSay();else cry();return}
  hand=[];lift=null;
  if(r.t==='last'){snd('soft');hud();mood='bad';const o=LAST[G.n];sent('◯',o[2],'',r.to+'　'+r.jt);await wait(G.over?2600:1500);if(my!==run)return;if(G.over)return ending();setHand();busy=false;return}
  if(!sv.dict[r.from+'>'+r.to]&&r.t==='good'){sv.dict[r.from+'>'+r.to]=1;save()}
- if(r.t==='bad'){snd('bad');shk=.5;sent(tpl,r.jt,'dark','<em>'+eq(r)+'</em>　まだピンチ！');await wait(1300);if(my!==run)return;setHand();busy=false;return}
  mood='joy';snd('good',Math.min(6,1+G.log.length%6));conf(VW/2,wy);sent(tpl.replace(/！+$/,'。'),r.jt,'ok','<em>'+eq(r)+'</em>　'+(G.st===-2?'<strong>+'+r.pt+'点</strong>':r.jf+' → '+r.jt));hud();await wait(1750);if(my!==run)return;await leave(-1);if(my!==run)return;nextP()}
 // まちがえた文字をもどす
 function back(r,n){const i=ls.indexOf(n);if(r.m.k==='in')ls.splice(i,1);else ls[i]={id:lid++,c:r.from[r.m.i],x:n.x,y:wy-LS*2,k:1}}

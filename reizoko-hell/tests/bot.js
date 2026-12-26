@@ -24,8 +24,11 @@ for (let st = -1; st < STAGES.length - 1; st++) for (let seed = 1; seed <= 12; s
   while (!g.over && n++ < 60) {
     const a = g.answers(); deals++; ok(a.length, `解けない ${g.word} [${g.hand.map(h => h.c)}]`); ok(new Set(g.hand.map(h => h.c)).size === g.hand.length, '同じ文字の手札');
     if (new Set(a.map(x => x.c)).size > 1) two++;
-    const b = ways(g.word).filter(w => w.bad && goods(w.to).length && g.hand.some(h => h.c === w.c)), x = b.length && R() < .3 ? b[0] : a[R() * a.length | 0]; if (!x) break; if (x.k === 'sw') sw++;
-    const e = g.play({ k: x.k, i: x.i, c: x.c }); ok(e.t === (x.bad ? 'bad' : 'good'), '結果がちがう ' + e.from + e.to); if (e.t === 'bad') bad++; else g.step();
+    // べつのピンチの単語を作っても、元の単語と手札のまま。検定では減点もある
+    const b = ways(g.word).find(w => w.bad && g.hand.some(h => h.c === w.c));
+    if (b && R() < .3) { const w0 = g.word, h0 = g.hand, t0 = g.t, e = g.play({ k: b.k, i: b.i, c: b.c }); ok(e.t === 'worse' && g.word === w0 && g.hand === h0 && g.t > t0, 'べつのピンチで変わった ' + w0 + b.to); bad++; }
+    const x = a[R() * a.length | 0]; if (!x) break; if (x.k === 'sw') sw++;
+    const e = g.play({ k: x.k, i: x.i, c: x.c }); ok(e.t === 'good', '結果がちがう ' + e.from + e.to); g.step();
   }
   if (st >= 0) ok(g.over === 'win' && g.log.length === g.total, `ステージ${st + 1} が終わらない`);
 }
