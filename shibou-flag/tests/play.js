@@ -22,20 +22,25 @@ const ok = (c, m) => { if (!c) { bad++; console.log('NG', m); } };
         await p.waitForTimeout(1200); if (dieAt === i) { await fit('res'); await shot(tag + i + '4dead'); return; }
         await fit(tag + i + 'alive'); if (tag === 'a') await shot(tag + i + '4alive'); await p.click('#pi .btn.pri');
       }
+      if (picks.every(k => k === 0)) { ok(await p.evaluate(() => TT.G.st === 'show'), n + ' 勇者の演出'); for (const [k, ms] of [[1, 1800], [2, 3000], [3, 2700]]) { await p.waitForTimeout(ms); await shot('hero-show' + k); } await p.waitForFunction(() => TT.G.st === 'clear'); }
       await p.waitForTimeout(1300); await fit('res'); await shot(tag + '9clear');
     };
     await p.click('#go'); await play([0, 0, 0, 0, 0], -1, 'a');
     ok(await p.evaluate(() => TT.G.end.head === '勇者' && Math.abs(TT.G.end.p - .0162) < 1e-9 && TT.DB.hero === 1), n + ' 勇者');
+    const tw = async (re, m) => { const s = await p.evaluate(() => TT.shareText()); ok(re.test(s), `${n} 投稿文 ${m}: ${s}`); if (n === 'sp') console.log('---\n' + s); };
+    await tw(/^1回目の挑戦で、勇者になりました/, '勇者');
     // 伝説の勇者：挑戦権は1回分。失敗しても勇者は残る。成功すると専用の演出のあとに結果
     const st = () => p.evaluate(() => [TT.DB.rights, TT.DB.hero, TT.DB.legend].join());
     const leg = async (btn, v) => { await p.click(btn); await p.waitForTimeout(150); await fit('leg-calm'); await p.click('.ch'); await p.waitForTimeout(700); await fit('leg-plant'); await p.click('#pi .btn.pri'); await fit('leg-danger');
       await p.evaluate(v => { window._r = Math.random; Math.random = () => v; }, v); await p.click('#pi .btn.pri'); await p.evaluate(() => { Math.random = window._r; }); };
     ok(await st() === '1,1,0', n + ' 挑戦権 ' + await st());
-    await leg('#lg', .101); await p.waitForFunction(() => TT.G.st === 'dead'); ok(await st() === '0,1,0' && await p.evaluate(() => document.getElementById('pi').textContent.includes('「勇者」はそのまま')), n + ' 伝説に失敗 ' + await st()); await shot('leg-ng');
+    await leg('#lg', .101); await p.waitForFunction(() => TT.G.st === 'dead'); ok(await st() === '0,1,0' && await p.evaluate(() => document.getElementById('pi').textContent.includes('「勇者」はそのまま')), n + ' 伝説に失敗 ' + await st()); await shot('leg-ng'); await tw(/^1回目の挑戦。勇者になり/, '伝説に失敗');
     await p.click('#home'); ok(!await p.isVisible('#leg'), n + ' 挑戦権がないのにボタンが出ている');
-    await p.evaluate(() => { TT.DB.rights = 1; TT.title(); }); await leg('#leg', .099); await p.waitForFunction(() => TT.G.st === 'legend'); await p.waitForTimeout(6300); await shot('leg-show');
+    await p.evaluate(() => { TT.DB.rights = 1; TT.title(); }); await leg('#leg', .099); await p.waitForFunction(() => TT.G.st === 'show'); await p.waitForTimeout(6300); await shot('leg-show');
     await p.click('#skip'); await p.waitForTimeout(200); await fit('res'); await shot('leg-ok'); ok(await st() === '0,1,1' && await p.evaluate(() => TT.G.end.head === '伝説の勇者' && Math.abs(TT.G.end.p - .00162) < 1e-9), n + ' 伝説に成功 ' + await st());
-    await p.click('#rt'); await play([2, 1, 0], 2, 'b');
+    await tw(/「伝説の勇者」になりました/, '伝説');
+    await p.click('#rt'); await play([2, 1, 0], 2, 'b'); await tw(/2回目の挑戦。称号は「伝説の勇者」/, '称号あり');
+    await p.evaluate(() => { TT.DB.hero = TT.DB.legend = 0; }); await p.click('#rt'); await play([2], 0, 'd'); await tw(/3回目の挑戦で、いまだ勇者にはなれず/, '未勇者'); await p.evaluate(() => { TT.DB.hero = TT.DB.legend = 1; });
     ok(await p.evaluate(() => TT.G.end.head === 'フラグ、回収。'), n + ' 死亡');
     ok(await p.evaluate(() => document.getElementById('adR').hidden), n + ' ID が空なら広告枠は出ない');
     await p.evaluate(() => { TT.AD.result = '1234567890'; window._q = (window.adsbygoogle || []).length; });
@@ -46,7 +51,7 @@ const ok = (c, m) => { if (!c) { bad++; console.log('NG', m); } };
     }
     await p.click('#dx'); await p.waitForTimeout(200); await shot('dex'); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), n + ' 図鑑'); await p.click('.bk');
     if (n === 'sp' && out) for (const s of ['dead', 'hero']) { const d = await p.evaluate(s => TT.card(s === 'dead' ? TT.G.end : { ok: true, head: '勇者', ttl: '5場面すべて生還', p: TT.HERO, id: 'boss', crown: 1, ks: [0, 0, 0, 0, 0] }).toDataURL(), s); require('fs').writeFileSync(`${out}/card-${s}.png`, Buffer.from(d.split(',')[1], 'base64')); }
-    await p.click('#home'); await p.reload(); await p.waitForTimeout(300); ok(await p.evaluate(() => TT.DB.n === 4 && Object.keys(TT.DB.dex).length >= 6), n + ' 保存');
+    await p.click('#home'); await p.reload(); await p.waitForTimeout(300); ok(await p.evaluate(() => TT.DB.n === 5 && Object.keys(TT.DB.dex).length >= 6), n + ' 保存');
     await p.close();
   };
   await Promise.all([['se', 320, 568], ['sp', 390, 844], ['pc', 1280, 720]].map(run));
