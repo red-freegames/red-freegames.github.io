@@ -2485,7 +2485,8 @@ const saveP = () => store.set('prog', P);
 function checkOpen() { const d = Object.keys(P.deed).length; for (const u of UNLOCKS) if (!P.open[u[0]] && u[6](P.n, d)) { P.open[u[0]] = 1; P.news.push(u[0]); } }
 function deed(id, quiet) { if (P.deed[id] || !DEED[id]) return 0; P.deed[id] = 1; if (!quiet) { toast(`称号「${DEED[id][1]}」を手に入れた`); checkOpen(); } saveP(); return 1; }
 const bump = (k, n, id) => { P.c[k] = (P.c[k] || 0) + 1; if (P.c[k] >= n) deed(id); else saveP(); };
-function findSecret(r, ops, ms, act = ms) { if (r.a.me && r.a.me.halo && /^n-/.test(r.main)) return null;   /* 光る魔眼は、秘眼より先 */ const c = { a: r.a, f: r.f, ops, main: r.main, core: r.core, ms, act, n: P.n + 1, recent: P.recent }; const s = SECRETS.find(s => !(s[8] && (P.sec[s[0]] || ((AB[r.main] || {}).leg && s[0] === 'jukkou' || (AB[r.main] || {}).me && isC(s[0], 'jukkou shippu shoshin ichizu toiro')))) && s[9](c)); return s ? s[0] : null; }
+/* 元ネタのある眼（伝承 l-・目元 n- m-）に目覚めたときは、秘眼は出さない。変わり眼（leg 2）のときは秘眼が先（「初心」は変わり眼の「一・二」が条件）。「寿命」は、眼の形まで合ったときだけ秘眼より先（赤い丸の「祝日」に届くように） */
+function findSecret(r, ops, ms, act = ms) { const m = AB[r.main] || {}; if (m.me || m.leg === 1 && !(r.main === 'l-jumyou' && !isC(r.a.eye, 'maru ningyo'))) return null; const c = { a: r.a, f: r.f, ops, main: r.main, core: r.core, ms, act, n: P.n + 1, recent: P.recent }; const s = SECRETS.find(s => !(s[8] && P.sec[s[0]]) && s[9](c)); return s ? s[0] : null; }
 /* 開眼ひとつぶんの記録。新しく見つけたものの一覧を返す */
 const sigOf = (ops, s) => ops.length + ':' + ops.reduce((n, o) => { for (const v of [parseInt(o.color.slice(1), 16), o.size, o.sym, o.pts.length, ...o.pts[0], ...o.pts[o.pts.length - 1]]) n = (n * 31 + Math.round(v) + 7) % 1000003; return n; }, 7) + s.id + s.open + s.tilt;
 /* r.subs＝左右や額に、ほかの力の眼があるとき（オッドアイ・三つ目）。回数は1回ぶん、力はそれぞれ記録する */

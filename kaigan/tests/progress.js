@@ -10,8 +10,8 @@ const secrets = async b => {
     const dot = (c, s, x, y, sym = 1) => pen(c, s, [[x, y], [x + .1, y]], sym), blade = [];
     go('itten', [dot(K, 24, 456, 474)]);
     { const s = []; for (let i = 0; i <= 260; i++) { const a = i / 260 * Math.PI * 7, r = 8 + i / 260 * 140; s.push([456 + Math.cos(a) * r, 474 + Math.sin(a) * r]); } go('hitofude', [pen('#8a3be0', 12, s)]); }
-    go('senpitsu', [...base, ...Array.from({ length: 100 }, (_, i) => dot(K, 6, 300 + i * 3, 700))]); go('shoseki', [circ(K, 14, 100), { tool: 'erase', color: K, size: 400, sym: 1, pts: poly2([[200, 474], [700, 474]]) }]);
-    go('awasekagami', [0, 1, 2, 3].map(i => pen('#e0182d', 14, poly2([[456 + 20 + i * 26, 400], [456 + 20 + i * 26, 540]]), -1))); go('shippu', base, { ms: 4000 }); go('jukkou', base, { ms: 13e5 });
+    go('senpitsu', [...base, ...Array.from({ length: 100 }, (_, i) => dot(K, 6, 446 + i % 10 * 2, 464 + (i / 10 | 0) * 2))]); go('shoseki', [circ(K, 14, 100), { tool: 'erase', color: K, size: 400, sym: 1, pts: poly2([[200, 474], [700, 474]]) }]);
+    go('awasekagami', [0, 1, 2, 3].map(i => pen('#1fae5b', 14, poly2([[456 + 20 + i * 26, 400], [456 + 20 + i * 26, 540]]), -1))); go('shippu', base, { ms: 4000 }); go('jukkou', base, { ms: 13e5 });
     go('shukujitsu', [circ('#e0182d', 10, 120), fil('#e0182d', 456, 474)]); go('hanjuku', [circ('#ffffff', 10, 150), fil('#ffffff', 456, 474), circ('#ffcc1f', 10, 80), fil('#ffcc1f', 456, 474)]);
     go('suika', [circ('#1fae5b', 24, 150), fil('#e0182d', 456, 474), ...[0, 1, 2, 3, 4, 5].map(i => dot(K, 18, 456 + Math.cos(i * 1.047) * 80, 474 + Math.sin(i * 1.047) * 80))]);
     go('aoboshi', [circ('#2458e6', 12, 150), fil('#2458e6', 456, 474), circ('#1fae5b', 10, 40, 410, 430), fil('#1fae5b', 410, 430), circ('#1fae5b', 10, 34, 520, 520), fil('#1fae5b', 520, 520)]);
@@ -21,9 +21,11 @@ const secrets = async b => {
     { const q = (c, r) => pen(c, 26, poly2([[456, 474], [456 + Math.cos(r) * 145, 474 + Math.sin(r) * 145]])); const bl = (c, i) => { const a = i * Math.PI / 2 - Math.PI / 2, u = (r, d) => [456 + Math.cos(a + d) * r, 474 + Math.sin(a + d) * r]; return [pen(c, 8, poly2([u(20, -.6), u(80, -.28), u(148, 0), u(80, .28), u(20, .6), u(20, -.6)])), fil(c, ...u(70, 0))]; }; go('hyouen', [...bl('#e0182d', 0), ...bl('#35cdf0', 1), ...bl('#e0182d', 2), ...bl('#35cdf0', 3)]); }
     { const X = 456, Y = 474, C = [['#e0182d', X, Y - 60], ['#ffcc1f', X - 56, Y + 38], ['#2458e6', X + 56, Y + 38]], tri = [...C.map(([c, x, y]) => circ(c, 8, 92, x, y)), fil(C[0][0], X, Y - 115), fil(C[1][0], X - 102, Y + 70), fil(C[2][0], X + 102, Y + 70)]; go('sangenshoku', [...tri, fil('#ff7a1a', X - 46, Y - 24), fil('#8a3be0', X + 46, Y - 24), fil('#1fae5b', X, Y + 66)]); }
     go('shoshin', black, { n: 40 }); { const m = go('_', base).main; go('ichizu', base, { recent: [m, m] }); go('toiro', base, { recent: [...'abcdefghi'] }); }
+    { const wear = (id, main) => { const r = k.analyze(k.render(base).c, base); r.main = main; k.P = Object.assign(k.P0, { n: 9, recent: [main, main] }); out[id] = k.findSecret(r, Array.from({ length: 120 }, () => ({ sym: -1 })), 4000, 13e5); }; for (const m of ['l-muryou', 'l-utsushi', 'l-shisen', 'n-chouka', 'n-shiei', 'n-gomu']) wear('yield:' + m, m); }
     delete out._; return { out, all: k.SECRETS.map(s => s[0]) };
   });
   for (const id of got.all) ok(got.out[id] && got.out[id][0] === id, `秘眼 ${id} に届く` + (got.out[id] && got.out[id][0] === id ? '' : ' ' + JSON.stringify(got.out[id])));
+  { const y = Object.entries(got.out).filter(e => e[0].startsWith('yield:')); ok(y.length === 6 && y.every(e => e[1] === null), '元ネタのある眼は、秘眼に取られない ' + JSON.stringify(y.filter(e => e[1]))); }
   const cal = await p.evaluate(() => { const k = __kg, o = [k.circ('#17141b', 14, 150), k.fil('#e0182d', 456, 380)], r = k.analyze(k.render(o).c, o), bad = []; k.P = k.P0; for (let d = 0; d < 366; d++) for (const h of [0, 2, 5, 12]) { k.setNow(() => new Date(2026, 0, 1 + d, h)); if (k.findSecret(r, o, 6e4)) bad.push(d); } return bad.length; }); ok(!cal, '一年のどの日・時刻でも、ふつうの眼は秘眼にならない');
   const leak = await p.evaluate(src => { const k = __kg, S = eval('(' + src + ')'); k.setNow(() => new Date(2026, 5, 15, 13)); k.P = k.P0; return S(k, 1).map(([w, ops]) => [w, k.findSecret(k.analyze(k.render(ops).c, ops), ops, 6e4)]).filter(a => a[1]); }, samples.toString());
   ok(leak.length <= 4, 'ふつうの眼が秘眼に化けない ' + JSON.stringify(leak)); ok(!p.errs.length, 'エラーなし ' + p.errs);
