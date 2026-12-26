@@ -8,7 +8,7 @@ const open = require('./open.js'), ok = (n, v) => { console.log(v ? 'OK ' : 'NG 
   await g.p.click('#tWar'); ok('敵将として名指し', (await txt('#sheetB')).includes('試し斬り丸'));
   await g.p.click('#sheetB .btn >> nth=0'); await g.p.waitForFunction('T.G.mode==="war"'); ok('敵将＝友達、自分は別', await g.p.evaluate('T.W_.fc.name==="試し斬り丸"&&T.G.c.name!=="試し斬り丸"'));
   await g.p.click('#wQuit'); ok('退却で編集へ', await g.p.evaluate('T.G.mode==="edit"'));
-  await g.p.click('#tabs .tab >> nth=1'); const k = await g.p.evaluate('T.encode(T.G.c)'); await g.p.evaluate('[...document.querySelectorAll("#ops .op")].find(b=>b.getAttribute("aria-pressed")!=="true"&&!b.disabled).click()'); await g.p.waitForTimeout(300);
+  await g.p.click('.room[data-h=musha]'); const k = await g.p.evaluate('T.encode(T.G.c)'); await g.p.evaluate('[...document.querySelectorAll("#ops .op")].find(b=>b.getAttribute("aria-pressed")!=="true"&&!b.disabled).click()'); await g.p.waitForTimeout(300);
   ok('変更が反映', k !== await g.p.evaluate('T.encode(T.G.c)')); await g.p.click('#undo'); await g.p.waitForTimeout(300); ok('戻すで元どおり', k === await g.p.evaluate('T.encode(T.G.c)')); ok('エラーなし ' + g.errs.join('/'), !g.errs.length); await g.b.close();
   const x = await open({ hash: '&b=1zzzz!!' }); ok('壊れたURLでも始まる', await x.p.evaluate('!T.G.guest&&T.G.mode==="title"')); await x.b.close();
 })();
