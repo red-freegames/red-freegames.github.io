@@ -146,7 +146,7 @@ h1{font-weight:900;font-size:clamp(25px,7.6vw,37px);line-height:1.3;letter-spaci
   <h1 class="balloon">俺、この戦いが<br>終わったら<br>結婚するんだ</h1>
   <p class="lead">死亡フラグを立てて、生き残れ。<br>5場面ぜんぶ、いちばん危ないセリフで<br>生き残れば勇者。その確率 <b id="hp"></b></p>
   <p id="ttl" hidden></p>
-  <button class="btn pri gold" id="leg" type="button" hidden>伝説の勇者に挑む<small>挑戦権あり。生存率10%、失敗しても称号は失わない</small></button>
+  <button class="btn pri gold" id="leg" type="button" hidden>結婚式の招待状が届いている<small>「伝説の勇者」への挑戦。生存率10%、失敗しても称号は失わない</small></button>
   <button class="btn pri" id="go" type="button">フラグを立てにいく</button>
   <div class="two"><button class="btn" id="dex" type="button">フラグ図鑑</button><a class="btn" href="https://red-freegames.github.io/">他のゲームを見る</a></div>
   <p class="foot">実況・配信・動画投稿・収益化OK<br>登場する人物・団体はすべて架空です。</p>
@@ -256,9 +256,13 @@ const sfx={ui(){tone(620,.07,{v:.12})},
  hero(){[523,523,523,659,784,1047].forEach((f,i)=>{tone(f,.4,{at:[0,.13,.26,.39,.62,.85][i],v:.2,ty:'square'});tone(f/2,.4,{at:[0,.13,.26,.39,.62,.85][i],v:.16})})}};
 // 婚礼の合唱（ワーグナー、著作権は切れている）の出だし。16分音符きざみ
 const BRIDE=[262,0,0,0,349,0,0,349,349,0,0,0,0,0,0,0,262,0,0,0,392,0,0,330,349,0,0,0,0,0,0,0];
-sfx.ascend=()=>{for(let i=0;i<5;i++){const at=ASC0+i*ASCD;noise(.2,800,.5,at);tone(150,.25,{to:55,v:.5,ty:'sine',at});tone(262*2**(i*2/12),.5,{v:.16,at:at+.05})}
- noise(1.1,4500,.4,ASCF);[523,659,784].forEach(f=>tone(f,1,{at:ASCF,v:.13}));[1568,2093].forEach((f,i)=>tone(f,.5,{at:ASCF+.75+i*.08,v:.12,ty:'sine'}));
- [0,.26].forEach(d=>{noise(.2,900,.4,ASCF+1.1+d);tone(110,.25,{to:48,v:.45,ty:'sine',at:ASCF+1.1+d})});[523,523,523,659,784,1047].forEach((f,i)=>{const at=ASCF+1.55+[0,.12,.24,.36,.58,.8][i];tone(f,i===5?1.4:.35,{at,v:.17,ty:'square'});tone(f/2,i===5?1.4:.35,{at,v:.15})})};
+sfx.burst=()=>{noise(.8,5000,.45);[523,659,784,1047].forEach((f,i)=>tone(f,.7,{at:.05+i*.07,v:.15}))};
+sfx.recap=()=>{for(let i=0;i<5;i++){const at=ASC0+i*ASCD;noise(.2,800,.5,at);tone(150,.25,{to:55,v:.5,ty:'sine',at});tone(262*2**(i*2/12),.5,{v:.16,at:at+.05})}};
+sfx.crown=()=>{noise(1.1,4500,.4);[523,659,784].forEach(f=>tone(f,1,{v:.13}));[1568,2093].forEach((f,i)=>tone(f,.5,{at:.75+i*.08,v:.12,ty:'sine'}));
+ [0,.26].forEach(d=>{noise(.2,900,.4,1.1+d);tone(110,.25,{to:48,v:.45,ty:'sine',at:1.1+d})});[523,523,523,659,784,1047].forEach((f,i)=>{const at=1.55+[0,.12,.24,.36,.58,.8][i];tone(f,i===5?1.6:.35,{at,v:.17,ty:'square'});tone(f/2,i===5?1.6:.35,{at,v:.15})})};
+sfx.fin=()=>{[196,392,494,587,784].forEach((f,i)=>tone(f,3,{at:i*.12,v:.1}))};
+sfx.knock=()=>{for(const at of[0,.32]){noise(.07,1500,.7,at);tone(210,.09,{to:120,v:.5,ty:'sine',at})}};
+sfx.letter=()=>{noise(.12,2500,.3,.42);[1047,1319,1568,2093].forEach((f,i)=>tone(f,.8,{at:.5+i*.1,v:.09,ty:'sine'}))};
 sfx.legend=()=>{noise(.5,4000,.3);[0,1].forEach(o=>BRIDE.forEach((f,i)=>f&&tone(f*(o?2:1),.42,{at:.35+i*.115,v:o?.09:.16,ty:o?'square':'triangle'})));[0,8,16,24].forEach((i,k)=>tone([175,175,131,175][k],.8,{at:.35+i*.115,v:.2}));
  noise(.9,5000,.4,4.2);[523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,.5,{at:4.25+i*.09,v:.14,ty:'square'}));for(let i=0;i<5;i++){tone(110,.2,{to:50,v:.4,ty:'sine',at:4.75+i*.22})}[523,659,784,1047].forEach(f=>tone(f,2.6,{at:5.95,v:.13}));for(let i=0;i<5;i++)noise(.5,900,.25,5+i*.55)};
 const TUNE=[392,0,494,587,784,0,587,494,440,0,523,659,880,0,659,523,392,0,494,587,740,0,587,494,523,0,659,587,494,440,392,0];
@@ -442,17 +446,42 @@ const GUEST=[['camp',76,0,240,.92,-201],['beach',80,92,246,.62,-128],['ruin',-48
 function guests(dx,hat,t){GUEST.forEach(([id,cx,x,y,s,h],i)=>{const q=back((t-.5-i*.34)/.4);if(t<.5+i*.34)return;const j=hat&&!calm.matches?-Math.abs(Math.sin(T*4+i*1.3))*7:0;c.save();c.translate(x*(V.hw>190?1.22:1)+dx,y+j);c.scale(s,s*q);c.translate(-cx,-250);if(ART[id].back)ART[id].back();ART[id].fx();if(hat&&h){c.translate(cx,250+h);QS('M-19,8 L0,-36 L19,8 Q0,15 -19,8 Z',['#d8322a','#3d9be0','#ffcf3f','#58b9a5'][i%4],3.4);O(0,-37,7,7,'#fff');ol(3)}c.restore()})}
 // 大きな文字を1文字ずつ押す
 function stamp(s,t,y,z,col,rim){c.textAlign='center';c.textBaseline='middle';[...s].forEach((h,i)=>{const q=(t-i*.24)/.2;if(q<0)return;const k=1+(1-ease(q))*1.6;c.save();c.globalAlpha=clamp(q*2,0,1);c.translate((i-(s.length-1)/2)*z*1.04,y);c.scale(k,k);c.font=`900 ${z}px ${FN}`;c.lineWidth=z*.24;c.strokeStyle=INK;c.strokeText(h,0,0);if(rim){c.lineWidth=z*.1;c.strokeStyle=rim;c.strokeText(h,0,0)}c.fillStyle=col;c.fillText(h,0,0);c.restore()})}
-/* 勇者の演出：暗がりで、選んだ5つのセリフとフラグが ASCD 秒ごとに刺さる → ASCF で光がはじける → 王冠が降る → 「勇者」 → ASCT で結果 */
-const ASC0=.5,ASCD=.95,ASCF=5.4,ASCT=9;
-function ascendArt(S,Y){const t=calm.matches?Math.max(S.t,8):S.t,g=t>=ASCF,n=clamp(Math.floor((t-ASC0)/ASCD)+1,0,5),q=t-ASC0-(n-1)*ASCD,y=V.top*.62-6;
+/* ================= 勇者のエンディング =================
+   最後の針が止まった瞬間から、切れ目なく流す。いったん本当に終わったと思わせて、続き（結婚式＝伝説の勇者への挑戦）を見せるのが狙い。
+   EN の秒：0 オチ → recap 5つのセリフとフラグの回想 → crown 光・王冠・「勇者」 → roll スタッフロール → fin「おわり」 → knock ノック → letter 招待状 → end 結果画面
+   続きがあることは knock まで一切見せない。スキップは次の区切りまでで、「おわり」から先はスキップを出さない */
+const ASC0=.4,ASCD=.85,ASCF=5;
+const EN={recap:4.8,crown:9.8,roll:15,fin:25,knock:28.6,letter:30,end:34};
+const FOE={office:'シュレッダー',home:'鉄骨',police:'銀行強盗',mansion:'ドアの外のだれか',ruin:'うしろのだれか',beach:'サメ',lab:'謎の生物',mall:'ゾンビのみなさん',trench:'砲弾',space:'巨大隕石',camp:'魔王',boss:'魔神'};
+const hill=(y,k)=>Q(`M${-V.hw-60},${y+8} Q0,${y-22} ${V.hw+60},${y+8} L${V.hw+60},700 L${-V.hw-60},700 Z`,k);
+function label(u,y,z,o={}){c.font=`900 ${z}px ${FN}`;c.textAlign='center';c.textBaseline='middle';const L=wrap(c,u,V.hw*2-24);L.forEach((l,i)=>{const q=y+(i-(L.length-1)/2)*z*1.38;if(o.st!==0){c.lineWidth=z*.3;c.strokeStyle=INK;c.strokeText(l,0,q)}c.fillStyle=o.col||'#fff';c.fillText(l,0,q)});return L.length*z*1.38}
+const white=a=>{if(a>0&&!calm.matches){c.save();c.globalAlpha=Math.min(1,a);R(-V.hw-60,V.top-60,V.hw*2+120,900,'#fff');c.restore()}};
+function endArt(S,Y){const t=S.t,y=Math.max(V.top*.62-6,V.top+(V.hw>240?60:92));
+  if(t<EN.recap){const z=Math.min(V.hw*2/9.6,34);if(t>.5)stamp('へし折った！',(t-.5)*1.9,y-z*.5,Math.min(V.hw*2/6.9,44),'#ffcf3f');if(t>1.5){c.save();c.globalAlpha=clamp((t-1.5)*3,0,1);label(S.word,y+z*1.5,Math.min(V.hw*2/16,19));c.restore()}white(1-t/.7);return}
+  if(t<EN.roll){recapArt(S,Y,t-EN.recap,y);return}
+  if(t<EN.fin){rollArt(S,Y,t-EN.roll);return}
+  finArt(S,t)}
+function recapArt(S,Y,t,y){const g=t>=ASCF,n=clamp(Math.floor((t-ASC0)/ASCD)+1,0,5),q=t-ASC0-(n-1)*ASCD;
   if(!g){sky('#0d0813','#2a1a33',240);P([[-22,V.top-60],[22,V.top-60],[104,262],[-104,262]],'rgba(255,244,214,.13)');floor(236,'#150d1b');O(0,258,104,17,'rgba(255,244,214,.2)');if(n&&q<.22&&!calm.matches){const m=(1-q/.22)*7;c.translate(Math.sin(T*70)*m,Math.cos(T*61)*m)}}
-  else{sky('#b3261e','#ffab6e',240);for(let i=0;i<16;i++){const a=i/16*TAU+(calm.matches?0:T*.1);P([[0,150],[Math.cos(a)*2400,150+Math.sin(a)*2400],[Math.cos(a+.19)*2400,150+Math.sin(a+.19)*2400]],'rgba(255,240,215,.24)')}Q(`M${-V.hw-60},244 Q0,214 ${V.hw+60},244 L${V.hw+60},700 L${-V.hw-60},700 Z`,'#5a1a2c')}
+  else{sky('#b3261e','#ffab6e',240);for(let i=0;i<16;i++){const a=i/16*TAU+(calm.matches?0:T*.1);P([[0,150],[Math.cos(a)*2400,150+Math.sin(a)*2400],[Math.cos(a+.19)*2400,150+Math.sin(a+.19)*2400]],'rgba(255,240,215,.24)')}hill(236,'#5a1a2c')}
   const cr=(t-ASCF-.35)/.45;chib(0,258,Object.assign(Y,{size:1.12,still:!g,face:g?(cr>1?'cool':'smile'):n===5?'cool':'calm',fan:1,hat:cr>=1?'crown':0,arms:g?['fist','up']:['down','down'],flags:[0,1,2,3,4].filter(i=>i<n).map(i=>({k:0,g:back((t-ASC0-i*ASCD)/.3)}))}));
   if(g&&cr>0&&cr<1)at(0,lerp(V.top-40,258-1.12*54,cr*cr),1.12,()=>QS('M-22,-44 L-26,-66 L-12,-56 L0,-72 L12,-56 L26,-66 L22,-44 Q0,-52 -22,-44 Z','#ffcf3f'));
-  if(g){confetti((t-ASCF)%7);const z=Math.min(V.hw*.8,96);stamp('勇者',t-ASCF-1.1,Math.max(y,V.top+z*.74),z,'#fff')}
-  else if(n){const z=Math.min(V.hw*2/12.5,30);c.font=`900 ${z}px ${FN}`;c.textAlign='center';c.textBaseline='middle';const L=wrap(c,`「${S.lines[n-1]}」`,V.hw*2-26);c.save();c.globalAlpha=clamp(q/.1,0,1);const k=1+.25*(1-ease(q/.25));c.translate(0,y);c.scale(k,k);L.forEach((l,i)=>{c.fillStyle='#fff';c.fillText(l,0,(i-(L.length-1)/2)*z*1.35)});c.restore();
-    c.font=`900 ${z*.62}px ${FN}`;c.fillStyle='#ffcf3f';c.fillText(`生存率 ${CHAP[n-1][1][0]}%`,0,y+(L.length/2+.45)*z*1.35)}
-  c.textBaseline='alphabetic';const a=1-(t-ASCF)/.6;if(g&&a>0&&!calm.matches){c.save();c.globalAlpha=a;R(-V.hw-60,V.top-60,V.hw*2+120,900,'#fff');c.restore()}}
+  if(g){confetti((t-ASCF)%7);const z=Math.min(V.hw*.8,96),w=Math.max(y,V.top+z*.74+(V.hw>240?0:44));stamp('勇者',t-ASCF-1.1,w,z,'#fff');if(t>ASCF+2.4)label(`${pc(HERO)}の確率を生き残った`,V.hw>240?284:w+z*.95,Math.min(V.hw*2/14,20))}
+  else if(n){const z=Math.min(V.hw*2/12.5,30);c.save();c.globalAlpha=clamp(q/.1,0,1);const k=1+.25*(1-ease(q/.25));c.translate(0,y);c.scale(k,k);const h=label(`「${S.lines[n-1]}」`,0,z,{st:0});c.restore();label(`生存率 ${CHAP[n-1][1][0]}%`,y+h/2+z*.6,z*.62,{st:0,col:'#ffcf3f'})}
+  white(g?1-(t-ASCF)/.6:0);if(t>EN.roll-EN.recap-.5){c.save();c.globalAlpha=clamp((t-(EN.roll-EN.recap-.5))/.5,0,1);R(-V.hw-60,V.top-60,V.hw*2+120,900,'#1a1024');c.restore()}}
+function rollArt(S,Y,t){const D=EN.fin-EN.roll;sky('#4a2a63','#ff9a62',250);O(70,190,58,58,'#ffdf9a');for(let i=0;i<30;i++)O((rnd(i)-.5)*V.hw*2.2,V.top+rnd(i+70)*(90-V.top),1.2,1.2,'#fff');
+  const w=T*26%60;Q(`M${-V.hw-60},222 Q-90,186 0,212 Q90,182 ${V.hw+60},220 L${V.hw+60},400 L${-V.hw-60},400 Z`,'#b5525a');rep(60,(x,i)=>{const q=x-w;LN([[q,232],[q,206]],'#6d2f49',3);P([[q,206],[q+14,211],[q,216]],'#6d2f49')});hill(236,'#3a1f3d');
+  const wide=V.hw>240,bx=wide?70:0,yb=wide?226:70; // 横長では人物を左、文字を右に分ける
+  chib(wide?-150:0,262+Math.abs(Math.sin(T*7))*-5,Object.assign(Y,{size:.9,face:'smile',look:5,tilt:Math.sin(T*7)*.05,fan:1,hat:'crown',arms:['down','up'],flags:[0,0,0,0,0].map(k=>({k}))}));
+  const z=Math.min(V.hw*2/19,17),L=[[1,'俺、この戦いが終わったら'],[1,'結婚するんだ'],[2],[0,'主演'],[1,'あなた（勇者）'],[2],[0,'共演'],...S.cast.map(v=>[1,v]),[2],[0,'危険なもの'],...S.foes.map(v=>[1,v]),[2],[0,'立てた死亡フラグ'],[1,'5本'],[0,'折った死亡フラグ'],[1,'5本'],[0,'ここまでの挑戦'],[1,`${DB.n}回`],[2],[1,'おめでとう、勇者。']],h=L.length*z*1.7;
+  c.save();c.beginPath();c.rect(-V.hw-60,V.top-60,V.hw*2+120,yb+60-V.top);c.clip();c.translate(bx,0);let q=lerp(yb+12,V.top-h-10,clamp(t/(D-.3),0,1));for(const[k,u]of L){if(k<2)label(u,q,k?z:z*.76,{col:k?'#fff':'#ffcf3f'});q+=z*(k===2?1.5:1.7)}c.restore();
+  const a=Math.max(1-t/.6,(t-D+.7)/.7);if(a>0){c.save();c.globalAlpha=Math.min(1,a);R(-V.hw-60,V.top-60,V.hw*2+120,900,'#1a1024');c.restore()}}
+// S.done：結果画面の上に出しておく絵（手紙だけ）
+function finArt(S,t){const cy=(V.top+300)/2,k=t-EN.knock,l=t-EN.letter;sky('#1a1024','#1a1024');if(k>0&&k<.5&&!calm.matches)c.translate(k%.32<.1?4:0,0);
+  if(!S.done){c.save();c.globalAlpha=clamp((t-EN.fin-.3)/.9,0,1)*(l>.3?clamp(1-(l-.3)*3,0,1):1);label('おわり',cy-8,58,{st:0});c.restore();
+    if(k>0&&l<.3){c.textAlign='center';c.textBaseline='middle';c.save();c.rotate(-.12);c.font=`900 30px ${FN}`;c.fillStyle='#ffcf3f';c.fillText('コン、',-V.hw*.42,cy-78);if(k>.32)c.fillText('コン。',-V.hw*.42+78,cy-66);c.restore()}}
+  if(l>0){const q=clamp(l/.5,0,1),y=lerp(V.top-90,cy-(S.done?-6:22),back(q)),s=S.done?1.25:Math.min(1.25,V.hw/118);glow(0,cy-10,150,`rgba(255,207,63,${.34*q})`);at(0,y,s,()=>{R(-84,-52,168,108,'#fff8ea',6);ol(3.4);P([[-80,54],[-14,4],[14,4],[80,54]],'#f3e3c4');LN([[-82,54],[-12,2]],'#d9bf92',2.4);LN([[82,54],[12,2]],'#d9bf92',2.4);QS('M-84,-50 L0,20 L84,-50 Z','#fff',3.4);O(0,12,17,17,'#d8322a');ol(3);Q('M0,21 C-13,11 -8,2 0,8 C8,2 13,11 0,21 Z','#fff')},-.07+Math.sin(T*2)*.02);
+    if(!S.done&&l>1){c.save();c.globalAlpha=clamp((l-1)*3,0,1);label('手紙が、届いた。',cy+86,Math.min(V.hw*2/11,24),{st:0});c.restore()}}}
 /* 伝説の勇者の演出（S.t 秒）：0〜 参列者が次々に登場 → 4.2 金色の背景と花火、フラグが金に → 4.7 称号が1文字ずつ → LEGT で結果 */
 const LEGT=9;
 function legendArt(S,Y,A){const t=calm.matches?Math.max(S.t,7):S.t,g=t>4.2;if(!g)A.bg(0);else{sky('#e88a1a','#fff0b0',240);for(let i=0;i<18;i++){const a=i/18*TAU+(calm.matches?0:T*.1);P([[0,150],[Math.cos(a)*2400,150+Math.sin(a)*2400],[Math.cos(a+.17)*2400,150+Math.sin(a+.17)*2400]],'rgba(255,250,210,.36)')}
@@ -468,14 +497,14 @@ function smoke(x,d){const A=d?['#5a3a4c','#7d5a6a','#a88a94']:['#a3929c','#cfc1c
 
 /* ================= 1コマ描く。S={id,ph,t,flags,k} ph: calm plant danger alive dead title hero ================= */
 function paint(ctx,W,H,S){c=ctx;c.save();c.beginPath();c.rect(0,0,W,H);c.clip();c.lineJoin=c.lineCap='round';
-  let s=Math.min(H/300,W/292);const A=ART[S.id],ph=S.ph,t=S.t;if((ph==='legend'||ph==='ascend')&&H/s-300<90&&!S.card&&!S.done)s*=.72; // 横長の画面では、称号を入れる場所を上に空ける
+  let s=Math.min(H/300,W/292);const A=ART[S.id],t=S.t;let ph=S.ph;if((ph==='legend'||ph==='ascend'&&(t<EN.fin))&&H/s-300<90&&!S.card&&!S.done)s*=.72; // 横長の画面では、称号を入れる場所を上に空ける
   V={hw:W/2/s,top:-(H/s-300)};c.translate(W/2,H-300*s);c.scale(s,s);
   const hx=S.x==null?-48:S.x,sz=1.22;
   let z=1;if(ph==='plant')z=1.3-.3*ease(t/.55);else if(ph==='danger')z=1.02;if(z!==1){c.translate(0,250);c.scale(z,z);c.translate(-hx*(z-1)/z*.8,-250)}
   if(ph==='danger'&&!calm.matches){const q=Math.max(1.3,7-t*9);c.translate(Math.sin(T*53)*q*.3,Math.cos(T*47)*q*.3)}
   const Y=Object.assign({},YOU,A.you),fl=S.flags||[];
   if(ph==='legend'){if(S.card){V.hw+=170;c.translate(-128,0)}legendArt(S,Y,A);c.restore();return}
-  if(ph==='ascend'){ascendArt(S,Y);c.restore();return}
+  const fin=ph==='ascend';if(fin){if(t<EN.recap&&!S.done)ph='alive';else{Object.assign(Y,{},ART.camp.you);if(S.done)finArt(S,99);else endArt(S,Y);c.textBaseline='alphabetic';c.restore();return}}
   if(ph==='title'){if(S.crown)Y.hat='crown';titleArt(fl,Y);c.restore();return}
   const d=ph==='danger'||ph==='dead'?1:0;A.bg(d);
   if(ph==='danger'){if(A.back)A.back();Object.assign(Y,{face:'shock',flags:fl,look:A.back?0:5,arms:['cheek','cheek']});if(!A.alone&&!A.monitor)chib(-122,252,Object.assign({look:4},A.who,{face:'shock',arms:['cheek','cheek']}));chib(hx,252,Y);A.fx()}
@@ -484,7 +513,7 @@ function paint(ctx,W,H,S){c=ctx;c.save();c.beginPath();c.rect(0,0,W,H);c.clip();
   else{const W2=Object.assign({look:-5},A.who);if(ph==='plant')W2.face=S.k===0?'shock':S.k===1?'worry':'smile';if(ph==='alive')W2.face='smile';
     Object.assign(Y,{look:5,flags:fl,face:ph==='plant'?(S.k===2?'smile':'cool'):ph==='alive'?'smile':'calm'});if(ph==='plant')Y.arms=[ 'down',S.k===2?'down':'thumb'];if(ph==='alive')Y.arms=['up','up'];
     if(A.monitor){c.save();c.beginPath();c.rect(19,35,98,86);c.clip();chib(68,150,Object.assign(W2,{size:.92,still:1}));c.restore();for(let y=36;y<120;y+=5)R(19,y,98,1.2,'rgba(255,255,255,.22)')}else chib(A.who.size?46:54,252,W2.size?W2:Object.assign(W2,{size:sz}));
-    chib(hx,252,Object.assign(Y,{size:sz}));if(ph==='alive')confetti(t)}
+    chib(hx,252,Object.assign(Y,{size:sz}));if(ph==='alive')confetti(t);if(fin){endArt(S,Y);c.textBaseline='alphabetic'}}
   c.restore()}
 function confetti(t){if(calm.matches)return;for(let i=0;i<34;i++){const x=(rnd(i)-.5)*V.hw*2,y=V.top-20+(t*(70+rnd(i+4)*70)+rnd(i+9)*-90);if(y>300)continue;at(x+Math.sin(t*3+i)*9,y,1,()=>R(-3,-5,6,10,['#d8322a','#ffcf3f','#58b9a5','#fff'][i%4]),t*4+i)}}
 function titleArt(fl,Y){sky('#f0644a','#ffd98a',230);O(0,176,104,104,'#fff0b8');O(0,176,120,120,'rgba(255,240,184,.3)');for(const[x,y,s]of[[-150,60,1.1],[130,40,.9],[250,96,1.3],[-290,110,1.2]])at(x+Math.sin(T*.15)*10,y,s,()=>{O(0,0,42,9,'#ffb27a');O(-14,-7,22,9,'#ffb27a');O(14,-5,20,8,'#ffc490')});
@@ -501,12 +530,12 @@ const stageH=()=>G.st==='title'?H:H-$('panel').offsetHeight+5;
 let last=0;function loop(ms){requestAnimationFrame(loop);const t=ms/1000;if(document.hidden)return;if(t-last<1/62)return;last=t;T=t;tick(t);X.setTransform(D,0,0,D,0,0);const S=G.S;
   if(G.st==='title'){const y=$('title').scrollTop,h=Math.max(240,document.querySelector('.balloon').getBoundingClientRect().top+y-14);c=X;X.fillStyle='#4a2444';X.fillRect(0,0,W,H);X.save();X.translate(0,-y);paint(X,W,Math.round(h),{id:'camp',ph:'title',t:9,flags:DB.legend?[3,3,3,3,3].map(k=>({k})):DB.hero?[0,0,0,0,0].map(k=>({k})):F5,crown:DB.legend||DB.hero});X.restore();X.fillStyle='#4a2444';X.fillRect(0,h-y-1,W,H);return}
   S.t=t-G.t0;if(S.ph==='plant'){S.flags[S.flags.length-1].g=calm.matches?1:back((S.t-.1)/.45)}if(S.ph==='alive')S.flags[S.flags.length-1].br=S.t>.12?1+Math.sin(T*3)*.4:0;
-  if(G.st==='show'&&S.t>(calm.matches?2.5:G.show.len))showEnd();
+  if(G.st==='show'){const w=G.show;let f;while(w.cues.length&&S.t>=w.cues[0][0])f=w.cues.shift();if(f)f[1]();if(S.ph==='ascend'){S.flags[4].br=S.t>.35?1+Math.sin(T*3)*.4:0;$('skip').hidden=S.t>=EN.fin}if(S.t>(calm.matches&&!w.marks.length?2.5:w.len))showEnd()}
   paint(X,W,Math.max(120,stageH()),S)}
 function view(ph,o){const L=G.log;G.S={id:G.run[G.i].id,ph,t:0,flags:(G.leg?[0,0,0,0,0].map(k=>({k,br:1,g:1})):[]).concat(L.map((l,i)=>({k:l.k,br:i<L.length-1||l.ok?1:0,g:1}))),k:L.length?L[L.length-1].k:2,...o};G.t0=performance.now()/1000}
 const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 function panel(html,dark){const p=$('panel');p.hidden=false;p.classList.toggle('dark',!!dark);const res=/id="rt"/.test(html);p.classList.toggle('res',res);adResult(res);$('pi').innerHTML=html;p.scrollTop=0;const b=$('pi').querySelector('.btn.pri');if(b)b.focus({preventScroll:true})}
-function hud(){const s=G.run[G.i];$('hud').hidden=false;$('hud').innerHTML=G.leg?'伝説への挑戦<small>生存率10%</small>':`第${G.i+1}場面 / 5<small>${CHAP[s.ch][0]}・${DB.n}回目の挑戦</small>`}
+function hud(){const s=G.run[G.i];$('hud').hidden=false;$('hud').innerHTML=G.leg?'結婚式<small>「伝説の勇者」への挑戦</small>':`第${G.i+1}場面 / 5<small>${CHAP[s.ch][0]}・${DB.n}回目の挑戦</small>`}
 
 function newRun(){G.leg=0;G.log=[];G.i=0;G.run=CHAP.map((_,ch)=>{const a=SCENES.filter(s=>s.ch===ch),b=a.filter(s=>!DB.last.includes(s.id));return pick(b.length?b:a)});DB.last=G.run.map(s=>s.id);DB.n++;save();track('shibou_start',{n:DB.n});scene()}
 function scene(){G.st='calm';const s=G.run[G.i];$('title').hidden=true;$('home').hidden=false;hud();view('calm');G.S.k=2;music(G.leg?'bridal':'calm');
@@ -523,7 +552,7 @@ function spin(){if(G.st!=='danger')return;G.st='spin';if(G.leg){DB.rights--;save
   G.needle={el:i,t0:performance.now()/1000,d:calm.matches?.6:2.7,to:l.roll,lt:0}}
 // 針は 0→100→0 を3往復し、抽選で出た目の位置で止まる（位置＝出た目そのもの）
 function tick(t){const n=G.needle;if(!n)return;const q=clamp((t-n.t0)/n.d,0,1),e=1-(1-q)**2.6,v=(600+n.to)*e,m=v%200,x=m>100?200-m:m;n.el.style.transform=`translateX(${q===1?n.to:x}%)`;if(Math.floor(v/25)!==n.lt){n.lt=Math.floor(v/25);sfx.tick()}
-  if(q===1&&!n.end){n.end=t;music(null)}if(n.end&&t-n.end>.75){G.needle=null;G.leg?G.log[0].ok?legendWin():legendLose():G.log[G.i].ok?alive():dead()}}
+  if(q===1&&!n.end){n.end=t;music(null)}if(n.end&&t-n.end>.75){G.needle=null;G.leg?G.log[0].ok?legendWin():legendLose():G.log[G.i].ok?G.i===4&&deadN()===5?(rec(1),clear()):alive():dead()}}
 function rec(ok){const l=G.log[G.i],k=l.id+l.k,v=DB.dex[k]||(DB.dex[k]=[0,0]);l.first=v[0]+v[1]===0;v[ok?0:1]++;save()}
 const flagRows=s=>`<ul class="rows">${[0,1,2].map(k=>`<li class="${G.log[G.i].k===k?'me':''}"><span>「${s.c[k][1]}」${G.log[G.i].k===k?'<small>あなたが立てたフラグ</small>':k===0?'<small>いちばん危なかったフラグ</small>':''}</span><b>${rateOf(s,k)}%</b></li>`).join('')}</ul>`;
 function alive(){G.st='alive';const s=G.run[G.i],l=G.log[G.i];rec(1);view('alive');sfx.ok();const end=G.i===4;
@@ -533,7 +562,7 @@ const logRows=()=>`<ul class="rows">${G.log.map((l,i)=>{const s=G.run[i];return 
 const deadN=()=>G.log.filter(l=>l.k===0).length;
 // 投稿文と画像に入れる回数。got＝この回で勇者になった
 const tries=got=>got?`${DB.n}回目の挑戦で、勇者になりました。`:DB.legend?`${DB.n}回目の挑戦。称号は「伝説の勇者」。`:DB.hero?`${DB.n}回目の挑戦。称号は「勇者」。`:`${DB.n}回目の挑戦で、いまだ勇者にはなれず。`;
-function ends(o,dark){G.end=o;o.n=`${DB.n}回目の挑戦`;panel(`<p class="cnt">${o.n}</p>${o.html}${o.lg?`<button class="btn pri gold" type="button" id="lg" style="margin-top:14px">伝説の勇者に挑む<small>生存率${LEG.rate}%。失敗しても「勇者」の称号は失わない</small></button>`:''}<button class="btn ${o.lg?'':'pri'}" type="button" id="rt" style="margin-top:14px">${o.retry}</button><div class="two"><button class="btn" type="button" id="sh">結果をXに投稿</button><button class="btn" type="button" id="dx">フラグ図鑑</button></div><div class="two"><button class="btn" type="button" id="hm">HOMEに戻る</button><a class="btn" href="https://red-freegames.github.io/">他のゲームを見る</a></div>${logRows()}`,dark);
+function ends(o,dark){G.end=o;o.n=`${DB.n}回目の挑戦`;panel(`<p class="cnt">${o.n}</p>${o.html}${o.lg?`<button class="btn pri gold" type="button" id="lg" style="margin-top:14px">結婚式へ行く<small>「伝説の勇者」への挑戦。生存率${LEG.rate}%、失敗しても「勇者」のまま</small></button>`:''}<button class="btn ${o.lg?'':'pri'}" type="button" id="rt" style="margin-top:14px">${o.retry}</button><div class="two"><button class="btn" type="button" id="sh">結果をXに投稿</button><button class="btn" type="button" id="dx">フラグ図鑑</button></div><div class="two"><button class="btn" type="button" id="hm">HOMEに戻る</button><a class="btn" href="https://red-freegames.github.io/">他のゲームを見る</a></div>${logRows()}`,dark);
   $('rt').onclick=()=>{sfx.ui();newRun()};if(o.lg)$('lg').onclick=legend;$('sh').onclick=share;$('dx').onclick=dex;$('hm').onclick=goHome;prep(o)}
 function dead(){G.st='dead';const s=G.run[G.i],l=G.log[G.i];rec(0);view('dead');sfx.ng();$('hud').hidden=true;track('shibou_end',{scene:G.i+1,ok:false,flags:deadN()});
   const perfect=deadN()===G.log.length,left=5-G.log.length;
@@ -542,17 +571,20 @@ function dead(){G.st='dead';const s=G.run[G.i],l=G.log[G.i];rec(0);view('dead');
    html:`<h2 class="big">フラグ、回収。</h2><p class="nar">${s.c[l.k][4]}</p><p class="say"><b>最後の言葉</b>「${s.c[l.k][1]}」</p>${perfect&&G.i?`<p class="nar" style="margin-top:8px">${left?`ここまで全部いちばん危ないフラグ。勇者まで、あと${left+1}場面だった。`:'最後の針だけが、勇者をはばんだ。'}</p>`:''}`},1)}
 function rank(){const n=deadN(),p=cum();return n===5?['勇者','いちばん危ないフラグを5本立てて、ぜんぶ生き残った。もう、だれにも止められない。']:n===4?['ほぼ勇者','いちばん危ないフラグが、あと1本足りなかった。']:p<.15?['主人公補正','ふつうは死ぬ。なぜか生きている。']:p<.4?['名わき役','ほどよく立てて、ほどよく折った。']:['慎重な村人','死なないことに全力を出した。物語には、あまり出てこない。']}
 function clear(){G.st='clear';const p=cum(),r=rank(),h=deadN()===5;if(h){DB.hero++;DB.rights++}if(DB.best==null||p<DB.best)DB.best=p;save();$('hud').hidden=true;track('shibou_end',{scene:5,ok:true,flags:deadN()});
-  const fl=G.log.map(l=>({k:l.k,g:1,br:0}));if(h)show('ascend',ASCT,sfx.ascend,()=>{view('hero',{crown:h,flags:fl});done()},{lines:G.run.map(s=>s.c[0][1])});else{view('hero',{flags:fl});sfx.ok();done()}
+  if(h)show('ascend',EN.end,[[0,sfx.burst],[EN.recap,sfx.recap],[EN.crown,sfx.crown],[EN.roll,()=>music('calm')],[EN.fin,()=>{music(null);sfx.fin()}],[EN.knock,sfx.knock],[EN.letter,sfx.letter]],()=>{view('ascend',{done:1});music('bridal');done()},
+    {word:G.run[4].c[0][3],lines:G.run.map(s=>s.c[0][1]),cast:G.run.map(s=>s.who),foes:G.run.map(s=>FOE[s.id])},[EN.recap,EN.crown,EN.roll,EN.fin]);
+  else{view('hero',{flags:G.log.map(l=>({k:l.k,g:1,br:0}))});sfx.ok();done()}
   function done(){
-  ends({ok:true,head:r[0],ttl:'5場面すべて生還',word:null,p,retry:h?'もう一度、伝説をつくる':'次は、もっと危ないフラグを',id:G.run[4].id,crown:h,lg:h,ks:G.log.map(l=>l.k),
+  ends({ok:true,head:r[0],ttl:'5場面すべて生還',word:null,p,retry:h?'もう一度、はじめから':'次は、もっと危ないフラグを',id:G.run[4].id,crown:h,lg:h,ks:G.log.map(l=>l.k),
    text:h?`${tries(1)}\nいちばん危ない死亡フラグを5本立てて、ぜんぶ生き残る確率は${pc(p)}。`:`死亡フラグを5本立てて生き残り、「${r[0]}」になりました。（生き残る確率${pc(p)}）\n${tries()}`,
-   html:`<p class="nar">5場面すべて生還</p><h2 class="big">${r[0]}</h2><p class="odds"><b>${pc(p)}</b>の確率を生き残った</p><p class="nar">${r[1]}</p>${h?'':`<p class="say">いちばん危ないフラグ ${deadN()}本 / 5本</p>`}`})}}
-/* ---- 専用の演出（勇者 ascend、伝説の勇者 legend）。全画面で流し、終わるかスキップで結果へ ---- */
-function show(ph,len,snd,end,o){G.st='show';G.show={len,end};music(null);$('hud').hidden=$('panel').hidden=true;$('home').hidden=false;$('skip').hidden=false;view(ph,o);snd()}
+   html:h?`<p class="nar">差出人は、あなたの結婚相手。</p><p class="line" style="margin-top:4px">「戦い、終わったよね？<br>結婚式、今日だよ」</p>`:`<p class="nar">5場面すべて生還</p><h2 class="big">${r[0]}</h2><p class="odds"><b>${pc(p)}</b>の確率を生き残った</p><p class="nar">${r[1]}</p>${h?'':`<p class="say">いちばん危ないフラグ ${deadN()}本 / 5本</p>`}`})}}
+/* ---- 専用の演出（勇者 ascend、伝説の勇者 legend）。cues＝[秒, 音]、marks＝スキップで飛ぶ区切り（空なら結果へ） ---- */
+function show(ph,len,cues,end,o,marks=[]){G.st='show';G.show={len,end,cues,marks};music(null);$('hud').hidden=$('panel').hidden=true;$('home').hidden=false;$('skip').hidden=false;view(ph,o)}
+function skip(){if(G.st!=='show')return;hush();music(null);const w=G.show,m=w.marks.find(v=>v>G.S.t+.05);if(!m)return showEnd();w.cues=w.cues.filter(q=>q[0]>=m);G.t0=performance.now()/1000-m}
 function showEnd(){if(G.st!=='show')return;G.st='clear';$('skip').hidden=true;G.show.end()}
 /* ---- 伝説の勇者への挑戦 ---- */
 function legend(){if(!DB.rights)return;sfx.ui();track('shibou_legend_try');G.leg=1;G.run=[LEG];G.i=0;G.log=[];scene()}
-function legendWin(){DB.legend++;const p=HERO*LEG.rate/100;if(DB.best==null||p<DB.best)DB.best=p;save();track('shibou_legend',{ok:true});show('legend',LEGT,sfx.legend,legendEnd)}
+function legendWin(){DB.legend++;const p=HERO*LEG.rate/100;if(DB.best==null||p<DB.best)DB.best=p;save();track('shibou_legend',{ok:true});show('legend',LEGT,[[0,sfx.legend]],legendEnd)}
 function legendEnd(){const S=G.S;S.done=1;G.t0=performance.now()/1000-Math.max(S.t,7.5);const p=HERO*LEG.rate/100;
   ends({ok:true,leg:true,head:'伝説の勇者',ttl:'全員、お祝いに来ていた',p,retry:'もう一度、はじめから',id:'legend',ks:[0,0,0,0,0,3],
    text:`${DB.n}回目の挑戦で、「伝説の勇者」になりました。\n死亡フラグを立て続けて、最後に結婚できる確率は${pc(p)}。`,
@@ -601,12 +633,12 @@ function sheet(blob,url){const show=src=>{const d=document.createElement('div');
 
 /* ---- ボタン ---- */
 $('hp').textContent=pc(HERO);
-$('go').onclick=()=>{sfx.ui();newRun()};$('dex').onclick=dex;$('leg').onclick=legend;$('skip').onclick=()=>{hush();showEnd()};$('home').onclick=goHome;
+$('go').onclick=()=>{sfx.ui();newRun()};$('dex').onclick=dex;$('leg').onclick=legend;$('skip').onclick=skip;$('home').onclick=goHome;
 const mp=()=>{$('mute').textContent=DB.mute?'音 OFF':'音 ON';$('mute').setAttribute('aria-pressed',DB.mute)};mp();
 $('mute').onclick=()=>{DB.mute=!DB.mute;save();mp();if(DB.mute){if(AC)AC.suspend()}else{audio();sfx.ui()}};
 addEventListener('resize',size);
 document.addEventListener('visibilitychange',()=>{if(AC)document.hidden?AC.suspend():DB.mute||AC.resume()});
-if(location.hash==='#test')window.TT={AD,LEG,G,DB,CHAP,SCENES,HERO,rollIt,survives,paint,card,view,choose,danger,spin,scene,newRun,title,cum,ART,setT(v){T=v},shareText};
+if(location.hash==='#test')window.TT={EN,AD,LEG,G,DB,CHAP,SCENES,HERO,rollIt,survives,paint,card,view,choose,danger,spin,scene,newRun,title,cum,ART,setT(v){T=v},shareText};
 size();title();requestAnimationFrame(loop);
 </script>
 </body>

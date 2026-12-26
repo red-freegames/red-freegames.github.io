@@ -18,11 +18,16 @@ const ok = (c, m) => { if (!c) { bad++; console.log('NG', m); } };
         await p.click('#pi .btn.pri'); await p.waitForTimeout(500); await fit(tag + i + 'danger'); if (tag === 'a') await shot(tag + i + '3danger');
         await p.evaluate(d => { window._r = Math.random; Math.random = () => d ? .999 : .001; }, dieAt === i);
         await p.click('#pi .btn.pri'); await p.evaluate(() => { Math.random = window._r; }); await p.waitForTimeout(3700);
-        const st = await p.evaluate(() => TT.G.st); ok(st === (dieAt === i ? 'dead' : 'alive'), `${n} ${tag}${i} 結果 ${st}`);
+        const st = await p.evaluate(() => TT.G.st); ok(st === (dieAt === i ? 'dead' : i === 4 && picks.every(k => k === 0) ? 'show' : 'alive'), `${n} ${tag}${i} 結果 ${st}`);
         await p.waitForTimeout(1200); if (dieAt === i) { await fit('res'); await shot(tag + i + '4dead'); return; }
+        if (st === 'show') break;
         await fit(tag + i + 'alive'); if (tag === 'a') await shot(tag + i + '4alive'); await p.click('#pi .btn.pri');
       }
-      if (picks.every(k => k === 0)) { ok(await p.evaluate(() => TT.G.st === 'show'), n + ' 勇者の演出'); for (const [k, ms] of [[1, 1800], [2, 3000], [3, 2700]]) { await p.waitForTimeout(ms); await shot('hero-show' + k); } await p.waitForFunction(() => TT.G.st === 'clear'); }
+      if (picks.every(k => k === 0)) { // 勇者のエンディング。sp は最後まで待つ。ほかは区切りごとにスキップし、「おわり」から先はスキップできない
+        const at = () => p.evaluate(() => TT.G.S.t), M = await p.evaluate(() => TT.EN), txt = () => p.evaluate(() => document.getElementById('panel').hidden);
+        if (n !== 'sp') { for (const k of ['recap', 'crown', 'roll', 'fin']) { if (await at() < M[k]) await p.click('#skip'); await p.waitForTimeout(80); const v = await at(); ok(v >= M[k] && v < M[k] + 2, `${n} スキップ ${k} ${v}`); } }
+        await p.waitForFunction(f => TT.G.st === 'show' && TT.G.S.t > f + .5, M.fin); ok(!await p.isVisible('#skip') && await txt(), n + ' 「おわり」でスキップや結果が見えている');
+        await p.waitForFunction(() => TT.G.st === 'clear'); ok(await p.evaluate(() => TT.DB.rights === 1), n + ' 招待状'); }
       await p.waitForTimeout(1300); await fit('res'); await shot(tag + '9clear');
     };
     await p.click('#go'); await play([0, 0, 0, 0, 0], -1, 'a');
