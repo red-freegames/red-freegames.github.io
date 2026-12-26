@@ -3287,7 +3287,7 @@ function resLoop() { if (cur !== 'sRes' || mode || VJOB) return; if (performance
 
 /* ---- 画像と共有 ---- */
 /* 能力の説明のうち、何ができるかを言っている一文（画像と動画に入れる）。はじめの文が見た目の話なら、次の文にする */
-const descLine = a => { const s = a.desc.split('。').filter(Boolean); const i = s[1] && /瞳|白目|眼$|目$/.test(s[0]) && !/^[そこ]/.test(s[1]) ? 1 : 0; return s[i] + '。' + (s[i].length < 13 && s[i + 1] ? s[i + 1] + '。' : ''); };
+const descLine = a => { const s = a.desc.split('。').filter(Boolean); const i = s[1] && /瞳|白目|目元|眼$|目$/.test(s[0]) && !/^[そこ]/.test(s[1]) ? 1 : 0; return s[i] + '。' + (s[i].length < 13 && s[i + 1] ? s[i + 1] + '。' : ''); };
 let cardBlob = null;
 function drawCard(g, frame = has('end') ? 'end' : has('waku') ? 'waku' : '') {
   const col = CR[R.color][2], dk = CR[R.color][3], n = nameOf(R), a = AB[R.main]; g.fillStyle = '#0b090f'; g.fillRect(0, 0, 1200, 675);
@@ -3303,7 +3303,7 @@ function drawCard(g, frame = has('end') ? 'end' : has('waku') ? 'waku' : '') {
 let cardJob = null; const prepareCard = () => (cardJob = makeCard().catch(() => {}));
 async function makeCard() { const extra = team().map(e => AB[e.main].core).join('') + '右左額の眼両目オッドアイ・三つ目奥義'; cardBlob = null; const me = R, n = nameOf(R), a = AB[R.main]; try { if (document.fonts) await Promise.race([Promise.all([600, 800].map(w => document.fonts.load(`${w} 40px "Shippori Mincho"`, n.name + extra + finisher(R).name + '奥義' + n.kana + a.say + a.kind + R.seal + descLine(a) + STG.join('') + '発動条件がそろったを覚ます開眼｜目を描いて、特殊能力に目覚める系・「」第一二三四五極契約書跪け'))), wait(2500)]); } catch (e) {} if (me !== R) return; const c = mk(1200, 675); drawCard(c.getContext('2d')); const b = await new Promise(k => c.toBlob(k, 'image/png')); if (me === R) cardBlob = b; }
 function thumb(A = eyeArt(), all) { const c = mk(200, 160), g = c.getContext('2d'); g.fillStyle = '#fffefb'; g.fillRect(0, 0, 200, 160); if (all) { drawPair(g, 0, 0, 200, 160, ART, {}); return c.toDataURL('image/jpeg', .78); } g.save(); g.scale(200 / 900, 200 / 900); g.translate(0, -100); drawEye(g, A); g.restore(); return c.toDataURL('image/jpeg', .72); }
-const shareText = () => { const m = team(); return `${m.length > 1 ? `${kindOf()}に開眼した。\n${m.map(e => `${SLOT()[e.slot]}「${AB[e.main].core}」`).join('\n')}` : `${R.x ? kindOf() : '目'}を描いたら「${nameOf(R).name}」に開眼した。`}\n「${AB[R.main].say}」\n\n#開眼ゲーム\nhttps://red-freegames.github.io/kaigan/?v=2`; };
+const shareText = () => { const m = team(); return `${m.length > 1 ? `${kindOf()}に開眼した。\n${m.map(e => `${SLOT()[e.slot]}「${AB[e.main].core}」`).join('\n')}` : `${R.x ? kindOf() : '目'}を描いたら「${nameOf(R).name}」に開眼した。`}\n「${AB[R.main].say}」\n\n#開眼ゲーム\nhttps://red-freegames.github.io/kaigan/r/${R.main}`; };
 function download(b, name = 'kaigan.png') { const u = URL.createObjectURL(b), l = document.createElement('a'); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 9000); }
 function saveImg() { if (!cardBlob) return toast('画像を準備しています。もう一度押してください'); download(cardBlob); toast('画像を保存しました'); }
 /* 画像つきのシェア（ダイイング・カリグラフィーと同じ仕様）
