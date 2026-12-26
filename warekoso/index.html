@@ -1550,11 +1550,12 @@ function shareSheet(url, q, back) { sheet(b => { const p = el('p', '', '画像�
 async function shareImg(q, back) {
   const url = 'https://x.com/intent/post?text=' + encodeURIComponent(q.text);
   if (matchMedia('(pointer:coarse)').matches) { if (q.blob && navigator.canShare) { const f = new File([q.blob], 'warekoso.png', { type: 'image/png' }); let can = false; try { can = navigator.canShare({ files: [f] }); } catch (e) {} if (can) { try { await navigator.share({ files: [f], text: q.text }); } catch (e) { if (!e || e.name !== 'AbortError') shareSheet(url, q, back); } return; } } return shareSheet(url, q, back); }
-  let cp = null; try { if (q.blob && navigator.clipboard && window.ClipboardItem) cp = navigator.clipboard.write([new ClipboardItem({ 'image/png': q.blob })]).then(() => 1, () => 0); } catch (e) {}
-  const op = openX(url); saveImg(q, 1); const ok = await Promise.race([cp, wait(1500)]); if (!op) return shareSheet(url, q, back); toast(ok ? '画像をコピー＆保存しました。投稿画面で貼り付け（Ctrl/⌘+V）てください' : '画像を保存しました。投稿画面で添付してください', 6000);
+  /* パソコン：ダイイング・カリグラフィーと同じ順番。Xを別の窓で開き、画像を写し取り、そのまま保存する */
+  const op = openX(url); let cp = null; try { if (q.blob && navigator.clipboard && window.ClipboardItem) cp = navigator.clipboard.write([new ClipboardItem({ 'image/png': q.blob })]).then(() => 1, () => 0); } catch (e) {}
+  saveImg(q, 1); if (!op) return shareSheet(url, q, back); const ok = await Promise.race([cp, wait(400)]); toast(ok ? '画像をコピー＆保存しました。投稿画面で貼り付け（Ctrl/⌘+V）または添付してください' : '画像を保存しました。投稿画面で添付してください', 9000);
 }
 function saveImg(q, quiet) { if (!q.blob) return; if (!quiet && /iPhone|iPad|iPod/.test(navigator.userAgent)) return toast('画像を長押しすると保存できます', 4000); const a = el('a'); a.href = URL.createObjectURL(q.blob); a.download = q.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); if (!quiet) toast('画像を保存しました'); }
-const fudaQ = () => ({ blob, src: $('fImg').src, name: `武将札_${G.c.name}.png`, text: shareText() + '\n' + shareURL() });
+const fudaQ = () => ({ blob, src: $('fImg').src, name: 'warekoso_bushou.png', text: shareText() + '\n' + shareURL() });
 const share = () => { track('warekoso_share'); return shareImg(fudaQ()); }, save = () => saveImg(fudaQ());
 
 /* ===== 名乗り ===== 3つのカットのあと、名を大書きして札へ */
@@ -1797,7 +1798,7 @@ function monomiSheet() {
 async function senka(w, win, m) {
   const p = G.B.root.position, d = 4 / 2 / Math.tan(15 * Math.PI / 180); let img; W_.g.visible = false; /* 手前に飛んできた足軽や槍が武将を隠すので、写す間だけ消す */ try { img = snap(1080, 1350, 1, { t: V(p.x, 1.7, p.z + .1), az: -.8, el: .05, d, dx: 105, dy: 80 }); } finally { W_.g.visible = true; comp.render(); }
   const k = card({ img, kills: w.kills, l1: win ? `敵将 ${w.fc.name}、討ち取ったり` : '無念の討ち死に', l2: m ? `${RK[m.r].n}「${m.n}」を奪った` : '', col: m ? RK[m.r].c : '' }), blob = await new Promise(r => k.toBlob(r, 'image/png'));
-  return { blob, src: k.toDataURL('image/jpeg', .9), name: `戦果_${G.c.name}.png`, text: `${epithet(G.c)}・${G.c.name}、${w.kills}人斬り${win ? `、敵将${w.fc.name}を討ち取ったり！${m ? `\n${RK[m.r].n}「${m.n}」を奪った。` : ''}` : '。無念の討ち死に。'}\nこの武将に挑め。\n#やあやあ我こそは\n${shareURL()}` };
+  return { blob, src: k.toDataURL('image/jpeg', .9), name: 'warekoso_senka.png', text: `${epithet(G.c)}・${G.c.name}、${w.kills}人斬り${win ? `、敵将${w.fc.name}を討ち取ったり！${m ? `\n${RK[m.r].n}「${m.n}」を奪った。` : ''}` : '。無念の討ち死に。'}\nこの武将に挑め。\n#やあやあ我こそは\n${shareURL()}` };
 }
 /* 支度が変わったら本式の儀、同じなら短く */
 const depart = (lv, mei) => startWar(lv, mei, 1);
