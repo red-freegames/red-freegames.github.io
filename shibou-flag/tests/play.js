@@ -30,6 +30,7 @@ const ok = (c, m) => { if (!c) { bad++; console.log('NG', m); } };
         await p.waitForFunction(() => TT.G.st === 'clear'); ok(await p.evaluate(() => TT.DB.rights === 1), n + ' 招待状'); }
       await p.waitForTimeout(1300); await fit('res'); await shot(tag + '9clear');
     };
+    ok(await p.evaluate(() => { const v = TT.AD.result; TT.AD.result = ''; return /^\d*$/.test(v); }), n + ' リザルト広告のID'); // 空のときの動きから先に確かめる
     await p.click('#go'); await play([0, 0, 0, 0, 0], -1, 'a');
     ok(await p.evaluate(() => TT.G.end.head === '勇者' && Math.abs(TT.G.end.p - .0162) < 1e-9 && TT.DB.hero === 1), n + ' 勇者');
     const tw = async (re, m) => { const s = await p.evaluate(() => TT.shareText()); ok(re.test(s) && s.includes('\n#終わったら結婚するんだ\n'), `${n} 投稿文 ${m}: ${s}`); if (n === 'sp') console.log('---\n' + s); };
