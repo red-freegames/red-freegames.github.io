@@ -131,3 +131,8 @@ node og.js
 - 新しい検出（`irisOf`・`faceOf`）：`M.brow`（眼の上の太いまゆ・はちまき。色と幅）、`M.em`（ひたいの「M」。ひと筆でも、つながった何筆かでも）、`M.bk`（肌をぬっても黒い瞳とわかる）。
 - 演出は `fx4.js`：kiha（光線）chouka（金の気と連打）genki（大玉）mikiri（よける）kiseki（星こわし）kienzan（円盤）okashi（アメ）hakai（ちりになる）kikou（四角の穴）negai（龍）makan（らせん）jibaku（大爆発）。`FX`・`HITS`・`KIND` の三か所に登録する。
 - 廃止した言葉（「眼力」など）は、名前や説明にも使わない。progress.js が調べる。
+
+## 光る魔眼（10種）
+- `haloOf`（face.js）が、まんなかの白（または黒い瞳孔のまわりの白い輪）→ 色の輪 → 瞳の色、の順を半径ごとに見て `M.halo = { c 瞳の色, ring 輪の色 }` を作る。能力は `MELD` の「光る魔眼」の節（いちばん先に調べる）。
+- `M.halo` のある眼では、秘眼（`findSecret`）は出さない。水色＋赤の「氷炎」に取られていたため。
+- 演出 `bunkatsu`（十七分割）・`kyoukai`（空ごと断つ）は `fx4.js`。
