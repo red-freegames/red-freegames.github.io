@@ -340,7 +340,7 @@ const PRESETS = [
   { n: '桜の剣士', c: mk({ len: '太刀', blade: '白銀', hamon: 'のたれ', tsuba: '桜', tsuka: '桃', saya: '朱', aura: '桜花', hachi: '兜なし', tate: 'なし', mask: '素顔', kao: '女武者', hada: '色白', kizu: '紅化粧', dou: '毛引縅', urushi: '漆黒', ito: '桃', ito2: '白', odoshi: '裾濃', sode: '当世袖', kane: '金', haori: '陣羽織', hcol: '白', hata: 'なし', coat: '連銭葦毛', mane: '流し', mcoat: '白', body: '俊足', bcol: '漆黒', fusa: '桃', pose: '馬と並ぶ', scene: '桜吹雪', mon: '桜' }, '桜庭 千早', '桜') },
 ];
 /* ===== 銘品 ===== 敵将から奪って集める、実在・伝承の刀と具足と馬。
-   MEI は末尾に足すこと（共有URLと保存は番号で持つ）。set＝その銘品である証（崩すと銘が外れる）。also＝一緒に付く飾り（変えてよい）。
+   MEI は末尾に足すこと（共有URLと保存は番号で持つ）。set＝その銘品である証（形を崩すと銘が外れる。色は変えてよい）。also＝一緒に付く飾り（変えてよい）。
    mei の付いた部品は、その銘品を持っている人だけが単品でも選べる */
 ITEM.blade.opts.push({ n: '月白', c: '#f4f7ff', mei: 'dojigiri' }, { n: '血曇り', c: '#5c1420', mei: 'muramasa' });
 ITEM.hamon.opts.push({ n: '丁子', mei: 'sancho' }, { n: '皆焼', mei: 'heshikiri' }, { n: '箱乱れ', mei: 'muramasa' });
@@ -420,8 +420,10 @@ for (const k of MK) {
 }
 { const ix = o => Object.fromEntries(Object.entries(o).map(([k, n]) => [k, oi(k, n)]));
   for (const m of [...MEI, ...HOB]) { if (m.f.mon === '木瓜') m.f.mon = '三つ巴'; m.i = ITEM[m.k].opts.indexOf(m); m.si = ix(m.set); m.ai = ix(m.also); m.foe = { ...mk({ kane: '金', sode: '当世袖', ...m.f, ...m.set, ...m.also }, m.by[0], m.by[1]), [m.k]: m.i }; } }
-/* 銘が崩れていないか（set の部品がひとつでも違えば、銘は外れる） */
-const meiOK = (c, k) => { const m = ITEM[k].opts[c[k]]; return !c[k] || (m && Object.keys(m.si).every(q => c[q] === m.si[q])); };
+/* 銘が崩れていないか（set の形がひとつでも違えば、銘は外れる。色＝sw の部品は、変えても銘は残る） */
+const meiOK = (c, k) => { const m = ITEM[k].opts[c[k]]; return !c[k] || (m && Object.keys(m.si).every(q => ITEM[q].sw || c[q] === m.si[q])); };
+/* 銘品の元の色。変えてあるか・元に戻す */
+const meiCol = m => Object.fromEntries(Object.entries({ ...m.ai, ...m.si }).filter(([k]) => ITEM[k].sw)), meiDyed = (c, m) => Object.entries(meiCol(m)).some(([k, v]) => c[k] !== v);
 const wearMei = (c, m) => ({ ...c, ...m.ai, ...m.si, [m.k]: m.i });
 /* 戦での効き目 */
 const mfx = c => { const r = k => c[k] ? ITEM[k].opts[c[k]].r : 0; return { gauge: 1 + r('mk') * .09, life: [0, 0, 1, 1, 2][r('mg')], move: 1 + r('mu') * .07 }; };
@@ -1549,8 +1551,8 @@ function ops() {
 }
 /* 銘品の一行。持っていれば押して身に着ける */
 function meiRow(m) {
-  const own = has(m.id), on = G.c[m.k] === m.i, b = el('button', 'mei'); b.type = 'button'; b.dataset.id = m.id; if (!own) b.dataset.lock = 1; b.setAttribute('aria-pressed', on); const r = el('span', 'rk', RK[m.r].n); r.style.color = own ? RK[m.r].c : ''; const n = el('b', '', m.n); n.append(r); b.append(n, el('small', '', own ? m.d : m.need ? hobLock(m) : `敵将 ${m.by[0]} が持つ。${RK[m.r].a}`)); if (own) b.append(el('small', 'fx', (on ? '着用中　' : '') + fxText(m)));
-  b.onclick = () => { if (!own && m.need) { SFX.ka(); return toast(`「${m.n}」は、${hobLock(m)}`); } if (!own) { SFX.ka(); return toast(`「${m.n}」は敵将 ${m.by[0]} の持ち物。一騎駆けで討ち取れば奪える`); } if (on) return toast('いま身に着けています'); equip(m).then(() => { const O = $('ops'), y = O.scrollTop; ops(); O.scrollTop = y; }); }; return b;
+  const own = has(m.id), on = G.c[m.k] === m.i, dy = on && meiDyed(G.c, m), b = el('button', 'mei'); b.type = 'button'; b.dataset.id = m.id; if (!own) b.dataset.lock = 1; b.setAttribute('aria-pressed', on); const r = el('span', 'rk', RK[m.r].n); r.style.color = own ? RK[m.r].c : ''; const n = el('b', '', m.n); n.append(r); b.append(n, el('small', '', own ? m.d : m.need ? hobLock(m) : `敵将 ${m.by[0]} が持つ。${RK[m.r].a}`)); if (own) b.append(el('small', 'fx', (on ? '着用中　' : '') + fxText(m))); if (on) b.append(el('small', '', dy ? '色を変えてあります。もう一度押すと元の色に戻ります' : '色は自由に変えられます（銘はそのまま）'));
+  b.onclick = () => { if (!own && m.need) { SFX.ka(); return toast(`「${m.n}」は、${hobLock(m)}`); } if (!own) { SFX.ka(); return toast(`「${m.n}」は敵将 ${m.by[0]} の持ち物。一騎駆けで討ち取れば奪える`); } if (dy) { SFX.tap(); setCfg({ ...CC(), ...meiCol(m) }); const O = $('ops'), y = O.scrollTop; ops(); O.scrollTop = y; return toast(`「${m.n}」を元の色に戻しました`); } if (on) return toast('いま身に着けています。色は自由に変えられます'); equip(m).then(() => { const O = $('ops'), y = O.scrollTop; ops(); O.scrollTop = y; }); }; return b;
 }
 async function equip(m) { hobSeen(m); const c = wearMei(CC(), m); await fonts(fix(c)); setCfg(c, { mk: 'sword', mg: heya === 'musha' ? 'all' : 'head', mu: 'horse' }[m.k]); kime(m.k); SFX.taiko(.8); toast(`「${m.n}」を身に着けた。${fxText(m)}`); }
 function kura(O) {
@@ -2312,7 +2314,7 @@ function gauge(ms) {
 let shN = 0; const calm = () => G.mode !== 'war' && !G.act && !(G.B && G.B.P.gallop);
 function draw() { const s = renderer.shadowMap; if (calm() && ++shN % 2) { s.autoUpdate = false; comp.render(); s.autoUpdate = true; } else comp.render(); }
 function loop(t) { requestAnimationFrame(loop); if (G.mode === 'boot' || document.hidden || (window.T && window.T.hold)) return; const ms = last ? t - last : 16; last = t; gauge(ms); tick(Math.min(.05, ms / 1000)); draw(); }
-if (/[#&]test/.test(location.hash)) window.T = { G, gauge, GQ, setQ, draw, calm, W_, SV, HOB, meiOf, ownN, CM, cam, scene, view, PRESETS, ITEM, ITEMS, POSES, V, THREE, renderer, fix, encode, decode, stats, epithet, build, frame, show, toEdit, toTitle, toFuda, card, snap, enter, nanori, startWar, tapDuel, ogi, finish, rndCfg, tick, setCfg, setScene, MEI, MID, MK, monomi, wearMei, meiOK, equip, kime, sortie, depart, BG, KT, topMei, has, ogOf, ONA, OGS, KOG, OP, FX, tryOgi, AUC, YURAI, toKore, koShow, chooseWar, has, KS: () => KS, render: () => comp.render(), LV, vtext, drawMon, wait, chooseWar, fonts, cv, warOff, keys, comp, bloom, key, ST, rim, hemi, CC };
+if (/[#&]test/.test(location.hash)) window.T = { G, gauge, GQ, setQ, draw, calm, W_, SV, HOB, meiCol, meiDyed, meiOf, ownN, CM, cam, scene, view, PRESETS, ITEM, ITEMS, POSES, V, THREE, renderer, fix, encode, decode, stats, epithet, build, frame, show, toEdit, toTitle, toFuda, card, snap, enter, nanori, startWar, tapDuel, ogi, finish, rndCfg, tick, setCfg, setScene, MEI, MID, MK, monomi, wearMei, meiOK, equip, kime, sortie, depart, BG, KT, topMei, has, ogOf, ONA, OGS, KOG, OP, FX, tryOgi, AUC, YURAI, toKore, koShow, chooseWar, has, KS: () => KS, render: () => comp.render(), LV, vtext, drawMon, wait, chooseWar, fonts, cv, warOff, keys, comp, bloom, key, ST, rim, hemi, CC };
 /* 描く準備を先にまとめて頼む。並行して用意できる端末では、固まる時間が短くなる */
 async function warm() { try { renderer.setRenderTarget(comp.renderTarget1); const p = renderer.compileAsync(scene, cam); renderer.setRenderTarget(null); await Promise.race([p, wait(6000)]); } catch (e) { renderer.setRenderTarget(null); } }
 resize();
