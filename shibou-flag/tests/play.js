@@ -36,7 +36,8 @@ const ok = (c, m) => { if (!c) { bad++; console.log('NG', m); } };
     await tw(/^1回目の挑戦で、勇者になりました/, '勇者');
     // 伝説の勇者：挑戦権は1回分。失敗しても勇者は残る。成功すると専用の演出のあとに結果
     const st = () => p.evaluate(() => [TT.DB.rights, TT.DB.hero, TT.DB.legend].join());
-    const leg = async (btn, v) => { await p.click(btn); await p.waitForTimeout(150); await fit('leg-calm'); await p.click('.ch'); await p.waitForTimeout(700); await fit('leg-plant'); await p.click('#pi .btn.pri'); await fit('leg-danger');
+    const leg = async (btn, v) => { const hint = async s => ok(!/伝説|挑戦権|10%/.test(await p.evaluate(() => document.getElementById('panel').innerText + document.getElementById('hud').innerText)), n + ' 襲われる前に予告が見える ' + s);
+      ok(!/伝説|10%/.test(await p.innerText(btn)), n + ' ボタンに予告'); await p.click(btn); await p.waitForTimeout(150); await fit('leg-calm'); await hint('式'); await shot('leg-1'); await p.click('.ch'); await p.waitForTimeout(700); await fit('leg-plant'); await hint('旗'); await shot('leg-2'); await p.click('#pi .btn.pri'); await p.waitForTimeout(300); await fit('leg-danger'); await shot('leg-3');
       await p.evaluate(v => { window._r = Math.random; Math.random = () => v; }, v); await p.click('#pi .btn.pri'); await p.evaluate(() => { Math.random = window._r; }); };
     ok(await st() === '1,1,0', n + ' 挑戦権 ' + await st());
     await leg('#lg', .101); await p.waitForFunction(() => TT.G.st === 'dead'); ok(await st() === '0,1,0' && await p.evaluate(() => document.getElementById('pi').textContent.includes('「勇者」はそのまま')), n + ' 伝説に失敗 ' + await st()); await shot('leg-ng'); await tw(/^1回目の挑戦。勇者になり/, '伝説に失敗');
