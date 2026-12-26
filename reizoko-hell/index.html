@@ -36,6 +36,7 @@ a{color:inherit}
 #hp{display:flex;gap:5px;margin-top:4px;height:15px}
 #hp i{width:26px;height:15px;border-radius:3px;background:var(--red)}
 #hud.hpr #hd{position:relative}#hud.hpr #hdL{position:absolute;right:0;bottom:0}#hud #bGive{background:var(--paper);color:var(--ink);width:52px;font-size:14px;box-shadow:0 2px 0 rgba(28,36,54,.3)}#hud #bGive:disabled{opacity:.45}
+@media (max-width:350px){#hud.hpr #hp i{width:11px}}
 #hp i.x{background:rgba(28,36,54,.22)}
 #say{top:calc(var(--st) + 60px);text-align:center;padding:0 10px;z-index:3}
 #say p{display:inline-block;text-wrap:balance;max-width:100%;background:var(--paper);padding:10px 16px;font-size:clamp(17px,5.1vw,23px);line-height:1.55;box-shadow:0 5px 0 rgba(28,36,54,.25);transform:rotate(-1deg);animation:pin .25s cubic-bezier(.2,1.6,.5,1)}
@@ -610,9 +611,10 @@ const goods=s=>ways(s).filter(w=>!w.bad);
 const fun=w=>(w.hard?1:3)*(/[いうくすつぬむるたてにをはもの]$/.test(w.j)&&!/^(ほうき|うし|いす|こんにちは|いのち)$/.test(w.j)?1:3);
 const POOL=Object.keys(PIN); // やさしい順に並んでいる
 const TIER=['やさしい','ふつう','むずかしい','かなりむずかしい','博士級'],PER=8;
+const HAND=[3,3,3,4,4]; // 難易度ごとの手札の数（検定も同じ）
 const TN=['冷蔵庫の1段目。短くて、よく見る単語ばかり。','冷蔵庫の2段目。ちょっとひねった単語がまざる。','野菜室。答えの数がへってくる。','冷凍庫。見なれない単語が出てくる。','製氷室のいちばん奥。長い単語と、たった1つの答え。'];
 // 1面は8問、あとは10問ずつ。q は POOL をやさしい順に切り分けたもの
-const STAGES=(()=>{const a=POOL.filter(w=>w!=='HELL'&&w!=='BEAR'),o=[['BEAR',...a.splice(0,7)]];while(a.length)o.push(a.splice(0,10));const s=o.map((q,i)=>({t:TIER[i/PER|0]+' '+(i%PER+1),n:TN[i/PER|0],q:q.join(' '),sec:i?Math.round(45-i*.5):0,h:i?3:2}));s[0].n='夜中の2時。水を飲みにきたら、冷蔵庫に悪い言葉が並んでいた。書いてあることが、本当になる。';s.push({t:'最後のひとこと',n:'冷蔵庫に、1文字だけ残っていた。',q:'',sec:0,h:1});return s})(),FIN=STAGES.length-1;
+const STAGES=(()=>{const a=POOL.filter(w=>w!=='HELL'&&w!=='BEAR'),o=[['BEAR',...a.splice(0,7)]];while(a.length)o.push(a.splice(0,10));const s=o.map((q,i)=>({t:TIER[i/PER|0]+' '+(i%PER+1),n:TN[i/PER|0],q:q.join(' '),sec:i?Math.round(45-i*.5):0,h:i?HAND[i/PER|0]:2}));s[0].n='夜中の2時。水を飲みにきたら、冷蔵庫に悪い言葉が並んでいた。書いてあることが、本当になる。';s.push({t:'最後のひとこと',n:'冷蔵庫に、1文字だけ残っていた。',q:'',sec:0,h:1});return s})(),FIN=STAGES.length-1;
 // 最後のステージ：I に1文字ずつ入れていくと STARTLING になる
 const LAST=[['','I','わたしは、ここにいる。'],['N','IN','なかに、入れてほしかった。'],['S','SIN','だから、悪い言葉を書いた。'],['G','SING','ほんとうは、歌いたかった。'],['T','STING','返事がなくて、ちくっとした。'],['R','STRING','つながる糸が、ほしかった。'],['A','STARING','ずっと、ここから見ていた。'],['T','STARTING','やっと、話しかけはじめた。'],['L','STARTLING','おどろかせて、ごめん。']];
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -637,7 +639,7 @@ class Game{
  pick(a){let t=a.reduce((s,x)=>s+x.v,0)*this.R();return a.find(x=>(t-=x.v)<0)||a[a.length-1]}
  // 手札：かならず正解がある。kind（in/sw）のどちらかでだけ解ける文字から選ぶ。できれば正解を2文字、のこりはまぎらわしい文字
  deal(){let c;if(this.st===FIN)c=[LAST[this.n+1][0]];else if(this.st===0&&this.n===0&&this.word==='BEAR')c=['P'];else{
-   const by={};for(const w of goods(this.word))by[w.c]=Math.max(by[w.c]||0,fun(w));const h=this.st<0?3:STAGES[this.st].h,o=only(this.word,this.kind);let a=(o.length?o:Object.keys(by)).map(c=>({c,v:by[c]**1.5}));c=[];
+   const by={};for(const w of goods(this.word))by[w.c]=Math.max(by[w.c]||0,fun(w));const h=this.st===-2?HAND[(this.n+this.lost.length)/2|0]:this.st<0?3:STAGES[this.st].h,o=only(this.word,this.kind);let a=(o.length?o:Object.keys(by)).map(c=>({c,v:by[c]**1.5}));c=[];
    for(let k=0;k<2&&a.length;k++){const p=this.pick(a);c.push(p.c);a=a.filter(x=>x!==p)}
    const bad=ways(this.word).filter(w=>w.bad&&!c.includes(w.c)&&!by[w.c]).map(w=>w.c);
    let tr=0;while(c.length<h){const x=bad.length&&this.R()<.5?bad[this.R()*bad.length|0]:'AEIOULNRTPCDGHMBFKW'[this.R()*19|0];if(!c.includes(x)&&!by[x]&&(tr++>60||!real(this.word,x)))c.push(x)}
@@ -648,8 +650,7 @@ class Game{
   if(this.st===FIN){if(to!==LAST[this.n+1][1])return{...r,t:'no'};this.word=to;this.n++;if(this.n===LAST.length-1)this.over='win';else this.deal();return{...r,t:'last',line:LAST[this.n][2]}}
   if(!w&&RE.has(to))return{...r,t:'real'};
   if(!w){this.t=Math.min(1,this.t+this.err);return{...r,t:m.k==='in'&&to===from+'S'&&PL.has(from)?'plural':'no'}}
-  if(w.bad&&!goods(to).length){this.t=Math.min(1,this.t+this.err);return{...r,t:'worse'}} // 変えても行き止まりになる言葉
-  if(w.bad){this.word=to;this.t=this.st===-2?Math.min(1,this.t+this.err):Math.max(0,this.t-.3);this.deal();return{...r,t:'bad'}}
+  if(w.bad){this.t=Math.min(1,this.t+this.err);return{...r,t:'worse'}} // べつの悪い言葉。元の単語のまま、やり直し
   r.pt=50-Math.floor(Math.max(0,this.t-.1)*39); // 検定の点。2秒までは50点、そのあと約0.5秒ごとに1点へり、時間ぎりぎりで15点
   this.log.push({pt:r.pt,from,to,org:this.org,tpl:this.tpl,jf:r.jf,jt:w.j,k:m.k,c:m.c,o:m.k==='sw'?from[m.i]:''});this.n++;return{...r,t:'good'}}
  // つぎのピンチへ。終わりなら over
@@ -769,12 +770,11 @@ function hud(){const ex=G.st===-2,pr=G.st>=0&&G.st!==FIN;$('hud').classList.togg
 function place(m,L,at){const n={id:lid++,c:m.c,x:at.x,y:at.y,k:1.1};if(m.k==='in')ls.splice(m.i,0,n);else{fall(ls[m.i],(m.i-ls.length/2)*40);ls[m.i]=n}snd('clack');return n}
 async function act(m,L,at){busy=true;idle=0;guide=null;const my=++run,r=G.play(m);lift=L.id;const n=place(m,L,at);await wait(150);burst(n.x,n.y,9,'#ffcb2e');if(my!==run)return;
  if(['no','plural','worse','real'].includes(r.t)){await wait(r.t==='no'?230:350);snd(r.t==='no'?'no':'bad');shk=.4;
-  if(G.st===FIN)sent('◯',r.to,'dark','ちがう言葉をさがしているみたい');else if(r.t==='real')sent('◯',r.to,'dark','ほんとうにある言葉。でも、ここでは使えない（減点なし）');else if(r.t==='worse')sent(tpl,r.jt,'dark','<em>'+r.to+'</em>　それも、悪い言葉');else if(r.t==='plural')sent('◯が、ふえてしまった！',r.jf,'dark',r.from+' に S で、複数形');else sent('◯',r.to,'dark','この冷蔵庫の辞書には、ない');
+  if(G.st===FIN)sent('◯',r.to,'dark','ちがう言葉をさがしているみたい');else if(r.t==='real')sent('◯',r.to,'dark','ほんとうにある言葉。でも、ここでは使えない（減点なし）');else if(r.t==='worse')sent(tpl,r.jt,'dark','<em>'+r.to+'</em>　まだピンチ！　元にもどる');else if(r.t==='plural')sent('◯が、ふえてしまった！',r.jf,'dark',r.from+' に S で、複数形');else sent('◯',r.to,'dark','この冷蔵庫の辞書には、ない');
   await wait(r.t==='no'?750:1150);if(my!==run)return;const h=hand.find(l=>l.id===L.id);if(h){h.x=n.x;h.y=n.y}back(r,n);lift=null;busy=false;if(G.st===FIN)lastSay();else cry();return}
  hand=[];lift=null;
  if(r.t==='last'){snd('soft');hud();mood='bad';const o=LAST[G.n];sent('◯',o[2],'',r.to+'　'+r.jt);await wait(G.over?2600:1500);if(my!==run)return;if(G.over)return ending();setHand();busy=false;return}
  if(!sv.dict[r.from+'>'+r.to]&&r.t==='good'){sv.dict[r.from+'>'+r.to]=1;save()}
- if(r.t==='bad'){snd('bad');shk=.5;sent(tpl,r.jt,'dark','<em>'+eq(r)+'</em>　まだピンチ！');await wait(1300);if(my!==run)return;setHand();busy=false;return}
  mood='joy';snd('good',Math.min(6,1+G.log.length%6));conf(VW/2,wy);sent(tpl.replace(/！+$/,'。'),r.jt,'ok','<em>'+eq(r)+'</em>　'+(G.st===-2?'<strong>+'+r.pt+'点</strong>':r.jf+' → '+r.jt));hud();await wait(1750);if(my!==run)return;await leave(-1);if(my!==run)return;nextP()}
 // まちがえた文字をもどす
 function back(r,n){const i=ls.indexOf(n);if(r.m.k==='in')ls.splice(i,1);else ls[i]={id:lid++,c:r.from[r.m.i],x:n.x,y:wy-LS*2,k:1}}
