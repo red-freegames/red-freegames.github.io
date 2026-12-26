@@ -49,9 +49,13 @@ const ok = (c, m) => { if (!c) { bad++; console.log('NG', m); } };
       await p.click('#rt'); await p.waitForTimeout(100); ok((await ad()).h, n + ' プレイ中に広告枠が出ている'); await play([0], 0, 'c');
       const v = await ad(); ok(!v.h && v.n === 1 && v.q === 1 && v.gap >= 40, n + ' リザルト広告 ' + JSON.stringify(v));
     }
-    await p.click('#dx'); await p.waitForTimeout(200); await shot('dex'); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), n + ' 図鑑'); await p.click('.bk');
+    await p.click('#dx'); await p.waitForTimeout(200); await shot('dex'); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), n + ' 図鑑'); await p.click('#dc'); await p.click('#dx'); await p.click('#dh'); ok(await p.evaluate(() => TT.G.st === 'title' && !document.getElementById('dexv')), n + ' 図鑑からHOME');
+    await p.click('#dex'); ok(!await p.$('#dh'), n + ' タイトルの図鑑'); await p.click('#dc');
     if (n === 'sp' && out) for (const s of ['dead', 'hero']) { const d = await p.evaluate(s => TT.card(s === 'dead' ? TT.G.end : { ok: true, head: '勇者', ttl: '5場面すべて生還', p: TT.HERO, id: 'boss', crown: 1, ks: [0, 0, 0, 0, 0] }).toDataURL(), s); require('fs').writeFileSync(`${out}/card-${s}.png`, Buffer.from(d.split(',')[1], 'base64')); }
-    await p.click('#home'); await p.reload(); await p.waitForTimeout(300); ok(await p.evaluate(() => TT.DB.n === 5 && Object.keys(TT.DB.dex).length >= 6), n + ' 保存');
+    // 演出の途中と結果画面からHOMEへ。勇者の記録は残る
+    await p.evaluate(() => { TT.DB.rights = 1; TT.title(); }); const lg = await p.evaluate(() => TT.DB.legend); await leg('#leg', .05); await p.waitForFunction(() => TT.G.st === 'show'); await p.click('#home'); await p.waitForTimeout(300);
+    ok(await p.evaluate(v => TT.G.st === 'title' && TT.DB.legend === v + 1 && document.getElementById('skip').hidden, lg), n + ' 演出中のHOME');
+    await p.click('#go'); await play([0], 0, 'e'); await p.click('#hm'); ok(await p.evaluate(() => TT.G.st === 'title'), n + ' 結果からHOME'); await p.reload(); await p.waitForTimeout(300); ok(await p.evaluate(() => TT.DB.n === 6 && Object.keys(TT.DB.dex).length >= 6), n + ' 保存');
     await p.close();
   };
   await Promise.all([['se', 320, 568], ['sp', 390, 844], ['pc', 1280, 720]].map(run));

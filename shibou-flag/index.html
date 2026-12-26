@@ -244,7 +244,8 @@ const rateOf=(s,k)=>s.rate||CHAP[s.ch][1][k];
 
 /* ================= 音 ================= */
 let AC=null,OUT=null,NB=null,mus=null;
-function audio(){if(DB.mute)return null;try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();OUT=AC.createGain();OUT.gain.value=.5;const k=AC.createDynamicsCompressor();OUT.connect(k);k.connect(AC.destination);NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(AC.state==='suspended')AC.resume()}catch(e){AC=null}return AC}
+function audio(){if(DB.mute)return null;try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();OUT=AC.createGain();OUT.gain.value=.5;const k=AC.createDynamicsCompressor();OUT.connect(k);OUT.k=k;k.connect(AC.destination);NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(AC.state==='suspended')AC.resume()}catch(e){AC=null}return AC}
+function hush(){if(!OUT)return;const k=OUT.k;OUT.disconnect();OUT=AC.createGain();OUT.gain.value=.5;OUT.k=k;OUT.connect(k)}
 function tone(f,d,o={}){const a=audio();if(!a)return;const t=a.currentTime+(o.at||0),s=a.createOscillator(),g=a.createGain();s.type=o.ty||'triangle';s.frequency.setValueAtTime(f,t);if(o.to)s.frequency.exponentialRampToValueAtTime(o.to,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(o.v||.2,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(g);g.connect(OUT);s.start(t);s.stop(t+d+.05)}
 function noise(d,f,v,at=0){const a=audio();if(!a)return;const t=a.currentTime+at,s=a.createBufferSource(),l=a.createBiquadFilter(),g=a.createGain();s.buffer=NB;s.loop=true;l.type='lowpass';l.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(l);l.connect(g);g.connect(OUT);s.start(t);s.stop(t+d)}
 const sfx={ui(){tone(620,.07,{v:.12})},
@@ -532,8 +533,8 @@ const logRows=()=>`<ul class="rows">${G.log.map((l,i)=>{const s=G.run[i];return 
 const deadN=()=>G.log.filter(l=>l.k===0).length;
 // 投稿文と画像に入れる回数。got＝この回で勇者になった
 const tries=got=>got?`${DB.n}回目の挑戦で、勇者になりました。`:DB.legend?`${DB.n}回目の挑戦。称号は「伝説の勇者」。`:DB.hero?`${DB.n}回目の挑戦。称号は「勇者」。`:`${DB.n}回目の挑戦で、いまだ勇者にはなれず。`;
-function ends(o,dark){G.end=o;o.n=`${DB.n}回目の挑戦`;panel(`<p class="cnt">${o.n}</p>${o.html}${o.lg?`<button class="btn pri gold" type="button" id="lg" style="margin-top:14px">伝説の勇者に挑む<small>生存率${LEG.rate}%。失敗しても「勇者」の称号は失わない</small></button>`:''}<button class="btn ${o.lg?'':'pri'}" type="button" id="rt" style="margin-top:14px">${o.retry}</button><div class="two"><button class="btn" type="button" id="sh">結果をXに投稿</button><button class="btn" type="button" id="dx">フラグ図鑑</button></div>${logRows()}<a class="btn" href="https://red-freegames.github.io/">他のゲームを見る</a>`,dark);
-  $('rt').onclick=()=>{sfx.ui();newRun()};if(o.lg)$('lg').onclick=legend;$('sh').onclick=share;$('dx').onclick=dex;prep(o)}
+function ends(o,dark){G.end=o;o.n=`${DB.n}回目の挑戦`;panel(`<p class="cnt">${o.n}</p>${o.html}${o.lg?`<button class="btn pri gold" type="button" id="lg" style="margin-top:14px">伝説の勇者に挑む<small>生存率${LEG.rate}%。失敗しても「勇者」の称号は失わない</small></button>`:''}<button class="btn ${o.lg?'':'pri'}" type="button" id="rt" style="margin-top:14px">${o.retry}</button><div class="two"><button class="btn" type="button" id="sh">結果をXに投稿</button><button class="btn" type="button" id="dx">フラグ図鑑</button></div><div class="two"><button class="btn" type="button" id="hm">HOMEに戻る</button><a class="btn" href="https://red-freegames.github.io/">他のゲームを見る</a></div>${logRows()}`,dark);
+  $('rt').onclick=()=>{sfx.ui();newRun()};if(o.lg)$('lg').onclick=legend;$('sh').onclick=share;$('dx').onclick=dex;$('hm').onclick=goHome;prep(o)}
 function dead(){G.st='dead';const s=G.run[G.i],l=G.log[G.i];rec(0);view('dead');sfx.ng();$('hud').hidden=true;track('shibou_end',{scene:G.i+1,ok:false,flags:deadN()});
   const perfect=deadN()===G.log.length,left=5-G.log.length;
   ends({ok:false,head:'フラグ、回収。',ttl:`第${G.i+1}場面で死亡`,word:s.c[l.k][1],p:cum(),retry:'もう一度、フラグを立てる',id:s.id,ks:G.log.map(l=>l.k),
@@ -547,8 +548,8 @@ function clear(){G.st='clear';const p=cum(),r=rank(),h=deadN()===5;if(h){DB.hero
    text:h?`${tries(1)}\nいちばん危ない死亡フラグを5本立てて、ぜんぶ生き残る確率は${pc(p)}。`:`死亡フラグを5本立てて生き残り、「${r[0]}」になりました。（生き残る確率${pc(p)}）\n${tries()}`,
    html:`<p class="nar">5場面すべて生還</p><h2 class="big">${r[0]}</h2><p class="odds"><b>${pc(p)}</b>の確率を生き残った</p><p class="nar">${r[1]}</p>${h?'':`<p class="say">いちばん危ないフラグ ${deadN()}本 / 5本</p>`}`})}}
 /* ---- 専用の演出（勇者 ascend、伝説の勇者 legend）。全画面で流し、終わるかスキップで結果へ ---- */
-function show(ph,len,snd,end,o){G.st='show';G.show={len,end};music(null);$('hud').hidden=$('home').hidden=$('panel').hidden=true;$('skip').hidden=false;view(ph,o);snd()}
-function showEnd(){if(G.st!=='show')return;G.st='clear';$('skip').hidden=true;$('home').hidden=false;G.show.end()}
+function show(ph,len,snd,end,o){G.st='show';G.show={len,end};music(null);$('hud').hidden=$('panel').hidden=true;$('home').hidden=false;$('skip').hidden=false;view(ph,o);snd()}
+function showEnd(){if(G.st!=='show')return;G.st='clear';$('skip').hidden=true;G.show.end()}
 /* ---- 伝説の勇者への挑戦 ---- */
 function legend(){if(!DB.rights)return;sfx.ui();track('shibou_legend_try');G.leg=1;G.run=[LEG];G.i=0;G.log=[];scene()}
 function legendWin(){DB.legend++;const p=HERO*LEG.rate/100;if(DB.best==null||p<DB.best)DB.best=p;save();track('shibou_legend',{ok:true});show('legend',LEGT,sfx.legend,legendEnd)}
@@ -560,6 +561,7 @@ function legendLose(){G.st='dead';view('dead',{crown:1});sfx.ng();$('hud').hidde
   ends({ok:false,head:'フラグ、回収。',ttl:'勇者、伝説に挑んで散る',word:LEG.c[3][1],p:HERO/10,retry:'もう一度、はじめから',id:'legend',crown:1,ks:[0,0,0,0,0,3],
    text:`${DB.n}回目の挑戦。勇者になり、「伝説の勇者」に挑んで散りました。\n最後の言葉「${LEG.c[3][1]}」（生存率${LEG.rate}%）`,
    html:`<h2 class="big">フラグ、回収。</h2><p class="nar">${LEG.c[3][4]}</p><p class="say"><b>称号</b>「${DB.legend?'伝説の勇者':'勇者'}」はそのまま。もう一度勇者になれば、また挑戦できる。</p>`},1)}
+function goHome(){hush();const d=$('dexv');if(d)d.remove();sfx.ui();title();$('go').focus({preventScroll:true})}
 function title(){G.st='title';G.leg=0;$('skip').hidden=true;const s=$('ttl');s.hidden=!DB.n;s.textContent=`挑戦 ${DB.n}回　称号：${DB.legend?'伝説の勇者':DB.hero?'勇者':'まだ勇者ではない'}`;$('leg').hidden=!DB.rights;G.needle=null;music(null);$('panel').hidden=true;$('hud').hidden=true;$('home').hidden=true;$('title').hidden=false;$('title').scrollTop=0}
 
 /* ---- 広告枠 ----
@@ -575,8 +577,8 @@ if(AD.test&&$('adT')){$('adT').innerHTML=adph('TOP');$('adT').style.color='#fff'
 
 /* ---- 図鑑 ---- */
 function dex(){sfx.ui();const n=Object.keys(DB.dex).length,d=document.createElement('div');d.className='ov';d.id='dexv';d.setAttribute('role','dialog');d.setAttribute('aria-label','フラグ図鑑');
-  d.innerHTML=`<div><h2>フラグ図鑑</h2><p class="nar">${n} / ${SCENES.length*3} 本　勇者 ${DB.hero}回　${DB.legend?`伝説の勇者 ${DB.legend}回　`:''}挑戦 ${DB.n}回</p><p class="ask">一度立てたフラグは、選ぶ前に生存率が見えるようになる。${DB.best!=null?`<br>生き残った最も低い確率 ${pc(DB.best)}`:''}</p>${SCENES.map(s=>`<h3>${s.ti}</h3><ul class="rows">${s.c.map((v,k)=>{const q=DB.dex[s.id+k];return q?`<li><span>「${esc(v[1])}」<small>生還 ${q[0]}回　死亡 ${q[1]}回</small></span><b>${rateOf(s,k)}%</b></li>`:`<li class="none"><span>まだ立てていない</span><b>？</b></li>`}).join('')}</ul>`).join('')}<button class="btn pri bk" type="button">閉じる</button></div>`;
-  const f=document.activeElement;d.querySelector('.bk').onclick=()=>{d.remove();if(f&&f.focus)f.focus({preventScroll:true})};document.body.appendChild(d);d.querySelector('.bk').focus({preventScroll:true})}
+  d.innerHTML=`<div><h2>フラグ図鑑</h2><p class="nar">${n} / ${SCENES.length*3} 本　勇者 ${DB.hero}回　${DB.legend?`伝説の勇者 ${DB.legend}回　`:''}挑戦 ${DB.n}回</p><p class="ask">一度立てたフラグは、選ぶ前に生存率が見えるようになる。${DB.best!=null?`<br>生き残った最も低い確率 ${pc(DB.best)}`:''}</p>${SCENES.map(s=>`<h3>${s.ti}</h3><ul class="rows">${s.c.map((v,k)=>{const q=DB.dex[s.id+k];return q?`<li><span>「${esc(v[1])}」<small>生還 ${q[0]}回　死亡 ${q[1]}回</small></span><b>${rateOf(s,k)}%</b></li>`:`<li class="none"><span>まだ立てていない</span><b>？</b></li>`}).join('')}</ul>`).join('')}<div class="bk ${G.st==='title'?'':'two'}">${G.st==='title'?'':'<button class="btn" type="button" id="dh">HOMEに戻る</button>'}<button class="btn pri" type="button" id="dc">閉じる</button></div></div>`;
+  const f=document.activeElement;d.querySelector('#dc').onclick=()=>{d.remove();if(f&&f.focus)f.focus({preventScroll:true})};document.body.appendChild(d);if($('dh'))$('dh').onclick=goHome;$('dc').focus({preventScroll:true})}
 
 /* ---- シェア ---- */
 var FN='"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif';
@@ -599,7 +601,7 @@ function sheet(blob,url){const show=src=>{const d=document.createElement('div');
 
 /* ---- ボタン ---- */
 $('hp').textContent=pc(HERO);
-$('go').onclick=()=>{sfx.ui();newRun()};$('dex').onclick=dex;$('leg').onclick=legend;$('skip').onclick=showEnd;$('home').onclick=()=>{sfx.ui();title()};
+$('go').onclick=()=>{sfx.ui();newRun()};$('dex').onclick=dex;$('leg').onclick=legend;$('skip').onclick=()=>{hush();showEnd()};$('home').onclick=goHome;
 const mp=()=>{$('mute').textContent=DB.mute?'音 OFF':'音 ON';$('mute').setAttribute('aria-pressed',DB.mute)};mp();
 $('mute').onclick=()=>{DB.mute=!DB.mute;save();mp();if(DB.mute){if(AC)AC.suspend()}else{audio();sfx.ui()}};
 addEventListener('resize',size);
