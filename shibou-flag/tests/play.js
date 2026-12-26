@@ -32,7 +32,7 @@ const ok = (c, m) => { if (!c) { bad++; console.log('NG', m); } };
     };
     await p.click('#go'); await play([0, 0, 0, 0, 0], -1, 'a');
     ok(await p.evaluate(() => TT.G.end.head === '勇者' && Math.abs(TT.G.end.p - .0162) < 1e-9 && TT.DB.hero === 1), n + ' 勇者');
-    const tw = async (re, m) => { const s = await p.evaluate(() => TT.shareText()); ok(re.test(s), `${n} 投稿文 ${m}: ${s}`); if (n === 'sp') console.log('---\n' + s); };
+    const tw = async (re, m) => { const s = await p.evaluate(() => TT.shareText()); ok(re.test(s) && s.includes('\n#終わったら結婚するんだ\n'), `${n} 投稿文 ${m}: ${s}`); if (n === 'sp') console.log('---\n' + s); };
     await tw(/^1回目の挑戦で、勇者になりました/, '勇者');
     // 伝説の勇者：挑戦権は1回分。失敗しても勇者は残る。成功すると専用の演出のあとに結果
     const st = () => p.evaluate(() => [TT.DB.rights, TT.DB.hero, TT.DB.legend].join());
