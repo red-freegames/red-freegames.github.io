@@ -394,6 +394,8 @@ function monomi(own, n, dry, R = Math.random) {
     let q = R() * (w[1] + w[2] + w[3] + w[4]), r = 1; while (r < 4 && (q -= w[r]) >= 0) r++;
     let P = MEI.filter(m => m.r === r && !L.includes(m)); const N = P.filter(m => !has(m)); if (N.length) P = N; if (P.length) L.push(P[P.length * R() | 0]);
   }
+  /* 集めきるまでは、持っていない品の将を必ず1人は出す。位の選び方は同じ重みで、残っている位の中から */
+  if (L.every(has) && MEI.some(m => !has(m))) { const U = [1, 2, 3, 4].map(r => MEI.filter(m => m.r === r && !has(m))); let q = R() * U.reduce((s, u, i) => s + (u.length ? w[i + 1] : 0), 0), P = null; U.forEach((u, i) => { if (u.length && (!P || q >= 0)) { P = u; q -= w[i + 1]; } }); L[0] = P[P.length * R() | 0]; }
   return L.sort((a, b) => a.r - b.r).map(m => m.id);
 }
 /* ===== 由来 ===== コレクションの解説。r＝札の行、a＝言い伝え、b＝史実。伝説と史実は必ず分けて書く（確かでないことは「という」「伝わる」） */
@@ -1730,7 +1732,7 @@ const HOWTO = '左右に動いて、足軽の群れに突っ込め。刀は近�
 function cancelTo(b) { const w = G.mode === 'war'; if (w) sheet.back = W_.res; b.append(mkBtn(w ? '戻る' : 'やめる', () => { SFX.tap(); shutSheet(); })); }
 function chooseWar() { SFX.tap(); if (!G.guest) return monomiSheet(); sheet(b => { b.append(el('h2', '', `敵将 ${G.guest.name}`)); b.append(el('p', '', HOWTO)); LV.slice(0, 3).forEach((l, i) => { const q = mkBtn('', () => { $('sheet').hidden = true; depart(i); }, i === 0); const s = el('span', 'lv'); s.append(l.n, el('small', '', l.d)); q.append(s); b.append(q); }); cancelTo(b); }); }
 /* 物見の報せ：現れた敵将3人から、挑む相手を選ぶ。勝つまで顔ぶれは変わらない */
-const enc = () => { if (!Array.isArray(SV.enc) || SV.enc.length !== 3 || !SV.enc.every(i => MID[i])) { SV.enc = monomi(SV.own, SV.win, SV.dry); store(); } return SV.enc.map(i => MID[i]); };
+const enc = () => { if (!Array.isArray(SV.enc) || SV.enc.length !== 3 || !SV.enc.every(i => MID[i]) || (SV.enc.every(i => has(i)) && MEI.some(m => !has(m.id)))) { SV.enc = monomi(SV.own, SV.win, SV.dry); store(); } return SV.enc.map(i => MID[i]); };
 function monomiSheet() {
   const L = enc(), top = L[2]; if (top.r > 2) SFX.horn(0, 1.1);
   sheet(b => { b.append(el('h2', '', '物見の報せ')); b.append(el('p', '', top.r === 4 ? '天下無双の将が現れた。めったにない好機だ。' : top.r === 3 ? '至宝を持つ将が陣を張っている。' : '敵将が三人、陣を張っている。討ち取れば、持ち物を奪える。'));
