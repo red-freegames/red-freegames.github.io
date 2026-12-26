@@ -1,0 +1,13 @@
+// 奥義の確認。node ougi.js [1/2]：刀の種類5×気7と、銘刀の専用奥義を、描かずに最後まで放つ（倒した数・後始末）
+// node ougi.js 銘刀のid または 刀の番号.気の番号 [a/b]（a 前半・b 後半だけ描く。分けて同時に回せる）：描きながら、画面全体の明るさが1コマに跳ねる量を測る（場面の切り替わりは除く。7以上で失敗）
+const open = require('./open.js'); (async () => {
+  const a = process.argv[2] || '1/1', half = process.argv[3] || '', one = !/\//.test(a), { b, p, errs } = await open(one ? { w: 130, h: 260 } : { w: 80, h: 140 });
+  await p.evaluate(`window.set=async id=>{T.SV.snd=false;let c=JSON.parse(JSON.stringify(T.fix(T.PRESETS[1].c)));if(/[a-z]/.test(id)){T.SV.own={[id]:1};c=T.wearMei(c,T.MID[id])}else{c.mk=0;[c.len,c.aura]=id.split('.').map(Number)}T.G.c=T.fix(c);T.SV.c=T.G.c;await T.tryOgi();document.getElementById('boot').style.display='none'}`);
+  if (one) {
+    const r = await p.evaluate(`(async()=>{await set('${a}');const w=T.W_;for(let i=0;i<24;i++)T.tick(1/30);const c=document.createElement('canvas');c.width=39;c.height=78;const x=c.getContext('2d',{willReadFrequently:true});let last=0,shot=w.shot,j=0,n=0,k=0,at=0;for(let i=0;i<220&&!(w.ogn&&w.ogi<=0);i++){T.tick(1/30);if('${half}'==='a'&&w.og&&w.cut<=0&&w.ot>1.6)break;if('${half}'==='b'&&!(w.og&&w.cut<=0&&w.ot>1.5)){shot=w.shot;continue}T.render();x.drawImage(T.renderer.domElement,0,0,39,78);const d=x.getImageData(0,0,39,78).data;let s=0;for(let q=0;q<d.length;q+=4)s+=d[q]*.3+d[q+1]*.59+d[q+2]*.11;s=s/d.length*4;if(k&&shot===w.shot){const v=Math.abs(s-last);if(v>j){j=v;at=w.ot}if(v>5)n++}k++;last=s;shot=w.shot}return{技:T.ogOf(T.G.c).n,倒した:w.kills,最大:+j.toFixed(1),いつ:+at.toFixed(2),大きな跳ね:n,コマ:k}})()`);
+    await b.close(); console.log(a + half, JSON.stringify(r), errs.length ? errs.join() : 'エラーなし'); process.exit(r.最大 < 7 && !errs.length ? 0 : 1);
+  }
+  const [i, n] = a.split('/').map(Number), L = [...Object.keys(await p.evaluate('Object.fromEntries(Object.keys(T.OGS).map(k=>[k,1]))')), ...[...Array(35)].map((_, k) => `${k / 7 | 0}.${k % 7}`)].filter((_, k) => k % n === i - 1); let ng = 0;
+  for (const id of L) { const r = await p.evaluate(`(async()=>{await set('${id}');const w=T.W_;let t=0,ms=0;while(!w.ogn&&t++<80)T.tick(1/40);const n0=w.kills;t=0;while(w.ogi>0&&t++<500){const q=performance.now();T.tick(1/40);ms=Math.max(ms,performance.now()-q)}const left=Object.keys(T.OP).filter(k=>k!=='veil'&&T.OP[k].visible),k=w.kills-n0;for(let i=0;i<30;i++)T.tick(1/40);return{n:T.ogOf(T.G.c).n,k,秒:+(t/40).toFixed(1),ok:t<500&&w.ogs===1&&!left.length&&!w.oq.length&&k>25&&w.st==='run'&&w.M.every(m=>isFinite(m.x+m.z+(m.y||0))),最長ms:Math.round(ms)}})()`); if (!r.ok) ng++; console.log(r.ok ? 'OK' : 'NG', id, JSON.stringify(r)); }
+  await b.close(); console.log(ng || errs.length ? `NG ${ng} ${errs.join()}` : `${L.length}通り 問題なし`); process.exit(ng || errs.length ? 1 : 0);
+})();
