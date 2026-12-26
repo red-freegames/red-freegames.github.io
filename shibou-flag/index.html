@@ -93,6 +93,12 @@ h1{font-weight:900;font-size:clamp(25px,7.6vw,37px);line-height:1.3;letter-spaci
 .odds{display:flex;align-items:baseline;gap:10px;margin-top:6px;font-weight:900;font-size:15px}
 .odds b{font-size:46px;line-height:1.05;color:var(--red);font-variant-numeric:tabular-nums}
 .dark .odds b{color:var(--gold)}
+/* 広告枠（リザルト）。ボタンの押し間違いを防ぐため、上に40px以上あける */
+#adR{width:min(620px,100%);margin:40px auto 0;padding:0 16px calc(var(--bot) + 8px)}
+#adR small{display:block;margin-bottom:4px;font-size:12px;color:var(--dim)}
+.dark #adR small{color:#d9c8d8}
+#adR:has(ins[data-ad-status=unfilled]){display:none}
+.adph{display:grid;place-items:center;min-height:250px;border:2px dashed currentColor;border-radius:8px;font-size:14px;font-weight:700;text-align:center}
 /* 図鑑・シェア */
 .ov{position:fixed;inset:0;z-index:30;background:var(--paper);overflow-y:auto}
 .ov>div{width:min(620px,100%);margin:auto;padding:16px 16px calc(var(--bot) + 8px)}
@@ -135,16 +141,18 @@ h1{font-weight:900;font-size:clamp(25px,7.6vw,37px);line-height:1.3;letter-spaci
   <button class="btn pri" id="go" type="button">フラグを立てにいく</button>
   <div class="two"><button class="btn" id="dex" type="button">フラグ図鑑</button><a class="btn" href="https://red-freegames.github.io/">他のゲームを見る</a></div>
   <p class="foot">実況・配信・動画投稿・収益化OK<br>登場する人物・団体はすべて架空です。</p>
-
+</div>
 <!-- AdSense Multiplex: ゲームページ下部 -->
-<div style="width:100%;max-width:960px;margin:48px auto 0;padding:0 12px 48px;box-sizing:border-box">
+<div id="adT" style="width:100%;max-width:960px;margin:48px auto 0;padding:0 12px 48px;box-sizing:border-box">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9601375144116186" crossorigin="anonymous"></script>
 <ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-9601375144116186" data-ad-slot="9046688608"></ins>
 <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
 </div>
-</div></section>
+</section>
 
-<section id="panel" hidden><div id="pi" aria-live="polite"></div></section>
+<section id="panel" hidden><div id="pi" aria-live="polite"></div>
+<!-- 広告枠：リザルト。ID は下の AD.result。空なら枠ごと出ない -->
+<aside id="adR" aria-label="広告" hidden><small>広告</small><div></div></aside></section>
 
 <script>
 'use strict';
@@ -439,7 +447,7 @@ let last=0;function loop(ms){requestAnimationFrame(loop);const t=ms/1000;if(docu
   paint(X,W,Math.max(120,stageH()),S)}
 function view(ph,o){const L=G.log;G.S={id:G.run[G.i].id,ph,t:0,flags:L.map((l,i)=>({k:l.k,br:i<L.length-1||l.ok?1:0,g:1})),k:L.length?L[L.length-1].k:2,...o};G.t0=performance.now()/1000}
 const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
-function panel(html,dark){const p=$('panel');p.hidden=false;p.classList.toggle('dark',!!dark);p.classList.toggle('res',/id="rt"/.test(html));$('pi').innerHTML=html;p.scrollTop=0;const b=$('pi').querySelector('.btn.pri');if(b)b.focus({preventScroll:true})}
+function panel(html,dark){const p=$('panel');p.hidden=false;p.classList.toggle('dark',!!dark);const res=/id="rt"/.test(html);p.classList.toggle('res',res);adResult(res);$('pi').innerHTML=html;p.scrollTop=0;const b=$('pi').querySelector('.btn.pri');if(b)b.focus({preventScroll:true})}
 function hud(){const s=G.run[G.i];$('hud').hidden=false;$('hud').innerHTML=`第${G.i+1}場面 / 5<small>${CHAP[s.ch][0]}</small>`}
 
 function newRun(){G.log=[];G.i=0;G.run=CHAP.map((_,ch)=>{const a=SCENES.filter(s=>s.ch===ch),b=a.filter(s=>!DB.last.includes(s.id));return pick(b.length?b:a)});DB.last=G.run.map(s=>s.id);DB.n++;save();track('shibou_start',{n:DB.n});scene()}
@@ -479,6 +487,17 @@ function clear(){G.st='clear';const p=cum(),r=rank(),h=deadN()===5;if(h)DB.hero+
    html:`<p class="nar">5場面すべて生還</p><h2 class="big">${r[0]}</h2><p class="odds"><b>${pc(p)}</b>の確率を生き残った</p><p class="nar">${r[1]}</p>${h?'':`<p class="say">いちばん危ないフラグ ${deadN()}本 / 5本</p>`}`})}
 function title(){G.st='title';G.needle=null;music(null);$('panel').hidden=true;$('hud').hidden=true;$('home').hidden=true;$('title').hidden=false;$('title').scrollTop=0}
 
+/* ---- 広告枠 ----
+   AD.result：リザルト用の広告ユニットID（数字）。空なら枠を出さない。TOP用は HTML の #adT に直接書いてある。
+   リザルトの広告を読みこむのは1ページにつき1回だけ。2回目からの結果画面では同じ枠を出し直す（連打で広告を更新しない）
+   #ad を付けて開くと、広告の代わりに点線の枠で位置を確認できる */
+const AD={client:'ca-pub-9601375144116186',result:'',test:location.hash==='#ad'};
+const adph=n=>`<div class="adph">広告枠（${n}）</div>`;
+function adResult(on){const a=$('adR'),b=a.lastElementChild;a.hidden=!(on&&(AD.result||AD.test));if(a.hidden||b.firstChild)return;
+  if(AD.test){b.innerHTML=adph('リザルト');return}
+  const i=document.createElement('ins');i.className='adsbygoogle';i.style.display='block';Object.assign(i.dataset,{adClient:AD.client,adSlot:AD.result,adFormat:'auto',fullWidthResponsive:'false'});b.appendChild(i);try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}}
+if(AD.test&&$('adT')){$('adT').innerHTML=adph('TOP');$('adT').style.color='#fff'}
+
 /* ---- 図鑑 ---- */
 function dex(){sfx.ui();const n=Object.keys(DB.dex).length,d=document.createElement('div');d.className='ov';d.id='dexv';d.setAttribute('role','dialog');d.setAttribute('aria-label','フラグ図鑑');
   d.innerHTML=`<div><h2>フラグ図鑑</h2><p class="nar">${n} / ${SCENES.length*3} 本　勇者 ${DB.hero}回　挑戦 ${DB.n}回</p><p class="ask">一度立てたフラグは、選ぶ前に生存率が見えるようになる。${DB.best!=null?`<br>生き残った最も低い確率 ${pc(DB.best)}`:''}</p>${SCENES.map(s=>`<h3>${s.ti}</h3><ul class="rows">${s.c.map((v,k)=>{const q=DB.dex[s.id+k];return q?`<li><span>「${esc(v[1])}」<small>生還 ${q[0]}回　死亡 ${q[1]}回</small></span><b>${rateOf(s,k)}%</b></li>`:`<li class="none"><span>まだ立てていない</span><b>？</b></li>`}).join('')}</ul>`).join('')}<button class="btn pri bk" type="button">閉じる</button></div>`;
@@ -510,7 +529,7 @@ const mp=()=>{$('mute').textContent=DB.mute?'音 OFF':'音 ON';$('mute').setAttr
 $('mute').onclick=()=>{DB.mute=!DB.mute;save();mp();if(DB.mute){if(AC)AC.suspend()}else{audio();sfx.ui()}};
 addEventListener('resize',size);
 document.addEventListener('visibilitychange',()=>{if(AC)document.hidden?AC.suspend():DB.mute||AC.resume()});
-if(location.hash==='#test')window.TT={G,DB,CHAP,SCENES,HERO,rollIt,survives,paint,card,view,choose,danger,spin,scene,newRun,title,cum,ART,setT(v){T=v},shareText};
+if(location.hash==='#test')window.TT={AD,G,DB,CHAP,SCENES,HERO,rollIt,survives,paint,card,view,choose,danger,spin,scene,newRun,title,cum,ART,setT(v){T=v},shareText};
 size();title();requestAnimationFrame(loop);
 </script>
 </body>

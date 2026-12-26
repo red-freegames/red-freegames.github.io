@@ -28,9 +28,16 @@ const ok = (c, m) => { if (!c) { bad++; console.log('NG', m); } };
     ok(await p.evaluate(() => TT.G.end.head === '勇者' && Math.abs(TT.G.end.p - .0162) < 1e-9 && TT.DB.hero === 1), n + ' 勇者');
     await p.click('#rt'); await play([2, 1, 0], 2, 'b');
     ok(await p.evaluate(() => TT.G.end.head === 'フラグ、回収。'), n + ' 死亡');
+    ok(await p.evaluate(() => document.getElementById('adR').hidden), n + ' ID が空なら広告枠は出ない');
+    await p.evaluate(() => { TT.AD.result = '1234567890'; window._q = (window.adsbygoogle || []).length; });
+    const ad = () => p.evaluate(() => { const a = document.getElementById('adR'), l = [...document.querySelectorAll('#pi .btn')].pop(); return { h: a.hidden, n: a.querySelectorAll('ins').length, q: (window.adsbygoogle || []).length - window._q, gap: l ? a.getBoundingClientRect().top - l.getBoundingClientRect().bottom : 0 }; });
+    for (let k = 0; k < 2; k++) {
+      await p.click('#rt'); await p.waitForTimeout(100); ok((await ad()).h, n + ' プレイ中に広告枠が出ている'); await play([0], 0, 'c');
+      const v = await ad(); ok(!v.h && v.n === 1 && v.q === 1 && v.gap >= 40, n + ' リザルト広告 ' + JSON.stringify(v));
+    }
     await p.click('#dx'); await p.waitForTimeout(200); await shot('dex'); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), n + ' 図鑑'); await p.click('.bk');
     if (n === 'sp' && out) for (const s of ['dead', 'hero']) { const d = await p.evaluate(s => TT.card(s === 'dead' ? TT.G.end : { ok: true, head: '勇者', ttl: '5場面すべて生還', p: TT.HERO, id: 'boss', crown: 1, ks: [0, 0, 0, 0, 0] }).toDataURL(), s); require('fs').writeFileSync(`${out}/card-${s}.png`, Buffer.from(d.split(',')[1], 'base64')); }
-    await p.click('#home'); await p.reload(); await p.waitForTimeout(300); ok(await p.evaluate(() => TT.DB.n === 2 && Object.keys(TT.DB.dex).length >= 6), n + ' 保存');
+    await p.click('#home'); await p.reload(); await p.waitForTimeout(300); ok(await p.evaluate(() => TT.DB.n === 4 && Object.keys(TT.DB.dex).length >= 6), n + ' 保存');
     await p.close();
   }
   // 抽選：表示した生存率どおりか（各20万回、誤差0.5ポイント以内）
