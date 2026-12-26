@@ -218,7 +218,30 @@ addEventListener('wheel',function(e){
     <div id="go"><button class="btn" id="undo" type="button">戻す</button><button class="btn" id="eWar" type="button">一騎駆け</button><button class="btn pri" id="eName" type="button">名乗りを上げる</button><button class="btn" id="eTry" type="button" hidden>奥義を試す</button><button class="btn pri" id="eBack" type="button" hidden>支度へ戻る</button></div></div>
 </section>
 <section id="kore" hidden>
-  <div id="kList"><div id="kL"></div></div>
+  <div id="kList"><div id="kL"></div>
+<style>#rfg-ad-kore{display:none}@media (max-width:767px){#rfg-ad-kore{display:block}}</style>
+<!-- AdSense Multiplex: コレクション下部（スマホのみ） -->
+<div id="rfg-ad-kore" style="width:100%;max-width:960px;margin:64px auto 0;padding:0 12px 48px;box-sizing:border-box;min-height:320px">
+<ins id="rfg-ad-ins-kore" class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-9601375144116186" data-ad-slot="9046688608"></ins>
+<script>
+(function(){
+  var done=false,obs;
+  function tryPush(){
+    if(done)return;
+    var ins=document.getElementById('rfg-ad-ins-kore');
+    if(!ins||ins.offsetWidth===0)return;
+    done=true;
+    if(obs)obs.disconnect();
+    (adsbygoogle=window.adsbygoogle||[]).push({});
+  }
+  obs=new MutationObserver(tryPush);
+  obs.observe(document.documentElement,{attributes:true,childList:true,subtree:true,attributeFilter:['class','hidden','style']});
+  window.addEventListener('resize',tryPush);
+  tryPush();
+})();
+</script>
+</div>
+</div>
   <div id="kDet" hidden><div id="kV"></div><div id="kD"></div><div id="kGo"><button class="btn s" id="kPrev" type="button">前</button><span id="kNo"></span><button class="btn s" id="kNext" type="button">次</button><button class="btn pri" id="kWear" type="button">今すぐ装備する</button><button class="btn s" id="kBack" type="button">一覧</button></div></div>
   <nav class="nav"><button type="button" id="kHome">HOME</button></nav>
 </section>
@@ -1418,7 +1441,7 @@ function emitAura(B, dt, sp = 0) {
 }
 
 /* ===== 描画 ===== */
-const comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })), rpass = new RenderPass(scene, cam), bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .3, .5, 1); comp.addPass(rpass); comp.addPass(bloom); comp.addPass(new OutputPass());
+const comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })), rpass = new RenderPass(scene, cam), bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .3, .5, 1); comp.addPass(rpass); comp.addPass(bloom); { const o = new OutputPass(); o.needsSwap = false; comp.addPass(o); } /* 描く先はいつも2枚目。入れ替えないので、1枚目にはメモリを割かずに済む */ comp.renderTarget1.samples = 0;
 /* にじみは、画面の密度によらず同じ細かさで計算する（密度の高いスマホで、ぼかしだけが重くなるのを防ぐ。にじみの広がりも揃う） */
 bloom.setSize = (w, h) => { const k = Math.max(1, comp._pixelRatio || 1); UnrealBloomPass.prototype.setSize.call(bloom, w / k, h / k); };
 /* にじみの元になる光に上限を付ける。細い所の反射が点いただけで画面全体が光るのを防ぐ */
@@ -1426,7 +1449,7 @@ bloom.threshold = .85; bloom.highPassUniforms.smoothWidth.value = .6; bloom.mate
 const view = { W: 1, H: 1, dpr: 1, q: 0, dx: 0, dy: 0, tx: 0, ty: 0 };
 /* 大きさを変えると画面が一度消えるので、変わったときだけ行い、その場で描き直す */
 let rsKey = '';
-function resize() { /* 合戦は動きが速く、細かさの差が見えにくいので、画素を減らして軽くする */ const dpr = Math.min(devicePixelRatio || 1, (G.mode === 'war' ? [1.5, 1.25, 1.05, .85] : [2, 1.5, 1.15, .9])[view.q]), k = [innerWidth, innerHeight, dpr].join(); if (k === rsKey) return; rsKey = k; view.W = innerWidth; view.H = innerHeight; view.dpr = dpr; renderer.setPixelRatio(view.dpr); renderer.setSize(view.W, view.H, false); comp.setPixelRatio(view.dpr); comp.setSize(view.W, view.H); cam.aspect = view.W / view.H; offset(); if (scene.children.length) comp.render(); }
+function resize() { /* 合戦は動きが速く、細かさの差が見えにくいので、画素を減らして軽くする */ const dpr = Math.min(devicePixelRatio || 1, (G.mode === 'war' ? [1.5, 1.3, 1.15, 1] : [2, 1.7, 1.45, 1.25])[view.q]), k = [innerWidth, innerHeight, dpr].join(); if (k === rsKey || !innerWidth || !innerHeight) return; rsKey = k; view.W = innerWidth; view.H = innerHeight; view.dpr = dpr; renderer.setPixelRatio(view.dpr); renderer.setSize(view.W, view.H, false); comp.setPixelRatio(view.dpr); comp.setSize(view.W, view.H); cam.aspect = view.W / view.H; offset(); if (scene.children.length) comp.render(); }
 function offset() { cam.setViewOffset(view.W, view.H, view.dx, view.dy, view.W, view.H); WIND.uPx.value = au.o.material.uniforms.uH.value = renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360)); cam.updateProjectionMatrix(); }
 addEventListener('resize', resize);
 /* カメラ：狙う点・向き・距離 */
@@ -2297,26 +2320,37 @@ $('undo').onclick = () => { const c = G.hist.pop(); if (!c) return; SFX.tap(); G
 $('ogi').addEventListener('pointerdown', e => { e.preventDefault(); ogi(); }); $('eTry').onclick = () => { SFX.taiko(.8); tryOgi(); }; $('wQuit').onclick = () => { SFX.tap(); if (W_.tr) { W_.st = 'end'; BG.h = 0; return leaveTry(); } G.guest = null; W_.st = 'end'; BG.h = BG.duel = 0; $('ogi').style.visibility = ''; toEdit(); };
 addEventListener('resize', () => { if (G.mode === 'edit') { const y = $('ops').scrollTop; ops(); $('ops').scrollTop = y; frame(CM.what || 'all'); } else if (G.mode === 'title') frame('all'); else if (G.mode === 'kore' && koM) frame(CM.what); });
 document.addEventListener('visibilitychange', () => { if (AC) document.hidden ? AC.suspend() : SV.snd && AC.resume(); last = 0; });
-canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); toast('3Dの表示が止まりました。ページを開き直してください', 9000); });
+/* アプリ内のブラウザはメモリが少なく、3Dの描画を止められることがある。画質を下げて一度だけ自動で開き直す（支度は保存ずみ） */
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); let t = 0; try { t = +sessionStorage.getItem('warekoso_lost') || 0; sessionStorage.setItem('warekoso_lost', Date.now()); GQ.q.v = Math.max(1, GQ.q.v); GQ.q.w = Math.max(2, GQ.q.w); keepQ(); if (!(+sessionStorage.getItem('warekoso_lost'))) t = Date.now(); } catch (q) { t = Date.now(); } if (Date.now() - t > 6e4) { const go = () => { if (!document.hidden) location.reload(); }; if (document.hidden) document.addEventListener('visibilitychange', go); else { toast('3Dの表示を立て直しています', 4000); setTimeout(go, 600); } } else toast('3Dの表示が止まりました。ページを開き直してください', 9000); });
 let last = 0, T0 = 0;
 function tick(dt) { T0 += dt; WIND.uTime.value = T0; const g = G.mode === 'war' || (G.B && G.B.P.gallop && G.B); WIND.uWind.value += ((g ? 2.1 : 1) - WIND.uWind.value) * Math.min(1, dt * 2); if (G.mode === 'war' && W_.on) { warTick(dt); tickParts(dt, T0, W_.dp === 'intro' && W_.st === 'duel' ? 0 : 8); } else if (G.B) { if (CM.auto) CM.to.az = G.mode === 'kore' ? CM.base + Math.sin(T0 * .35) * .3 : -.78 + Math.sin(T0 * .16) * .3; if (!G.act || !actTick(dt)) G.B.update(dt); { const m = G.B.mane || (G.B.mane = G.B.h.group.getObjectByName('mane')); if (m) m.visible = !(G.mode === 'edit' && CM.what === 'face' && CM.d < 2.6); /* 顔を選ぶ間は、かぶるたてがみを隠す */ } armyTick(dt); emitAura(KS ? KS.userData : G.B, dt, !KS && G.B.P.gallop ? 2.2 : 0); if (G.B.P.gallop) gTex.forEach(t => { t.offset.y -= dt * 1.1; }); tickParts(dt, T0, G.B.P.gallop ? 3 : 0); } tickAura(dt); tickDust(dt); for (const f of ST.dyn) f(T0); if (ST.S.bolt && Math.random() < dt * .08) { ST.fl = 1; if (G.mode !== 'boot') noise(120, 40, 1.6, .22, .5, .3, 'lowpass'); } if (ST.fl > 0) { ST.fl = Math.max(0, ST.fl - dt * 1.1); const f = Math.sin(Math.PI * Math.sqrt(1 - ST.fl)); /* 稲光は、点滅させず一度だけふわっと明るくする */ rim.intensity = ST.S.rim[1] * (1 + f * .9); hemi.intensity = ST.S.hemi[0] * (1 + f * .4); } camTick(dt); }
-/* 重い端末では自動で画質を下げる。下げても速くならなければ（省電力で30コマに抑えられているときなど）元に戻す */
-const GQ = { n: 0, sum: 0, base: 0, off: 0, wait: 20 }, setQ = q => { view.q = q; bloom.enabled = q < 2; const s = q < 2 ? 2048 : 1024; if (key.shadow.mapSize.x !== s) { key.shadow.mapSize.set(s, s); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } } renderer.shadowMap.needsUpdate = true; resize(); };
-const keepQ = () => { try { localStorage.setItem('warekoso_q', view.q + ',' + Date.now()); } catch (e) {} };
-try { const [q, d] = (localStorage.getItem('warekoso_q') || '').split(',').map(Number); if (q > 0 && q < 4 && Date.now() - d < 2592e5) setQ(q); } catch (e) {}
+/* 重い端末では自動で画質を下げる。段は、眺める画面 v と合戦 w で別々に持つ（合戦の都合で支度の絵を荒らさない）。
+   眺める画面は絵を優先し、25コマを切るまで下げない。始まった直後と、ときどきの引っかかりは数えない（アプリ内のブラウザは出だしだけ遅い）。
+   下げても速くならなければ元に戻し（省電力で30コマに抑えられているときなど）、余裕が続けば一段ずつ上げ直す */
+const GQ = { q: { v: 0, w: 0 }, no: { v: -1, w: -1 }, good: { v: 0, w: 0 }, a: [], base: 0, off: 0, bad: 0, wait: 150 }, kd = () => G.mode === 'war' ? 'w' : 'v';
+const setQ = q => { GQ.q[kd()] = view.q = q; bloom.enabled = q < (G.mode === 'war' ? 2 : 3); const s = q < 2 ? 2048 : 1024; if (key.shadow.mapSize.x !== s) { key.shadow.mapSize.set(s, s); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } } renderer.shadowMap.needsUpdate = true; resize(); };
+const keepQ = () => { try { localStorage.setItem('warekoso_q2', [GQ.q.v, GQ.q.w, Date.now()].join()); } catch (e) {} };
+try { localStorage.removeItem('warekoso_q'); const [v, w, d] = (localStorage.getItem('warekoso_q2') || '').split(',').map(Number), g = q => q > 0 && q < 4 ? q : 0; if (Date.now() - d < 864e5) { GQ.q.w = g(w); setQ(g(v)); } } catch (e) {}
 function gauge(ms) {
-  if (ms > 200) return; if (GQ.mode !== G.mode) { GQ.mode = G.mode; GQ.base = GQ.n = GQ.sum = 0; GQ.wait = 20; } if (GQ.wait > 0) { GQ.wait--; return; }
-  GQ.sum += ms; if (++GQ.n < 40) return; const a = GQ.sum / GQ.n; GQ.n = GQ.sum = 0;
+  const k = kd(), lim = k === 'w' ? 21 : 40;
+  if (GQ.mode !== G.mode) { const n = GQ.k !== k; GQ.mode = G.mode; GQ.k = k; GQ.base = GQ.bad = GQ.a.length = 0; GQ.wait = Math.max(GQ.wait, 45); if (n) { GQ.off = 0; let q = GQ.q[k]; if (k === 'w' && q && GQ.good.w > 3 && GQ.no.w !== q - 1) { q--; GQ.up = 1; } else GQ.up = 0; GQ.good[k] = 0; setQ(q); } }
+  if (ms > 200) return; if (GQ.wait > 0) { GQ.wait--; return; }
+  GQ.a.push(ms); if (GQ.a.length < 40) return; const a = GQ.a.sort((x, y) => x - y).slice(0, 32).reduce((x, y) => x + y) / 32; GQ.a.length = 0; /* 遅い方から8コマは、引っかかりとして除く */
   if (GQ.base) { const b = GQ.base; GQ.base = 0; if (a > b * .92) { setQ(GQ.from); GQ.off = b * 1.25; GQ.wait = 20; return; } keepQ(); }
-  if (a > Math.max(21, GQ.off) && view.q < 3) { GQ.base = a; GQ.from = view.q; setQ(Math.min(3, view.q === 0 && (devicePixelRatio <= 1.5 || a > 34) ? 2 : view.q + 1)); /* とても重ければ1段とばす */ GQ.wait = 12; }
+  if (a > Math.max(lim, GQ.off)) {
+    GQ.good[k] = 0; if (view.q > 2 || ++GQ.bad < 2) return; GQ.bad = 0; if (GQ.up) { GQ.up = 0; GQ.no[k] = view.q; setQ(view.q + 1); keepQ(); GQ.wait = 20; return; } /* 上げ直したら重かった。もう上げない */
+    GQ.base = a; GQ.from = view.q; setQ(Math.min(3, view.q === 0 && k === 'w' && a > 34 ? 2 : view.q + 1)); /* 合戦でとても重ければ1段とばす */ GQ.wait = 12; return;
+  }
+  GQ.bad = 0; if (a < lim * .87) { if (++GQ.good[k] > 5) { if (GQ.up) { GQ.up = 0; keepQ(); } if (k === 'v' && view.q && GQ.no.v !== view.q - 1) { GQ.good.v = 0; GQ.up = 1; setQ(view.q - 1); GQ.wait = 20; } } } else GQ.good[k] = 0;
 }
 /* 影：止まって眺めているあいだは、2コマに1回だけ描き直す */
 let shN = 0; const calm = () => G.mode !== 'war' && !G.act && !(G.B && G.B.P.gallop);
 function draw() { const s = renderer.shadowMap; if (calm() && ++shN % 2) { s.autoUpdate = false; comp.render(); s.autoUpdate = true; } else comp.render(); }
-function loop(t) { requestAnimationFrame(loop); if (G.mode === 'boot' || document.hidden || (window.T && window.T.hold)) return; const ms = last ? t - last : 16; last = t; gauge(ms); tick(Math.min(.05, ms / 1000)); draw(); }
+let szN = 0; /* 大きさが変わっても知らせが来ないブラウザがあるので、ときどき自分で見る */
+function loop(t) { requestAnimationFrame(loop); if (++szN % 20 === 0 && innerWidth > 0 && innerHeight > 0 && (innerWidth !== view.W || innerHeight !== view.H)) dispatchEvent(new Event('resize')); if (G.mode === 'boot' || document.hidden || (window.T && window.T.hold)) return; const ms = last ? t - last : 16; last = t; gauge(ms); tick(Math.min(.05, ms / 1000)); draw(); }
 if (/[#&]test/.test(location.hash)) window.T = { G, gauge, GQ, setQ, draw, calm, W_, SV, HOB, meiCol, meiDyed, meiOf, ownN, CM, cam, scene, view, PRESETS, ITEM, ITEMS, POSES, V, THREE, renderer, fix, encode, decode, stats, epithet, build, frame, show, toEdit, toTitle, toFuda, card, snap, enter, nanori, startWar, tapDuel, ogi, finish, rndCfg, tick, setCfg, setScene, MEI, MID, MK, monomi, wearMei, meiOK, equip, kime, sortie, depart, BG, KT, topMei, has, ogOf, ONA, OGS, KOG, OP, FX, tryOgi, AUC, YURAI, toKore, koShow, chooseWar, has, KS: () => KS, render: () => comp.render(), LV, vtext, drawMon, wait, chooseWar, fonts, cv, warOff, keys, comp, bloom, key, ST, rim, hemi, CC };
 /* 描く準備を先にまとめて頼む。並行して用意できる端末では、固まる時間が短くなる */
-async function warm() { try { renderer.setRenderTarget(comp.renderTarget1); const p = renderer.compileAsync(scene, cam); renderer.setRenderTarget(null); await Promise.race([p, wait(6000)]); } catch (e) { renderer.setRenderTarget(null); } }
+async function warm() { try { renderer.setRenderTarget(comp.renderTarget2); const p = renderer.compileAsync(scene, cam); renderer.setRenderTarget(null); await Promise.race([p, wait(6000)]); } catch (e) { renderer.setRenderTarget(null); } }
 resize();
 await (async () => { const m = /[#&]b=([^&]+)/.exec(location.hash); G.guest = m ? decode(m[1]) : null; if (m && !G.guest) setTimeout(() => toast('武将のURLが読み取れませんでした', 4000), 800); const c = fix(G.guest || SV.c || PRESETS[1].c); await wait(30); await fonts(c); toTitle(); CM.t.copy(CM.to.t); Object.assign(CM, { az: CM.to.az - .5, el: CM.to.el, d: CM.to.d * 1.15 }); tick(.016); await warm(); comp.render(); await wait(20); $('boot').classList.add('off'); if (G.guest) track('warekoso_guest'); })();
 requestAnimationFrame(loop);
