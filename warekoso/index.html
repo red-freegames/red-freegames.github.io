@@ -445,11 +445,12 @@ function pd(P, x, y, z) {
   const k0 = Math.sqrt(ax * ax + ay * ay + az * az), k1 = Math.sqrt(bx * bx + by * by + bz * bz);
   return k1 < 1e-6 ? -Math.min(...P.r) : k0 * (k0 - 1) / k1;
 }
-const sdf = (prims, base) => (x, y, z) => {
+/* 太さの変わらない向きの筒は、包む球より遠ければ結果に関わらないので計算を飛ばす（答えは同じになる） */
+const sdf = (prims, base) => { for (const P of prims) if (P.t === 0 && P.fx === 1) { P.m = [(P.a[0] + P.b[0]) / 2, (P.a[1] + P.b[1]) / 2, (P.a[2] + P.b[2]) / 2]; P.R = Math.sqrt(P.l2) / 2 + Math.max(P.ra, P.rb) + P.k; } return (x, y, z) => {
   x = Math.abs(x); let d = base ? base(x, y, z) : 9;
-  for (const P of prims) { const e = pd(P, x, y, z); d = P.sub ? -smin(-d, e, P.k) : smin(d, e, P.k); }
+  for (const P of prims) { if (P.m) { const r = P.R + (P.sub ? -d : d); if (r <= 0) continue; const u = x - P.m[0], v = y - P.m[1], w = z - P.m[2]; if (u * u + v * v + w * w >= r * r) continue; } const e = pd(P, x, y, z); d = P.sub ? -smin(-d, e, P.k) : smin(d, e, P.k); }
   return d;
-};
+}; };
 /* サーフェスネット。面の近くだけ細かく調べ、最後に点を面へ吸いつける */
 function meshSDF(f, mn, mx, cell, safe = 1) { /* safe：距離を大きめに返す形のとき、読み飛ばしを控えて穴を防ぐ */
   const nx = Math.ceil((mx[0] - mn[0]) / cell) + 1, ny = Math.ceil((mx[1] - mn[1]) / cell) + 1, nz = Math.ceil((mx[2] - mn[2]) / cell) + 1;
@@ -458,14 +459,14 @@ function meshSDF(f, mn, mx, cell, safe = 1) { /* safe：距離を大きめに返
     const d = f(mn[0] + (i + 2) * cell, mn[1] + (j + 2) * cell, mn[2] + (k + 2) * cell), far = Math.abs(d) > half;
     for (let c = k; c < Math.min(k + B, nz); c++) for (let b = j; b < Math.min(j + B, ny); b++) for (let a = i; a < Math.min(i + B, nx); a++) val[id(a, b, c)] = far ? d : f(mn[0] + a * cell, mn[1] + b * cell, mn[2] + c * cell);
   }
-  const vi = new Int32Array(nx * ny * nz).fill(-1), pos = [], idx = [];
+  const vi = new Int32Array(nx * ny * nz).fill(-1), pos = [], idx = [], gr = [];
   const E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], cv = new Float32Array(8);
   for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
     let m = 0; for (let c = 0; c < 8; c++) { cv[c] = val[id(i + (c & 1), j + (c >> 1 & 1), k + (c >> 2))]; if (cv[c] < 0) m |= 1 << c; }
     if (m === 0 || m === 255) continue;
     let x = 0, y = 0, z = 0, n = 0;
     for (const [a, b] of E) if ((cv[a] < 0) !== (cv[b] < 0)) { const t = cv[a] / (cv[a] - cv[b]); x += lerp(a & 1, b & 1, t); y += lerp(a >> 1 & 1, b >> 1 & 1, t); z += lerp(a >> 2, b >> 2, t); n++; }
-    vi[id(i, j, k)] = pos.length / 3; pos.push(mn[0] + (i + x / n) * cell, mn[1] + (j + y / n) * cell, mn[2] + (k + z / n) * cell);
+    vi[id(i, j, k)] = pos.length / 3; pos.push(mn[0] + (i + x / n) * cell, mn[1] + (j + y / n) * cell, mn[2] + (k + z / n) * cell); gr.push(cv[1] + cv[3] + cv[5] + cv[7] - cv[0] - cv[2] - cv[4] - cv[6], cv[2] + cv[3] + cv[6] + cv[7] - cv[0] - cv[1] - cv[4] - cv[5], cv[4] + cv[5] + cv[6] + cv[7] - cv[0] - cv[1] - cv[2] - cv[3]);
   }
   const quad = (a, b, c, d, fl) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; fl ? idx.push(a, b, c, a, c, d) : idx.push(a, c, b, a, d, c); };
   for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
@@ -476,11 +477,10 @@ function meshSDF(f, mn, mx, cell, safe = 1) { /* safe：距離を大きめに返
   }
   const nor = new Float32Array(pos.length), e = cell * .35;
   for (let i = 0; i < pos.length; i += 3) {
-    let x = pos[i], y = pos[i + 1], z = pos[i + 2], gx, gy, gz, l;
-    for (let it = 0; it < 2; it++) {
-      gx = f(x + e, y, z) - f(x - e, y, z); gy = f(x, y + e, z) - f(x, y - e, z); gz = f(x, y, z + e) - f(x, y, z - e); l = Math.hypot(gx, gy, gz) || 1;
-      if (it === 0) { const d = clamp(f(x, y, z), -cell, cell); x -= gx / l * d; y -= gy / l * d; z -= gz / l * d; }
-    }
+    /* 1点につき5回の計算で済ませる：吸いつける向きは升目の値から、面の向きは正四面体の4点から求める */
+    let x = pos[i], y = pos[i + 1], z = pos[i + 2], gx = gr[i], gy = gr[i + 1], gz = gr[i + 2], l = Math.sqrt(gx * gx + gy * gy + gz * gz) || 1;
+    const d = clamp(f(x, y, z), -cell, cell); x -= gx / l * d; y -= gy / l * d; z -= gz / l * d;
+    const a = f(x + e, y - e, z - e), b = f(x - e, y - e, z + e), c = f(x - e, y + e, z - e), h = f(x + e, y + e, z + e); gx = a - b - c + h; gy = c + h - a - b; gz = b + h - a - c; l = Math.sqrt(gx * gx + gy * gy + gz * gz) || 1;
     pos[i] = x; pos[i + 1] = y; pos[i + 2] = z; nor[i] = gx / l; nor[i + 1] = gy / l; nor[i + 2] = gz / l;
   }
   const g = new THREE.BufferGeometry();
@@ -533,18 +533,19 @@ function bladeShape(cl, w) {
 const plate = (shape, d = .006, b = .003) => { const g = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 20 }); g.translate(0, 0, -d / 2); return g; };
 
 /* --- 毛束。strands=[{p:[4点],w,b?}]。aT=根元0〜毛先1（風で揺れる量） --- */
-function hairGeo(st, seg0 = 9) {
+function hairGeo(st, seg0 = 9, flat = 0) { /* flat：遠くの草用。断面をひし形にせず、平たい帯にする */
   const p = [], of = [], t_ = [], ix = [], sh = [], bi = [], q = V(0, 0, 0), q2 = V(0, 0, 0), T = V(0, 0, 0), S = V(0, 0, 0), N = V(0, 0, 0), up = V(0, 0, 1);
   for (const s of st) {
-    const segs = s.n || seg0;
+    const segs = s.n || seg0, M = flat ? 2 : 4;
     const c = new THREE.CubicBezierCurve3(...s.p), base = p.length / 3, sv = s.sh ?? srnd();
     for (let i = 0; i <= segs; i++) {
       const t = i / segs; c.getPoint(t, q); c.getPoint(Math.min(1, t + .02), q2); if (t < 1) T.subVectors(q2, q).normalize(); S.crossVectors(T, s.up || up).normalize(); N.crossVectors(S, T);
       const w = s.w * Math.pow(1 - t, .6) * (.55 + .45 * Math.min(1, t * 5));
+      if (flat) { p.push(q.x - S.x * w, q.y - S.y * w, q.z - S.z * w, q.x + S.x * w, q.y + S.y * w, q.z + S.z * w); of.push(-S.x * w, -S.y * w, -S.z * w, S.x * w, S.y * w, S.z * w); } else {
       p.push(q.x - S.x * w, q.y - S.y * w, q.z - S.z * w, q.x + N.x * w * .55, q.y + N.y * w * .55, q.z + N.z * w * .55, q.x + S.x * w, q.y + S.y * w, q.z + S.z * w, q.x - N.x * w * .55, q.y - N.y * w * .55, q.z - N.z * w * .55);
-      of.push(-S.x * w, -S.y * w, -S.z * w, N.x * w * .55, N.y * w * .55, N.z * w * .55, S.x * w, S.y * w, S.z * w, -N.x * w * .55, -N.y * w * .55, -N.z * w * .55);
-      for (let j = 0; j < 4; j++) { t_.push(t); sh.push(sv); bi.push(s.b || 0); }
-      if (i < segs) for (let j = 0; j < 4; j++) { const a = base + i * 4 + j, b = base + i * 4 + (j + 1) % 4; ix.push(a, a + 4, b, b, a + 4, b + 4); }
+      of.push(-S.x * w, -S.y * w, -S.z * w, N.x * w * .55, N.y * w * .55, N.z * w * .55, S.x * w, S.y * w, S.z * w, -N.x * w * .55, -N.y * w * .55, -N.z * w * .55); }
+      for (let j = 0; j < M; j++) { t_.push(t); sh.push(sv); bi.push(s.b || 0); }
+      if (i < segs) { if (flat) { const a = base + i * 2; ix.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } else for (let j = 0; j < 4; j++) { const a = base + i * 4 + j, b = base + i * 4 + (j + 1) % 4; ix.push(a, a + 4, b, b, a + 4, b + 4); } }
     }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals();
@@ -1056,7 +1057,7 @@ function skinGeo(g) {
 }
 const horseGeo = () => sdfGeo('horse', () => {
   const split = (x, y, z) => y - 1.86 + (z - .9) * .3, hf = sdf(HFront);
-  const a = meshSDF((x, y, z) => HF(x, y, z), [-.42, -.03, -1.02], [.42, 2.02, 1.24], .0165), b = meshSDF((x, y, z) => hf(x, y, z), [-.23, 1.62, .66], [.23, 2.34, 1.58], .0076);
+  const a = meshSDF((x, y, z) => HF(x, y, z), [-.42, -.03, -1.02], [.42, 2.02, 1.24], .019), b = meshSDF((x, y, z) => hf(x, y, z), [-.23, 1.62, .66], [.23, 2.34, 1.58], .0085);
   /* 体から頭側を、頭から体側を少し重ねて落とす */
   const cut = (g, keep) => { const p = g.attributes.position, q = []; const I = g.index.array; for (let i = 0; i < I.length; i += 3) if (keep(p, I[i]) && keep(p, I[i + 1]) && keep(p, I[i + 2])) q.push(I[i], I[i + 1], I[i + 2]); g.setIndex(q); return g; };
   cut(a, (p, i) => split(0, p.getY(i), p.getZ(i)) < .03); cut(b, (p, i) => split(0, p.getY(i), p.getZ(i)) > -.03);
@@ -1207,10 +1208,17 @@ class Bushou {
 /* ===== 舞台 ===== */
 const canvas = document.getElementById('cv');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+renderer.debug.checkShaderErrors = /[#&]test/.test(location.hash); /* 照合の待ち時間を省く。確認のときだけ調べる */
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .05, 400), pmrem = new THREE.PMREMGenerator(renderer);
 scene.fog = new THREE.FogExp2('#000', .02);
 const key = new THREE.DirectionalLight('#fff', 3), rim = new THREE.DirectionalLight('#fff', 3), hemi = new THREE.HemisphereLight('#fff', '#222', .5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0004; key.shadow.normalBias = .018; Object.assign(key.shadow.camera, { left: -2.6, right: 2.6, top: 3, bottom: -2.2, near: .5, far: 16 }); const fill = new THREE.DirectionalLight('#fff', .7); scene.add(key, key.target, rim, rim.target, hemi, fill, fill.target);
+/* 草むら：武将の近くは丸みのある葉、遠くは平たい葉で描く。乱数の順番は変えない（場所が変わるため） */
+const NEAR = 6.5;
+function field(L, near, mat, n) {
+  const sd = seed, far = hairGeo(L, 3, 1), A = [[near, []], [far, []]]; seed = sd;
+  return (M, r) => { if (M) return void A[r < NEAR ? 0 : 1][1].push(M.clone()); return A.map(([g, l]) => { const m = new THREE.InstancedMesh(g, mat, l.length); l.forEach((q, i) => m.setMatrixAt(i, q)); return m; }); };
+}
 /* 空の色・光。sun は背景の月や日の向き */
 const SCN = [
   { top: '#060a1e', mid: '#0f1c48', hor: '#34508c', gnd: '#0c111c', sun: [.66, .20, -.77], sc: '#dfe9ff', sr: .085, glow: .55, cloud: .5, cc: '#7f98cf', star: 1, mt: '#0a1230', key: ['#d5e2ff', 2.5, [2.4, 4.2, 4]], rim: ['#8fb0ff', 7, [-3, 3, -4]], hemi: [.4, '#8aa5e6', '#27221f'], fog: .03, ground: ['#2a2d24', '#22241c'], part: 'firefly', grass: '#6d6646', env: .75, exp: 1.05 },
@@ -1264,8 +1272,8 @@ function setScene(i, force) {
   scene.fog.color.set(S.hor).lerp(new THREE.Color(S.mt), .35); scene.fog.density = S.fog; key.color.set(S.key[0]); key.intensity = S.key[1]; key.position.set(-S.key[2][0], S.key[2][1], S.key[2][2]).multiplyScalar(1.5); rim.color.set(S.rim[0]); rim.intensity = S.rim[1]; rim.position.set(-S.rim[2][0] * .8, S.rim[2][1], S.rim[2][2]); hemi.intensity = S.hemi[0]; hemi.color.set(S.hemi[1]); hemi.groundColor.set(S.hemi[2]);
   ground.material.color.set(S.ground[1]).multiplyScalar(S.gm || 1.9); ground.material.bumpScale = S.snow ? 9 : 5; ground.material.roughness = S.snow ? .8 : .95;
   ST.props.traverse(o => { if (o.geometry) o.geometry.dispose(); }); ST.props.clear(); ST.dyn = []; seed = 99 + i; const P = ST.props;
-  if (S.grass) { const L = []; for (let k = 0; k < 9; k++) { const a = srnd() * TAU, r = srnd() * .05, h = .28 + srnd() * .35; L.push({ p: [V(Math.cos(a) * r, 0, Math.sin(a) * r), V(Math.cos(a) * r * 1.5, h * .4, Math.sin(a) * r * 1.5), V(Math.cos(a) * .1, h * .8, Math.sin(a) * .1), V(Math.cos(a) * .2, h, Math.sin(a) * .2)], w: .006 }); } const g = hairGeo(L, 4), n = i === 0 ? 2600 : 1500, m = new THREE.InstancedMesh(g, hairMat(S.grass, .14), n), M = new THREE.Matrix4(); for (let k = 0; k < n; k++) { const a = srnd() * TAU, r = 2.1 + Math.pow(srnd(), .7) * 24, s = (i === 0 ? 1.15 : .6) * (.6 + srnd() * .9); M.compose(V(Math.cos(a) * r, 0, Math.sin(a) * r), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), srnd() * TAU), V(s, s, s)); m.setMatrixAt(k, M); } m.receiveShadow = true; P.add(m);
-    if (i === 0) { const E = []; for (let k = 0; k < 9; k++) { const a = srnd() * TAU, h = .85 + srnd() * .4; E.push({ p: [V(0, 0, 0), V(Math.cos(a) * .03, h * .5, Math.sin(a) * .03), V(Math.cos(a) * .08, h * .9, Math.sin(a) * .08), V(Math.cos(a) * .2, h, Math.sin(a) * .2)], w: .004 }); for (let q = 0; q < 7; q++) { const y = h * (.82 + q * .022); E.push({ p: [V(Math.cos(a) * .07, y, Math.sin(a) * .07), V(Math.cos(a) * .13, y + .07, Math.sin(a) * .13), V(Math.cos(a + .3) * .2, y + .08, Math.sin(a + .3) * .2), V(Math.cos(a + .3) * .28, y + .02, Math.sin(a + .3) * .28)], w: .011, sh: 1.6 }); } } const g2 = hairGeo(E, 4), m2 = new THREE.InstancedMesh(g2, hairMat('#a99c7c', .2), 230); for (let k = 0; k < 230; k++) { const a = srnd() * TAU, r = 3.6 + Math.pow(srnd(), .7) * 22, s = .8 + srnd() * .5; M.compose(V(Math.cos(a) * r, 0, Math.sin(a) * r), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), srnd() * TAU), V(s, s, s)); if (Math.cos(a) * 0 + Math.sin(a) > .1 && r < 9) M.makeScale(0, 0, 0); m2.setMatrixAt(k, M); } P.add(m2); } }
+  if (S.grass) { const L = []; for (let k = 0; k < 9; k++) { const a = srnd() * TAU, r = srnd() * .05, h = .28 + srnd() * .35; L.push({ p: [V(Math.cos(a) * r, 0, Math.sin(a) * r), V(Math.cos(a) * r * 1.5, h * .4, Math.sin(a) * r * 1.5), V(Math.cos(a) * .1, h * .8, Math.sin(a) * .1), V(Math.cos(a) * .2, h, Math.sin(a) * .2)], w: .006 }); } const g = hairGeo(L, 4), n = i === 0 ? 2600 : 1500, put = field(L, g, hairMat(S.grass, .14), n), M = new THREE.Matrix4(); for (let k = 0; k < n; k++) { const a = srnd() * TAU, r = 2.1 + Math.pow(srnd(), .7) * 24, s = (i === 0 ? 1.15 : .6) * (.6 + srnd() * .9); M.compose(V(Math.cos(a) * r, 0, Math.sin(a) * r), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), srnd() * TAU), V(s, s, s)); put(M, r); } put().forEach(m => { m.receiveShadow = true; P.add(m); });
+    if (i === 0) { const E = []; for (let k = 0; k < 9; k++) { const a = srnd() * TAU, h = .85 + srnd() * .4; E.push({ p: [V(0, 0, 0), V(Math.cos(a) * .03, h * .5, Math.sin(a) * .03), V(Math.cos(a) * .08, h * .9, Math.sin(a) * .08), V(Math.cos(a) * .2, h, Math.sin(a) * .2)], w: .004 }); for (let q = 0; q < 7; q++) { const y = h * (.82 + q * .022); E.push({ p: [V(Math.cos(a) * .07, y, Math.sin(a) * .07), V(Math.cos(a) * .13, y + .07, Math.sin(a) * .13), V(Math.cos(a + .3) * .2, y + .08, Math.sin(a + .3) * .2), V(Math.cos(a + .3) * .28, y + .02, Math.sin(a + .3) * .28)], w: .011, sh: 1.6 }); } } const g2 = hairGeo(E, 4), put = field(E, g2, hairMat('#a99c7c', .2), 230); for (let k = 0; k < 230; k++) { const a = srnd() * TAU, r = 3.6 + Math.pow(srnd(), .7) * 22, s = .8 + srnd() * .5; M.compose(V(Math.cos(a) * r, 0, Math.sin(a) * r), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), srnd() * TAU), V(s, s, s)); if (Math.cos(a) * 0 + Math.sin(a) > .1 && r < 9) continue; put(M, r); } put().forEach(m => P.add(m)); } }
   if (i === 1 || i === 4) { /* 戦場の旗と槍 */ const G = [], F = []; for (let k = 0; k < 34; k++) { const a = -Math.PI / 3.4 + (srnd() - .5) * 3, r = 6 + srnd() * 16, x = Math.cos(a) * r, z = Math.sin(a) * r, l = (srnd() - .5) * .5, f = srnd() < .5; const H = f ? 2.6 : 1.8; G.push(at(new THREE.CylinderGeometry(.015, .018, H, 6), x, H / 2 - .1, z, l * .5, 0, l)); if (f) F.push(at(new THREE.PlaneGeometry(.45, 1.3, 1, 1), x + .24, H - .8, z, l * .5, 0, l)); else G.push(at(new THREE.ConeGeometry(.025, .22, 5), x - Math.sin(l) * H * .5, H - .08, z, l * .5, 0, l)); } P.add(new THREE.Mesh(merge(G), std('yari', { color: '#1a120e', roughness: .8 }))); const m = new THREE.Mesh(merge(F), std('hataB' + i, { color: i === 4 ? '#5a1208' : '#7a1c14', roughness: .9, side: THREE.DoubleSide })); P.add(m); }
   if (S.castle) { const [c, x] = cv(1024, 768); const roof = (cx, y, w, h) => { x.beginPath(); x.moveTo(cx - w * .5 - 34, y + h + 10); x.quadraticCurveTo(cx - w * .42, y + h - 4, cx - w * .32, y); x.lineTo(cx + w * .32, y); x.quadraticCurveTo(cx + w * .42, y + h - 4, cx + w * .5 + 34, y + h + 10); x.fill(); }; x.fillStyle = '#120707'; let y = 150; for (const [w, h] of [[170, 66], [250, 76], [340, 86], [440, 96]]) { roof(512, y, w + 40, 34); x.fillRect(512 - w / 2, y + 30, w, h); x.fillStyle = '#ff9a3a'; for (let k = 0; k < w / 44 - 1; k++) if (srnd() < .75) x.fillRect(512 - w / 2 + 20 + k * 44, y + 54, 17, 20); x.fillStyle = '#120707'; y += h + 22; } x.beginPath(); x.moveTo(262, y); x.lineTo(762, y); x.quadraticCurveTo(790, 700, 860, 768); x.lineTo(164, 768); x.quadraticCurveTo(234, 700, 262, y); x.fill(); x.beginPath(); x.moveTo(480, 122); x.lineTo(500, 150); x.lineTo(524, 150); x.lineTo(544, 122); x.lineTo(536, 154); x.lineTo(488, 154); x.fill(); const m = new THREE.Mesh(new THREE.PlaneGeometry(30, 22.5), new THREE.MeshBasicMaterial({ map: tex(c, true, false), transparent: true, fog: false })); m.position.set(31, 7.6, -34); m.rotation.y = -.74; P.add(m); for (let k = 0; k < 16; k++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotT, color: k % 2 ? '#ff5a10' : '#ff9a30', blending: THREE.AdditiveBlending, transparent: true, opacity: .4, depthWrite: false, fog: false })); const u = -13 + srnd() * 26, b = 6 + srnd() * 9; s.position.set(31 + u * .74, 1 + srnd() * 6, -33.4 + u * .67); s.scale.set(b, b * 1.3, 1); P.add(s); ST.dyn.push(t => { s.material.opacity = .26 + .16 * Math.sin(t * (3 + k % 5) + k * 2); }); } }
   if (S.sakura) { const [c, x] = cv(256, 256); for (let k = 0; k < 420; k++) { const a = srnd() * TAU, r = Math.sqrt(srnd()) * 112; x.fillStyle = ['#ffd3e0', '#ffc0d4', '#fff0f4', '#f79ebc'][k % 4]; x.globalAlpha = .85; x.beginPath(); x.ellipse(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 9, 6, a, 0, TAU); x.fill(); } const pt = tex(c, true, false), pm = new THREE.MeshStandardMaterial({ map: pt, alphaTest: .35, side: THREE.DoubleSide, roughness: 1, emissive: '#ff9dbb', emissiveIntensity: .22, emissiveMap: pt }); for (const [x, z, s] of [[-5.2, -5.4, 1.25], [4.8, -7, 1.4], [-10, -10, 1.6], [10.5, -11, 1.6], [.5, -14, 1.5], [-7.5, 3, 1.2], [8.5, 1.5, 1.2]]) { const T = [], B = [], br = (p, d, l, r, n) => { const e = p.clone().addScaledVector(d, l); T.push(tube([p, p.clone().lerp(e, .5).add(V((srnd() - .5) * l * .2, 0, (srnd() - .5) * l * .2)), e], [r, r * .8, r * .6], 7)); if (n === 0 || n === 1) for (let k = 0; k < (n ? 3 : 6); k++) B.push(at(new THREE.PlaneGeometry(1.5, 1.5), e.x + (srnd() - .5) * 1.3, e.y + (srnd() - .3) * .8, e.z + (srnd() - .5) * 1.3, srnd() * 3, srnd() * 3, srnd() * 3)); if (n) for (let k = 0; k < 3; k++) br(e, d.clone().add(V((srnd() - .5) * 1.7, srnd() * .35, (srnd() - .5) * 1.7)).normalize(), l * .78, r * .6, n - 1); }; br(V(0, 0, 0), V((srnd() - .5) * .3, 1, (srnd() - .5) * .2).normalize(), 1.7, .2, 3); const g = new THREE.Group(); const t = new THREE.Mesh(merge(T), std('miki', { color: '#2e211f', roughness: 1 })), b = new THREE.Mesh(merge(B), pm); g.add(t, b); g.position.set(x, 0, z); g.scale.setScalar(s); P.add(g); } }
@@ -2050,11 +2058,26 @@ $('ogi').addEventListener('pointerdown', e => { e.preventDefault(); ogi(); }); $
 addEventListener('resize', () => { if (G.mode === 'edit') { const y = $('ops').scrollTop; ops(); $('ops').scrollTop = y; frame(CM.what || 'all'); } else if (G.mode === 'title') frame('all'); else if (G.mode === 'kore' && koM) frame(CM.what); });
 document.addEventListener('visibilitychange', () => { if (AC) document.hidden ? AC.suspend() : SV.snd && AC.resume(); last = 0; });
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); toast('3Dの表示が止まりました。ページを開き直してください', 9000); });
-let last = 0, slowN = 0, frames = 0, T0 = 0;
+let last = 0, T0 = 0;
 function tick(dt) { T0 += dt; WIND.uTime.value = T0; const g = G.mode === 'war' || (G.B && G.B.P.gallop && G.B); WIND.uWind.value += ((g ? 2.1 : 1) - WIND.uWind.value) * Math.min(1, dt * 2); if (G.mode === 'war' && W_.on) { warTick(dt); tickParts(dt, T0, W_.dp === 'intro' && W_.st === 'duel' ? 0 : 8); } else if (G.B) { if (CM.auto) CM.to.az = G.mode === 'kore' ? CM.base + Math.sin(T0 * .35) * .3 : -.78 + Math.sin(T0 * .16) * .3; if (!G.act || !actTick(dt)) G.B.update(dt); { const m = G.B.mane || (G.B.mane = G.B.h.group.getObjectByName('mane')); if (m) m.visible = !(G.mode === 'edit' && CM.what === 'face' && CM.d < 2.6); /* 顔を選ぶ間は、かぶるたてがみを隠す */ } armyTick(dt); emitAura(KS ? KS.userData : G.B, dt, !KS && G.B.P.gallop ? 2.2 : 0); if (G.B.P.gallop) gTex.forEach(t => { t.offset.y -= dt * 1.1; }); tickParts(dt, T0, G.B.P.gallop ? 3 : 0); } tickAura(dt); tickDust(dt); for (const f of ST.dyn) f(T0); if (ST.S.bolt && Math.random() < dt * .08) { ST.fl = 1; if (G.mode !== 'boot') noise(120, 40, 1.6, .22, .5, .3, 'lowpass'); } if (ST.fl > 0) { ST.fl = Math.max(0, ST.fl - dt * 1.1); const f = Math.sin(Math.PI * Math.sqrt(1 - ST.fl)); /* 稲光は、点滅させず一度だけふわっと明るくする */ rim.intensity = ST.S.rim[1] * (1 + f * .9); hemi.intensity = ST.S.hemi[0] * (1 + f * .4); } camTick(dt); }
-function loop(t) { requestAnimationFrame(loop); if (G.mode === 'boot' || document.hidden || (window.T && window.T.hold)) return; const ms = last ? t - last : 16; last = t; if (ms < 200 && frames++ > 20) { slowN = ms > 30 ? slowN + 1 : Math.max(0, slowN - .6); if (slowN > 45 && view.q < 3) { view.q++; slowN = 0; frames = 0; bloom.enabled = view.q < 2; if (view.q === 2) { key.shadow.mapSize.set(1024, 1024); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } } resize(); } } tick(Math.min(.05, ms / 1000)); comp.render(); }
-if (/[#&]test/.test(location.hash)) window.T = { G, W_, SV, CM, cam, scene, view, PRESETS, ITEM, ITEMS, POSES, V, THREE, renderer, fix, encode, decode, stats, epithet, build, frame, show, toEdit, toTitle, toFuda, card, snap, enter, nanori, startWar, tapDuel, ogi, finish, rndCfg, tick, setCfg, setScene, MEI, MID, MK, monomi, wearMei, meiOK, equip, kime, sortie, depart, BG, KT, topMei, has, ogOf, ONA, OGS, KOG, OP, FX, tryOgi, AUC, YURAI, toKore, koShow, chooseWar, has, KS: () => KS, render: () => comp.render(), LV, vtext, drawMon, wait, chooseWar, fonts, cv, warOff, keys, comp, bloom, key, ST, rim, hemi, CC };
+/* 重い端末では自動で画質を下げる。下げても速くならなければ（省電力で30コマに抑えられているときなど）元に戻す */
+const GQ = { n: 0, sum: 0, base: 0, off: 0, wait: 20 }, setQ = q => { view.q = q; bloom.enabled = q < 2; const s = q < 2 ? 2048 : 1024; if (key.shadow.mapSize.x !== s) { key.shadow.mapSize.set(s, s); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } } renderer.shadowMap.needsUpdate = true; resize(); };
+const keepQ = () => { try { localStorage.setItem('warekoso_q', view.q + ',' + Date.now()); } catch (e) {} };
+try { const [q, d] = (localStorage.getItem('warekoso_q') || '').split(',').map(Number); if (q > 0 && q < 4 && Date.now() - d < 2592e5) setQ(q); } catch (e) {}
+function gauge(ms) {
+  if (ms > 200) return; if (GQ.mode !== G.mode) { GQ.mode = G.mode; GQ.base = GQ.n = GQ.sum = 0; GQ.wait = 20; } if (GQ.wait > 0) { GQ.wait--; return; }
+  GQ.sum += ms; if (++GQ.n < 40) return; const a = GQ.sum / GQ.n; GQ.n = GQ.sum = 0;
+  if (GQ.base) { const b = GQ.base; GQ.base = 0; if (a > b * .92) { setQ(GQ.from); GQ.off = b * 1.25; GQ.wait = 20; return; } keepQ(); }
+  if (a > Math.max(21, GQ.off) && view.q < 3) { GQ.base = a; GQ.from = view.q; setQ(view.q === 0 && devicePixelRatio <= 1.5 ? 2 : view.q + 1); GQ.wait = 12; }
+}
+/* 影：止まって眺めているあいだは、2コマに1回だけ描き直す */
+let shN = 0; const calm = () => G.mode !== 'war' && !G.act && !(G.B && G.B.P.gallop);
+function draw() { const s = renderer.shadowMap; if (calm() && ++shN % 2) { s.autoUpdate = false; comp.render(); s.autoUpdate = true; } else comp.render(); }
+function loop(t) { requestAnimationFrame(loop); if (G.mode === 'boot' || document.hidden || (window.T && window.T.hold)) return; const ms = last ? t - last : 16; last = t; gauge(ms); tick(Math.min(.05, ms / 1000)); draw(); }
+if (/[#&]test/.test(location.hash)) window.T = { G, gauge, GQ, setQ, draw, calm, W_, SV, CM, cam, scene, view, PRESETS, ITEM, ITEMS, POSES, V, THREE, renderer, fix, encode, decode, stats, epithet, build, frame, show, toEdit, toTitle, toFuda, card, snap, enter, nanori, startWar, tapDuel, ogi, finish, rndCfg, tick, setCfg, setScene, MEI, MID, MK, monomi, wearMei, meiOK, equip, kime, sortie, depart, BG, KT, topMei, has, ogOf, ONA, OGS, KOG, OP, FX, tryOgi, AUC, YURAI, toKore, koShow, chooseWar, has, KS: () => KS, render: () => comp.render(), LV, vtext, drawMon, wait, chooseWar, fonts, cv, warOff, keys, comp, bloom, key, ST, rim, hemi, CC };
+/* 描く準備を先にまとめて頼む。並行して用意できる端末では、固まる時間が短くなる */
+async function warm() { try { renderer.setRenderTarget(comp.renderTarget1); const p = renderer.compileAsync(scene, cam); renderer.setRenderTarget(null); await Promise.race([p, wait(6000)]); } catch (e) { renderer.setRenderTarget(null); } }
 resize();
-await (async () => { const m = /[#&]b=([^&]+)/.exec(location.hash); G.guest = m ? decode(m[1]) : null; if (m && !G.guest) setTimeout(() => toast('武将のURLが読み取れませんでした', 4000), 800); const c = fix(G.guest || SV.c || PRESETS[1].c); await wait(30); await fonts(c); toTitle(); CM.t.copy(CM.to.t); Object.assign(CM, { az: CM.to.az - .5, el: CM.to.el, d: CM.to.d * 1.15 }); tick(.016); comp.render(); await wait(20); $('boot').classList.add('off'); if (G.guest) track('warekoso_guest'); })();
+await (async () => { const m = /[#&]b=([^&]+)/.exec(location.hash); G.guest = m ? decode(m[1]) : null; if (m && !G.guest) setTimeout(() => toast('武将のURLが読み取れませんでした', 4000), 800); const c = fix(G.guest || SV.c || PRESETS[1].c); await wait(30); await fonts(c); toTitle(); CM.t.copy(CM.to.t); Object.assign(CM, { az: CM.to.az - .5, el: CM.to.el, d: CM.to.d * 1.15 }); tick(.016); await warm(); comp.render(); await wait(20); $('boot').classList.add('off'); if (G.guest) track('warekoso_guest'); })();
 requestAnimationFrame(loop);
 </script></body></html>
