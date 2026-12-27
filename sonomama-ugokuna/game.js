@@ -17,7 +17,7 @@
     const fx = {
       tick: () => tone(1500, 1400, .04, .16, 'square'), hurry: () => tone(2100, 2000, .06, .22, 'square'), touch: () => { tone(320, 520, .1, .25, 'triangle'); hiss(1800, .06, .2); }, cut: () => { hiss(5200, .16, .5, 2); tone(900, 300, .1, .15); }, pick: () => tone(700, 760, .05, .12, 'triangle'), no: () => tone(190, 150, .14, .2, 'square'),
       stop: () => { tone(900, 40, .9, .5); hiss(3000, .7, .4, .5); tone(2600, 2590, 1.3, .06); }, go: () => { tone(45, 420, .32, .5); tone(110, 38, .7, .7, 'sine', .3); hiss(700, .5, .5, .4, 'lowpass', .3); },
-      hit: () => { tone(170, 45, .2, .9); hiss(900, .12, .8, .6); }, glass: () => { for (let i = 0; i < 5; i++) tone(2200 + Math.random() * 2600, 1800, .22, .1, 'triangle', i * .025); hiss(6000, .3, .5, .6, 'highpass'); }, splash: () => { hiss(1400, .6, .8, .4); hiss(4200, .45, .4, .5); tone(260, 60, .25, .3); }, stab: () => { hiss(4000, .07, .5, 3); tone(1200, 500, .07, .2); }, gong: () => { tone(620, 600, .5, .3, 'triangle'); tone(1490, 1470, .35, .15); }, crash: () => { tone(90, 28, .7, 1); hiss(400, .5, 1, .4, 'lowpass'); hiss(2600, .4, .4, .5); }, thud: () => { tone(100, 40, .16, .5); hiss(300, .1, .4, .5, 'lowpass'); }, end: () => { tone(523, 523, .5, .2, 'triangle'); tone(784, 784, .7, .2, 'triangle', .12); }, bad: () => { tone(220, 208, .4, .2, 'triangle'); tone(165, 150, .7, .2, 'triangle', .2); },
+      hit: () => { tone(170, 45, .2, .9); hiss(900, .12, .8, .6); }, glass: () => { for (let i = 0; i < 5; i++) tone(2200 + Math.random() * 2600, 1800, .22, .1, 'triangle', i * .025); hiss(6000, .3, .5, .6, 'highpass'); }, splash: () => { hiss(1400, .6, .8, .4); hiss(4200, .45, .4, .5); tone(260, 60, .25, .3); }, jab: () => { tone(150 + Math.random() * 60, 60, .08, .5); hiss(1100, .05, .45, .7); }, stab: () => { hiss(4000, .07, .5, 3); tone(1200, 500, .07, .2); }, gong: () => { tone(620, 600, .5, .3, 'triangle'); tone(1490, 1470, .35, .15); }, crash: () => { tone(90, 28, .7, 1); hiss(400, .5, 1, .4, 'lowpass'); hiss(2600, .4, .4, .5); }, thud: () => { tone(100, 40, .16, .5); hiss(300, .1, .4, .5, 'lowpass'); }, end: () => { tone(523, 523, .5, .2, 'triangle'); tone(784, 784, .7, .2, 'triangle', .12); }, bad: () => { tone(220, 208, .4, .2, 'triangle'); tone(165, 150, .7, .2, 'triangle', .2); },
     };
     return { init, play: n => fx[n] && fx[n](), amb(r, d) { if (!ac) return; room.gain.setTargetAtTime(r, ac.currentTime, .03); drone.gain.setTargetAtTime(d, ac.currentTime, .1); }, toggle() { on = !on; if (ac) out.gain.value = on ? .7 : 0; return on; } };
   })();
@@ -41,7 +41,7 @@
   function stageProps(st) { for (const q of props) { const p = st.P.find(p => p.id === q.id); putProp(q, p.x, p.z, p.a + q.off); q.spin.rotation.set(0, 0, 0); q.streak.visible = true; } }
   const setLantern = (y, cut) => { lan.root.visible = !!orig.F[0]; if (!orig.F[0]) return; lan.root.position.set(orig.F[0].x, 0, orig.F[0].z); lan.g.position.y = y; lan.g.rotation.z = 0; lan.rope.visible = !cut; lan.rope.position.y = 5.2; };
   function frozen(k = 1) { // 止まっている間の配置
-    for (const e of G.stage.E) { const c = ppl[e.id]; place(c, e.x, e.z, c.va ?? e.a); A.pose(c, baseOf(e), k); c.mood('angry'); } stageProps(G.stage); for (const q of props) { const v = q.va; if (v !== undefined) { const p = find(q.id); putProp(q, p.x, p.z, v + q.off); } } setLantern(3.1, orig.F[0] && G.stage.F[0].cut);
+    for (const e of G.stage.E) { const c = ppl[e.id]; if (e.beat !== undefined || G.cur && G.cur.beat && G.cur.id === e.id && G.cur.at) { const q = e.beat ?? G.cur.a; place(c, e.x, e.z, q + PI, k); A.pose(c, 'beaten', k); c.mood('ko'); if (e.beat === undefined) { const j = Math.sin(G.cur.at * 47) * .1; c.J.root.position.x += Math.cos(q) * j; c.J.root.position.z += Math.sin(q) * j; c.J.b.rotation.z += j; } continue; } place(c, e.x, e.z, c.va ?? e.a); A.pose(c, baseOf(e), k); c.mood('angry'); } stageProps(G.stage); for (const q of props) { const v = q.va; if (v !== undefined) { const p = find(q.id); putProp(q, p.x, p.z, v + q.off); } } setLantern(3.1, orig.F[0] && G.stage.F[0].cut);
   }
   function before(t) { // 止まる前（t<=0）。防犯カメラの冒頭にも使う
     for (const q of props) { const p = orig.P.find(p => p.id === q.id), th = orig.E.find(e => e.id === p.by), max = Math.hypot(p.x - th.x, p.z - th.z) - .5, d = Math.min(-t * p.v, max), held = d >= max; putProp(q, p.x - Math.cos(p.a) * d, p.z - Math.sin(p.a) * d, p.a + (held ? 0 : q.off)); q.streak.visible = !held; q.spin.rotation.set(0, 0, 0); const c = ppl[th.id]; place(c, th.x, th.z, th.a); A.pose(c, held ? 'throw0' : 'throw1', held ? 1 : .45); }
@@ -52,7 +52,8 @@
   function during(sim) { // 動き出したあと
     for (const e of sim.E) {
       const c = ppl[e.id]; if (sim.down(e)) { fallen(c, e, sim.t); continue; } place(c, e.x, e.z, e.a); const q = e.go / (e.atk || 1), age = sim.t - e.t0;
-      if (e.st === 'wind') A.pose(c, BASE[e.id], .5);
+      if (e.st === 'stun') { place(c, e.x, e.z, e.beat + PI); A.pose(c, 'beaten', .5); c.mood('ko'); }
+      else if (e.st === 'wind') A.pose(c, BASE[e.id], .5);
       else if (e.st === 'lunge') { A.pose(c, e.id === 'punch' ? (q > .35 ? 'punch1' : 'punch0') : e.id === 'chair' ? (q > .5 ? 'chair1' : 'chair0') : 'kick', .5); if (e.id === 'kick') { c.J.b.position.y = .62 + (c.p.y = .62 - .3 * q * q); } }
       else if (e.st === 'after') A.pose(c, age < .3 ? (e.id === 'punch' ? 'punch1' : e.id === 'chair' ? 'chair1' : 'kick') : 'dazed', .2);
       else A.pose(c, e.id === 'boss' || e.base ? baseOf(e) : sim.t < .5 ? 'throw1' : 'guard', .15);
@@ -101,6 +102,7 @@
       if (e.type === 'wall' && e.p !== 'skewer') { b(10, smOf(e.p)[2], 3, .07, 1.2); snd.play(smOf(e.p)[1]); }
       if (e.type === 'bounce') { b(5, '#ffe9b8', 3, .05, 1.2); snd.play('gong'); say('カンッ', 'd'); }
       if (e.type === 'blow') { snd.play('hit'); b(12, ['#fff', '#ffcf3f'], 5, .08, 1.1); say(e.cross ? 'クロスカウンター' : 'ドゴッ', 'r'); G.shake = 1; }
+      if (e.type === 'fist') { snd.play('hit'); b(18, ['#fff', '#ffcf3f', '#ff5a48'], 6, .09, 1); say('ボコォッ', 'r'); G.shake = 1; }
       if (e.type === 'bump') { snd.play('hit'); say('ゴツン'); }
       if (e.type === 'miss') { snd.play('thud'); say('スカッ', 'd'); }
       if (e.type === 'guard') { snd.play('thud'); say('効かぬ', 'd'); }
@@ -124,19 +126,20 @@
     if (skipIntro) { frozen(); setDebris(0); flash(); snd.play('stop'); wave(1, G.hero.x, G.hero.z); plan(); } else { mode('intro'); show('hud', false); U.uStop.value = 0; U.uR.value = 30; G.wave = 0; snd.amb(.05, 0); cap(TXT[orig.n].intro, 1.5); }
   }
   function mode(m) { const tv = G.mode === 'cctv' || m === 'cctv'; G.mode = m; G.t = 0; if (tv) { cv.classList.toggle('tv', m === 'cctv'); resize(); } }
-  function plan() { mode('plan'); ppl.hero.mood('calm'); show('hud', true); show('foot', true); show('go', false); snd.amb(0, .07); if (orig.guide) guide(); else hint('赤い線は自分に当たる。人の向きも、ドラッグで変えられる'); }
-  function command(c) { if (G.mode === 'plan') { mode('act'); G.lastS = 10; if (!orig.guide) { hint('物も人も、ドラッグした方へ向きが変わる'); show('go', true); } } if (G.mode !== 'act') return; if (!c.walk) G.cmds = G.cmds.filter(q => q.id !== c.id); G.cmds = G.cmds.filter(q => !q.walk); G.cmds.push(c); }
+  function plan() { mode('plan'); ppl.hero.mood('calm'); show('hud', true); show('foot', true); show('go', false); snd.amb(0, .07); if (orig.guide) guide(); else hint('ドラッグで向きを変える。敵をタップすると直接殴れるが、一人に3秒かかる'); }
+  function command(c) { if (G.mode === 'plan') { mode('act'); G.lastS = 10; if (!orig.guide) { hint('ドラッグで向きを変える、タップで殴る'); show('go', true); } } if (G.mode !== 'act') return; if (!c.walk) G.cmds = G.cmds.filter(q => q.id !== c.id); G.cmds = G.cmds.filter(q => !q.walk); G.cmds.push(c); }
   // ステージごとの文句。task は、その物・人を触る番になったときの案内
   const TXT = {
     1: { intro: '石が、二つ飛んでくる。', hour: 17, cam: 'CAM 07　河川監視', seen: '川の監視カメラには、こう映っていた', go: 'まず石のそばへ。石をタップ', task: { stoneA: '石を、投げた相手の方へドラッグ', stoneB: '石を、投げた相手の方へドラッグ' }, next: 'もう一つの石も投げ返す。ドラッグすれば勝手に走る', ready: '動けるのは合計10秒まで。準備ができたら時間を動かす', away: 'そこは危ない。床をタップして、少し離れる',
       win: ['投げ返すのは得意な人', '石を二つ返しただけで、後ろの一人まで倒れた。', '次は学校の屋上。今度は、人の向きを変える。'], tip: '' },
     2: { intro: '二人同時に、殴りかかってくる。', hour: 12, cam: 'CAM 04　屋上', seen: '学校の防犯カメラには、こう映っていた', task: { punch: '人の向きも変えられる。金髪を、アロハの方へドラッグ', kick: 'アロハも、金髪の方へ。向かい合えば相打ちになる' }, ready: '安全な場所に立てた。時間を動かす', away: 'ここにいると、吹っ飛んだ人に当たる。床をタップして離れる',
-      win: ['もう、こつはつかんだ人', '誰も殴っていないのに、四人とも倒れた。', '次は居酒屋で7人。ここからは案内なし。'], tip: '金髪とアロハを向かい合わせて、自分は線の先から離れる。' },
-    3: { intro: '全員、こっちに来る。', hour: 22, cam: 'CAM 02　座敷', seen: '店の防犯カメラには、こう映っていた', tip: '投げ返すだけでは足りない。人の向きも変えられる。' },
+      win: ['もう、こつはつかんだ人', '誰も殴っていないのに、四人とも倒れた。', '次は居酒屋で7人。直接殴ってもいいが、一人に3秒かかる。'], tip: '金髪とアロハを向かい合わせて、自分は線の先から離れる。' },
+    3: { intro: '全員、こっちに来る。', hour: 22, cam: 'CAM 02　座敷', seen: '店の防犯カメラには、こう映っていた', tip: '投げ返すだけでは足りない。向きを変えるか、直接殴るか。' },
   }, MISS = '外れそう。矢印を相手に合わせて、もう一度';
   // 練習の案内。いまの配置から次にやることを決めるので、順番を間違えても戻ってこられる
   function guide() {
-    const st = G.stage, x = TXT[orig.n]; st.hero = { x: G.hero.x, z: G.hero.z }; const bad = st.tasks.filter(t => { const o = find(t.id); return !S.trace(st, o, o.a).hits.includes(t.to); }), t = bad[0], o = t && find(t.id); let n, s;
+    const st = G.stage, x = TXT[orig.n]; st.hero = { x: G.hero.x, z: G.hero.z };
+    if (st.E.some(e => e.beat !== undefined)) { const win = new S.Sim(st).run().clear; G.coach = null; show('go', true); $('go').classList.toggle('call', win); if (G.step !== 'free' + win) { G.step = 'free' + win; hint(win ? '準備完了。時間を動かす' : '殴った相手は、時間が動くと吹っ飛ぶ。残りも片づける'); } return; } const bad = st.tasks.filter(t => { const o = find(t.id); return !S.trace(st, o, o.a).hits.includes(t.to); }), t = bad[0], o = t && find(t.id); let n, s;
     if (!t) { n = new S.Sim(st).run().clear ? 'ready' : 'away'; s = x[n]; } else if (G.used.has(t.id)) { n = 'miss' + t.id; s = MISS; } else if (x.next && bad.length < st.tasks.length) { n = 'next'; s = x.next; } else if (x.go && Math.hypot(o.x - G.hero.x, o.z - G.hero.z) > 1) { n = 'go'; s = x.go; } else { n = t.id; s = x.task[t.id]; }
     const h = o && (o.hp ? .8 : 1.15); G.coach = n === 'ready' ? null : n === 'away' ? { tap: 1, x: st.safe.x, y: 0, z: st.safe.z } : n === 'go' ? { tap: 1, x: o.x, y: h, z: o.z } : { x: o.x, y: h, z: o.z, to: find(t.to) };
     const ready = n === 'ready'; show('go', ready || orig.n > 1 && G.mode === 'act'); $('go').classList.toggle('call', ready); if (n === G.step) return; if (G.step && !n.startsWith('miss')) snd.play('pick'); G.step = n; hint(s);
@@ -151,11 +154,11 @@
     const o = G.out; mode('result'); U.uStop.value = 0; U.uR.value = 30; for (const i of ['tv', 'skip', 'count']) show(i, false); cap(''); if (!G.sim.done) { G.sim.run(); } for (let i = 0; i < 40; i++) during(G.sim); show('res', true); snd.amb(.02, 0); snd.play(o.clear ? 'end' : 'bad');
     $('of').textContent = `／${orig.E.length}人`; const lesson = orig.guide && o.clear; show('next', lesson); $('again').className = lesson ? 'sub' : 'big'; if (lesson) { G.open = Math.max(G.open, orig.n + 1); try { localStorage.setItem('sonomama-ugokuna-open', G.open); } catch (e) { } }
     $('rn').textContent = o.n; const sec = o.spent.toFixed(1), left = o.left.join('と');
-    $('rt').textContent = o.hit ? `${o.fly ? '飛んできた' + orig.E.find(e => e.id === o.hit).name : HIT[o.hit]}を忘れていた人` : o.clear ? (o.hands <= 3 ? '指三本の達人' : o.hands === 4 ? '無駄のない仕事人' : o.hands <= 6 ? '10秒あれば十分な人' : 'まめな働き者') : o.left.length === 1 ? 'あと一人が遠い人' : o.n >= orig.E.length / 2 ? '詰めの甘い人' : 'ただ散歩した人';
+    $('rt').textContent = o.hit ? `${o.fly ? '飛んできた' + orig.E.find(e => e.id === o.hit).name : HIT[o.hit]}を忘れていた人` : o.clear ? (o.hands <= 2 ? '二手で済ませた達人' : o.hands <= 4 ? '無駄のない仕事人' : o.hands <= 6 ? '10秒あれば十分な人' : 'まめな働き者') : o.left.length === 1 ? 'あと一人が遠い人' : o.n >= orig.E.length / 2 ? '詰めの甘い人' : 'ただ散歩した人';
     $('rs').textContent = o.hit ? `${o.n}人倒したけれど、自分も倒れた。` : o.clear ? `触った回数 ${o.hands}回、使った時間 ${sec}秒。` : `${left}が残った。このあと、ふつうに殴られた。`;
     if (lesson) { ['rt', 'rs', 'rb'].forEach((k, i) => { $(k).textContent = TXT[orig.n].win[i]; }); return; }
     if (o.clear && (!G.best || o.hands < G.best)) { G.best = o.hands; try { localStorage.setItem('sonomama-ugokuna-best', G.best); } catch (e) { } }
-    $('rb').textContent = o.clear ? (o.hands > 3 ? `自己最少 ${G.best}回。この店は、3回触るだけでも片づく。` : '最少記録。これ以上は減らせないはず。') : o.fly ? '人が吹っ飛ぶ先には、立たない。' : o.hit ? '時間を動かす前に、赤い線から離れておく。' : (!orig.guide && G.best ? `自己最少 ${G.best}回` : TXT[orig.n].tip);
+    $('rb').textContent = o.clear ? (o.hands > 2 ? `自己最少 ${G.best}回。この店は、2回触るだけでも片づく。` : '最少記録。これ以上は減らせないはず。') : o.fly ? '人が吹っ飛ぶ先には、立たない。' : o.hit ? '時間を動かす前に、赤い線から離れておく。' : (!orig.guide && G.best ? `自己最少 ${G.best}回` : TXT[orig.n].tip);
   }
 
   function step(dt) {
@@ -182,12 +185,17 @@
   }
   function act(dt) {
     const idle = !G.cur && !G.cmds.length; if (orig.guide && idle) guide(); if (!orig.guide || !idle) G.time = Math.max(0, G.time - dt); /* 練習中は、動いている間だけ減る */ $('time').textContent = G.time.toFixed(1); const s = Math.ceil(G.time); if (s !== G.lastS) { G.lastS = s; snd.play(s <= 3 ? 'hurry' : 'tick'); if (s <= 3) $('time').className = 'low'; }
-    const h = G.hero, c = ppl.hero; if (!G.cur && G.cmds.length) { G.cur = G.cmds.shift(); G.cur.at = 0; const o = G.cur.walk ? null : find(G.cur.id); G.cur.to = o ? S.standFor(o, G.cur.a, h) : G.cur.walk; if (o) G.cur.from = o.a; }
+    const h = G.hero, c = ppl.hero; if (!G.cur && G.cmds.length) { G.cur = G.cmds.shift(); G.cur.at = 0; const o = G.cur.walk ? null : find(G.cur.id); if (G.cur.beat) { G.cur.to = S.beatStand(o, h); G.cur.a = G.cur.to.a; } else G.cur.to = o ? S.standFor(o, G.cur.a, h) : G.cur.walk; if (o) G.cur.from = o.a; }
     const q = G.cur;
     if (q) {
       const dx = q.to.x - h.x, dz = q.to.z - h.z, d = Math.hypot(dx, dz), mv = S.SPEED * dt;
       if (d > .02 && !q.at) { const k = Math.min(1, mv / d); h.x += dx * k; h.z += dz * k; h.a = Math.atan2(dz, dx); G.run = (G.run || 0) + dt * 17; place(c, h.x, h.z, h.a, .35); A.pose(c, A.runPose(G.run), .5); if (q.walk && k === 1) G.cur = null; }
       else if (q.walk) G.cur = null;
+      else if (q.beat) { // 殴る。だんだん速くなり、最後に大きく1発
+        const o = find(q.id), all = S.beatTime(o), was = q.ph || 0; if (!q.at) pop(`${all}秒かかる`, o.x, o.z, 'd', 2.1); q.at += dt; const k = clamp(q.at / all, 0, 1); q.ph = was + dt * (15 + 22 * k); place(c, h.x, h.z, q.a, .5); A.pose(c, A.rushPose(q.ph), .7); ppl[o.id].keep.value = Math.max(ppl[o.id].keep.value, Math.min(1, k * 3));
+        if (Math.floor(q.ph / PI) !== Math.floor(was / PI)) { q.n = (q.n || 0) + 1; snd.play('jab'); G.shake = Math.max(G.shake || 0, .38); const m = .5 + (q.n % 3) * .3; fx.burst(o.x - Math.cos(q.a) * .3, m + .3, o.z - Math.sin(q.a) * .3, 3, ['#fff', '#ffcf3f'], 2.4, .06); if (q.n % 4 === 3) pop(['ドカ', 'バキ', 'ボコ', 'ベシ'][(q.n >> 2) % 4], o.x + (q.n % 8 < 4 ? -.5 : .5), o.z, '', 1.2 + (q.n % 3) * .3); }
+        if (k >= 1) { o.beat = q.a; ppl[o.id].keep.value = 1; G.used.add('beat-' + o.id); $('hn').textContent = G.used.size; snd.play('hit'); G.shake = .8; fx.burst(o.x, 1, o.z, 16, ['#fff', '#ffcf3f'], 4, .08); G.cur = null; }
+      }
       else { // 触っているところ
         const o = find(q.id), cut = 'cut' in o; if (!q.at) G.cur.p0 = 1; q.at += dt; const k = clamp(q.at / S.ACT, 0, 1); h.a = cut ? Math.atan2(o.z - h.z, o.x - h.x) : q.a; place(c, h.x, h.z, h.a, .5); A.pose(c, cut ? 'cut' : 'push', .4);
         const vis = cut ? [lan] : o.hp ? [ppl[o.id]] : props.filter(p => p.id === o.id); for (const v of vis) { v.keep.value = Math.max(v.keep.value, k); if (!cut) v.va = near(q.from, q.a, ease(k)); }
@@ -203,26 +211,28 @@
   const fan = (o, a) => o.fan ? [a - o.fan, a, a + o.fan] : [a];
   function drawLines() {
     const st = G.stage; st.hero = { x: G.hero.x, z: G.hero.z }; const wait = {}; for (const c of G.cmds.concat(G.cur || [])) if (c.id) wait[c.id] = c;
-    for (const o of st.P.concat(st.E.filter(e => e.atk))) { const w = wait[o.id], a = w ? w.a : o.a; fan(o, a).forEach((b, i) => { const t = S.trace(st, o, b), bad = t.hits.includes('hero') && !w; lines[o.id][i].set(t.seg, bad ? '#ff2a12' : w || G.used.has(o.id) ? '#ffc23a' : '#ffffff', G.drag && G.drag.o === o ? .15 : bad ? .95 : w || G.used.has(o.id) ? .85 : .35, o.atk ? .2 : .09); }); }
+    for (const o of st.E) { const w = wait[o.id], a = o.beat ?? (w && w.beat ? (w.to ? w.a : Math.atan2(o.z - G.hero.z, o.x - G.hero.x)) : undefined); if (a === undefined) { if (!o.atk) lines[o.id][0].hide(); continue; } lines[o.id][0].set([[o.x + Math.cos(a) * .4, o.z + Math.sin(a) * .4], [clamp(o.x + Math.cos(a) * 2.6, -S.RX, S.RX), clamp(o.z + Math.sin(a) * 2.6, -S.RZ, S.RZ)]], '#ff8a2a', .95, .24); }
+    for (const o of st.P.concat(st.E.filter(e => e.atk && e.beat === undefined && !(wait[e.id] && wait[e.id].beat)))) { const w = wait[o.id], a = w ? w.a : o.a; fan(o, a).forEach((b, i) => { const t = S.trace(st, o, b), bad = t.hits.includes('hero') && !w; lines[o.id][i].set(t.seg, bad ? '#ff2a12' : w || G.used.has(o.id) ? '#ffc23a' : '#ffffff', G.drag && G.drag.o === o ? .15 : bad ? .95 : w || G.used.has(o.id) ? .85 : .35, o.atk ? .2 : .09); }); }
     const f = st.F[0]; ringF.visible = !!f; if (f) { ringF.position.set(f.x, .03, f.z); ringF.material.opacity = f.cut || wait.lantern ? .95 : .4; ringF.material.color.copy(A.lin(f.cut || wait.lantern ? '#ffc23a' : '#ffffff')); }
     aimLine.forEach(l => l.hide()); rings.forEach(r => { r.visible = false; }); const d = G.drag; ringSel.visible = !!(d && d.o); if (d && d.o) { ringSel.position.set(d.o.x, .04, d.o.z); if (d.a !== undefined) { let n = 0; fan(d.o, d.a).forEach((b, i) => { const t = S.trace(st, d.o, b); aimLine[i].set(t.seg, '#ffd84a', 1, d.o.atk ? .26 : .13, .05); for (const id of t.hits) { const e = st.E.find(e => e.id === id); if (e && rings[n]) { rings[n].visible = true; rings[n].position.set(e.x, .05, e.z); rings[n++].scale.setScalar((e.r || S.R) / S.R); } } }); } }
   }
   function ui() {
     const play = G.mode === 'plan' || G.mode === 'act', idle = !G.cur && !G.cmds.length, on = !!orig.guide && play && idle && !G.drag && !!G.coach, s = G.coach, tap = on && s.tap; show('coach', on); ringTap.visible = !!tap; if (ringTap.visible) { ringTap.position.set(s.x, .04, s.z); ringTap.scale.setScalar(.75 + .25 * Math.sin(G.t * 6)); } if (on) { const k = ease((G.t % 1.7) / 1.1), a = tap ? toS(s.x + .5, s.y, s.z + .6) : toS(s.x, s.y, s.z), b = tap ? toS(s.x, s.y, s.z) : toS(s.to.x, .9, s.to.z); $('coach').style.transform = `translate(${mix(a.x, b.x, k)}px,${mix(a.y, b.y, k)}px)`; $('coach').style.opacity = G.t % 1.7 > 1.4 ? 0 : 1; }
+    const tb = G.stage && !orig.guide && G.mode === 'plan' && !G.drag; show('tapB', tb); if (tb) { const e = orig.E.find(e => e.id === 'thSkw'), q = toS(e.x, 0, e.z), w = $('tapB').offsetWidth; $('tapB').style.transform = `translate(${clamp(q.x - w / 2, 6, W - w - 6)}px,${q.y + 8}px)`; }
     const l = play && !!orig.F[0] && !G.stage.F[0].cut && !G.cmds.concat(G.cur || []).some(c => c.id === 'lantern'); show('tapL', l); if (l) { const q = toS(orig.F[0].x, 3.1, orig.F[0].z), w = $('tapL').offsetWidth; $('tapL').style.transform = `translate(${clamp(q.x - w / 2, 6, W - w - 6)}px,${q.y - 14}px)`; }
   }
 
   /* ---- 操作：押した物から指の方へ向ける。床はそこへ歩く ---- */
   function pick(x, y) {
     let best = null, bd = 46; const c = (o, h, bias, no) => { const q = toS(o.x, h, o.z), d = Math.hypot(q.x - x, q.y - y) + bias; if (d < bd) { bd = d; best = { o, h, no }; } };
-    for (const p of G.stage.P) c(p, 1.15, -8); for (const e of G.stage.E) { const b = e.id === 'boss' ? 1.1 : .8; c(e, b, e.atk ? 0 : 6, orig.guide && !orig.tasks.some(t => t.id === e.id) ? `${e.name}は、触らなくていい` : e.atk ? '' : e.id === 'boss' ? '親分は重くて動かない。上のちょうちんなら…' : `${e.name}はもう投げ終わっている。触っても何も起きない`); } const f = G.stage.F[0]; if (f && !f.cut) { c(f, 3.1, -14); c(f, 2.6, -6); } return best;
+    for (const p of G.stage.P) c(p, 1.15, -8); for (const e of G.stage.E) { const b = e.id === 'boss' ? 1.1 : .8; c(e, b, e.atk ? 0 : 6, e.beat !== undefined ? `${e.name}は、もう十分に殴った` : ''); } const f = G.stage.F[0]; if (f && !f.cut) { c(f, 3.1, -14); c(f, 2.6, -6); } return best;
   }
   cv.addEventListener('pointerdown', e => { if (G.mode !== 'plan' && G.mode !== 'act' || G.drag) return; const p = pick(e.clientX, e.clientY); G.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, ...(p && !p.no ? { o: p.o, h: p.h } : { no: p && p.no }) }; if (p && !p.no) snd.play('pick'); try { cv.setPointerCapture(e.pointerId); } catch (_) { } });
-  const aim = e => { const d = G.drag; if (!d.o || 'cut' in d.o) return; if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 16) { d.a = undefined; return; } const w = toW(e.clientX, e.clientY, d.h); if (w) d.a = Math.atan2(w.z - d.o.z, w.x - d.o.x); };
+  const aim = e => { const d = G.drag; if (!d.o || 'cut' in d.o || d.o.hp && !d.o.atk) return; if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 16) { d.a = undefined; return; } const w = toW(e.clientX, e.clientY, d.h); if (w) d.a = Math.atan2(w.z - d.o.z, w.x - d.o.x); };
   cv.addEventListener('pointermove', e => { if (G.drag && G.drag.id === e.pointerId) aim(e); });
   cv.addEventListener('pointerup', e => {
     const d = G.drag; if (!d || d.id !== e.pointerId) return; aim(e); G.drag = null; if (G.mode !== 'plan' && G.mode !== 'act') return; const moved = Math.hypot(e.clientX - d.x, e.clientY - d.y) > 16;
-    if (d.o && 'cut' in d.o) return command({ id: 'lantern', a: 0 }); if (d.o && d.a === undefined) { const o = d.o, sd = G.hero.x < o.x ? -1 : 1; command({ walk: { x: clamp(o.x + sd * .8, -S.RX + .3, S.RX - .3), z: clamp(o.z + .3, -S.RZ + .3, S.RZ - .3) } }); /* 物を隠さないよう横に立つ */ if (!orig.guide) hint('そこから、向けたい方へドラッグ'); return; } if (d.o) return command({ id: d.o.id, a: d.a }); if (d.no && !moved) { snd.play('no'); G.step = ''; if (orig.guide) setTimeout(() => { if (G.mode === 'plan') guide(); }, 1600); return hint(d.no); } if (moved) return;
+    if (d.o && 'cut' in d.o) return command({ id: 'lantern', a: 0 }); if (d.o && d.o.hp && d.a === undefined) { if (moved && !d.o.atk) { snd.play('no'); return hint(`${d.o.name}の向きは変わらない。タップすれば殴れる`); } command({ id: d.o.id, beat: true }); if (!orig.guide) hint(`${d.o.name}を殴る。時間が動くと、反対側へ吹っ飛ぶ`); return; } if (d.o && d.a === undefined) { const o = d.o, sd = G.hero.x < o.x ? -1 : 1; command({ walk: { x: clamp(o.x + sd * .8, -S.RX + .3, S.RX - .3), z: clamp(o.z + .3, -S.RZ + .3, S.RZ - .3) } }); /* 物を隠さないよう横に立つ */ if (!orig.guide) hint('そこから、向けたい方へドラッグ'); return; } if (d.o) return command({ id: d.o.id, a: d.a }); if (d.no && !moved) { snd.play('no'); G.step = ''; if (orig.guide) setTimeout(() => { if (G.mode === 'plan') guide(); }, 1600); return hint(d.no); } if (moved) return;
     const w = toW(e.clientX, e.clientY, 0); if (w && Math.abs(w.x) < S.RX + .3 && Math.abs(w.z) < S.RZ + .3) command({ walk: { x: clamp(w.x, -S.RX + .3, S.RX - .3), z: clamp(w.z, -S.RZ + .3, S.RZ - .3) } });
   });
   cv.addEventListener('pointercancel', () => { G.drag = null; });
@@ -236,7 +246,7 @@
   async function boot() {
     const wait = ms => new Promise(r => setTimeout(r, ms)); try { await Promise.race([Promise.all([document.fonts.load('40px "Reggae One"', '酒大漁'), document.fonts.load('40px "Yusei Magic"', '枝豆生ビール焼き鳥')]), wait(2500)]); } catch (e) { }
     places = { izakaya: { g: A.room(scene) }, river: A.river(scene), roof: A.roof(scene) }; for (const k in places) places[k].bits = A.debris(scene, k); const les = S.stage(1); ppl = {}; for (const id of ['hero', ...orig.E.map(e => e.id)]) { ppl[id] = A.person(id); scene.add(ppl[id].J.root); } allProps = []; for (const p of les.P.concat(orig.P)) for (const o of p.fan ? [-p.fan, 0, p.fan] : [0]) { const q = A.prop(p.kind || p.id); q.id = p.id; q.off = o; scene.add(q.root); allProps.push(q); }
-    lan = A.lantern(); scene.add(lan.root); fx = A.sparks(scene); lines = {}; for (const o of les.P.concat(orig.P, orig.E.filter(e => e.atk))) lines[o.id] = fan(o, 0).map(() => A.ribbon(scene)); aimLine = [0, 1, 2].map(() => A.ribbon(scene)); ringF = A.ring(scene, orig.F[0].r, '#ffffff'); ringTap = A.ring(scene, .55, '#ffd84a', .1); rings = [0, 1, 2, 3, 4, 5].map(() => A.ring(scene, .62, '#ffd84a', .1)); ringSel = A.ring(scene, .5, '#ffffff', .06);
+    lan = A.lantern(); scene.add(lan.root); fx = A.sparks(scene); lines = {}; for (const o of les.P.concat(orig.P, orig.E)) lines[o.id] = fan(o, 0).map(() => A.ribbon(scene)); aimLine = [0, 1, 2].map(() => A.ribbon(scene)); ringF = A.ring(scene, orig.F[0].r, '#ffffff'); ringTap = A.ring(scene, .55, '#ffd84a', .1); rings = [0, 1, 2, 3, 4, 5].map(() => A.ring(scene, .62, '#ffd84a', .1)); ringSel = A.ring(scene, .5, '#ffffff', .06);
     load(3); G.stage = S.clone(orig); resetLook(); hideLines(); mode('title'); step(0); camera(0, true); show('load', false); show('title', true); show('start2', G.open > 1); show('start3', G.open > 2);
     let last = performance.now(); (function loop(n) { requestAnimationFrame(loop); if (G.hold) return; G.dt = clamp((n - last) / 1000, 0, .05); last = n; step(G.dt); render(); })(last);
   }

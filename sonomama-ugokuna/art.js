@@ -121,6 +121,9 @@
     lie: { torso: [0, 0, 0], armL: [-.2, 0, 1.5], armR: [-.1, 0, -1.25], foreL: [-.3, 0, 0], foreR: [-.5, 0, .4], legL: [-.05, 0, .35], legR: [-.5, 0, -.25], shinR: [.9, 0, 0] },
     dazed: { torso: [.35, 0, 0], head: [.35, 0, 0], armL: [-.2, 0, .2], armR: [-.2, 0, -.2], legL: [-.3, 0, .15], shinL: [.35, 0, 0], legR: [.2, 0, -.15], shinR: [.2, 0, 0], y: -.05 },
   };
+  POSE.beaten = { torso: [-.4, 0, .12], head: [-.5, 0, .2], armL: [-.5, 0, .9], armR: [-.3, 0, -1], foreL: [-.7, 0, 0], foreR: [-.6, 0, 0], legL: [-.35, 0, .15], shinL: [.5, 0, 0], legR: [.3, 0, -.15], shinR: [.4, 0, 0], y: -.05 };
+  // 連打。t は殴り始めてからの回転量で、左右の拳が交互に出る
+  const rushPose = t => { const s = Math.sin(t), r = Math.max(0, s), l = Math.max(0, -s); return { y: -.08, torso: [.3, s * .55, 0], head: [-.15, -s * .4, 0], armR: [-1.0 - r * .6, 0, -.25 + r * .3], foreR: [-2.0 + r * 2, 0, 0], armL: [-1.0 - l * .6, 0, .25 - l * .3], foreL: [-2.0 + l * 2, 0, 0], legL: [-.7, 0, .12], shinL: [.7, 0, 0], legR: [.6, 0, -.12], shinR: [.2, 0, 0] }; };
   const KEYS = Object.keys(P0).filter(k => Array.isArray(P0[k])).concat('hold');
   const runPose = t => { const s = Math.sin(t), c = Math.cos(t); return { y: Math.abs(c) * .07, torso: [.32, s * .25, 0], head: [-.2, -s * .2, 0], armL: [s * 1.0, 0, .15], armR: [-s * 1.0, 0, -.15], foreL: [-1.5, 0, 0], foreR: [-1.5, 0, 0], legL: [-s * 1.0, 0, 0], legR: [s * 1.0, 0, 0], shinL: [Math.max(0, .5 - c * 1.0), 0, 0], shinR: [Math.max(0, .5 + c * 1.0), 0, 0] }; };
   // k=1 で即座に、0〜1 で今の姿勢から寄せる
@@ -249,5 +252,5 @@
   }
   const ring = (scene, r, hex, w = .07) => { const o = new T.Mesh(new T.RingGeometry(r - w, r, 44), new T.MeshBasicMaterial({ color: lin(hex), transparent: true, opacity: .8, depthWrite: false })); o.rotation.x = -PI / 2; o.position.y = .03; o.renderOrder = 1; o.visible = false; scene.add(o); return o; };
 
-  window.ART = { U, lin, person, pose, runPose, prop, lantern, room, river, roof, debris, sparks, ribbon, ring };
+  window.ART = { U, lin, person, pose, runPose, rushPose, prop, lantern, room, river, roof, debris, sparks, ribbon, ring };
 })();

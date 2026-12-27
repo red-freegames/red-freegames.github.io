@@ -57,7 +57,7 @@
     constructor(s) {
       s = clone(s); this.t = 0; this.ev = []; this.hit = null; this.done = false;
       this.hero = { ...s.hero, st: 'stand', vx: 0, vz: 0, t0: 0 };
-      this.E = s.E.map(e => ({ ...e, r: e.r || R, st: e.atk ? 'wind' : 'idle', vx: 0, vz: 0, go: 0, t0: 0 }));
+      this.E = s.E.map(e => ({ ...e, r: e.r || R, st: e.beat !== undefined ? 'stun' : e.atk ? 'wind' : 'idle', vx: 0, vz: 0, go: 0, t0: 0 }));
       this.P = [];
       for (const p of s.P) for (const d of p.fan ? [-p.fan, 0, p.fan] : [0])
         this.P.push({ ...p, a: p.a + d, live: true, hits: [], b: p.bounce || 0, off: d });
@@ -78,6 +78,8 @@
     }
     step() {
       this.t += DT; const all = this.E.concat(this.hero); let busy = this.t < .5;
+      // 止まっている間に殴っておいた人：動き出したとたん、溜まった分が一気に効く（beat = 飛ぶ向き）
+      this.E.forEach((e, i) => { if (e.st !== 'stun') return; busy = true; if (this.t < .04 + i * .03) return; e.hp = 1; this.log('fist', { who: e.id, x: e.x, z: e.z }); this.hurt(e, Math.cos(e.beat), Math.sin(e.beat), 7.5, 1, 'fist'); });
       // 飛んでいる物
       for (const p of this.P) {
         if (!p.live) continue; busy = true;
@@ -157,5 +159,9 @@
     else { const k = o.hp ? .8 : .6; x = o.x - Math.cos(a) * k; z = o.z - Math.sin(a) * k; }
     return { x: Math.max(-RX + .3, Math.min(RX - .3, x)), z: Math.max(-RZ + .3, Math.min(RZ - .3, z)) };
   }
-  root.SIM = { DT, RX, RZ, R, stage, clone, Sim, trace, standFor, SPEED: 6, ACT: .42, LIMIT: 10 };
+  // 殴るときは、来た側に立つ。相手はその反対へ飛ぶ
+  function beatStand(o, hero) {
+    const a = Math.atan2(o.z - hero.z, o.x - hero.x), k = (o.r || R) + .42; return { a, x: Math.max(-RX + .3, Math.min(RX - .3, o.x - Math.cos(a) * k)), z: Math.max(-RZ + .3, Math.min(RZ - .3, o.z - Math.sin(a) * k)) };
+  }
+  root.SIM = { DT, RX, RZ, R, stage, clone, Sim, trace, standFor, SPEED: 6, ACT: .42, BEAT: 3, LIMIT: 10, beatStand, beatTime: e => 3 * e.hp };
 })(typeof window === 'undefined' ? globalThis : window);
