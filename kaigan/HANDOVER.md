@@ -145,3 +145,8 @@ node og.js
 
 ## 神々の義眼風（借視眼）
 - 青・水色・白の輪が3本以上で、黒い瞳孔がない眼は `isGigan`（ext.js）が六眼・光る魔眼より先に `l-shakushi` にする。黒い瞳孔（`me.pb`）があれば六眼のまま（輪5本以上は借視眼）。loose.js に見本4つ。
+
+## ヒロアカ
+- 目元の能力13種（`MELD` の「僕のヒーローアカデミア」の節）：tsugite bakugaki heiwa mukasane chimane kouka taiden bunkai kageuma sanyou sennou makimodoshi usagi。前からある6種は l-mekkyaku・n-hanyake・n-gouen・n-aohi・n-gouyoku・n-houkai。
+- どれも「瞳の色＋目元のしるし」で決める。しるしだけの能力（火拳・電気袋など）より先に調べるので、瞳の色を外さないこと。
+- 演出 `ichigeki`（全力の一撃）・`bakuha`（連続爆破）・`usmash`（雲が晴れる）・`zerog`（無重力→解除）は `fx4.js`。
