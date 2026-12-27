@@ -12,7 +12,7 @@ const run=async([nm,w,h,touch])=>{const c=await b.newContext({viewport:{width:w,
   // 広告枠（TOP）：1画面目より下。そこまで送ったら音ボタンは隠れる
   ok(await p.evaluate(async()=>{const t=document.getElementById('title');if(!document.querySelector('#adT ins'))return false;t.scrollTop=9999;await new Promise(r=>setTimeout(r,120));const v=getComputedStyle(document.getElementById('mute')).visibility;t.scrollTop=0;await new Promise(r=>setTimeout(r,120));return v==='hidden'&&getComputedStyle(document.getElementById('mute')).visibility==='visible'}),nm+' TOP広告');
   if(nm==='phone'){// データ
-    const e=await p.evaluate(()=>{const o=[];for(const g of TT.GEN){const c=[0,0,0,0];for(const q of TT.QUIZ[g.k]){c[q[0]]++;if(q.length!==4||new Set(q[2]).size!==4)o.push(q[1])}if(c.join()!=='0,4,8,4')o.push(g.k+c)}const s=new Set(Object.values(TT.QUIZ).flat().map(q=>q[1]));if(s.size!==96)o.push('重複');if(TT.REAL.length!==24)o.push('景色'+TT.REAL.length);for(let i=0;i<=100;i++)if(TT.rankOf(i)<0)o.push('称号'+i);return o});ok(!e.length,'データ '+e);}
+    const e=await p.evaluate(()=>{const o=[];for(const g of TT.GEN){const c=[0,0,0,0];for(const q of TT.QUIZ[g.k]){c[q[0]]++;if(q.length!==4||new Set(q[2]).size!==4)o.push(q[1])}if(c.join()!=='0,5,10,5')o.push(g.k+c)}const s=new Set(Object.values(TT.QUIZ).flat().map(q=>q[1]));if(s.size!==120)o.push('重複');if(TT.REAL.length!==24)o.push('景色'+TT.REAL.length);for(let i=0;i<=100;i++)if(TT.rankOf(i)<0)o.push('称号'+i);return o});ok(!e.length,'データ '+e);}
   // 全問題を表示して、下のパネルに収まるか（問題・正解・はずれの3つの状態）
   await p.click('#go');
   const over=await p.evaluate(()=>{const P=document.getElementById('play'),o=[];const chk=(s,q)=>{const d=P.scrollHeight-P.clientHeight;if(d>1)o.push([s,d,q[1].slice(0,18)]);for(const e of[P,...P.querySelectorAll('.ch,.ans,.fb,.q,.exp')])if(e.scrollWidth>e.clientWidth+1)o.push([s+'横',e.scrollWidth-e.clientWidth,q[1].slice(0,18)])};const G=TT.G;const lg=l=>l.reduce((a,v,i)=>v.length>l[a].length?i:a,0),LR=lg(TT.REAL.map(r=>r.m)),LD=lg(TT.DOPA);/* いちばん長いひと言で確かめる */
@@ -35,8 +35,8 @@ const run=async([nm,w,h,touch])=>{const c=await b.newContext({viewport:{width:w,
   await p.click('#l2');await shot('list');await wide('list');await p.keyboard.press('Escape');ok(!await p.$('#sheet'),'Escで閉じる');
   await p.evaluate(()=>{window.open=()=>null;Object.defineProperty(navigator,'canShare',{value:()=>false,configurable:true})});await p.click('#sh');await p.waitForSelector('#sheet img');await wide('sheet');ok((await p.getAttribute('#sheet a','href')).startsWith('https://x.com/intent/post?text='),'シェアのリンク');await shot('sheet');await p.click('#dc');
   await p.click('#mute');await p.reload();ok(await p.textContent('#mute')==='音 OFF'&&await p.evaluate(()=>TT.DB.lo===0&&TT.DB.hi===100&&TT.DB.n===3),nm+' 保存');
-  // 4回目まで、同じ問題が出ない
-  if(nm==='phone')ok(await p.evaluate(()=>{TT.DB.seen={};const s=new Set();let n=0;for(let r=0;r<4;r++){TT.newRun();for(let i=0;i<24;i++){TT.G.i=i;TT.ask();const q=TT.G.qs[i];s.add(q.g+q.i);n++}}const a=s.size;TT.newRun();return a===96&&TT.G.qs.length===24&&new Set(TT.G.qs.map(q=>q.g+q.i)).size===24}),'4回で96問');
+  // 5回目まで、同じ問題が出ない
+  if(nm==='phone')ok(await p.evaluate(()=>{TT.DB.seen={};const s=new Set();let n=0;for(let r=0;r<5;r++){TT.newRun();for(let i=0;i<24;i++){TT.G.i=i;TT.ask();const q=TT.G.qs[i];s.add(q.g+q.i);n++}}const a=s.size;TT.newRun();return a===120&&TT.G.qs.length===24&&new Set(TT.G.qs.map(q=>q.g+q.i)).size===24}),'5回で120問');
   // キーボード
   if(nm==='pc'){await p.evaluate(()=>TT.show('title'));await p.focus('#go');await p.keyboard.press('Enter');await p.keyboard.press('5');ok(await p.evaluate(()=>TT.G.st==='fb'&&TT.G.idk===1),'5で知らない');await p.keyboard.press('Enter');ok(await p.evaluate(()=>TT.G.i===1&&TT.G.st==='ask'),'Enterで次へ');await p.click('#home');ok(await p.isVisible('#go'),'HOME')}
   await c.close()};
