@@ -44,6 +44,11 @@ const ok = (c, m) => { if (!c) { bad++; console.log('NG', m); } };
       await p.evaluate(v => { window._r = Math.random; Math.random = () => v; }, v); await p.click('#pi .btn.pri'); await p.evaluate(() => { Math.random = window._r; }); };
     ok(await st() === '1,1,0', n + ' 挑戦権 ' + await st());
     await leg('#lg', .101); await p.waitForFunction(() => TT.G.st === 'dead'); ok(await st() === '0,1,0' && await p.evaluate(() => document.getElementById('pi').textContent.includes('「勇者」はそのまま')), n + ' 伝説に失敗 ' + await st()); await shot('leg-ng'); await tw(/^1回目の挑戦。勇者になり/, '伝説に失敗');
+    // 散ったあとでも、勇者として投稿できる。回数は勇者になった回のもの。結婚式のことは書かない
+    { const go = () => p.evaluate(async () => { const s = [], m = window.matchMedia, c = navigator.canShare, h = navigator.share; window.matchMedia = q => /coarse/.test(q) ? { matches: true } : m.call(window, q); navigator.canShare = () => true; navigator.share = async d => { s.push([d.files[0].size, d.text]); }; const k = TT.DB.n; TT.DB.n = 99; document.getElementById('shh').click(); document.getElementById('sh').click(); await new Promise(r => setTimeout(r, 200)); TT.DB.n = k; window.matchMedia = m; navigator.canShare = c; navigator.share = h; return s; });
+      const v = await go(); ok(v.length === 2 && v[0][0] > 20000 && /^1回目の挑戦で、勇者になりました。/.test(v[0][1]) && !/結婚式|散/.test(v[0][1].replace('#終わったら結婚するんだ', '')) && /結婚式で散りました/.test(v[1][1]) && v[0][0] !== v[1][0], n + ' 勇者としてポスト ' + JSON.stringify(v));
+      if (n === 'sp') console.log('---\n' + v[0][1]);
+      if (n === 'sp' && out) require('fs').writeFileSync(`${out}/card-hp.png`, Buffer.from((await p.evaluate(() => TT.card(TT.G.end.hp).toDataURL())).split(',')[1], 'base64')); }
     await p.click('#home'); ok(!await p.isVisible('#leg'), n + ' 挑戦権がないのにボタンが出ている');
     await p.evaluate(() => { TT.DB.rights = 1; TT.title(); }); await leg('#leg', .099); await p.waitForFunction(() => TT.G.st === 'show'); await p.waitForTimeout(6300); await shot('leg-show');
     await p.click('#skip'); await p.waitForTimeout(200); await fit('res'); await shot('leg-ok'); ok(await st() === '0,1,1' && await p.evaluate(() => TT.G.end.head === '伝説の勇者' && Math.abs(TT.G.end.p - .00162) < 1e-9), n + ' 伝説に成功 ' + await st());
