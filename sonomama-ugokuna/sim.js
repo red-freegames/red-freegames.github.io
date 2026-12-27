@@ -9,7 +9,18 @@
   const face = (o, h) => Math.atan2(h.z - o.z, h.x - o.x);
 
   // atk: 殴りかかってくる距離 / dmg: 当てたときの強さ / hp: 倒れるまでの回数
-  function stage() {
+  // ステージ1は河原。石のそばへ行き、向きを変えて投げ返すだけ。リーゼントの後ろの1人は巻き込まれて倒れる
+  function lesson() {
+    const h = { x: 0, z: 1.3 }, E = [
+      at({ id: 'thMug', name: 'リーゼント', atk: 0, hp: 1 }, -1.9, -2.2),
+      at({ id: 'thTray', name: 'モヒカン', atk: 0, hp: 1 }, 2.3, -1.5),
+      at({ id: 'kick', name: 'アロハ', atk: 0, hp: 1, base: 'jeer' }, -2.75, -3.75)];
+    const P = [at({ id: 'stoneA', kind: 'stone', by: 'thMug', name: '石', v: 9, pow: 7.5, dmg: 1 }, -.78, -.15), at({ id: 'stoneB', kind: 'stone', by: 'thTray', name: '石', v: 9, pow: 7, dmg: 1 }, 1.05, .02)];
+    for (const o of E.concat(P)) o.a = face(o, h);
+    return { n: 1, guide: true, place: 'river', view: [2.9, -4, 3.1], hero: h, E, P, F: [] };
+  }
+  function stage(n = 2) {
+    if (n === 1) return lesson();
     const h = { x: 0, z: .7 };
     const E = [
       at({ id: 'punch', name: '金髪', atk: .75, pow: 7, dmg: 1, hp: 1 }, -1.4, 1.0),
@@ -21,15 +32,15 @@
       at({ id: 'boss', name: '親分', atk: 0, hp: 2, r: .62 }, 2.75, -3.4),
     ];
     const P = [
-      at({ id: 'mug', name: 'ジョッキ', v: 9, pow: 7, dmg: 1 }, -1.55, -.75),
-      at({ id: 'skewer', name: '焼き鳥', v: 11, pow: 2.6, dmg: 1, fan: .23 }, 1.8, 1.5),
-      at({ id: 'tray', name: 'お盆', v: 10, pow: 3.4, dmg: 1, pierce: 1, bounce: 1 }, -.15, -1.15),
+      at({ id: 'mug', by: 'thMug', name: 'ジョッキ', v: 9, pow: 7, dmg: 1 }, -1.55, -.75),
+      at({ id: 'skewer', by: 'thSkw', name: '焼き鳥', v: 11, pow: 2.6, dmg: 1, fan: .23 }, 1.8, 1.5),
+      at({ id: 'tray', by: 'thTray', name: 'お盆', v: 10, pow: 3.4, dmg: 1, pierce: 1, bounce: 1 }, -.15, -1.15),
     ];
     for (const o of E.concat(P)) o.a = face(o, h);
     const F = [at({ id: 'lantern', name: '大ちょうちん', r: 1.15, cut: false }, 2.75, -3.4)];
-    return { hero: h, E, P, F };
+    return { n: 2, place: 'izakaya', view: [3.95, -4.1, 4.3], hero: h, E, P, F };
   }
-  const clone = s => ({ hero: { ...s.hero }, E: s.E.map(o => ({ ...o })), P: s.P.map(o => ({ ...o })), F: s.F.map(o => ({ ...o })) });
+  const clone = s => ({ ...s, hero: { ...s.hero }, E: s.E.map(o => ({ ...o })), P: s.P.map(o => ({ ...o })), F: s.F.map(o => ({ ...o })) });
 
   class Sim {
     constructor(s) {

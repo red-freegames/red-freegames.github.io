@@ -113,6 +113,7 @@
     throw1: { torso: [.45, .7, 0], head: [-.3, -.5, 0], armR: [-1.35, 0, .3], foreR: [-.1, 0, 0], armL: [.8, 0, .4], foreL: [-.7, 0, 0], legL: [-.7, 0, .1], shinL: [.7, 0, 0], legR: [.7, 0, -.1], shinR: [.4, 0, 0], y: -.06 },
     cross: { armL: [-.75, 0, .3], armR: [-.8, 0, -.3], foreL: [-1.25, 0, -1.15], foreR: [-1.35, 0, 1.15], head: [.08, 0, 0], legL: [0, 0, .16], legR: [0, 0, -.16] },
     guardHit: { torso: [-.12, 0, 0], armL: [-.75, 0, .3], armR: [-.8, 0, -.3], foreL: [-1.25, 0, -1.15], foreR: [-1.35, 0, 1.15], head: [-.1, 0, 0], legL: [0, 0, .16], legR: [0, 0, -.16] },
+    jeer: { torso: [-.12, 0, 0], head: [-.15, 0, 0], armL: [-2.6, 0, .35], foreL: [-.4, 0, 0], armR: [-.3, 0, -.6], foreR: [-1.6, 0, .9], legL: [0, 0, .16], legR: [0, 0, -.16] },
     push: { torso: [.4, 0, 0], head: [-.3, 0, 0], armL: [-1.7, 0, -.12], armR: [-1.7, 0, .12], foreL: [0, 0, 0], foreR: [0, 0, 0], legL: [-.6, 0, .05], shinL: [.7, 0, 0], legR: [.7, 0, -.05], shinR: [.1, 0, 0], y: -.05 },
     cut: { y: .75, torso: [-.2, .5, 0], head: [-.4, 0, 0], armR: [-2.7, 0, -.3], foreR: [-.1, 0, 0], armL: [.4, 0, .9], legL: [-1, 0, .1], shinL: [1.4, 0, 0], legR: [.4, 0, -.1], shinR: [.9, 0, 0] },
     tidy: { torso: [0, .1, 0], head: [.18, .15, 0], armR: [-1.0, 0, .1], foreR: [-1.75, 0, .5], armL: [.15, 0, .5], foreL: [-1.1, 0, -.9], legL: [0, 0, .12], legR: [0, 0, -.12] },
@@ -133,7 +134,8 @@
   /* ---- 飛んでいる物 ---- */
   function prop(id) {
     const keep = { value: 0 }, m = (c, o) => toon(c, keep, o), root = new T.Group(), spin = grp(root);
-    if (id === 'mug') {
+    if (id === 'stone') { const o = mesh(geo('stone', () => { const q = new T.IcosahedronGeometry(.2, 1), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + .16 * Math.sin(p.getX(i) * 31 + p.getY(i) * 17 + p.getZ(i) * 23); p.setXYZ(i, p.getX(i) * 1.15 * k, p.getY(i) * .85 * k, p.getZ(i) * k); } q.computeVertexNormals(); return q; }), m('#9a8f86'), spin); o.rotation.set(.4, .7, .2); }
+    else if (id === 'mug') {
       const g = grp(spin); g.rotation.set(.1, 0, -1.0); mesh(cyl(.15, .135, .34), m('#f6b322'), g); mesh(cyl(.158, .158, .1), m('#fff8e6'), g, 0, .19); for (const [x, z] of [[.08, .05], [-.07, .06], [0, -.08]]) mesh(ball(.075), m('#fff8e6'), g, x, .25, z);
       const h = mesh(geo('hdl', () => new T.TorusGeometry(.1, .028, 8, 16)), m('#ffe7a3'), g, -.19, 0, 0); h.scale.set(.9, 1.1, 1);
       const r = mulberry(9); for (let i = 0; i < 16; i++) { const t = i / 16; mesh(ball([.05, .035, .025][i % 3]), m(i % 4 ? '#f6b322' : '#fff8e6'), root, .2 - t * .95 + r() * .1, .16 + Math.sin(t * 3) * .22 + r() * .1, (r() - .5) * .3, false); }
@@ -173,13 +175,36 @@
     const table = (x, z, ry, tip) => { const t = grp(g, x, tip ? .52 : .42, z); t.rotation.set(tip ? 1.35 : 0, ry, 0, 'YXZ'); mesh(box(1.15, .08, .78), toon('#8a4a22'), t); for (const a of [-.48, .48]) for (const b of [-.3, .3]) mesh(box(.08, .36, .08), toon('#6b3416'), t, a, -.2, b); return t; };
     const t1 = table(-3.95, 4.3, .15); mesh(cyl(.17, .1, .05, 16), toon('#fff4dc'), t1, -.25, .07, 0); mesh(cyl(.07, .06, .16, 12), toon('#f6b322'), t1, .2, .12, .1); mesh(cyl(.05, .06, .2, 10), toon('#e9e2d6'), t1, .34, .14, -.16); table(4.1, 4.45, -.3, 1); table(-4.35, .35, PI / 2 + .05); table(4.3, -.9, PI / 2 - .1);
     for (const [x, z, a, c] of [[-2.9, 4.5, .3, '#b3402f'], [-3.3, .9, .2, '#33557a'], [3.3, -1.7, .5, '#b3402f'], [2.8, 4.5, 1, '#33557a'], [-2.1, -4.3, .4, '#33557a']]) { const o = mesh(ball(.34), toon(c), g, x, .06, z); o.scale.set(1, .2, 1); o.rotation.y = a; }
+    return g;
+  }
+
+  /* ---- 河原。水面は時間が動いている間だけ流れる ---- */
+  function river(scene) {
+    const r = mulberry(31), g = grp(scene), plane = (w, h, m, x, y, z, rx = -PI / 2) => { const o = new T.Mesh(new T.PlaneGeometry(w, h), m); o.rotation.x = rx; o.position.set(x, y, z); o.receiveShadow = true; g.add(o); return o; };
+    const rep = (t, x, y) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(x, y); return t; }, tm = t => thaw(new T.MeshToonMaterial({ map: t, gradientMap: ramp }));
+    const gravel = canvas(1024, 1024, (c, w) => { c.fillStyle = '#c9b193'; c.fillRect(0, 0, w, w); for (let i = 0; i < 900; i++) { const x = r() * w, y = r() * w, s = 5 + r() * r() * 26; for (const ox of [-w, 0, w]) for (const oy of [-w, 0, w]) { if (x + ox < -40 || x + ox > w + 40 || y + oy < -40 || y + oy > w + 40) continue; c.fillStyle = 'rgba(110,80,60,.4)'; c.beginPath(); c.ellipse(x + ox + 2, y + oy + s * .3, s, s * .7, i, 0, 7); c.fill(); c.fillStyle = `hsl(${28 + (i * 7) % 14},${12 + i % 12}%,${62 + (i * 13) % 20}%)`; c.beginPath(); c.ellipse(x + ox, y + oy, s, s * .7, i, 0, 7); c.fill(); } } });
+    plane(44, 25, tm(rep(gravel, 5, 2.85)), 0, 0, 7.9);
+    const wt = rep(canvas(512, 512, (c, w) => { c.fillStyle = '#2f8f9d'; c.fillRect(0, 0, w, w); c.lineCap = 'round'; for (let i = 0; i < 60; i++) { const x = r() * w, y = r() * w, l = 30 + r() * 110; c.strokeStyle = i % 3 ? '#4fb0b8' : '#ffe0a8'; c.lineWidth = 3 + r() * 6; for (const o of [-w, 0, w]) { c.beginPath(); c.moveTo(x + o, y); c.quadraticCurveTo(x + o + l / 2, y - 7, x + o + l, y); c.stroke(); } } }), 5, 1); plane(44, 7, tm(wt), 0, -.05, -8.0);
+    plane(44, .35, flat('#fff4dc'), 0, .012, -4.62).receiveShadow = false;
+    const grass = toon('#7fa04a'), dark = toon('#5c8240'); const far = mesh(box(44, 2.4, 6), grass, g, 0, .4, -14.4, false, false); far.rotation.x = .25; mesh(box(44, 1.4, 4), dark, g, 0, 2, -18, false, false);
+    // 夕空
+    const sky = canvas(8, 256, (c, w, h) => { const q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#6d86c2'); q.addColorStop(.3, '#f2a77c'); q.addColorStop(.5, '#ffd08a'); q.addColorStop(1, '#ffd08a'); c.fillStyle = q; c.fillRect(0, 0, w, h); }); const so = new T.Mesh(new T.SphereGeometry(29, 24, 16), thaw(new T.MeshBasicMaterial({ map: sky, side: T.BackSide }))); g.add(so);
+    // 鉄橋と橋脚
+    const con = toon('#b9aa9a'), iron = toon('#b5472f'); for (const x of [-8, 0, 8]) { mesh(box(1.1, 4.4, 1.3), con, g, x, 1.7, -9.6); mesh(box(1.8, .4, 1.9), con, g, x, 3.9, -9.6); } mesh(box(44, .5, .2), iron, g, 0, 4.35, -8.7); mesh(box(44, .16, .2), iron, g, 0, 6.1, -8.7); for (let i = 0; i < 22; i++) { const o = mesh(box(.14, 2.3, .14), iron, g, -21 + i * 2, 5.2, -8.7); o.rotation.z = i % 2 ? .72 : -.72; }
+    // すすき、転がった石、ドラム缶
+    const stalk = toon('#a9a24d'), ear = toon('#f1dfae'); for (let i = 0; i < 46; i++) { const sd = i % 2 ? 1 : -1, x = sd * (5.1 + r() * 3.6), z = -4.2 + r() * 11, h = .9 + r() * .7, q = grp(g, x, 0, z); q.rotation.set((r() - .5) * .3, 0, (r() - .5) * .4); mesh(cyl(.018, .03, 1, 5), stalk, q, 0, h / 2, 0, false).scale.y = h; const e = mesh(ball(.09), ear, q, .03, h + .1, 0, false); e.scale.set(.7, 2.4, .7); e.rotation.z = -.35; }
+    for (let i = 0; i < 26; i++) { const a = r() * 7, d = 4.3 + r() * 3, x = Math.cos(a) * d, z = Math.sin(a) * d; if (z < -4.3) continue; const s = .12 + r() * .26, o = mesh(ball(.5), toon(['#a99f94', '#c4b6a4', '#8d8983'][i % 3]), g, x, s * .3, z); o.scale.set(s * 2.2, s * 1.2, s * 1.7); o.rotation.y = a; }
+    mesh(cyl(.34, .34, .9, 20), toon('#3d6d8a'), g, -4.35, .45, .5); mesh(cyl(.345, .345, .07, 20), toon('#2b4f66'), g, -4.35, .6, .5, false); const tire = mesh(geo('tire', () => new T.TorusGeometry(.3, .13, 10, 24)), toon('#2f2b2b'), g, 4.2, .14, 1.6); tire.rotation.x = PI / 2;
+    return { g, flow(t) { wt.offset.x = -t * .05; } };
   }
 
   /* ---- 宙に浮いた小物。位置は時刻 t の式で決まるので、巻き戻しも再生も同じ動きになる ---- */
-  function debris(scene) {
-    const r = mulberry(21), L = [], mk = (f, n) => { for (let i = 0; i < n; i++) { const a = r() * 7, d = 1 + r() * 2.9, o = f(i); scene.add(o); L.push({ o, x: Math.cos(a) * d, y: .7 + r() * 1.5, z: Math.sin(a) * d - .2, vx: (r() - .5) * 2.6, vy: .5 + r() * 2, vz: (r() - .5) * 2.6, rx: r() * 6, rz: r() * 6, w: 4 + r() * 8, h: .05 }); } };
-    mk(() => { const o = mesh(ball(.06), toon('#8fc23f')); o.scale.set(1.7, .8, .8); return o; }, 12); mk(() => mesh(box(.02, .42, .02), toon('#c8502e')), 6); mk(() => mesh(cyl(.17, .1, .045, 18), toon('#fff4dc')), 3); mk(() => mesh(cyl(.07, .055, .13, 12), toon('#dfe7ea')), 3); mk(() => mesh(ball(.04), toon('#f6b322'), null, 0, 0, 0, false), 10);
-    return t => { for (const p of L) { const g = 9; let y = p.y + p.vy * t - g / 2 * t * t, tt = t; if (y < p.h && t > 0) { tt = (p.vy + Math.sqrt(p.vy * p.vy + 2 * g * (p.y - p.h))) / g; y = p.h; } p.o.position.set(p.x + p.vx * tt, Math.max(p.h, y), p.z + p.vz * tt); p.o.rotation.set(p.rx + p.w * tt, 0, p.rz + p.w * .6 * tt); } };
+  function debris(scene, place) {
+    const river = place === 'river', keepScene = scene; scene = grp(keepScene); const r = mulberry(21), L = [], mk = (f, n) => { for (let i = 0; i < n; i++) { const a = r() * 7, d = 1 + r() * 2.9, o = f(i); scene.add(o); L.push({ o, x: Math.cos(a) * d, y: .7 + r() * 1.5, z: Math.sin(a) * d - .2, vx: (r() - .5) * 2.6, vy: .5 + r() * 2, vz: (r() - .5) * 2.6, rx: r() * 6, rz: r() * 6, w: 4 + r() * 8, h: .05 }); } };
+    if (river) { mk(i => { const s = .03 + (i % 4) * .015, o = mesh(ball(.5), toon(i % 3 ? '#d8c6aa' : '#a99f94')); o.scale.setScalar(s * 2); return o; }, 20); mk(() => { const o = mesh(ball(.05), toon('#f1dfae'), null, 0, 0, 0, false); o.scale.set(2, .5, .7); return o; }, 10); }
+    else { mk(() => { const o = mesh(ball(.06), toon('#8fc23f')); o.scale.set(1.7, .8, .8); return o; }, 12); mk(() => mesh(box(.02, .42, .02), toon('#c8502e')), 6); mk(() => mesh(cyl(.17, .1, .045, 18), toon('#fff4dc')), 3); mk(() => mesh(cyl(.07, .055, .13, 12), toon('#dfe7ea')), 3); mk(() => mesh(ball(.04), toon('#f6b322'), null, 0, 0, 0, false), 10); }
+    const run = t => { for (const p of L) { const g = 9; let y = p.y + p.vy * t - g / 2 * t * t, tt = t; if (y < p.h && t > 0) { tt = (p.vy + Math.sqrt(p.vy * p.vy + 2 * g * (p.y - p.h))) / g; y = p.h; } p.o.position.set(p.x + p.vx * tt, Math.max(p.h, y), p.z + p.vz * tt); p.o.rotation.set(p.rx + p.w * tt, 0, p.rz + p.w * .6 * tt); } };
+    return { g: scene, run };
   }
 
   /* ---- 粒・輪・ねらい線 ---- */
@@ -202,5 +227,5 @@
   }
   const ring = (scene, r, hex, w = .07) => { const o = new T.Mesh(new T.RingGeometry(r - w, r, 44), new T.MeshBasicMaterial({ color: lin(hex), transparent: true, opacity: .8, depthWrite: false })); o.rotation.x = -PI / 2; o.position.y = .03; o.renderOrder = 1; o.visible = false; scene.add(o); return o; };
 
-  window.ART = { U, lin, person, pose, runPose, prop, lantern, room, debris, sparks, ribbon, ring };
+  window.ART = { U, lin, person, pose, runPose, prop, lantern, room, river, debris, sparks, ribbon, ring };
 })();
