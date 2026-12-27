@@ -11,7 +11,7 @@ async function run(b, name, w, h, touch) {
   const wait = f => p.waitForFunction(f, null, { timeout: 60000 }), cost = () => p.textContent('#cost');
   // GPUのない環境でも終わるように、描く枚数と細かさを下げる
   const few = () => p.evaluate(() => { TT.lite(); });
-  await p.goto(url); await wait(() => window.TT && TT.G.mode === 'title'); await few(); ok(await p.evaluate(() => TT.gl), name + ' WebGL2'); await fits('タイトル'); await snap('title');
+  await p.goto(url); await wait(() => window.TT && TT.G.mode === 'title'); await few(); ok(await p.evaluate(() => TT.gl), name + ' WebGL2'); await fits('タイトル'); await snap('title'); ok(await p.evaluate(() => { const a = document.getElementById('adT'), r = a.getBoundingClientRect(); return a.offsetWidth > 200 && r.top >= innerHeight && a.querySelectorAll('ins').length === 1; }), name + ' TOP広告');
   await p.click('#go'); await wait(() => TT.G.mode === 'build'); ok(await cost() === '¥0', name + ' 最初の原価 ' + await cost()); ok((await p.textContent('#sign')).includes('材料を入れて'), name + ' 木札の最初'); await fits('出汁'); await snap('soup');
   await p.click('[data-base="0"]'); await p.click('[data-id=torigara] .p'); await p.click('[data-id=torigara] .p'); await p.click('[data-id=torigara] .d'); ok(await p.evaluate(() => TT.G.b.d.torigara) === 120, name + ' 鶏ガラの量');
   for (const t of [1, 2, 3]) { await p.click(`[data-tab="${t}"]`); await fits('スープ' + t); }
@@ -26,7 +26,12 @@ async function run(b, name, w, h, touch) {
   const drag = async (dx, dy) => { const a = await at(); await p.mouse.move(a[0], a[1]); await p.mouse.down(); for (let i = 1; i <= 4; i++) await p.mouse.move(a[0] + dx * i / 4, a[1] + dy * i / 4); await p.mouse.up(); return a; };
   const a0 = await drag(50, 4), a1 = await at(); ok(a1 && a1[2] > a0[2] + .1, name + ' 具が動かない'); await snap('drag'); const c0 = await cost(); await drag(-600, 0); ok(!(await at()) && await cost() !== c0, name + ' 外へ出しても外れない');
   await p.click('[data-tab="0"]'); await p.click('[data-top=bara] .add'); const yen = await cost();
-  await p.click('#next'); await wait(() => TT.G.mode === 'result'); await fits('結果'); await snap('result'); ok((await p.textContent('.kin h2')) === '横浜家系', name + ' 系統 ' + await p.textContent('.kin h2')); ok((await p.textContent('.sum b')) === yen, name + ' 原価のずれ');
+  await p.click('#next'); await wait(() => TT.G.mode === 'result'); await fits('結果'); await snap('result');
+  // 広告枠：TOPと結果のいちばん下だけ。結果の枠はボタンから離れていて、読むのは1度だけ
+  const ad = () => p.evaluate(() => { const a = document.getElementById('adR'), b = document.getElementById('dex2'); return { vis: a.offsetWidth > 200, n: a.querySelectorAll('ins').length, f: (a.querySelector('ins') || { dataset: {} }).dataset.adFormat, q: (window.adsbygoogle || []).length, gap: a.getBoundingClientRect().top - b.getBoundingClientRect().bottom, last: a.parentNode.lastElementChild === a, body: a.parentNode.scrollWidth <= a.parentNode.clientWidth + 1 }; });
+  const v1 = await ad(); ok(v1.vis && v1.n === 1 && v1.f === 'autorelaxed' && v1.q === 2 && v1.gap >= 60 && v1.last && v1.body, name + ' リザルト広告 ' + JSON.stringify(v1));
+  await p.click('#edit'); ok(await p.evaluate(() => document.getElementById('adR').offsetWidth === 0 && document.getElementById('adT').offsetWidth === 0), name + ' 作っている間に広告枠が出ている');
+  await p.evaluate(() => TT.finish()); await wait(() => TT.G.mode === 'result'); const v2 = await ad(); ok(v2.vis && v2.n === 1 && v2.q === 2, name + ' 2回目のリザルト広告 ' + JSON.stringify(v2)); ok((await p.textContent('.kin h2')) === '横浜家系', name + ' 系統 ' + await p.textContent('.kin h2')); ok((await p.textContent('.sum b')) === yen, name + ' 原価のずれ');
   await p.fill('#name', '至高<b>の一杯'); ok((await p.evaluate(() => TT.shareText())).includes('至高<b>の一杯'), name + ' 名前'); const cd = await p.evaluate(() => { const k = TT.card(); return [k.width, k.height]; }); ok(cd[0] === 1200 && cd[1] === 675, name + ' シェア画像');
   await p.click('.sub [data-sty]'); await fits('系統の紹介'); ok(await p.locator('.ov .cmp li').count() === 5, name + ' 紹介の比べっこ'); await p.keyboard.press('Escape');
   await p.click('#dex2'); await fits('地図'); await p.click('.ov [data-pt=hakata]'); ok((await p.textContent('.ov .pk b')).includes('博多'), name + ' 地図の点'); await snap('map'); await p.click('[data-dt="1"]'); await fits('図鑑'); ok(await p.locator('.dx button').count() === 43 && await p.locator('.dx .st').count() === 1, name + ' 図鑑の数'); await p.keyboard.press('Escape'); ok(await p.locator('.ov').count() === 0, name + ' 図鑑が閉じない');
