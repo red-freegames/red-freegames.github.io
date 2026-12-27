@@ -13,9 +13,9 @@ for(const[nm,w,h,touch]of SIZES){const c=await b.newContext({viewport:{width:w,h
     const e=await p.evaluate(()=>{const o=[];for(const g of TT.GEN){const c=[0,0,0,0];for(const q of TT.QUIZ[g.k]){c[q[0]]++;if(q.length!==4||new Set(q[2]).size!==4)o.push(q[1])}if(c.join()!=='0,4,8,4')o.push(g.k+c)}const s=new Set(Object.values(TT.QUIZ).flat().map(q=>q[1]));if(s.size!==96)o.push('重複');if(TT.REAL.length!==24)o.push('景色'+TT.REAL.length);for(let i=0;i<=100;i++)if(TT.rankOf(i)<0)o.push('称号'+i);return o});ok(!e.length,'データ '+e);}
   // 全問題を表示して、下のパネルに収まるか（問題・正解・はずれの3つの状態）
   await p.click('#go');
-  const over=await p.evaluate(()=>{const P=document.getElementById('play'),o=[];const chk=(s,q)=>{const d=P.scrollHeight-P.clientHeight;if(d>1)o.push([s,d,q[1].slice(0,18)])};const G=TT.G;
-    for(const g of TT.GEN)TT.QUIZ[g.k].forEach((q,i)=>{for(const s of['ok','ng']){G.i=0;G.qs[0]={g:g.k,i,lv:q[0],q:q[1],a:q[2][0],o:[...q[2]],e:q[3]};TT.V.real=[];TT.V.pop=[];TT.ask();if(s==='ok')chk('問',q);TT.answer(s==='ok'?0:[1,2,3].sort((a,b)=>q[2][b].length-q[2][a].length)[0]);chk(s,q)}});return o});
-  ok(!over.length,`${nm} パネルに収まらない ${over.length}件 ${JSON.stringify(over.sort((a,b)=>b[1]-a[1]).slice(0,5))}`);
+  const over=await p.evaluate(()=>{const P=document.getElementById('play'),o=[];const chk=(s,q)=>{const d=P.scrollHeight-P.clientHeight;if(d>1)o.push([s,d,q[1].slice(0,18)]);for(const e of[P,...P.querySelectorAll('.ch,.ans,.fb,.q,.exp')])if(e.scrollWidth>e.clientWidth+1)o.push([s+'横',e.scrollWidth-e.clientWidth,q[1].slice(0,18)])};const G=TT.G;const lg=l=>l.reduce((a,v,i)=>v.length>l[a].length?i:a,0),LR=lg(TT.REAL.map(r=>r.m)),LD=lg(TT.DOPA);/* いちばん長いひと言で確かめる */
+    for(const g of TT.GEN)TT.QUIZ[g.k].forEach((q,i)=>{for(const s of['ok','ng']){G.i=0;G.qs[0]={g:g.k,i,lv:q[0],q:q[1],a:q[2][0],o:[...q[2]],e:q[3]};TT.V.real=[];TT.V.pop=[];G.right=0;G.rs[0]=LR;G.ds[0]=LD;TT.ask();if(s==='ok')chk('問',q);TT.answer(s==='ok'?0:[1,2,3].sort((a,b)=>q[2][b].length-q[2][a].length)[0]);chk(s,q)}});return o});
+  ok(!over.length,`${nm} パネルに収まらない ${over.length}件 ${JSON.stringify(over.sort((a,b)=>b[1]-a[1]).slice(0,8))}`);
   // 3通り通しで遊ぶ
   for(const how of['idk','mix','all']){await p.evaluate(()=>{TT.DB.seen={};TT.show('title')});await p.click('#go');const seen=[];
     for(let i=0;i<24;i++){if(i===3||i===14)await wide(how+i);if(how==='mix'&&i===9){await p.waitForTimeout(700);await shot('q')}
