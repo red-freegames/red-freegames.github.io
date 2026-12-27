@@ -120,6 +120,8 @@ h1{font-weight:900;font-size:clamp(25px,7.6vw,37px);line-height:1.3;letter-spaci
 #sheet ol{padding-left:1.4em;line-height:1.7}
 #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:40;background:var(--ink);color:#fff;font-size:13px;font-weight:700;padding:10px 14px;border-radius:12px;width:max-content;max-width:90vw}
 @media (max-height:640px){#panel{max-height:76%}#panel.res{max-height:62%}.rows li{padding-block:4px}#pi{min-height:270px;padding-top:10px}.gap{height:240px}.nar,.say{font-size:15px}.ch{min-height:44px;margin-top:6px}}
+@media (max-height:800px){.in:has(#leg:not([hidden])) .gap{height:200px}}
+@media (min-width:641px) and (max-height:800px){.gap{height:220px}}
 @media (max-height:600px){.gap{height:196px}.balloon{padding:9px 14px 10px}.lead{font-size:14px;margin-top:9px}#ttl{margin-top:5px;font-size:15px}}
 /* スマホの横向き：左に絵、右に会話（JS の side と同じ条件） */
 @media (orientation:landscape) and (max-height:480px){
@@ -157,6 +159,7 @@ h1{font-weight:900;font-size:clamp(25px,7.6vw,37px);line-height:1.3;letter-spaci
   <p id="ttl" hidden></p>
   <button class="btn pri gold" id="leg" type="button" hidden>結婚式へ行く</button>
   <button class="btn pri" id="go" type="button">フラグを立てにいく</button>
+  <button class="btn xs" id="shs" type="button" hidden>𝕏 称号と挑戦回数をシェア</button>
   <div class="two"><button class="btn" id="dex" type="button">フラグ図鑑</button><a class="btn" href="https://red-freegames.github.io/">他のゲームを見る</a></div>
   <p class="foot">実況・配信・動画投稿・収益化OK<br>登場する人物・団体はすべて架空です。</p>
 </div>
@@ -581,6 +584,11 @@ const tries=()=>DB.legend?`${DB.n}回目の挑戦。称号は「伝説の勇者�
 function heroPost(){const a=DB.heroAt,k=a&&a.n>0&&SCENES.some(s=>s.id===a.id);
   return{ok:true,head:'勇者',sub:'いちばん危ない死亡フラグ、5本ぜんぶ折った',p:HERO,id:k?a.id:'camp',crown:1,ks:[0,0,0,0,0],cnt:k?a.n:DB.n,
    text:`${k?`${a.n}回目の挑戦で、勇者になりました。`:`${DB.n}回目の挑戦。称号は「勇者」。`}\nいちばん危ない死亡フラグを5本立てて、ぜんぶ生き残る確率は${pc(HERO)}。`}}
+// HOMEの「称号と挑戦回数をシェア」。続き（結婚式）があることは、伝説の勇者になるまで書かない
+function statusPost(){const f=Object.keys(DB.dex).length,b={ok:true,cnt:DB.n,cl:'回の挑戦'},s=`挑戦${DB.n}回。`;
+  if(DB.legend){const p=HERO*LEG.rate/100;return{...b,leg:true,head:'伝説の勇者',sub:'死亡フラグを立て続けて、結婚した',p,id:'legend',ks:[0,0,0,0,0,3],text:`${s}称号は「伝説の勇者」。\n死亡フラグを立て続けて、最後に結婚できる確率は${pc(p)}。`}}
+  if(DB.hero)return{...heroPost(),...b,text:`${s}称号は「勇者」。\nいちばん危ない死亡フラグを5本立てて、ぜんぶ生き残る確率は${pc(HERO)}。`};
+  return{...b,head:'まだ勇者ではない',big:f+'種類',bigt:'の死亡フラグを立てた',sub:`死亡フラグは全${SCENES.length*3}種類。勇者になれる確率 ${pc(HERO)}`,id:'camp',ks:[1,0,0,0,2],text:`${s}いまだ勇者にはなれず。\nこれまでに立てた死亡フラグは、全${SCENES.length*3}種類のうち${f}種類。`}}
 function ends(o,dark){G.end=o;o.n=`${DB.n}回目の挑戦`;panel(`<p class="cnt">${o.n}</p>${o.html}${o.lg?`<button class="btn pri gold" type="button" id="lg" style="margin-top:14px">結婚式へ行く</button>`:''}<button class="btn ${o.lg?'':'pri'}" type="button" id="rt" style="margin-top:14px">${o.retry}</button>${o.hp?'<button class="btn xs" type="button" id="shh">𝕏 勇者としてポスト</button>':''}<button class="btn xs" type="button" id="sh">𝕏 ${o.hp?'散った結果をポスト':'画像つきで投稿する'}</button><div class="two"><button class="btn" type="button" id="dx">フラグ図鑑</button><button class="btn" type="button" id="hm">HOMEに戻る</button></div><a class="btn" href="https://red-freegames.github.io/">他のゲームを見る</a>${logRows()}`,dark);
   $('rt').onclick=()=>{sfx.ui();newRun()};if(o.lg)$('lg').onclick=legend;$('sh').onclick=()=>share(o);if(o.hp){$('shh').onclick=()=>share(o.hp);setTimeout(()=>{if(SH===o)blobOf(o.hp)},300)}$('dx').onclick=dex;$('hm').onclick=goHome;prep(o)}
 function dead(){G.st='dead';const s=G.run[G.i],l=G.log[G.i];rec(0);view('dead');sfx.ng();$('hud').hidden=true;track('shibou_end',{scene:G.i+1,ok:false,flags:deadN()});
@@ -613,7 +621,7 @@ function legendLose(){G.st='dead';view('dead',{crown:1});sfx.ng();$('hud').hidde
    text:`${DB.n}回目の挑戦。勇者になり、自分の結婚式で散りました。\n最後の言葉「${LEG.c[3][1]}」（生存率${LEG.rate}%）`,
    html:`<h2 class="big">フラグ、回収。</h2><p class="nar">${LEG.c[3][4]}</p><p class="say"><b>称号</b>「${DB.legend?'伝説の勇者':'勇者'}」はそのまま。もう一度勇者になれば、また招待状が届く。</p>`},1)}
 function goHome(){hush();const d=$('dexv');if(d)d.remove();sfx.ui();title();$('go').focus({preventScroll:true})}
-function title(){G.st='title';G.leg=0;$('skip').hidden=true;const s=$('ttl');s.hidden=!DB.n;s.textContent=`挑戦 ${DB.n}回　称号：${DB.legend?'伝説の勇者':DB.hero?'勇者':'まだ勇者ではない'}`;$('leg').hidden=!DB.rights;G.needle=null;music(null);$('panel').hidden=true;$('hud').hidden=true;$('home').hidden=true;$('title').hidden=false;$('title').scrollTop=0}
+function title(){G.st='title';G.leg=0;$('skip').hidden=true;const s=$('ttl');s.hidden=!DB.n;s.textContent=`挑戦 ${DB.n}回　称号：${DB.legend?'伝説の勇者':DB.hero?'勇者':'まだ勇者ではない'}`;$('leg').hidden=!DB.rights;$('shs').hidden=!DB.n;if(DB.n){const o=statusPost();$('shs').onclick=()=>share(o);setTimeout(()=>{if(G.st==='title')blobOf(o)},400)}G.needle=null;music(null);$('panel').hidden=true;$('hud').hidden=true;$('home').hidden=true;$('title').hidden=false;$('title').scrollTop=0}
 
 /* ---- 広告枠 ----
    AD.result：リザルト用の広告ユニットID（数字）。Multiplex のユニットなので形式は autorelaxed。空なら枠を出さない。TOP用は HTML の #adT に直接書いてある。
@@ -643,8 +651,8 @@ function card(o){const k=document.createElement('canvas');k.width=1200;k.height=
   const X=608,W=508,ink=o.ok?INK:'#fff',f=(z,w=900)=>{g.font=`${w} ${z}px ${FN}`},fitz=(s,z,w=W)=>{do f(z);while(g.measureText(s).width>w&&(z-=2)>12);return z},tx=(s,x,y,col)=>{g.fillStyle=col;g.fillText(s,x,y)};
   g.fillStyle=o.ok?'rgba(255,248,234,.96)':'rgba(37,19,34,.94)';g.beginPath();g.roundRect(568,36,588,603,28);g.fill();g.textAlign='left';g.textBaseline='alphabetic';
   // 回数
-  const n=String(o.cnt||DB.n),z=n.length>4?92:124;f(z);const w=g.measureText(n).width;tx(n,X-4,164,o.ok?'#d8322a':'#ffcf3f');f(40);tx('回目の挑戦',X+w+10,164,ink);g.fillStyle=o.ok?'rgba(43,29,46,.2)':'rgba(255,255,255,.25)';g.fillRect(X,190,W,3);
-  if(o.ok){fitz(o.head,112);tx(o.head,X-4,316,ink);f(92);const u=pc(o.p),q=g.measureText(u).width;tx(u,X-3,436,'#d8322a');fitz('の確率を生き残った',29,W-q-10);tx('の確率を生き残った',X+q+10,434,ink);fitz(o.sub,25);tx(o.sub,X,490,ink)}
+  const n=String(o.cnt||DB.n),z=n.length>4?92:124;f(z);const w=g.measureText(n).width;tx(n,X-4,164,o.ok?'#d8322a':'#ffcf3f');f(40);tx(o.cl||'回目の挑戦',X+w+10,164,ink);g.fillStyle=o.ok?'rgba(43,29,46,.2)':'rgba(255,255,255,.25)';g.fillRect(X,190,W,3);
+  if(o.ok){fitz(o.head,112);tx(o.head,X-4,316,ink);f(92);const u=o.big||pc(o.p),q=g.measureText(u).width,v=o.bigt||'の確率を生き残った';tx(u,X-3,436,'#d8322a');fitz(v,29,W-q-10);tx(v,X+q+10,434,ink);fitz(o.sub,25);tx(o.sub,X,490,ink)}
   else{fitz(o.sub,36);tx(o.sub,X,248,ink);f(24);tx('最後の言葉',X,304,'#ffcf3f');let z=52,L;do{f(z);L=wrap(g,`「${o.word}」`,W);z-=2}while(z>24&&(L.length*(z+2)*1.35>184||L.some(l=>g.measureText(l).width>W+6)));z+=2;L.forEach((l,i)=>tx(l,X-6,304+z*1.3+i*z*1.32,'#fff'))}
   g.fillStyle=o.ok?'rgba(43,29,46,.2)':'rgba(255,255,255,.25)';g.fillRect(X,526,W,3);fitz('終わったら結婚するんだ',38);tx('終わったら結婚するんだ',X-2,576,ink);f(21,700);tx('死亡フラグを立てて生き残るゲーム',X,610,o.ok?'#6d5a66':'#cdbccb');return k}
 let SH=null;
@@ -675,7 +683,7 @@ addEventListener('resize',size);
 // 別のタブやアプリに行っている間は、音だけでなく演出と針の時間も止める（戻ったときに続きから見られる）
 let hid=0;document.addEventListener('visibilitychange',()=>{if(AC)document.hidden?AC.suspend():DB.mute||AC.resume();const now=performance.now()/1000;if(document.hidden){hid=now;return}if(!hid)return;const d=now-hid,n=G.needle;hid=0;G.t0+=d;if(n){n.t0+=d;if(n.end)n.end+=d}});
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;const s=$('sheet'),d=$('dc');if(s)s.remove();else if(d)d.click()});
-if(location.hash==='#test')window.TT={EN,AD,LEG,G,DB,CHAP,SCENES,HERO,rollIt,survives,paint,card,view,choose,danger,spin,scene,newRun,title,cum,ART,ends,wrap,stageH,stageW,alive,dead,clear,legendLose,legendEnd,setT(v){T=v},shareText};
+if(location.hash==='#test')window.TT={EN,AD,LEG,G,DB,CHAP,SCENES,HERO,rollIt,survives,paint,card,view,choose,danger,spin,scene,newRun,title,cum,ART,ends,statusPost,wrap,stageH,stageW,alive,dead,clear,legendLose,legendEnd,setT(v){T=v},shareText};
 size();title();requestAnimationFrame(loop);
 </script>
 </body>
