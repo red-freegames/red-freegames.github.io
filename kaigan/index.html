@@ -2048,7 +2048,10 @@ const extOf = a => {
 const sureOf = a => a.sp || a.eye === 'std' && a.scl === 'white' && isC(a.mark, 'none lash brow blood') && !(a.hl === 1 && a.type === 'plain' && !a.acc);
 /* 神々の義眼：青と水色（と白・黒）だけの輪が、何重にもある瞳。六眼や光る魔眼より先に見る */
 const isGigan = a => isC(a.base, 'blue cyan') && a.type === 'ripple' && a.mark !== 'lash' && a.rings >= (a.me && !a.me.pb ? 3 : 5) && !(a.base === 'blue' && a.acc === 'white') && (a.seeIn || []).every(c => isC(c, 'blue cyan white black gray')) && (a.seeIn || []).some(c => c !== a.base && isC(c, 'blue cyan white')) && !(a.me && a.me.halo && a.me.halo.n < 2) && isC(a.scl, 'white dyed');
-const mainOf = a => { if (isGigan(a)) return 'l-shakushi'; const me = melOf(a, 1); if (me) return me; const lg = legStrict(a); if (lg && a.type !== 'plain') return lg; return melOf(a) || mainOf0(a); };
+/* 輪廻眼：紫に、輪がいくつも。眼の形・白目のぬりつぶし・はみ出した色・輪を眼鏡や文字と見まちがえた分には、取らせない */
+const RINLOSE = 'n-seii n-sennou n-megane n-shihai';
+const isRin = a => a.type !== 'tomoe' && !(a.ts || []).includes('tomoe') && (a.base === 'purple' || a.base === 'black' && a.acc === 'purple' && a.scl === 'dyed' && a.rings >= 3) && (a.type === 'ripple' || (a.ts || []).includes('ripple') && a.rings >= 3) && a.rings >= 2 && isC(a.mark, 'none aura bag') && (a.seeIn || []).every(c => isC(c, 'purple black white gray red blue pink')) && !(a.me && a.me.halo);
+const mainOf = a => { if (isGigan(a)) return 'l-shakushi'; const me = melOf(a, 1), rin = isRin(a); if (rin && (!me || isC(me, RINLOSE))) return 'l-rokkai'; if (me) return me; const lg = legStrict(a); if (lg && a.type !== 'plain') return lg; return melOf(a) || mainOf0(a); };
 const legStrict = a => (!a.sp || isC(a.sp, 'matsuge mayu bousou')) && LEGALL.find(id => pureLeg(a, id.slice(2), AB[id].cond)) || null;
 const mainOf0 = a => { const s = !a.sp || isC(a.sp, 'matsuge mayu bousou'); return s && LEGALL.find(id => pureLeg(a, id.slice(2), AB[id].cond)) || s && sureOf(a) && looseOf(a) || extOf(a) || a.sp || a.color + '-' + a.type; };
 /* その能力に届くいちばん簡単な描き方をさがす。図鑑の「描き方」と、テストの見本に使う */
