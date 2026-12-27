@@ -44,6 +44,11 @@ const ok = (c, m) => { if (!c) { bad++; console.log('NG', m); } };
       await p.evaluate(v => { window._r = Math.random; Math.random = () => v; }, v); await p.click('#pi .btn.pri'); await p.evaluate(() => { Math.random = window._r; }); };
     ok(await st() === '1,1,0', n + ' 挑戦権 ' + await st());
     await leg('#lg', .101); await p.waitForFunction(() => TT.G.st === 'dead'); ok(await st() === '0,1,0' && await p.evaluate(() => document.getElementById('pi').textContent.includes('「勇者」はそのまま')), n + ' 伝説に失敗 ' + await st()); await shot('leg-ng'); await tw(/^1回目の挑戦。勇者になり/, '伝説に失敗');
+    // 散ったあとでも、勇者として投稿できる。回数は勇者になった回のもの。結婚式のことは書かない
+    { const go = () => p.evaluate(async () => { const s = [], m = window.matchMedia, c = navigator.canShare, h = navigator.share; window.matchMedia = q => /coarse/.test(q) ? { matches: true } : m.call(window, q); navigator.canShare = () => true; navigator.share = async d => { s.push([d.files[0].size, d.text]); }; const k = TT.DB.n; TT.DB.n = 99; document.getElementById('shh').click(); document.getElementById('sh').click(); await new Promise(r => setTimeout(r, 200)); TT.DB.n = k; window.matchMedia = m; navigator.canShare = c; navigator.share = h; return s; });
+      const v = await go(); ok(v.length === 2 && v[0][0] > 20000 && /^1回目の挑戦で、勇者になりました。/.test(v[0][1]) && !/結婚式|散/.test(v[0][1].replace('#終わったら結婚するんだ', '')) && /結婚式で散りました/.test(v[1][1]) && v[0][0] !== v[1][0], n + ' 勇者としてポスト ' + JSON.stringify(v));
+      if (n === 'sp') console.log('---\n' + v[0][1]);
+      if (n === 'sp' && out) require('fs').writeFileSync(`${out}/card-hp.png`, Buffer.from((await p.evaluate(() => TT.card(TT.G.end.hp).toDataURL())).split(',')[1], 'base64')); }
     await p.click('#home'); ok(!await p.isVisible('#leg'), n + ' 挑戦権がないのにボタンが出ている');
     await p.evaluate(() => { TT.DB.rights = 1; TT.title(); }); await leg('#leg', .099); await p.waitForFunction(() => TT.G.st === 'show'); await p.waitForTimeout(6300); await shot('leg-show');
     await p.click('#skip'); await p.waitForTimeout(200); await fit('res'); await shot('leg-ok'); ok(await st() === '0,1,1' && await p.evaluate(() => TT.G.end.head === '伝説の勇者' && Math.abs(TT.G.end.p - .00162) < 1e-9), n + ' 伝説に成功 ' + await st());
@@ -71,6 +76,13 @@ const ok = (c, m) => { if (!c) { bad++; console.log('NG', m); } };
     v = await sh(true, true, 'AbortError'); ok(!v.sheet, n + ' やめたのに別画面が出る'); v = await sh(true, true, 'NotAllowedError'); ok(v.sheet, n + ' 共有に失敗したときの画面'); v = await sh(true, false); ok(v.sheet && !v.s.length, n + ' 共有できない端末の画面');
     if (n === 'sp' && out) for (const [s, c, o] of [['dead', 7], ['hero', 38, { ok: true, head: '勇者', sub: 'いちばん危ない死亡フラグ、5本ぜんぶ折った', p: .0162, id: 'boss', crown: 1, ks: [0, 0, 0, 0, 0] }], ['near', 1204, { ok: true, head: '主人公補正', sub: 'いちばん危ない死亡フラグ 3本 / 5本', p: .0713, id: 'camp', ks: [0, 1, 0, 2, 0] }], ['legend', 52, { ok: true, leg: true, head: '伝説の勇者', sub: '死亡フラグを立て続けて、結婚した', p: .00162, id: 'legend', ks: [0, 0, 0, 0, 0, 3] }], ['lost', 52, { ok: false, word: 'もう何も怖くない。俺たち、ずっと幸せに暮らすんだ', sub: '勇者、自分の結婚式で散る', id: 'legend', crown: 1, ks: [0, 0, 0, 0, 0, 3] }]]) {
       const d = await p.evaluate(([c, o]) => { const k = TT.DB.n; TT.DB.n = c; const u = TT.card(o || TT.G.end).toDataURL(); TT.DB.n = k; return u; }, [c, o]); require('fs').writeFileSync(`${out}/card-${s}.png`, Buffer.from(d.split(',')[1], 'base64')); }
+    // HOMEから、称号と挑戦回数をシェア（称号ごとに文と画像が変わる。1回も遊んでいなければ出さない）
+    for (const [k, hero, lg, re] of [['まだ', 0, 0, /^挑戦38回。いまだ勇者にはなれず。/], ['勇者', 1, 0, /^挑戦38回。称号は「勇者」。/], ['伝説', 1, 1, /^挑戦38回。称号は「伝説の勇者」。/]]) {
+      const w = await p.evaluate(async ([hero, lg]) => { const k = [TT.DB.n, TT.DB.hero, TT.DB.legend]; [TT.DB.n, TT.DB.hero, TT.DB.legend] = [38, hero, lg]; TT.title(); _s.length = 0; window.matchMedia = q => /coarse/.test(q) ? { matches: true } : _mm(q); navigator.canShare = () => true; navigator.share = async d => { _s.push([d.files[0].type, d.files[0].size, d.text]); };
+        const b = document.getElementById('shs'), h = b.hidden; b.click(); await new Promise(r => setTimeout(r, 150)); const u = TT.card(TT.statusPost()).toDataURL(); [TT.DB.n, TT.DB.hero, TT.DB.legend] = k; return [h, _s.slice(), u]; }, [hero, lg]);
+      ok(!w[0] && w[1].length === 1 && w[1][0][0] === 'image/png' && w[1][0][1] > 20000 && re.test(w[1][0][2]) && (lg || !/結婚式|伝説/.test(w[1][0][2])), `${n} HOMEのシェア ${k} ${JSON.stringify(w[1])}`);
+      if (n === 'sp') { console.log('---\n' + w[1][0][2]); if (out) require('fs').writeFileSync(`${out}/card-home${hero + lg}.png`, Buffer.from(w[2].split(',')[1], 'base64')); } }
+    ok(await p.evaluate(() => { const k = TT.DB.n; TT.DB.n = 0; TT.title(); const h = document.getElementById('shs').hidden; TT.DB.n = k; return h; }), n + ' 遊ぶ前のHOMEにシェアが出ている');
     await p.evaluate(() => { window.matchMedia = _mm; TT.title(); });
     // 演出の途中と結果画面からHOMEへ。勇者の記録は残る
     await p.evaluate(() => { TT.DB.rights = 1; TT.title(); }); const lg = await p.evaluate(() => TT.DB.legend); await leg('#leg', .05); await p.waitForFunction(() => TT.G.st === 'show'); await p.click('#home'); await p.waitForTimeout(300);
