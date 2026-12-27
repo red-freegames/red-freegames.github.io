@@ -29,9 +29,9 @@
   let ppl, props, allProps, lan, setDebris, places, flowT = 0, fx, lines, aimLine, ringF, ringTap, rings, ringSel, ringHero;
 
   /* ---- 状態 ---- */
-  let orig = S.stage(2); 
-  const G = { mode: 'load', t: 0, stage: null, hero: { x: 0, z: 0, rot: 0 }, cmds: [], cur: null, used: new Set(), time: S.LIMIT, sim: null, fin: null, drag: null, best: 0, plays: 0, clear1: false };
-  try { G.best = +localStorage.getItem('sonomama-ugokuna-best') || 0; G.clear1 = localStorage.getItem('sonomama-ugokuna-1') === '1'; } catch (e) { }
+  let orig = S.stage(3); 
+  const G = { mode: 'load', t: 0, stage: null, hero: { x: 0, z: 0, rot: 0 }, cmds: [], cur: null, used: new Set(), time: S.LIMIT, sim: null, fin: null, drag: null, best: 0, plays: 0, open: 1 };
+  try { G.best = +localStorage.getItem('sonomama-ugokuna-best') || 0; G.open = +localStorage.getItem('sonomama-ugokuna-open') || 1; } catch (e) { }
   const find = id => [...G.stage.P, ...G.stage.E, ...G.stage.F].find(o => o.id === id);
 
   /* ---- 見た目をデータに合わせる ---- */
@@ -115,40 +115,47 @@
   /* ---- 進行 ---- */
   function load(n) { // ステージの人と物だけを出す
     orig = S.stage(n); for (const k in ppl) ppl[k].J.root.visible = k === 'hero' || orig.E.some(e => e.id === k); props = allProps.filter(q => orig.P.some(p => p.id === q.id)); for (const q of allProps) q.root.visible = props.includes(q); setBox(); resize(); for (const k in places) { const on = k === orig.place; places[k].g.visible = places[k].bits.g.visible = on; if (on) setDebris = places[k].bits.run; }
-    scene.background = A.lin(orig.place === 'river' ? '#c9b193' : '#1a0f0c');
+    scene.background = A.lin({ river: '#c9b193', roof: '#a9dcf2' }[orig.place] || '#1a0f0c');
   }
   function begin(skipIntro, n = orig.n) {
     load(n);
     snd.init(); G.plays++; G.stage = S.clone(orig); G.hero = { x: orig.hero.x, z: orig.hero.z, a: PI / 2 }; G.cmds = []; G.cur = null; G.used = new Set(); G.time = S.LIMIT; G.sim = null; G.drag = null; cs.f = null; G.stopT = 0;
     resetLook(); colour(0); for (const i of ['title', 'res', 'count', 'tv', 'skip', 'go', 'foot']) show(i, false); hideLines(); $('go').classList.remove('call'); $('hands').style.visibility = orig.guide ? 'hidden' : ''; G.step = ''; $('hn').textContent = '0'; $('time').textContent = '10.0'; $('time').className = '';
-    if (skipIntro) { frozen(); setDebris(0); flash(); snd.play('stop'); wave(1, G.hero.x, G.hero.z); plan(); } else { mode('intro'); show('hud', false); U.uStop.value = 0; U.uR.value = 30; G.wave = 0; snd.amb(.05, 0); cap(orig.guide ? '石が、二つ飛んでくる。' : '全員、こっちに来る。', 1.5); }
+    if (skipIntro) { frozen(); setDebris(0); flash(); snd.play('stop'); wave(1, G.hero.x, G.hero.z); plan(); } else { mode('intro'); show('hud', false); U.uStop.value = 0; U.uR.value = 30; G.wave = 0; snd.amb(.05, 0); cap(TXT[orig.n].intro, 1.5); }
   }
   function mode(m) { const tv = G.mode === 'cctv' || m === 'cctv'; G.mode = m; G.t = 0; if (tv) { cv.classList.toggle('tv', m === 'cctv'); resize(); } }
   function plan() { mode('plan'); ppl.hero.mood('calm'); show('hud', true); show('foot', true); show('go', false); snd.amb(0, .07); if (orig.guide) guide(); else hint('赤い線は自分に当たる。人の向きも、ドラッグで変えられる'); }
   function command(c) { if (G.mode === 'plan') { mode('act'); G.lastS = 10; if (!orig.guide) { hint('物も人も、ドラッグした方へ向きが変わる'); show('go', true); } } if (G.mode !== 'act') return; if (!c.walk) G.cmds = G.cmds.filter(q => q.id !== c.id); G.cmds = G.cmds.filter(q => !q.walk); G.cmds.push(c); }
-  // ステージ1の案内。いまの配置から次にやることを決めるので、順番を間違えても戻ってこられる
-  const TIP = { go: 'まず石のそばへ。石をタップ', turn: '石を、投げた相手の方へドラッグ', miss: '外れそう。矢印を相手に合わせて、もう一度', next: 'もう一つの石も投げ返す。ドラッグすれば勝手に走る', ready: '動けるのは合計10秒まで。準備ができたら時間を動かす', away: 'そこは危ない。床をタップして、少し離れる' };
-  const returned = p => S.trace(G.stage, p, p.a).hits.includes(p.by);
+  // ステージごとの文句。task は、その物・人を触る番になったときの案内
+  const TXT = {
+    1: { intro: '石が、二つ飛んでくる。', hour: 17, cam: 'CAM 07　河川監視', seen: '川の監視カメラには、こう映っていた', go: 'まず石のそばへ。石をタップ', task: { stoneA: '石を、投げた相手の方へドラッグ', stoneB: '石を、投げた相手の方へドラッグ' }, next: 'もう一つの石も投げ返す。ドラッグすれば勝手に走る', ready: '動けるのは合計10秒まで。準備ができたら時間を動かす', away: 'そこは危ない。床をタップして、少し離れる',
+      win: ['投げ返すのは得意な人', '石を二つ返しただけで、後ろの一人まで倒れた。', '次は学校の屋上。今度は、人の向きを変える。'], tip: '' },
+    2: { intro: '二人同時に、殴りかかってくる。', hour: 12, cam: 'CAM 04　屋上', seen: '学校の防犯カメラには、こう映っていた', task: { punch: '人の向きも変えられる。金髪を、アロハの方へドラッグ', kick: 'アロハも、金髪の方へ。向かい合えば相打ちになる' }, ready: '安全な場所に立てた。時間を動かす', away: 'ここにいると、吹っ飛んだ人に当たる。床をタップして離れる',
+      win: ['もう、こつはつかんだ人', '誰も殴っていないのに、四人とも倒れた。', '次は居酒屋で7人。ここからは案内なし。'], tip: '金髪とアロハを向かい合わせて、自分は線の先から離れる。' },
+    3: { intro: '全員、こっちに来る。', hour: 22, cam: 'CAM 02　座敷', seen: '店の防犯カメラには、こう映っていた', tip: '投げ返すだけでは足りない。人の向きも変えられる。' },
+  }, MISS = '外れそう。矢印を相手に合わせて、もう一度';
+  // 練習の案内。いまの配置から次にやることを決めるので、順番を間違えても戻ってこられる
   function guide() {
-    const st = G.stage; st.hero = { x: G.hero.x, z: G.hero.z }; const bad = st.P.filter(p => !returned(p)), p = bad[0]; G.target = p;
-    const n = !p ? (new S.Sim(st).run().clear ? 'ready' : 'away') : G.used.has(p.id) ? 'miss' : bad.length < st.P.length ? 'next' : Math.hypot(p.x - G.hero.x, p.z - G.hero.z) > 1 ? 'go' : 'turn';
-    if (n === G.step) return; if (G.step && n !== 'miss') snd.play('pick'); G.step = n; hint(TIP[n]); show('go', n === 'ready'); $('go').classList.toggle('call', n === 'ready');
+    const st = G.stage, x = TXT[orig.n]; st.hero = { x: G.hero.x, z: G.hero.z }; const bad = st.tasks.filter(t => { const o = find(t.id); return !S.trace(st, o, o.a).hits.includes(t.to); }), t = bad[0], o = t && find(t.id); let n, s;
+    if (!t) { n = new S.Sim(st).run().clear ? 'ready' : 'away'; s = x[n]; } else if (G.used.has(t.id)) { n = 'miss' + t.id; s = MISS; } else if (x.next && bad.length < st.tasks.length) { n = 'next'; s = x.next; } else if (x.go && Math.hypot(o.x - G.hero.x, o.z - G.hero.z) > 1) { n = 'go'; s = x.go; } else { n = t.id; s = x.task[t.id]; }
+    const h = o && (o.hp ? .8 : 1.15); G.coach = n === 'ready' ? null : n === 'away' ? { tap: 1, x: st.safe.x, y: 0, z: st.safe.z } : n === 'go' ? { tap: 1, x: o.x, y: h, z: o.z } : { x: o.x, y: h, z: o.z, to: find(t.to) };
+    const ready = n === 'ready'; show('go', ready || orig.n > 1 && G.mode === 'act'); $('go').classList.toggle('call', ready); if (n === G.step) return; if (G.step && !n.startsWith('miss')) snd.play('pick'); G.step = n; hint(s);
   }
   function release() {
     if (G.mode !== 'act') return; G.stage.hero = { x: G.hero.x, z: G.hero.z }; G.fin = S.clone(G.stage); G.sim = new S.Sim(G.fin); G.evi = 0; G.acc = 0; G.drag = null; G.cmds = []; G.cur = null; mode('resolve'); show('foot', false); show('hud', false); snd.play('go'); snd.amb(0, 0); flash(); cap('動け。', .9); wave(0, G.hero.x, G.hero.z); hideLines();
-    const t = new S.Sim(G.fin).run(); G.out = { n: t.n, hit: t.hit, clear: t.clear, left: t.E.filter(e => !t.down(e)).map(e => e.name), hands: G.used.size, spent: S.LIMIT - G.time };
+    const t = new S.Sim(G.fin).run(); const hi = t.ev.findIndex(e => e.type === 'hero'), fly = hi > 0 && t.ev[hi - 1].type === 'bump'; /* 攻撃ではなく、吹っ飛んだ人がぶつかった */ G.out = { fly, n: t.n, hit: t.hit, clear: t.clear, left: t.E.filter(e => !t.down(e)).map(e => e.name), hands: G.used.size, spent: S.LIMIT - G.time };
   }
-  function cctv() { mode('cctv'); G.sim = new S.Sim(G.fin); G.evi = 0; G.acc = 0; resetLook(); U.uStop.value = 0; U.uR.value = 30; G.wave = 0; show('count', false); show('res', false); show('tv', true); show('skip', true); G.at = -2.1; G.shown = false; before(-1.2); $('tv').firstElementChild.textContent = orig.guide ? 'CAM 07　河川監視' : 'CAM 02　座敷'; cap(orig.guide ? '川の監視カメラには、こう映っていた' : '店の防犯カメラには、こう映っていた', 2); }
-  const HIT = { stoneA: '石', stoneB: '石', mug: 'ジョッキ', skewer: '焼き鳥', tray: 'お盆', lantern: '大ちょうちん', punch: '金髪の拳', kick: 'アロハの飛び蹴り', chair: '椅子', thMug: '飛んできたリーゼント', thSkw: '飛んできたパンチパーマ', thTray: '飛んできたモヒカン', boss: '飛んできた親分' };
+  function cctv() { mode('cctv'); G.sim = new S.Sim(G.fin); G.evi = 0; G.acc = 0; resetLook(); U.uStop.value = 0; U.uR.value = 30; G.wave = 0; show('count', false); show('res', false); show('tv', true); show('skip', true); G.at = -2.1; G.shown = false; before(-1.2); $('tv').firstElementChild.textContent = TXT[orig.n].cam; cap(TXT[orig.n].seen, 2); }
+  const HIT = { stoneA: '石', stoneB: '石', mug: 'ジョッキ', skewer: '焼き鳥', tray: 'お盆', lantern: '大ちょうちん', punch: '金髪の拳', kick: 'アロハの飛び蹴り', chair: '椅子' };
   function result() {
     const o = G.out; mode('result'); U.uStop.value = 0; U.uR.value = 30; for (const i of ['tv', 'skip', 'count']) show(i, false); cap(''); if (!G.sim.done) { G.sim.run(); } for (let i = 0; i < 40; i++) during(G.sim); show('res', true); snd.amb(.02, 0); snd.play(o.clear ? 'end' : 'bad');
-    $('of').textContent = `／${orig.E.length}人`; const lesson = orig.guide && o.clear; show('next', lesson); $('again').className = lesson ? 'sub' : 'big'; if (lesson) { G.clear1 = true; try { localStorage.setItem('sonomama-ugokuna-1', '1'); } catch (e) { } }
+    $('of').textContent = `／${orig.E.length}人`; const lesson = orig.guide && o.clear; show('next', lesson); $('again').className = lesson ? 'sub' : 'big'; if (lesson) { G.open = Math.max(G.open, orig.n + 1); try { localStorage.setItem('sonomama-ugokuna-open', G.open); } catch (e) { } }
     $('rn').textContent = o.n; const sec = o.spent.toFixed(1), left = o.left.join('と');
-    $('rt').textContent = o.hit ? `${HIT[o.hit]}を忘れていた人` : o.clear ? (o.hands <= 3 ? '指三本の達人' : o.hands === 4 ? '無駄のない仕事人' : o.hands <= 6 ? '10秒あれば十分な人' : 'まめな働き者') : o.n >= 6 ? 'あと一人が遠い人' : o.n >= 4 ? '詰めの甘い人' : 'ただ散歩した人';
+    $('rt').textContent = o.hit ? `${o.fly ? '飛んできた' + orig.E.find(e => e.id === o.hit).name : HIT[o.hit]}を忘れていた人` : o.clear ? (o.hands <= 3 ? '指三本の達人' : o.hands === 4 ? '無駄のない仕事人' : o.hands <= 6 ? '10秒あれば十分な人' : 'まめな働き者') : o.left.length === 1 ? 'あと一人が遠い人' : o.n >= orig.E.length / 2 ? '詰めの甘い人' : 'ただ散歩した人';
     $('rs').textContent = o.hit ? `${o.n}人倒したけれど、自分も倒れた。` : o.clear ? `触った回数 ${o.hands}回、使った時間 ${sec}秒。` : `${left}が残った。このあと、ふつうに殴られた。`;
-    if (lesson) { $('rt').textContent = 'もう、こつはつかんだ人'; $('rs').textContent = '石を二つ返しただけで、後ろの一人まで倒れた。'; $('rb').textContent = '次は居酒屋で7人。人の向きを変えて、同士討ちも狙える。'; return; }
+    if (lesson) { ['rt', 'rs', 'rb'].forEach((k, i) => { $(k).textContent = TXT[orig.n].win[i]; }); return; }
     if (o.clear && (!G.best || o.hands < G.best)) { G.best = o.hands; try { localStorage.setItem('sonomama-ugokuna-best', G.best); } catch (e) { } }
-    $('rb').textContent = o.clear ? (o.hands > 3 ? `自己最少 ${G.best}回。この店は、3回触るだけでも片づく。` : '最少記録。これ以上は減らせないはず。') : o.hit ? '時間を動かす前に、赤い線から離れておく。' : (G.best ? `自己最少 ${G.best}回` : '投げ返すだけでは足りない。人の向きも変えられる。');
+    $('rb').textContent = o.clear ? (o.hands > 3 ? `自己最少 ${G.best}回。この店は、3回触るだけでも片づく。` : '最少記録。これ以上は減らせないはず。') : o.fly ? '人が吹っ飛ぶ先には、立たない。' : o.hit ? '時間を動かす前に、赤い線から離れておく。' : (!orig.guide && G.best ? `自己最少 ${G.best}回` : TXT[orig.n].tip);
   }
 
   function step(dt) {
@@ -166,7 +173,7 @@
       if (G.end > .9) { G.end = 0; cctv(); }
     }
     else if (G.mode === 'cctv') {
-      const sim = G.sim; G.at += dt; const s = 14 * 60 + 7 + G.at + 2, f = v => String(Math.floor(v)).padStart(2, '0'); $('clock').textContent = `22:${f(s / 60)}:${f(s % 60)}.${f(s % 1 * 100)}`; if (G.at > -1.1 && G.at < -1) snd.amb(.05, 0);
+      const sim = G.sim; G.at += dt; const s = 14 * 60 + 7 + G.at + 2, f = v => String(Math.floor(v)).padStart(2, '0'); $('clock').textContent = `${TXT[orig.n].hour}:${f(s / 60)}:${f(s % 60)}.${f(s % 1 * 100)}`; if (G.at > -1.1 && G.at < -1) snd.amb(.05, 0);
       if (G.at < 0) before(Math.max(G.at, -1.2)); else { if (!G.shown) { G.shown = true; resetLook(); place(ppl.hero, G.fin.hero.x, G.fin.hero.z, PI / 2); A.pose(ppl.hero, 'tidy'); ppl.hero.mood('calm'); for (const e of G.fin.E) { place(ppl[e.id], e.x, e.z, e.a); A.pose(ppl[e.id], baseOf(e)); } } G.acc += dt; while (G.acc > S.DT && !sim.done) { G.acc -= S.DT; sim.step(); events(sim, false); } if (sim.done) sim.t += dt; during(sim); }
       if (G.at > 3.3) result();
     }
@@ -201,14 +208,14 @@
     aimLine.forEach(l => l.hide()); rings.forEach(r => { r.visible = false; }); const d = G.drag; ringSel.visible = !!(d && d.o); if (d && d.o) { ringSel.position.set(d.o.x, .04, d.o.z); if (d.a !== undefined) { let n = 0; fan(d.o, d.a).forEach((b, i) => { const t = S.trace(st, d.o, b); aimLine[i].set(t.seg, '#ffd84a', 1, d.o.atk ? .26 : .13, .05); for (const id of t.hits) { const e = st.E.find(e => e.id === id); if (e && rings[n]) { rings[n].visible = true; rings[n].position.set(e.x, .05, e.z); rings[n++].scale.setScalar((e.r || S.R) / S.R); } } }); } }
   }
   function ui() {
-    const play = G.mode === 'plan' || G.mode === 'act', idle = !G.cur && !G.cmds.length, on = !!orig.guide && play && idle && !G.drag && ['go', 'turn', 'miss', 'next'].includes(G.step), m = G.target || orig.P[0], e = orig.E.find(e => e.id === m.by) || orig.E[0], tap = G.step === 'go', s = m; show('coach', on); ringTap.visible = on && tap; if (ringTap.visible) { ringTap.position.set(s.x, .04, s.z); ringTap.scale.setScalar(.75 + .25 * Math.sin(G.t * 6)); } if (on) { const k = ease((G.t % 1.7) / 1.1), a = tap ? toS(s.x + .5, 1.15, s.z + .6) : toS(m.x, 1.15, m.z), b = tap ? toS(s.x, 1.15, s.z) : toS(e.x, .9, e.z); $('coach').style.transform = `translate(${mix(a.x, b.x, k)}px,${mix(a.y, b.y, k)}px)`; $('coach').style.opacity = G.t % 1.7 > 1.4 ? 0 : 1; }
+    const play = G.mode === 'plan' || G.mode === 'act', idle = !G.cur && !G.cmds.length, on = !!orig.guide && play && idle && !G.drag && !!G.coach, s = G.coach, tap = on && s.tap; show('coach', on); ringTap.visible = !!tap; if (ringTap.visible) { ringTap.position.set(s.x, .04, s.z); ringTap.scale.setScalar(.75 + .25 * Math.sin(G.t * 6)); } if (on) { const k = ease((G.t % 1.7) / 1.1), a = tap ? toS(s.x + .5, s.y, s.z + .6) : toS(s.x, s.y, s.z), b = tap ? toS(s.x, s.y, s.z) : toS(s.to.x, .9, s.to.z); $('coach').style.transform = `translate(${mix(a.x, b.x, k)}px,${mix(a.y, b.y, k)}px)`; $('coach').style.opacity = G.t % 1.7 > 1.4 ? 0 : 1; }
     const l = play && !!orig.F[0] && !G.stage.F[0].cut && !G.cmds.concat(G.cur || []).some(c => c.id === 'lantern'); show('tapL', l); if (l) { const q = toS(orig.F[0].x, 3.1, orig.F[0].z), w = $('tapL').offsetWidth; $('tapL').style.transform = `translate(${clamp(q.x - w / 2, 6, W - w - 6)}px,${q.y - 14}px)`; }
   }
 
   /* ---- 操作：押した物から指の方へ向ける。床はそこへ歩く ---- */
   function pick(x, y) {
     let best = null, bd = 46; const c = (o, h, bias, no) => { const q = toS(o.x, h, o.z), d = Math.hypot(q.x - x, q.y - y) + bias; if (d < bd) { bd = d; best = { o, h, no }; } };
-    for (const p of G.stage.P) c(p, 1.15, -8); for (const e of G.stage.E) { const b = e.id === 'boss' ? 1.1 : .8; c(e, b, e.atk ? 0 : 6, orig.guide ? `${e.name}は、いまは触らなくていい` : e.atk ? '' : e.id === 'boss' ? '親分は重くて動かない。上のちょうちんなら…' : `${e.name}はもう投げ終わっている。触っても何も起きない`); } const f = G.stage.F[0]; if (f && !f.cut) { c(f, 3.1, -14); c(f, 2.6, -6); } return best;
+    for (const p of G.stage.P) c(p, 1.15, -8); for (const e of G.stage.E) { const b = e.id === 'boss' ? 1.1 : .8; c(e, b, e.atk ? 0 : 6, orig.guide && !orig.tasks.some(t => t.id === e.id) ? `${e.name}は、触らなくていい` : e.atk ? '' : e.id === 'boss' ? '親分は重くて動かない。上のちょうちんなら…' : `${e.name}はもう投げ終わっている。触っても何も起きない`); } const f = G.stage.F[0]; if (f && !f.cut) { c(f, 3.1, -14); c(f, 2.6, -6); } return best;
   }
   cv.addEventListener('pointerdown', e => { if (G.mode !== 'plan' && G.mode !== 'act' || G.drag) return; const p = pick(e.clientX, e.clientY); G.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, ...(p && !p.no ? { o: p.o, h: p.h } : { no: p && p.no }) }; if (p && !p.no) snd.play('pick'); try { cv.setPointerCapture(e.pointerId); } catch (_) { } });
   const aim = e => { const d = G.drag; if (!d.o || 'cut' in d.o) return; if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 16) { d.a = undefined; return; } const w = toW(e.clientX, e.clientY, d.h); if (w) d.a = Math.atan2(w.z - d.o.z, w.x - d.o.x); };
@@ -219,7 +226,7 @@
     const w = toW(e.clientX, e.clientY, 0); if (w && Math.abs(w.x) < S.RX + .3 && Math.abs(w.z) < S.RZ + .3) command({ walk: { x: clamp(w.x, -S.RX + .3, S.RX - .3), z: clamp(w.z, -S.RZ + .3, S.RZ - .3) } });
   });
   cv.addEventListener('pointercancel', () => { G.drag = null; });
-  $('start').onclick = () => begin(false, 1); $('start2').onclick = $('next').onclick = () => begin(false, 2); $('again').onclick = () => begin(true); $('cam').onclick = cctv; $('go').onclick = release; $('skip').onclick = () => { if (G.mode === 'cctv') result(); }; $('mute').onclick = () => { const on = snd.toggle(); $('mute').textContent = on ? '音 入' : '音 切'; $('mute').setAttribute('aria-pressed', !on); };
+  $('start').onclick = () => begin(false, 1); $('start2').onclick = () => begin(false, 2); $('start3').onclick = () => begin(false, 3); $('next').onclick = () => begin(false, orig.n + 1); $('again').onclick = () => begin(true); $('cam').onclick = cctv; $('go').onclick = release; $('skip').onclick = () => { if (G.mode === 'cctv') result(); }; $('mute').onclick = () => { const on = snd.toggle(); $('mute').textContent = on ? '音 入' : '音 切'; $('mute').setAttribute('aria-pressed', !on); };
   addEventListener('resize', resize);
 
   function render() {
@@ -228,9 +235,9 @@
   }
   async function boot() {
     const wait = ms => new Promise(r => setTimeout(r, ms)); try { await Promise.race([Promise.all([document.fonts.load('40px "Reggae One"', '酒大漁'), document.fonts.load('40px "Yusei Magic"', '枝豆生ビール焼き鳥')]), wait(2500)]); } catch (e) { }
-    places = { izakaya: { g: A.room(scene) }, river: A.river(scene) }; for (const k in places) places[k].bits = A.debris(scene, k); const les = S.stage(1); ppl = {}; for (const id of ['hero', ...orig.E.map(e => e.id)]) { ppl[id] = A.person(id); scene.add(ppl[id].J.root); } allProps = []; for (const p of les.P.concat(orig.P)) for (const o of p.fan ? [-p.fan, 0, p.fan] : [0]) { const q = A.prop(p.kind || p.id); q.id = p.id; q.off = o; scene.add(q.root); allProps.push(q); }
+    places = { izakaya: { g: A.room(scene) }, river: A.river(scene), roof: A.roof(scene) }; for (const k in places) places[k].bits = A.debris(scene, k); const les = S.stage(1); ppl = {}; for (const id of ['hero', ...orig.E.map(e => e.id)]) { ppl[id] = A.person(id); scene.add(ppl[id].J.root); } allProps = []; for (const p of les.P.concat(orig.P)) for (const o of p.fan ? [-p.fan, 0, p.fan] : [0]) { const q = A.prop(p.kind || p.id); q.id = p.id; q.off = o; scene.add(q.root); allProps.push(q); }
     lan = A.lantern(); scene.add(lan.root); fx = A.sparks(scene); lines = {}; for (const o of les.P.concat(orig.P, orig.E.filter(e => e.atk))) lines[o.id] = fan(o, 0).map(() => A.ribbon(scene)); aimLine = [0, 1, 2].map(() => A.ribbon(scene)); ringF = A.ring(scene, orig.F[0].r, '#ffffff'); ringTap = A.ring(scene, .55, '#ffd84a', .1); rings = [0, 1, 2, 3, 4, 5].map(() => A.ring(scene, .62, '#ffd84a', .1)); ringSel = A.ring(scene, .5, '#ffffff', .06);
-    load(2); G.stage = S.clone(orig); resetLook(); hideLines(); mode('title'); step(0); camera(0, true); show('load', false); show('title', true); show('start2', G.clear1);
+    load(3); G.stage = S.clone(orig); resetLook(); hideLines(); mode('title'); step(0); camera(0, true); show('load', false); show('title', true); show('start2', G.open > 1); show('start3', G.open > 2);
     let last = performance.now(); (function loop(n) { requestAnimationFrame(loop); if (G.hold) return; G.dt = clamp((n - last) / 1000, 0, .05); last = n; step(G.dt); render(); })(last);
   }
   window.GAME = { G, S, begin, release, command, cctv, result, toS, step, render, orig: () => orig, frame(n, dt = 1 / 60) { G.dt = dt; for (let i = 0; i < n; i++) { step(dt); camera(dt); } render(); } };

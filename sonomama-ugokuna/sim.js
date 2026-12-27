@@ -17,10 +17,21 @@
       at({ id: 'kick', name: 'アロハ', atk: 0, hp: 1, base: 'jeer' }, -2.75, -3.75)];
     const P = [at({ id: 'stoneA', kind: 'stone', by: 'thMug', name: '石', v: 9, pow: 7.5, dmg: 1 }, -.78, -.15), at({ id: 'stoneB', kind: 'stone', by: 'thTray', name: '石', v: 9, pow: 7, dmg: 1 }, 1.05, .02)];
     for (const o of E.concat(P)) o.a = face(o, h);
-    return { n: 1, guide: true, place: 'river', view: [2.9, -4, 3.1], hero: h, E, P, F: [] };
+    return { n: 1, guide: true, place: 'river', tasks: P.map(p => ({ id: p.id, to: p.by })), safe: { x: 0, z: 3 }, view: [2.9, -4, 3.1], hero: h, E, P, F: [] };
   }
-  function stage(n = 2) {
-    if (n === 1) return lesson();
+  // ステージ2は屋上。殴りかかる2人を向かい合わせると相打ちになり、それぞれ後ろの見物人まで吹っ飛ぶ。
+  // 向きを変えた直後の立ち位置は吹っ飛ぶ先にあたるので、最後に一歩よける必要がある
+  function roof() {
+    const h = { x: .7, z: 1.3 }, E = [
+      at({ id: 'punch', name: '金髪', atk: 2.2, pow: 8, dmg: 1, hp: 1 }, -1.1, .5),
+      at({ id: 'kick', name: 'アロハ', atk: 2.9, pow: 8, dmg: 1, hp: 1 }, 1, -1.6),
+      at({ id: 'thMug', name: 'リーゼント', atk: 0, hp: 1, base: 'jeer' }, -2.35, 1.75),
+      at({ id: 'thTray', name: 'モヒカン', atk: 0, hp: 1, base: 'jeer' }, 2.25, -2.85)];
+    for (const o of E) o.a = face(o, h);
+    return { n: 2, guide: true, place: 'roof', tasks: [{ id: 'punch', to: 'kick' }, { id: 'kick', to: 'punch' }], safe: { x: 1.9, z: 1.7 }, view: [2.95, -3.1, 2.7], hero: h, E, P: [], F: [] };
+  }
+  function stage(n = 3) {
+    if (n === 1) return lesson(); if (n === 2) return roof();
     const h = { x: 0, z: .7 };
     const E = [
       at({ id: 'punch', name: '金髪', atk: .75, pow: 7, dmg: 1, hp: 1 }, -1.4, 1.0),
@@ -38,7 +49,7 @@
     ];
     for (const o of E.concat(P)) o.a = face(o, h);
     const F = [at({ id: 'lantern', name: '大ちょうちん', r: 1.15, cut: false }, 2.75, -3.4)];
-    return { n: 2, place: 'izakaya', view: [3.95, -4.1, 4.3], hero: h, E, P, F };
+    return { n: 3, place: 'izakaya', view: [3.95, -4.1, 4.3], hero: h, E, P, F };
   }
   const clone = s => ({ ...s, hero: { ...s.hero }, E: s.E.map(o => ({ ...o })), P: s.P.map(o => ({ ...o })), F: s.F.map(o => ({ ...o })) });
 
@@ -133,7 +144,7 @@
     const who = s.E.filter(e => e !== o && e.id !== self).concat({ ...s.hero, id: 'hero' });
     while (go < len) {
       x += Math.cos(a) * .05; z += Math.sin(a) * .05; go += .05;
-      const near = who.find(e => !hits.includes(e.id) && Math.hypot(e.x - x, e.z - z) < (e.r || R) + (o.atk ? .45 : .14));
+      const near = who.find(e => { const dx = e.x - x, dz = e.z - z, d = Math.hypot(dx, dz); return !hits.includes(e.id) && d < (e.r || R) + (o.atk ? .5 : .14) && (!o.atk || (dx * Math.cos(a) + dz * Math.sin(a)) / (d || 1) >= .45); });
       if (near) { hits.push(near.id); if (!o.pierce) break; }
       if (Math.abs(x) > RX || Math.abs(z) > RZ) { if (b-- > 0) { seg.push([x, z]); if (Math.abs(x) > RX) { a = Math.PI - a; x = Math.sign(x) * RX; } else { a = -a; z = Math.sign(z) * RZ; } } else break; }
     }

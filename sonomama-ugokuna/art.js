@@ -198,10 +198,32 @@
     return { g, flow(t) { wt.offset.x = -t * .05; } };
   }
 
+  /* ---- 学校の屋上 ---- */
+  function roof(scene) {
+    const r = mulberry(41), g = grp(scene), tm = t => thaw(new T.MeshToonMaterial({ map: t, gradientMap: ramp })), con = toon('#d9d3c6'), dark = toon('#8f8a80'), steel = toon('#7fa39a');
+    const tile = canvas(1024, 1024, (c, w) => { const n = 8, q = w / n; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { c.fillStyle = `hsl(${140 + r() * 12},${11 + r() * 4}%,${62 + r() * 6}%)`; c.fillRect(x * q, y * q, q, q); c.strokeStyle = 'rgba(60,80,70,.5)'; c.lineWidth = 5; c.strokeRect(x * q, y * q, q, q); if (r() < .3) { c.fillStyle = 'rgba(60,80,70,.13)'; c.beginPath(); c.ellipse(x * q + r() * q, y * q + r() * q, 20 + r() * 40, 14 + r() * 24, r() * 3, 0, 7); c.fill(); } } c.strokeStyle = 'rgba(60,80,70,.6)'; c.lineWidth = 3; for (let i = 0; i < 7; i++) { let x = r() * w, y = r() * w; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (r() - .5) * 90; y += r() * 40; c.lineTo(x, y); } c.stroke(); } }); tile.wrapS = tile.wrapT = T.RepeatWrapping; tile.repeat.set(2.5, 2.5);
+    const fl = new T.Mesh(new T.PlaneGeometry(22, 22), tm(tile)); fl.rotation.x = -PI / 2; fl.position.set(0, 0, 5.6); fl.receiveShadow = true; g.add(fl);
+    // 金網フェンス（奥と左右）
+    const net = canvas(128, 128, (c, w) => { c.clearRect(0, 0, w, w); c.strokeStyle = '#4f7a6c'; c.lineWidth = 7; for (const k of [-w, 0, w]) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k + w, w); c.moveTo(k + w, 0); c.lineTo(k, w); c.stroke(); } }); net.wrapS = net.wrapT = T.RepeatWrapping;
+    const fence = (len, x, z, ry) => { const f = grp(g, x, 0, z), t = net.clone(); t.needsUpdate = true; t.repeat.set(len * 2.4, 5); f.rotation.y = ry; mesh(box(len, .5, .3), con, f, 0, .25, 0); const p = new T.Mesh(new T.PlaneGeometry(len, 2.1), thaw(new T.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .4, side: T.DoubleSide }))); p.position.y = 1.55; f.add(p); for (let i = 0; i <= len / 2; i++) mesh(cyl(.045, .045, 2.2, 8), steel, f, -len / 2 + i * 2, 1.55, 0); for (const y of [.62, 2.62]) mesh(box(len, .07, .07), steel, f, 0, y, 0); };
+    fence(22, 0, -5.35, 0); fence(22, -11, 5.6, PI / 2); fence(22, 11, 5.6, PI / 2);
+    // 階段室、給水タンク、室外機
+    const hut = grp(g, 6.9, 0, -2.6); mesh(box(3.4, 3.3, 3), con, hut, 0, 1.65, 0); mesh(box(3.7, .22, 3.3), dark, hut, 0, 3.4, 0); const door = canvas(256, 512, (c, w, h) => { c.fillStyle = '#4f8f83'; c.fillRect(0, 0, w, h); c.strokeStyle = '#2f5f57'; c.lineWidth = 14; c.strokeRect(7, 7, w - 14, h - 14); c.fillStyle = '#fff'; c.fillRect(52, 90, 152, 120); c.fillStyle = '#d8321f'; c.font = '44px "Reggae One",serif'; c.textAlign = 'center'; c.fillText('立入', 128, 142); c.fillText('禁止', 128, 194); c.fillStyle = '#e9e2d6'; c.beginPath(); c.arc(212, 290, 13, 0, 7); c.fill(); }); const d1 = new T.Mesh(new T.PlaneGeometry(1.15, 2.2), tm(door)); d1.position.set(-1.71, 1.12, .3); d1.rotation.y = -PI / 2; hut.add(d1); const d2 = d1.clone(); d2.position.set(-.6, 1.12, 1.51); d2.rotation.y = 0; hut.add(d2);
+    const tank = grp(g, -6.7, 0, -2.9); for (const x of [-.8, .8]) for (const z of [-.8, .8]) mesh(box(.13, 1.3, .13), steel, tank, x, .65, z); mesh(cyl(1.25, 1.25, 1.9, 28), toon('#f0ead9'), tank, 0, 2.2, 0); mesh(cone(1.3, .5, 28), toon('#e2dac4'), tank, 0, 3.4, 0); mesh(cyl(1.265, 1.265, .1, 28), steel, tank, 0, 2.5, 0, false);
+    for (const z of [.4, 1.9]) { const u = grp(g, -5.3, 0, z); mesh(box(.75, .95, 1.1), toon('#efeae0'), u, 0, .5, 0); const fan = mesh(cyl(.36, .36, .04, 24), dark, u, .38, .52, 0, false); fan.rotation.z = PI / 2; }
+    // 置きっぱなしの物：ほうき、バケツ、ボール、鞄
+    mesh(cyl(.2, .15, .34, 18), toon('#4a86b8'), g, 4.1, .17, -4.3); const br = grp(g, 4.6, 0, -4.9); br.rotation.z = -.22; mesh(cyl(.025, .025, 1.7, 8), toon('#c98a4b'), br, 0, 1, 0); mesh(box(.34, .3, .12), toon('#d8b45e'), br, 0, .16, 0); mesh(ball(.2), toon('#f4efe4'), g, 3.9, .2, 1.9); const bag = (x, z, ry, c) => { const b = grp(g, x, .16, z); b.rotation.y = ry; mesh(box(.62, .3, .4), toon(c), b); mesh(box(.3, .06, .06), toon('#1e1310'), b, 0, .18, 0); }; bag(-3.9, -4.4, .3, '#2b2b33'); bag(-3.2, -4.55, -.4, '#5a3b2a');
+    // 下の街並みと空
+    for (let i = 0; i < 26; i++) { const x = -26 + i * 2.1 + r(), h = 3 + r() * 6; mesh(box(1.7 + r(), h, 2), toon(['#c7cfd6', '#b3bfc9', '#d8cdbf', '#a9b7bd'][i % 4]), g, x, h / 2 - 6.2, -13 - r() * 6, false, false); }
+    const sky = canvas(1024, 512, (c, w, h) => { const q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#3f8fd0'); q.addColorStop(.5, '#a9dcf2'); q.addColorStop(1, '#a9dcf2'); c.fillStyle = q; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; for (let i = 0; i < 12; i++) { const x = r() * w, y = 130 + r() * 90; for (let k = 0; k < 6; k++) { c.beginPath(); c.arc(x + k * 13, y - Math.sin(k / 5 * PI) * 12, 9 + r() * 8, 0, 7); c.fill(); } } }); g.add(new T.Mesh(new T.SphereGeometry(29, 32, 20), thaw(new T.MeshBasicMaterial({ map: sky, side: T.BackSide }))));
+    return { g };
+  }
+
   /* ---- 宙に浮いた小物。位置は時刻 t の式で決まるので、巻き戻しも再生も同じ動きになる ---- */
   function debris(scene, place) {
     const river = place === 'river', keepScene = scene; scene = grp(keepScene); const r = mulberry(21), L = [], mk = (f, n) => { for (let i = 0; i < n; i++) { const a = r() * 7, d = 1 + r() * 2.9, o = f(i); scene.add(o); L.push({ o, x: Math.cos(a) * d, y: .7 + r() * 1.5, z: Math.sin(a) * d - .2, vx: (r() - .5) * 2.6, vy: .5 + r() * 2, vz: (r() - .5) * 2.6, rx: r() * 6, rz: r() * 6, w: 4 + r() * 8, h: .05 }); } };
     if (river) { mk(i => { const s = .03 + (i % 4) * .015, o = mesh(ball(.5), toon(i % 3 ? '#d8c6aa' : '#a99f94')); o.scale.setScalar(s * 2); return o; }, 20); mk(() => { const o = mesh(ball(.05), toon('#f1dfae'), null, 0, 0, 0, false); o.scale.set(2, .5, .7); return o; }, 10); }
+    else if (place === 'roof') { mk(i => mesh(box(.2, .012, .28), toon(i % 3 ? '#fffdf5' : '#f7e9b0')), 14); mk(() => { const q = new T.Group(); mesh(cap(.075, .22, .075), toon('#c98a4b'), q, 0, .1, 0); mesh(box(.05, .24, .1), toon('#7a4a22'), q, 0, 0, .05); return q; }, 3); mk(() => mesh(box(.1, .17, .1), toon('#ffffff')), 3); mk(() => mesh(ball(.035), toon('#d9d3c6'), null, 0, 0, 0, false), 8); }
     else { mk(() => { const o = mesh(ball(.06), toon('#8fc23f')); o.scale.set(1.7, .8, .8); return o; }, 12); mk(() => mesh(box(.02, .42, .02), toon('#c8502e')), 6); mk(() => mesh(cyl(.17, .1, .045, 18), toon('#fff4dc')), 3); mk(() => mesh(cyl(.07, .055, .13, 12), toon('#dfe7ea')), 3); mk(() => mesh(ball(.04), toon('#f6b322'), null, 0, 0, 0, false), 10); }
     const run = t => { for (const p of L) { const g = 9; let y = p.y + p.vy * t - g / 2 * t * t, tt = t; if (y < p.h && t > 0) { tt = (p.vy + Math.sqrt(p.vy * p.vy + 2 * g * (p.y - p.h))) / g; y = p.h; } p.o.position.set(p.x + p.vx * tt, Math.max(p.h, y), p.z + p.vz * tt); p.o.rotation.set(p.rx + p.w * tt, 0, p.rz + p.w * .6 * tt); } };
     return { g: scene, run };
@@ -227,5 +249,5 @@
   }
   const ring = (scene, r, hex, w = .07) => { const o = new T.Mesh(new T.RingGeometry(r - w, r, 44), new T.MeshBasicMaterial({ color: lin(hex), transparent: true, opacity: .8, depthWrite: false })); o.rotation.x = -PI / 2; o.position.y = .03; o.renderOrder = 1; o.visible = false; scene.add(o); return o; };
 
-  window.ART = { U, lin, person, pose, runPose, prop, lantern, room, river, debris, sparks, ribbon, ring };
+  window.ART = { U, lin, person, pose, runPose, prop, lantern, room, river, roof, debris, sparks, ribbon, ring };
 })();
