@@ -150,3 +150,7 @@ node og.js
 - 目元の能力13種（`MELD` の「僕のヒーローアカデミア」の節）：tsugite bakugaki heiwa mukasane chimane kouka taiden bunkai kageuma sanyou sennou makimodoshi usagi。前からある6種は l-mekkyaku・n-hanyake・n-gouen・n-aohi・n-gouyoku・n-houkai。
 - どれも「瞳の色＋目元のしるし」で決める。しるしだけの能力（火拳・電気袋など）より先に調べるので、瞳の色を外さないこと。
 - 演出 `ichigeki`（全力の一撃）・`bakuha`（連続爆破）・`usmash`（雲が晴れる）・`zerog`（無重力→解除）は `fx4.js`。
+
+## ユーハバッハ風（全視全能眼）
+- `n-zenshi`：ひとつの眼の中に、赤い瞳が左・中央・右とならぶ。`irisOf`（face.js）が、白目でへだてられた赤いかたまりを数えて `M.san` を立てる。二つだけなら今までどおり写巴眼など。
+- 演出 `zenchi`（未来の枝わかれを見わたし、一本だけ残して折る）は `fx4.js`。
