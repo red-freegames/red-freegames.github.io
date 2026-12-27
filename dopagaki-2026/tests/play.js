@@ -2,9 +2,9 @@
 const{chromium}=require('playwright'),path=require('path'),fs=require('fs');
 const OUT=process.argv[2],URL_='file://'+path.join(__dirname,'../index.html')+'#test';let bad=0;
 const ok=(c,m)=>{if(!c){bad++;console.log('NG',m)}};
-const SIZES=[['phone',390,844,1],['se',375,667,1],['mini',320,568,1],['land',844,390,1],['pc',1280,800,0],['tablet',820,1180,1]];
+const SIZES=[['phone',390,844,1],['se',375,667,1],['mini',320,568,1],['land',844,390,1],['pc',1280,800,0],['tablet',820,1180,1],['short',390,520,1],['wide',1000,560,0]];
 (async()=>{const b=await chromium.launch();
-for(const[nm,w,h,touch]of SIZES){const c=await b.newContext({viewport:{width:w,height:h},hasTouch:!!touch,isMobile:!!touch});await c.route(/^https?:/,r=>r.abort());const p=await c.newPage();p.on('pageerror',e=>ok(0,nm+' '+e.message));await p.goto(URL_);await p.waitForTimeout(200);
+const run=async([nm,w,h,touch])=>{const c=await b.newContext({viewport:{width:w,height:h},hasTouch:!!touch,isMobile:!!touch});await c.route(/^https?:/,r=>r.abort());const p=await c.newPage();p.on('pageerror',e=>ok(0,nm+' '+e.message));await p.goto(URL_);await p.waitForTimeout(200);
   const shot=async n=>OUT&&p.screenshot({path:`${OUT}/${nm}-${n}.png`});
   const wide=async t=>ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.pane,#title,.ov>div')].every(e=>e.scrollWidth<=e.clientWidth+1)),nm+' 横はみ出し '+t);
   await shot('title');await wide('title');
@@ -14,7 +14,7 @@ for(const[nm,w,h,touch]of SIZES){const c=await b.newContext({viewport:{width:w,h
   // 全問題を表示して、下のパネルに収まるか（問題・正解・はずれの3つの状態）
   await p.click('#go');
   const over=await p.evaluate(()=>{const P=document.getElementById('play'),o=[];const chk=(s,q)=>{const d=P.scrollHeight-P.clientHeight;if(d>1)o.push([s,d,q[1].slice(0,18)]);for(const e of[P,...P.querySelectorAll('.ch,.ans,.fb,.q,.exp')])if(e.scrollWidth>e.clientWidth+1)o.push([s+'横',e.scrollWidth-e.clientWidth,q[1].slice(0,18)])};const G=TT.G;const lg=l=>l.reduce((a,v,i)=>v.length>l[a].length?i:a,0),LR=lg(TT.REAL.map(r=>r.m)),LD=lg(TT.DOPA);/* いちばん長いひと言で確かめる */
-    for(const g of TT.GEN)TT.QUIZ[g.k].forEach((q,i)=>{for(const s of['ok','ng']){G.i=0;G.qs[0]={g:g.k,i,lv:q[0],q:q[1],a:q[2][0],o:[...q[2]],e:q[3]};TT.V.real=[];TT.V.pop=[];G.right=0;G.rs[0]=LR;G.ds[0]=LD;TT.ask();if(s==='ok')chk('問',q);TT.answer(s==='ok'?0:[1,2,3].sort((a,b)=>q[2][b].length-q[2][a].length)[0]);chk(s,q)}});return o});
+    for(const g of TT.GEN)TT.QUIZ[g.k].forEach((q,i)=>{for(const s of['ok','ng']){G.i=0;G.qs[0]={g:g.k,i,lv:q[0],q:q[1],a:q[2][0],o:[...q[2]],e:q[3]};TT.V.real=[];TT.V.pop=[];G.right=0;G.rs[0]=LR;G.ds[0]=LD;TT.ask();if(s==='ok'){chk('問',q);const a=document.getElementById('idk').getBoundingClientRect(),b=document.querySelector('.ch[data-i="3"]').getBoundingClientRect();if(a.bottom>innerHeight||a.top-b.bottom>12)o.push(['知らないの位置',a.bottom,q[1].slice(0,18)])}TT.answer(s==='ok'?0:[1,2,3].sort((a,b)=>q[2][b].length-q[2][a].length)[0]);chk(s,q)}});return o});
   ok(!over.length,`${nm} パネルに収まらない ${over.length}件 ${JSON.stringify(over.sort((a,b)=>b[1]-a[1]).slice(0,8))}`);
   // 3通り通しで遊ぶ
   for(const how of['idk','mix','all']){await p.evaluate(()=>{TT.DB.seen={};TT.show('title')});await p.click('#go');const seen=[];
@@ -34,5 +34,7 @@ for(const[nm,w,h,touch]of SIZES){const c=await b.newContext({viewport:{width:w,h
   if(nm==='phone')ok(await p.evaluate(()=>{TT.DB.seen={};const s=new Set();let n=0;for(let r=0;r<4;r++){TT.newRun();for(let i=0;i<24;i++){TT.G.i=i;TT.ask();const q=TT.G.qs[i];s.add(q.g+q.i);n++}}const a=s.size;TT.newRun();return a===96&&TT.G.qs.length===24&&new Set(TT.G.qs.map(q=>q.g+q.i)).size===24}),'4回で96問');
   // キーボード
   if(nm==='pc'){await p.evaluate(()=>TT.show('title'));await p.focus('#go');await p.keyboard.press('Enter');await p.keyboard.press('5');ok(await p.evaluate(()=>TT.G.st==='fb'&&TT.G.idk===1),'5で知らない');await p.keyboard.press('Enter');ok(await p.evaluate(()=>TT.G.i===1&&TT.G.st==='ask'),'Enterで次へ');await p.click('#home');ok(await p.isVisible('#go'),'HOME')}
-  await c.close()}
+  await c.close()};
+// 4つずつ並べて動かす
+const Q=[...SIZES];await Promise.all([0,1,2,3].map(async()=>{while(Q.length)await run(Q.shift())}));
 await b.close();console.log(bad?`NG ${bad}件`:'すべてOK');process.exit(bad?1:0)})();
