@@ -9,25 +9,26 @@
   const ramp = (() => { const t = new T.DataTexture(new Uint8Array([120, 120, 120, 205, 205, 205, 255, 255, 255]), 3, 1, T.RGBFormat); t.minFilter = t.magFilter = T.NearestFilter; t.needsUpdate = true; return t; })();
   const FREEZE = `
     { float d = distance(vWP.xz, uC), ins = 1. - smoothstep(uR - .35, uR + .001, d);
-      float k = mix(1. - ins, ins, uStop) * (1. - uKeep), l = dot(gl_FragColor.rgb, vec3(.3, .59, .11));
+      float k = mix(1. - ins, ins, uStop) * (1. - uKeep) * (1. - vKeep), l = dot(gl_FragColor.rgb, vec3(.3, .59, .11));
       gl_FragColor.rgb = mix(gl_FragColor.rgb, l * vec3(.66, .8, 1.) + vec3(.015, .03, .06), k * .9);
       gl_FragColor.rgb += vec3(.7, .85, 1.) * smoothstep(.22, 0., abs(d - uR)) * step(.02, uR) * step(uR, 13.) * .8; }`;
   function thaw(m, keep) {
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U, { uKeep: m.userData.keep });
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform vec2 uC; uniform float uR, uStop, uKeep;').replace('#include <dithering_fragment>', '#include <dithering_fragment>' + FREEZE);
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying float vKeep;\n#ifdef USE_INSTANCING\nattribute float aKeep;\n#endif').replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_INSTANCING\nvWP = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz; vKeep = aKeep;\n#else\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz; vKeep = 0.;\n#endif');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying float vKeep; uniform vec2 uC; uniform float uR, uStop, uKeep;').replace('#include <dithering_fragment>', '#include <dithering_fragment>' + FREEZE);
     };
     m.userData.keep = keep || { value: 0 }; return m;
   }
   const toon = (c, keep, o) => thaw(new T.MeshToonMaterial({ color: lin(c), gradientMap: ramp, ...o }), keep);
   const flat = (c, keep, o) => thaw(new T.MeshBasicMaterial({ color: lin(c), ...o }), keep);
-  const ink = new T.ShaderMaterial({ side: T.BackSide, uniforms: { w: { value: .018 } }, vertexShader: 'uniform float w; void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position + normal * w, 1.); }', fragmentShader: 'void main(){ gl_FragColor = vec4(.09, .055, .05, 1.); }' });
+  const ink = new T.ShaderMaterial({ side: T.BackSide, uniforms: { w: { value: .018 } }, vertexShader: 'uniform float w; void main(){ vec4 p = vec4(position + normal * w, 1.);\n#ifdef USE_INSTANCING\np = instanceMatrix * p;\n#endif\ngl_Position = projectionMatrix * modelViewMatrix * p; }', fragmentShader: 'void main(){ gl_FragColor = vec4(.09, .055, .05, 1.); }' });
 
   /* ---- 形 ---- */
   const G = {}, geo = (k, f) => G[k] || (G[k] = f());
-  const cap = (r, l, r2 = r) => geo(`cap${r},${l},${r2}`, () => { const p = []; for (let i = 0; i <= 6; i++) { const a = -PI / 2 + i / 6 * PI / 2; p.push(new T.Vector2(Math.max(0, Math.cos(a) * r2), Math.sin(a) * r2 - l)); } for (let i = 0; i <= 6; i++) { const a = i / 6 * PI / 2; p.push(new T.Vector2(Math.max(0, Math.cos(a) * r), Math.sin(a) * r)); } return new T.LatheGeometry(p, 14); });
-  const ball = r => geo('b' + r, () => new T.SphereGeometry(r, 20, 14));
+  let LO = false; // 大人数用の粗い形
+  const cap = (r, l, r2 = r) => geo(`cap${r},${l},${r2},${LO}`, () => { const p = [], N = LO ? 3 : 6; for (let i = 0; i <= N; i++) { const a = -PI / 2 + i / N * PI / 2; p.push(new T.Vector2(Math.max(0, Math.cos(a) * r2), Math.sin(a) * r2 - l)); } for (let i = 0; i <= N; i++) { const a = i / N * PI / 2; p.push(new T.Vector2(Math.max(0, Math.cos(a) * r), Math.sin(a) * r)); } return new T.LatheGeometry(p, LO ? 9 : 14); });
+  const ball = r => geo('b' + r + LO, () => LO ? new T.SphereGeometry(r, r > .2 ? 14 : 7, r > .2 ? 10 : 5) : new T.SphereGeometry(r, 20, 14));
   const box = (x, y, z) => geo(`x${x},${y},${z}`, () => new T.BoxGeometry(x, y, z));
   const cyl = (a, b, h, n = 18) => geo(`c${a},${b},${h},${n}`, () => new T.CylinderGeometry(a, b, h, n));
   const cone = (r, h, n = 8) => geo(`k${r},${h},${n}`, () => new T.ConeGeometry(r, h, n));
@@ -74,6 +75,7 @@
     thSkw: { skin: '#efb184', top: '#d9a021', arm: '#d9a021', leg: '#d9a021', shoe: '#5a2f1a', beard: 1 },
     thTray: { skin: '#f3bd95', top: '#1f5f6b', arm: 'skin', leg: '#26262c', shoe: '#1a1512' },
     boss: { skin: '#e8a779', top: '#3b4a45', arm: '#3b4a45', leg: '#2b3531', shoe: '#e6d6b8', big: 1.42, wide: 1.3, scar: 1 },
+    sumo: { skin: '#f3bd95', top: '#f3bd95', arm: 'skin', leg: 'skin', shoe: '#f3bd95', big: 1.5, wide: 1.75 },
   };
   function person(id) {
     const s = { id, mood: 'angry', ...LOOK[id] }, keep = { value: id === 'hero' ? 1 : 0 }, m = c => toon(c, keep), pick = c => m(c === 'skin' ? s.skin : c), skin = m(s.skin);
@@ -97,7 +99,8 @@
     if (id === 'thTray') { for (let i = 0; i < 6; i++) { const a = -.75 + i * .42; hair('#e2382b', cone(.09, .34, 4), 0, .22 + Math.cos(a) * .41, -Math.sin(a) * .4, -a); } mesh(geo('ear', () => new T.TorusGeometry(.04, .012, 6, 12)), m('#ffcf3f'), h, .33, .13, 0); }
     if (id === 'boss') { mesh(box(.1, .42, .02), m('#efe3cb'), tor, -.05, .4, .245).rotation.z = -.42; mesh(box(.1, .42, .02), m('#efe3cb'), tor, .05, .4, .25).rotation.z = .42; mesh(cyl(.235, .235, .16), m('#8d2c22'), tor, 0, .1).scale.set(1.35, 1, 1.12); }
     if (id === 'chair') { const p = J.hold = grp(tor, 0, .42), c = grp(p, 0, -.66, .02), wd = m('#b9743a'); mesh(box(.5, .07, .46), wd, c); for (const x of [-.2, .2]) for (const z of [-.18, .18]) mesh(box(.06, .46, .06), wd, c, x, -.26, z); mesh(box(.5, .3, .05), wd, c, 0, .2, -.21); }
-    root.scale.setScalar(s.big || 1); return { id, J, keep, spec: s, mood(x) { if (this._m !== x) { this._m = x; fm.map = faceTex(x, s); } }, p: {}, reset() { this.p = {}; } };
+    if (id === 'sumo') { const c = '#7a2e8c'; mesh(cyl(.25, .235, .2), m(c), tor, 0, .02).scale.set(1.72, 1, 1.5); mesh(box(.2, .26, .03), m(c), tor, 0, -.12, .37); hair('#17131c', capHair, 0, .24, -.04, -.35); hair('#17131c', ball(.12), 0, .55, -.03, 0, 0, 1.3, .6, .9); }
+    root.scale.setScalar(s.big || 1); return { id, J, keep, spec: s, face: fc, mood(x) { if (this._m !== x) { this._m = x; fm.map = faceTex(x, s); } }, p: {}, reset() { this.p = {}; } };
   }
 
   /* ---- ポーズ。前に上げる＝x がマイナス、右腕を開く＝z がマイナス ---- */
@@ -242,5 +245,20 @@
   }
   const ring = (scene, r, hex, w = .07) => { const o = new T.Mesh(new T.RingGeometry(r - w, r, 44), new T.MeshBasicMaterial({ color: lin(hex), transparent: true, opacity: .8, depthWrite: false })); o.rotation.x = -PI / 2; o.position.y = .03; o.renderOrder = 1; o.visible = false; scene.add(o); return o; };
 
-  window.ART = { U, lin, person, pose, runPose, rushPose, prop, lantern, room, river, roof, sparks, ribbon, ring };
+  /* ---- 大人数をまとめて描く。関節ごとに形を1つへ焼き固め、同じ種類の人は1回で描く ---- */
+  function crowd(scene, id, N) {
+    LO = true; const P = person(id); LO = false; const J = P.J, joints = Object.values(J).filter((o, i, a) => a.indexOf(o) === i), keep = new T.InstancedBufferAttribute(new Float32Array(N), 1), parts = []; keep.setUsage(T.DynamicDrawUsage);
+    const sc = J.root.scale.x; J.root.scale.setScalar(1); J.root.updateMatrixWorld(true); const own = o => { while (o && !joints.includes(o)) o = o.parent; return o; }, bin = new Map(), drop = [];
+    J.root.traverse(o => { if (!o.isMesh || o === P.face) return; const j = own(o), k = j.uuid + (o.material === ink); if (!bin.has(k)) bin.set(k, { j, ink: o.material === ink, p: [], n: [], c: [] }); const b = bin.get(k), g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, m = new T.Matrix4().copy(j.matrixWorld).invert().multiply(o.matrixWorld), nm = new T.Matrix3().getNormalMatrix(m), v = new T.Vector3(), c = o.material.color && (o.material.map ? lin(LOOK[id].arm) : o.material.color); for (let i = 0; i < g.attributes.position.count; i++) { v.fromBufferAttribute(g.attributes.position, i).applyMatrix4(m); b.p.push(v.x, v.y, v.z); v.fromBufferAttribute(g.attributes.normal, i).applyMatrix3(nm).normalize(); b.n.push(v.x, v.y, v.z); if (c) b.c.push(c.r, c.g, c.b); } });
+    const add = (g, m, j, cast) => { const im = new T.InstancedMesh(g, m, N); im.frustumCulled = false; im.castShadow = cast; im.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(im); return { im, j }; }, body = thaw(new T.MeshToonMaterial({ vertexColors: true, gradientMap: ramp })), line = ink.clone();
+    for (const b of bin.values()) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(b.n, 3)); if (!b.ink) { g.setAttribute('color', new T.Float32BufferAttribute(b.c, 3)); g.setAttribute('aKeep', keep); } parts.push(add(g, b.ink ? line : body, b.j, !b.ink)); }
+    const fh = new T.Group(); fh.position.copy(P.face.position); fh.scale.copy(P.face.scale); const fg = P.face.geometry.clone(); fg.setAttribute('aKeep', keep); const faces = {}; for (const m of ['angry', 'shock', 'ko']) { const q = add(fg, thaw(new T.MeshBasicMaterial({ map: faceTex(m, P.spec), transparent: true, depthWrite: false })), fh, false); q.im.renderOrder = 2; faces[m] = q; }
+    J.root.traverse(o => { if (o.isMesh) drop.push(o); }); drop.forEach(o => o.parent.remove(o)); J.head.add(fh); J.root.scale.setScalar(sc); const zero = new T.Matrix4().makeScale(0, 0, 0);
+    return { J, p: {}, N, size: sc, // 使い方：J.root を置き、ART.pose(this, …) をしてから put(番号, 顔, 色)
+      put(i, mood, k) { J.root.updateMatrixWorld(true); for (const q of parts) q.im.setMatrixAt(i, q.j.matrixWorld); for (const m in faces) faces[m].im.setMatrixAt(i, m === mood ? fh.matrixWorld : zero); keep.setX(i, k); },
+      count(n) { for (const q of parts.concat(Object.values(faces))) { q.im.count = n; q.im.visible = n > 0; } }, flush() { for (const q of parts.concat(Object.values(faces))) q.im.instanceMatrix.needsUpdate = true; keep.needsUpdate = true; } };
+  }
+  POSE.ball = { torso: [1.25, 0, 0], head: [.75, 0, 0], armL: [-1.5, 0, .1], armR: [-1.5, 0, -.1], foreL: [-1.3, 0, -.5], foreR: [-1.3, 0, .5], legL: [-1.9, 0, .1], legR: [-1.9, 0, -.1], shinL: [2.2, 0, 0], shinR: [2.2, 0, 0] };
+
+  window.ART = { kit: { mesh, grp, toon, flat, box, cyl, cone, ball, cap, canvas, thaw, mulberry }, crowd, U, lin, person, pose, runPose, rushPose, prop, lantern, room, river, roof, sparks, ribbon, ring };
 })();
