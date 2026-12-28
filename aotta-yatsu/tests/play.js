@@ -34,6 +34,9 @@ const over = (p, n, scroll) => p.evaluate(scroll => {
     const p = await open(b, w, h), n = w + 'x' + h, shot = async k => { if (out) await p.screenshot({ path: path.join(out, `${n}-${k}.png`) }); };
     await over(p, n + ' TOP', 1); await shot('0top');
     await p.evaluate(() => { T_.DB.own = 9; T_.begin(9); T_.startPlay(); T_.J.hp = T_.J.max * .9; T_.step(1.6); T_.press(50); T_.step(.4); }); await over(p, n + ' プレイ中'); await shot('1play');
+    // 後ろからの視点：カメラ → 自分の車 → 相手 の順に並び、どちらの車も画面に入っている（全10台）
+    for (let i = 0; i < 10; i++) { const v = await p.evaluate(i => { T_.begin(i); T_.startPlay(); T_.step(3); const q = o => { const a = o.clone(); a.y += .8; a.project(T_.cam); return a; }, h = q(T_.HERO.p), j = q(T_.J.p); return [T_.cam.position.z < T_.HERO.p.z && T_.HERO.p.z < T_.J.p.z, Math.abs(h.x) < .8 && h.y > -1 && h.y < .6, Math.abs(j.x) < .6 && Math.abs(j.y) < .7]; }, i); ok(v.every(Boolean), `${n} 視点 ステージ${i + 1} ${v}`); }
+    await p.evaluate(() => { T_.begin(9); T_.startPlay(); });
     await p.evaluate(() => { for (let i = 0; i < 60; i++) T_.tick(1 / 30); T_.J.hp = T_.J.max * .6; T_.step(2.2); });
     for (let i = 0; i < 9 && await p.evaluate(() => T_.G.mode === 'police'); i++) { await p.evaluate(() => T_.step(.6)); await over(p, `${n} 警察${i}`); if (i === 6) await shot('2police'); await p.evaluate(() => T_.polNext()); }
     ok(await p.evaluate(() => T_.DB.own) === 10, n + ' 武器がもらえない');

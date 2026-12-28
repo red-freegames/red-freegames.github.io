@@ -5,7 +5,7 @@ import base64, os, re, subprocess, sys, tempfile
 P = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../index.html')
 h = open(P, encoding='utf8').read()
 js = h[h.index("'use strict'"):]
-src = js[js.index('攻撃 ====='):] + ''.join(re.findall(r"n:'([^']+)',", js)) + ''.join(re.findall(r"car:'([^']+)'", js)) + '煽った奴が悪い成敗誰をする車みんなの怒り億万円'
+src = js[js.index('攻撃 ====='):] + ''.join(re.findall(r"n:'([^']+)',", js)) + ''.join(re.findall(r"(?:car|stk):'([^']+)'", js)) + '煽った奴が悪い成敗誰をする車みんなの怒り億万円'
 ch = ''.join(sorted({c for c in src if ord(c) > 0x2000})) + ''.join(map(chr, range(0x20, 0x7f))) + '¥０１２３４５６７８９'
 d = tempfile.mkdtemp(); t, o = d + '/c.txt', d + '/f.woff2'; open(t, 'w', encoding='utf8').write(ch)
 subprocess.run(['pyftsubset', sys.argv[1], '--text-file=' + t, '--flavor=woff2', '--layout-features=', '--output-file=' + o], check=True)

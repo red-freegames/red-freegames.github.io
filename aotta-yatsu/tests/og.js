@@ -10,7 +10,7 @@ const { chromium } = require('playwright'), path = require('path'), fs = require
     // 車をほどよくボコボコにしてから、隕石を落としている途中を撮る
     for (let n = 0; n < 700 && T.J.hp > T.J.max * .5; n++) { T.tick(1 / 30); if (n % 8 === 0) T.press(n % 16 ? 200 : 1000); }
     for (let i = 0; i < 90; i++) T.tick(1 / 30);
-    T.J.hp = T.J.max * .5; G.cheer = 1; G.have = 10; G.cd.fill(0); T.fire(5); T.step(ST); T.CSset({ h: 9, az: .42, el: .12, d: 10.4, ty: 2.35, tx: 2.05 }); T.step(.07); T.draw(1e-4);
+    T.J.hp = T.J.max * .5; G.cheer = 1; G.have = 10; G.cd.fill(0); T.fire(5); T.step(ST); T.CSset({ h: 9, az: Math.PI + .1, el: .27, d: 12.5, ty: 1.9, tx: -1.9, tz: -1 }); T.step(.07); T.draw(1e-4);
     const k = document.createElement('canvas'); k.width = W; k.height = H; const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(document.getElementById('gl'), 0, 0, W, H);
     // 右：車内の顔
     g.save(); g.beginPath(); g.moveTo(735, -10); g.lineTo(1210, -10); g.lineTo(1210, 640); g.lineTo(640, 640); g.closePath(); const q = g.createRadialGradient(950, 330, 40, 950, 330, 460); q.addColorStop(0, '#fff0a0'); q.addColorStop(.5, '#ffb81f'); q.addColorStop(1, '#e2421c'); g.fillStyle = q; g.fill(); g.lineWidth = 18; g.strokeStyle = '#21141c'; g.stroke(); g.lineWidth = 8; g.strokeStyle = '#fff'; g.stroke(); g.clip();
