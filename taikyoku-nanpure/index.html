@@ -159,7 +159,7 @@ h1 b{font-weight:800;color:var(--gold)}
 <main id="title">
 <div class="fv">
 <div><h1>対局<b>ナンプレ</b></h1><p class="lead">1マスずつ、交代で。ミスは、マイナス10秒。</p></div>
-<div class="demo" aria-hidden="true"><p class="dc" id="d0" style="--c:#3f7be0">5:00</p><canvas id="dm" width="528" height="528"></canvas><p class="dc" id="d1" style="--c:#d8392e">5:00</p></div>
+<div class="demo" aria-hidden="true"><p class="dc" id="d0" style="--c:#3f7be0">4:00</p><canvas id="dm" width="528" height="528"></canvas><p class="dc" id="d1" style="--c:#d8392e">4:00</p></div>
 <div class="col">
 <label class="nm">なまえ<input id="nm" maxlength="12" autocomplete="off" placeholder="名なし（相手に見えます）"></label>
 <button id="bR" class="btn pri" type="button">だれかとオンライン対局</button>
@@ -196,7 +196,7 @@ const save=()=>{try{localStorage[KEY]=JSON.stringify(sv)}catch(e){}};
 
 /*LOGIC*/
 // 難しさ：b あけるマスの数（かならず偶数。2人が同じ数だけ入れる）、t 持ち時間（ミリ秒）
-const LV=[{n:'やさしい',b:30,t:180e3},{n:'ふつう',b:40,t:300e3},{n:'むずかしい',b:50,t:480e3}],PEN=10000;
+const LV=[{n:'やさしい',b:30,t:180e3},{n:'ふつう',b:40,t:240e3},{n:'むずかしい',b:46,t:300e3}],PEN=10000,PRE=5000; // PEN ミスでへる時間、PRE はじまる前に盤面を見られる時間
 const U=[];for(let i=0;i<9;i++){const r=[],c=[],b=[];for(let j=0;j<9;j++){r.push(i*9+j);c.push(j*9+i);b.push((i/3|0)*27+i%3*3+(j/3|0)*9+j%3)}U.push(r,c,b)}
 const PEER=Array.from({length:81},(_,i)=>[...new Set(U.filter(u=>u.includes(i)).flat())].filter(j=>j!==i));
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -208,8 +208,10 @@ function singles(b){const o=new Map,C=b.map((v,i)=>v?0:cand(b,i));
 // 1マスずつ理屈で決めていって、最後まで解ければ答え（＝答えはひとつだけ）。だめなら null
 function solve(g){const b=[...g];let n=b.filter(v=>!v).length;while(n){const s=singles(b);if(!s.length)return null;for(const x of s)if(!b[x.c]){if(!(cand(b,x.c)>>x.d&1))return null;b[x.c]=x.d;n--}}return U.every(u=>new Set(u.map(i=>b[i])).size===9)?b:null}
 function full(){const b=Array(81).fill(0);const go=()=>{let k=-1,m=0,n=10;for(let i=0;i<81;i++)if(!b[i]){const c=cand(b,i),l=bits(c).length;if(l<n){n=l;k=i;m=c}}if(k<0)return true;for(const d of shuf(bits(m))){b[k]=d;if(go())return true}b[k]=0;return false};go();return b}
+// 決まるマスが少なすぎて手が止まる場面のない盤面か（手が止まると、考えるより勘で入れるほうが得になる）
+const ROOM=5;function roomy(g){const b=[...g];for(let n=b.filter(v=>!v).length;n>ROOM*2;n--){const s=singles(b);if(s.length<ROOM)return false;const x=s[rnd(s.length)];b[x.c]=x.d}return true}
 // どの段階でも、かならず理屈で決まるマスがある問題だけを出す（勘にたよらせない）
-function make(n){for(;;){const b=full();let k=0;for(const i of shuf([...Array(81).keys()])){const v=b[i];b[i]=0;if(solve(b))k++;else b[i]=v;if(k===n)return b}}}
+function make(n){for(;;){const b=full();let k=0;for(const i of shuf([...Array(81).keys()])){const v=b[i];b[i]=0;if(solve(b))k++;else b[i]=v;if(k===n){if(roomy(b))return b;break}}}}
 const okBoard=(s,lv)=>{if(typeof s!=='string'||!/^[0-9]{81}$/.test(s))return null;const g=[...s].map(Number);return g.filter(v=>!v).length===LV[lv].b&&solve(g)};
 // 対局の状態は、盤面と記録（log）だけから決まる。両方の画面が、同じ記録から同じ状態を作る
 // 記録：{p,c,d,t} p が マス c に d を入れて、残り t ミリ秒。{p,x,t} p が負け（time 時間切れ・quit 投了・gone 通信切れ）
@@ -309,11 +311,11 @@ function begin(o){const g=[...o.b].map(Number),sol=solve(g);G=Object.assign({log
  $('pM').querySelector('.n').textContent=cleanN(sv.name)==='名なし'?'あなた':cleanN(sv.name);$('pO').querySelector('.n').textContent=o.op;
  $('give').className='';$('give').textContent='投了';show('cd',1);G.cdn=-1;render();tick()}
 function beginNet(r){const d=r.d,s=d.s['k'+r.k];if(!okBoard(s.b,d.lv)||(s.f!==0&&s.f!==1)){leave();return fail('盤面が正しくありません。もう一度さがしてください')}
- const late=srv()-s.at,st=Date.now()+5000-(late>3000?late:0);begin({net:r,k:r.k,me:r.me==='h'?0:1,lv:d.lv,b:s.b,f:s.f,op:cleanN((d[r.op]||{}).n),start:st,at:st});
+ const late=srv()-s.at,st=Date.now()+PRE-(late>3000?late:0);begin({net:r,k:r.k,me:r.me==='h'?0:1,lv:d.lv,b:s.b,f:s.f,op:cleanN((d[r.op]||{}).n),start:st,at:st});
  snd('found');if(document.hidden){document.title='● 対局がはじまります';const f=()=>{document.title=TITLE;document.removeEventListener('visibilitychange',f)};document.addEventListener('visibilitychange',f)}
  ga('match_start',{mode:r.kind,level:d.lv,round:r.k});netSync(r)}
 const TITLE=document.title;
-function cpuGame(lv,f){const st=Date.now()+4000;begin({net:null,me:0,lv,b:make(LV[lv].b).join(''),f:f==null?rnd(2):f,op:'CPU '+['見習い','中堅','名人'][lv],start:st,at:st});ga('match_start',{mode:'cpu',level:lv})}
+function cpuGame(lv,f){const st=Date.now()+PRE;begin({net:null,me:0,lv,b:make(LV[lv].b).join(''),f:f==null?rnd(2):f,op:'CPU '+['見習い','中堅','名人'][lv],start:st,at:st});ga('match_start',{mode:'cpu',level:lv})}
 function stopGame(){G=null;show('game',0);document.body.classList.remove('play')}
 const all=()=>G.log.concat(G.q.map(x=>x.e));
 // 記録から状態を作りなおし、増えた分だけ動きと音をつける
@@ -363,10 +365,15 @@ function tick(){if(!G)return;const s=G.st,now=Date.now(),r=G.net;
  if(r&&!s.over&&live(r)&&!G.q.length&&(lag(r)>28000||(r.d&&r.d.z&&r.d.z[r.op])))commit({p:1-G.me,x:'gone',t:Math.max(0,Math.round(s.t[1-G.me]))})}
 setInterval(tick,90);
 // CPU：見つけやすいマスほど選びやすく、残りが少ないほど速い。ときどき、まちがえる
-const CPU=[{s:9500,e:.1},{s:7600,e:.05},{s:5200,e:.02}];
-function cpu(now){const s=G.st,o=CPU[G.lv];if(!G.plan){const a=singles(s.b).sort((x,y)=>x.w-y.w),x=a[Math.min(a.length-1,Math.floor(Math.random()**2*Math.min(6,a.length)))],m={c:x.c,d:x.d};
-  if(Math.random()<o.e&&s.left>4){const w=s.b.map((v,i)=>v?[]:bits(cand(s.b,i)).filter(d=>d!==s.sol[i]&&!(s.bad[i]||[]).includes(d)).map(d=>({c:i,d}))).flat();if(w.length)Object.assign(m,w[rnd(w.length)])}
-  const f=s.left/LV[G.lv].b;G.plan={m,at:G.at+Math.max(700,o.s*(.18+.82*f)*(.55+x.w*.16)*(.5+Math.random()))}}
+const CPU=[{s:9500,e:.1},{s:6600,e:.05},{s:5200,e:.02}];
+// 人の速さはさまざまなので、勝つと少し速く、負けると少しゆっくりにして合わせていく。段の強さが入れかわらない範囲まで
+const adjN=(a,win)=>Math.min(1.35,Math.max(.75,a*(win?.92:1.09)));
+// 1手ぶんの考え：t 考える時間（ミリ秒）、m 入れるマスと数字
+function cpuPlan(s,lv,mul=1){const o=CPU[lv],a=singles(s.b).sort((x,y)=>x.w-y.w),x=a[Math.min(a.length-1,Math.floor(Math.random()**2*Math.min(6,a.length)))],m={c:x.c,d:x.d};
+ if(Math.random()<o.e&&s.left>4){const w=s.b.map((v,i)=>v?[]:bits(cand(s.b,i)).filter(d=>d!==s.sol[i]&&!(s.bad[i]||[]).includes(d)).map(d=>({c:i,d}))).flat();if(w.length)Object.assign(m,w[rnd(w.length)])}
+ return{m,t:Math.max(700,o.s*mul*(.18+.82*s.left/LV[lv].b)*(.55+x.w*.16)*(.5+Math.random()))}}
+const adj=lv=>(sv.adj||[1,1,1])[lv];
+function cpu(now){const s=G.st;if(!G.plan){const q=cpuPlan(s,G.lv,adj(G.lv));G.plan={m:q.m,at:G.at+q.t}}
  if(now>=G.plan.at){const m=G.plan.m,p=1-G.me,ok=s.sol[m.c]===m.d;commit({p,c:m.c,d:m.d,t:Math.max(0,Math.round(rem(p))-(ok?0:PEN))})}}
 
 function setMemo(v){memo=v;$('memo').setAttribute('aria-pressed',v);$('memo').innerHTML=v?'メモ<br>ON':'メモ'}
@@ -392,7 +399,7 @@ function paint(g,x,y,S,o){const c=S/9;g.save();g.translate(x,y);const w=g.create
  for(let i=0;i<81;i++){const cx=i%9*c,cy=(i/9|0)*c,p=o.by[i],v=o.b[i];if(p===0||p===1){g.fillStyle=p===o.me?'rgba(60,120,230,.26)':'rgba(214,50,38,.24)';g.fillRect(cx,cy,c,c)}if(o.last===i){g.fillStyle='rgba(255,253,240,.75)';g.fillRect(cx,cy,c,c)}
   if(v){g.fillStyle=p===2?'#1f1710':p===o.me?'#0d3f97':'#a3160f';g.fillText(v,cx+c/2,cy+c*.77)}}
  g.fillStyle='#1f1710';for(let i=0;i<=9;i++){const t=i%3?S/420:S/140;g.fillRect(i*c-t/2,0,t,S);g.fillRect(0,i*c-t/2,S,t)}g.restore()}
-let D=null;function demo(){if($('title').hidden||!$('ov').hidden||document.hidden)return;if(D&&D.st.over&&--D.wait>0)return;if(!D||D.st.over){const b=make(36);D={st:init(b,solve(b),0,300e3),wait:5,last:-1}}
+let D=null;function demo(){if($('title').hidden||!$('ov').hidden||document.hidden)return;if(D&&D.st.over&&--D.wait>0)return;if(!D||D.st.over){const b=make(36);D={st:init(b,solve(b),0,240e3),wait:5,last:-1}}
  const s=D.st;if(!s.over){const a=singles(s.b),x=a[rnd(a.length)],p=s.turn;D.last=x.c;apply(s,{p,c:x.c,d:x.d,t:s.t[p]-2500-rnd(9000)})}
  paint($('dm').getContext('2d'),0,0,528,{b:s.b,by:s.by,me:0,last:D.last});[0,1].forEach(p=>{$('d'+p).textContent=mmss(s.t[p]);$('d'+p).classList.toggle('on',s.turn===p)})}
 setInterval(demo,1100);
@@ -405,11 +412,11 @@ function toTitle(){SEEK++;leave();home()}
 $('nm').oninput=()=>{sv.name=$('nm').value.slice(0,12);save()};
 $('bR').onclick=()=>{waitP();seek()};$('bF').onclick=()=>friendP();$('bC').onclick=()=>cpuP();
 const WT='<div class="wt" aria-hidden="true">'+[0,1,2,3,4,5,6,7,8].map(i=>'<i style="--i:'+i+'"></i>').join('')+'</div>';
-function waitP(){panel(WT+'<h2 id="wtS" role="status">対戦相手をさがしています</h2><p id="wtA">見つかると、すぐに始まります。<br>ふつう（40マス・持ち時間5分）</p><button class="btn pri" id="wC" type="button">待つあいだ、CPUと対局</button><button class="btn" id="wX" type="button">やめる</button>');on('wC',()=>cpuGame(1));on('wX',toTitle)}
+function waitP(){panel(WT+'<h2 id="wtS" role="status">対戦相手をさがしています</h2><p id="wtA">見つかると、すぐに始まります。<br>'+LV[1].n+'（'+LV[1].b+'マス・'+mins(LV[1])+'）</p><button class="btn pri" id="wC" type="button">待つあいだ、CPUと対局</button><button class="btn" id="wX" type="button">やめる</button>');on('wC',()=>cpuGame(1));on('wX',toTitle)}
 const seg=(k,sub)=>'<div class="seg" id="seg">'+LV.map((l,i)=>'<button type="button" aria-pressed="'+(i===k)+'">'+l.n+'<small>'+l.b+'マス</small><small>'+sub(l)+'</small></button>').join('')+'</div>';
 const segOn=f=>[...$('seg').children].forEach((b,i)=>b.onclick=()=>{[...$('seg').children].forEach(x=>x.setAttribute('aria-pressed',x===b));f(i)});
 const mins=l=>'持ち時間'+l.t/6e4+'分';
-function cpuP(){let lv=sv.lv==null?0:sv.lv;panel('<h2>CPUと対局</h2>'+seg(lv,mins)+'<p class="note" id="cR"></p><button class="btn pri" id="cG" type="button">対局をはじめる</button><button class="btn" id="cX" type="button">もどる</button>');const u=()=>$('cR').textContent=['見習い','中堅','名人'][lv]+'との成績　'+sv.cpu[lv][0]+'勝'+sv.cpu[lv][1]+'敗';u();segOn(i=>{lv=sv.lv=i;save();u()});on('cG',()=>cpuGame(lv));on('cX',home)}
+function cpuP(){let lv=sv.lv==null?0:sv.lv;panel('<h2>CPUと対局</h2>'+seg(lv,mins)+'<p class="note" id="cR"></p><p class="note">あなたが勝つとCPUは少し速く、<br>負けると少しゆっくりになります。</p><button class="btn pri" id="cG" type="button">対局をはじめる</button><button class="btn" id="cX" type="button">もどる</button>');const u=()=>$('cR').textContent=['見習い','中堅','名人'][lv]+'との成績　'+sv.cpu[lv][0]+'勝'+sv.cpu[lv][1]+'敗';u();segOn(i=>{lv=sv.lv=i;save();u()});on('cG',()=>cpuGame(lv));on('cX',home)}
 function friendP(code){let lv=1;
  if(code){panel('<h2>友だちからの対局</h2><p>部屋　<b>'+code+'</b></p><label class="nm">なまえ<input id="jN" maxlength="12" autocomplete="off" placeholder="名なし（相手に見えます）"></label><button class="btn pri" id="jG" type="button">対局する</button><button class="btn" id="jX" type="button">やめる</button>');$('jN').value=sv.name;$('jN').oninput=()=>{sv.name=$('jN').value.slice(0,12);save()};on('jG',()=>join(code,$('jG')));on('jX',home);return}
  panel('<h2>友だちと対局</h2>'+seg(lv,mins)+'<button class="btn pri" id="fM" type="button">部屋を作る</button><p class="or">部屋の番号をもらった人は、こちら</p><div class="jn"><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="部屋の番号（6文字）" placeholder="6文字"><button class="btn" id="fJ" type="button">入る</button></div><button class="btn" id="fX" type="button">もどる</button>');segOn(i=>lv=i);
@@ -422,7 +429,7 @@ function inviteP(id,lv){const u=SITE+'?r='+id,text='『対局ナンプレ』で�
 async function join(c,b){const t=b.textContent;b.disabled=true;b.textContent='入っています…';const my=++SEEK;try{const d=await rq('GET','r/'+c);if(my!==SEEK)return;if(!d||!d.at)toast('その番号の部屋は、見つかりません',3000);else if(d.g||!(await claim(c,'friend')))toast('その部屋は、もう使われています',3000);else{ga('room_join');if(!G||G.net!==R)panel(WT+'<h2 role="status">友だちの画面を待っています</h2><p>友だちがゲームの画面を開くと、始まります。</p><button class="btn" id="iX" type="button">やめる</button>'),on('iX',toTitle);return}}catch(e){netErr(e)}if(b.isConnected){b.disabled=false;b.textContent=t}}
 
 /* ---------- 結果 ---------- */
-function ended(g){const w=g.st.over.w,i=w<0?2:w===g.me?0:1;snd(i?'lose':'win');const id=g.net?g.net.id+g.k:'';if(!g.net){if(i<2)sv.cpu[g.lv][i]++}else if(sv.lastG!==id){sv.lastG=id;sv.on[i]++}save();ga('match_end',{mode:g.net?g.net.kind:'cpu',level:g.lv,result:['win','lose','draw'][i],why:g.st.over.why})}
+function ended(g){const w=g.st.over.w,i=w<0?2:w===g.me?0:1;snd(i?'lose':'win');const id=g.net?g.net.id+g.k:'';if(!g.net){if(i<2){sv.cpu[g.lv][i]++;const a=[0,1,2].map(adj);a[g.lv]=adjN(a[g.lv],!i);sv.adj=a}}else if(sv.lastG!==id){sv.lastG=id;sv.on[i]++}save();ga('match_end',{mode:g.net?g.net.kind:'cpu',level:g.lv,result:['win','lose','draw'][i],why:g.st.over.why})}
 const WHY={time:['相手の時間切れ','時間切れ'],quit:['相手が投了','投了しました'],gone:['相手の通信が切れました','通信が切れました']};
 function result(g){const s=g.st,o=s.over,me=g.me,win=o.w===me,dr=o.w<0,df=Math.abs(s.t[0]-s.t[1]),sec=df<1000?(df/1000).toFixed(2):Math.floor(df/1000);
  const sub=o.why==='full'?(dr?'残り時間が、まったく同じ':sec+'秒差で'+(win?'勝ちました':'負けました')):WHY[o.why][win?0:1];
