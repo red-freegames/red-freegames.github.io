@@ -1,6 +1,6 @@
 # 『開眼』引き継ぎ資料（Claude Code 向け）
 
-最終更新: 2026-12-26
+最終更新: 2026-12-28
 
 ## 1. 状態
 - URL（main に入ると表示される）: https://red-freegames.github.io/kaigan/
@@ -14,6 +14,16 @@ kaigan/
   og.png       ← tests/og.js で作る
   tests/       ← accuracy.js（読み取りの正解率）, combi.js（組み合わせ）, legend.js（伝承・変わり眼）, progress.js（育ちと隠し要素）, ui.js（通しプレイ）, og.js, samples.js（描き方の見本）
 ```
+
+## 2.5 英語版・韓国語版（`en/` `ko/`）
+- **`en/index.html` `ko/index.html` は直接なおさない。** `i18n/build.js` が、日本語版 `index.html` の中の文字を対訳に置きかえて書き出す。判定・演出のコードは3言語で同じ
+- 日本語版を直したら必ず：`npm i acorn acorn-walk`（好きな場所に）→ `NODE_PATH=<その node_modules> node i18n/build.js`。訳のない日本語があれば、行番号つきで一覧が出て終了コード1になる
+- 訳の置き場：`ui.json`（画面・演出 `{日本語:[英,韓]}`）、`abilities.json`（能力）、`html.txt`（HTML の文字）、`build.js` の `T`（色・冠名・系統など短い語）と `patches`（1か所だけ書きかえる所）、`en.css` `ko.css`（見た目の調整）、`ja.json`（日本語の能力の控え。能力を足したら `__kg.AB` から作りなおす）、`keep.json`（日本語のままでよい文字列）
+- 差しこみ：`{0}`、`{^0}`＝先頭を大文字、`{_0}`＝小文字、`{0:을}`＝韓国語の助詞を自動で選ぶ
+- 能力名は直訳ではなく、その言語でかっこよい名前。名前の重複は0。元ネタの作品名・公式の技名は使わない。印の漢字一文字と、名前の上に小さく出る元の漢字名は残す
+- 言語の切りかえ：タイトル左上のリンク。選ぶと `localStorage 'kaigan-lang'` に残る。日本語ページだけ、端末の言語が日本語でない人を `en/` か `ko/` へ自動で移す（ボットと file:// は移さない）。記録（図鑑など）は同じ場所に保存されるので、言語を変えても引きつがれる
+- シェア用カードも言語別（`en/r/` `ko/r/`）。`LANG_=en node tests/cards.js`、`LANG_=ko …`。OG画像は `LANG_=en node tests/og.js`
+- 確認：`node tests/lang.js`。訳はネイティブの確認を受けていない
 
 ## 3. 流れ
 描く（まぶたの線2本だけの用紙）→ 読み取り（特徴を順に表示）→ 長押しで開眼 → 両目のカットイン → 1人称の戦闘 → 結果・共有 → 図鑑（表の298種＋色と形668種＋伝承と変わり80種＋目元203種＝1249種。ほかに秘眼19種）
@@ -163,7 +173,7 @@ node og.js
 - `M.hair`：紙の上のはしから、横に広くたれた色（前髪）。金の前髪＋赤・橙・茶・黄の瞳は `n-shihaisha`（夜帝眼＝ディオ）。前は `M.zig` で漫画家眼になっていた。金の太いまゆ（`M.brow`）は爆轟眼のまま。
 
 ## 鬼滅の刃の残り（12＋オッドアイ1）
-- MELD の「鬼滅の刃」の節：kiso 無惨／hakoiri 禰豆子／enshin 煉獄／hekireki 善逸／chototsu 伊之助／nagimizu 義勇／choudoku しのぶ／fuushou 実弥／ganrui 悲鳴嶼／kouhyou 童磨（瞳が四〜五色。六色以上は「万象」のまま）／obibana 堕姫／minsha 魘夢。伊黒は `x-shirohebi`（オッドアイ）。半天狗・獪岳・鳴女は後から追加（下の節）。
+- MELD の「鬼滅の刃」の節：kiso 無惨／hakoiri 禰豆子／enshin 煉獄／hekireki 善逸／chototsu 伊之助／nagimizu 義勇／choudoku しのぶ／fuushou 実弥／ganrui 悲鳴嶼／kouhyou 童磨（瞳が五色。輪にしないなら四色でも。六色以上は「万象」のまま）／obibana 堕姫／minsha 魘夢。伊黒は `x-shirohebi`（オッドアイ）。半天狗・獪岳・鳴女は後から追加（下の節）。
 - 多くは「前髪の色＋瞳の色」（`M.hair`）。黒髪も見るようにした。瞳に紋様があるときは取らない（`plainT`）。黄色い瞳＋金髪は、毛先が赤い（`M.tip`）と煉獄、なければ善逸。夜帝眼（ディオ）は赤・橙・茶の瞳だけ。
 - 演出：ikazuchi enko nagi chou hasu kishi。
 
@@ -187,3 +197,9 @@ node og.js
 - 演出：kidoairaku kurorai biwa。
 
 - 千筆（h-senpitsu）は、線だけを数えて300本より多く（塗りつぶし・消しゴムは数えない）。100だと、描きこむ人がほぼ必ず届いた。
+- 氷炎（h-hyouen）は一度きり、ほかの紋様がない絵だけ。虹氷（童磨）は、輪なら五色。前は四色の輪まで拾って、機械の測定でいちばん多かった（2.1%）。
+
+## 原神（10＋オッドアイ1）
+- MELD の「原神」の節：meichou 胡桃／kusagami ナヒーダ／iwagami 鍾離／yasha 魈／raijin 雷電将軍（紫髪＋ほくろ。ほくろが無ければ、しのぶ）／suirou タルタリヤ／meshitsukai アルレッキーノ／tousei ガイア／kazegami ウェンティ／negaiishi 神の目。フリーナは `x-kageki`（水色＋青）。
+- `M.hana` は一筆がきの花（まるい花びら4〜6枚）も見る。`M.waku` 瞳をかこむ太い金の輪。`M.kuro` 眼の中で黒が赤より多い（黒い瞳に赤いばつは、色としては「赤い瞳」と読まれるため）。`M.tip` は黒髪の毛先の水色・緑も見る。
+- 演出：meichou tensei musou tanka nanagenso。
