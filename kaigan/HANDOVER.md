@@ -173,3 +173,11 @@ node og.js
 - `irisOf` に足したもの：`M.wp` 白い瞳孔（赤い瞳だけ）、`M.hibi` ひたいのひびの本数、`M.kiba` ほおの牙、`M.penta` 瞳の中の五芒星（線の色。同じ向きに曲がり、閉じ、辺がそろう。ゆるめるとなぐり書きを拾って出すぎる）、`M.zen` 瞳をかかずに眼ぜんぶを一色でぬった色。`M.hair` は灰色も見る。
 - 演出：kakato douke kagaku hamaken nichou hyakuretsu turbo kaijuken keiyaku ennea specium slugger（specium と slugger は、だれの能力かで色と刃の数が変わる）。
 - 見本の線は `poly2` で細かくすること。点が少ない線は、読み取りで消えたものとみなされる。
+
+## チェンソーマン・ワンピースの残り
+- チェンソーマン：kusarinoko デンジ／kettsui パワー／bakka レゼ／kokei アキ／ikusagami ヨル（マキマは前からある 飼主）。
+- ワンピース：kaihou ルフィ（ギア5）／uzumayu サンジ／takame ミホーク／jotei ハンコック（名前は蛇姫。「女帝」は表にある）／hanasaki ロビン／doroneko ナミ／ryuusou サボ／kaihei コビー／seni チョッパー／chouki フランキー／gaigaku ブルック。
+- `irisOf` に足したもの：`M.guru` 端がうずをまくまゆ（閉じた輪は数えない）、`M.hana` 瞳の中の小さな輪が四つ以上、`M.kizu` 眼の外のななめの直線の数。`M.zen` は黒も見る。
+- 演出：chainsaw chitsui kon kokutou akumaashi kaihou。
+- 黄色い瞳に黒い輪だけなら飼主眼（マキマ）。鷹目眼（ミホーク）は、黒いまゆか黒い前髪がいる。
+- 鬼滅の鬼で未収録：半天狗（上弦の肆）、獪岳、鳴女。
