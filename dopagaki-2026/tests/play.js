@@ -34,6 +34,7 @@ const run=async([nm,w,h,touch])=>{const c=await b.newContext({viewport:{width:w,
   // 一覧・保存・シェア・音
   await p.click('#l2');await shot('list');await wide('list');await p.keyboard.press('Escape');ok(!await p.$('#sheet'),'Escで閉じる');
   await p.evaluate(()=>{window.open=()=>null;Object.defineProperty(navigator,'canShare',{value:()=>false,configurable:true})});await p.click('#sh');await p.waitForSelector('#sheet img');await wide('sheet');ok((await p.getAttribute('#sheet a','href')).startsWith('https://x.com/intent/post?text='),'シェアのリンク');await shot('sheet');await p.click('#dc');
+  ok(await p.getAttribute('#ri .two a','href')==='https://red-freegames.github.io/',nm+' 結果の「他のゲームを見る」');await p.click('#hm');ok(await p.isVisible('#go')&&await p.isVisible('#title .two a'),nm+' 結果からHOME');
   await p.click('#mute');await p.reload();ok(await p.textContent('#mute')==='音 OFF'&&await p.evaluate(()=>TT.DB.lo===0&&TT.DB.hi===100&&TT.DB.n===3),nm+' 保存');
   // 10回目まで、同じ問題が出ない。同じ回に、同じテーマが出ない
   if(nm==='phone')ok(await p.evaluate(()=>{for(let z=0;z<12;z++){TT.DB.seen={};const s=new Set();let n=0;for(let r=0;r<10;r++){TT.newRun();const th=TT.G.qs.flatMap(q=>TT.themes(TT.QUIZ[q.g][q.i]));if(new Set(th).size!==th.length)return false;for(let i=0;i<24;i++){TT.G.i=i;TT.ask();const q=TT.G.qs[i];s.add(q.g+q.i);n++}}const a=s.size;TT.newRun();if(!(a===240&&TT.G.qs.length===24&&new Set(TT.G.qs.map(q=>q.g+q.i)).size===24))return false}return true}),'10回で240問・テーマのかぶりなし');
