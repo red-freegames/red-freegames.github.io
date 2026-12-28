@@ -136,3 +136,55 @@ node og.js
 - `haloOf`（face.js）が、まんなかの白（または黒い瞳孔のまわりの白い輪）→ 色の輪 → 瞳の色、の順を半径ごとに見て `M.halo = { c 瞳の色, ring 輪の色 }` を作る。能力は `MELD` の「光る魔眼」の節（いちばん先に調べる）。
 - `M.halo` のある眼では、秘眼（`findSecret`）は出さない。水色＋赤の「氷炎」に取られていたため。
 - 演出 `bunkatsu`（十七分割）・`kyoukai`（空ごと断つ）は `fx4.js`。
+
+## 熟考（秘眼）を出にくく
+- 条件は「手を動かしていた時間」が20分より長いこと（`D.act`。筆と筆の間は30秒まで数える）。伝承・目元の眼が決まったときは出さない。
+
+## 秘眼は、元ネタのある眼より後
+- `findSecret`：伝承（leg 1）・目元（me）が決まったら秘眼は出さない。変わり眼（leg 2）と表の眼では秘眼が先。例外は「寿命」（丸い眼の形のときだけ優先）。progress.js が確かめる。
+
+## 神々の義眼風（借視眼）
+- 青・水色・白の輪が3本以上で、黒い瞳孔がない眼は `isGigan`（ext.js）が六眼・光る魔眼より先に `l-shakushi` にする。黒い瞳孔（`me.pb`）があれば六眼のまま（輪5本以上は借視眼）。loose.js に見本4つ。
+
+## ヒロアカ
+- 目元の能力13種（`MELD` の「僕のヒーローアカデミア」の節）：tsugite bakugaki heiwa mukasane chimane kouka taiden bunkai kageuma sanyou sennou makimodoshi usagi。前からある6種は l-mekkyaku・n-hanyake・n-gouen・n-aohi・n-gouyoku・n-houkai。
+- どれも「瞳の色＋目元のしるし」で決める。しるしだけの能力（火拳・電気袋など）より先に調べるので、瞳の色を外さないこと。
+- 演出 `ichigeki`（全力の一撃）・`bakuha`（連続爆破）・`usmash`（雲が晴れる）・`zerog`（無重力→解除）は `fx4.js`。
+
+## ユーハバッハ風（全視全能眼）
+- `n-zenshi`：ひとつの眼の中に、赤い瞳が左・中央・右とならぶ。`irisOf`（face.js）が、白目でへだてられた赤いかたまりを数えて `M.san` を立てる。二つだけなら今までどおり写巴眼など。
+- 演出 `zenchi`（未来の枝わかれを見わたし、一本だけ残して折る）は `fx4.js`。
+
+## 輪廻眼（六界眼）を取られないように
+- `isRin`（ext.js）：紫＋輪2本以上なら、眼の形・白目や肌までのぬりつぶし・下まぶたの線があっても `l-rokkai` にする。聖遺（文字の見まちがい）・洗脳・伊達（外側の輪を眼鏡と見まちがい）・白毫より先。勾玉があれば今までどおり輪巴眼など。頬の傷など、ほかの強い目元があればそちらが先。
+
+## 玉壺（壺芸眼）とディオの前髪
+- `n-tsubo`：眼の中に、瞳のかわりに口。`irisOf` が、横にひらたい色のかたまりで、左・中・右とも口の線か歯で切れているものを `M.kuchi` にする。演出 `kingyo`（壺・金魚・水の鉢）。
+- `M.hair`：紙の上のはしから、横に広くたれた色（前髪）。金の前髪＋赤・橙・茶・黄の瞳は `n-shihaisha`（夜帝眼＝ディオ）。前は `M.zig` で漫画家眼になっていた。金の太いまゆ（`M.brow`）は爆轟眼のまま。
+
+## 鬼滅の刃の残り（12＋オッドアイ1）
+- MELD の「鬼滅の刃」の節：kiso 無惨／hakoiri 禰豆子／enshin 煉獄／hekireki 善逸／chototsu 伊之助／nagimizu 義勇／choudoku しのぶ／fuushou 実弥／ganrui 悲鳴嶼／kouhyou 童磨（瞳が五色。輪にしないなら四色でも。六色以上は「万象」のまま）／obibana 堕姫／minsha 魘夢。伊黒は `x-shirohebi`（オッドアイ）。半天狗・獪岳・鳴女は後から追加（下の節）。
+- 多くは「前髪の色＋瞳の色」（`M.hair`）。黒髪も見るようにした。瞳に紋様があるときは取らない（`plainT`）。黄色い瞳＋金髪は、毛先が赤い（`M.tip`）と煉獄、なければ善逸。夜帝眼（ディオ）は赤・橙・茶の瞳だけ。
+- 演出：ikazuchi enko nagi chou hasu kishi。
+
+## 8作品＋黒執事・プライベートキングダム・ウルトラマン
+- MELD：hiashi 森羅／kishiou アーサー／shirodouke アレン／hyakuoku 千空／hama アスタ／taishou デス・ザ・キッド／nanatsu ケンシロウ／gouken ラオウ／bakusou オカルン／kaijuu カフカ／keiyakuin シエル（並びのいちばん上）／kodoku 22番／akaikyojin セブン／wakakyojin ゼロ／yamikyojin ベリアル／hikarikyojin 初代。オッドアイ：x-katama（アスタ）、x-shitsuji（シエル）。
+- **kodoku（孤独眼）は仮のもの**。作中の「孤独の目」の見た目を確かめられなかったので、エニアグラムの九つの点にした。絵が手に入ったら条件を直す。
+- `irisOf` に足したもの：`M.wp` 白い瞳孔（赤い瞳だけ）、`M.hibi` ひたいのひびの本数、`M.kiba` ほおの牙、`M.penta` 瞳の中の五芒星（線の色。同じ向きに曲がり、閉じ、辺がそろう。ゆるめるとなぐり書きを拾って出すぎる）、`M.zen` 瞳をかかずに眼ぜんぶを一色でぬった色。`M.hair` は灰色も見る。
+- 演出：kakato douke kagaku hamaken nichou hyakuretsu turbo kaijuken keiyaku ennea specium slugger（specium と slugger は、だれの能力かで色と刃の数が変わる）。
+- 見本の線は `poly2` で細かくすること。点が少ない線は、読み取りで消えたものとみなされる。
+
+## チェンソーマン・ワンピースの残り
+- チェンソーマン：kusarinoko デンジ／kettsui パワー／bakka レゼ／kokei アキ／ikusagami ヨル（マキマは前からある 飼主）。
+- ワンピース：kaihou ルフィ（ギア5）／uzumayu サンジ／takame ミホーク／jotei ハンコック（名前は蛇姫。「女帝」は表にある）／hanasaki ロビン／doroneko ナミ／ryuusou サボ／kaihei コビー／seni チョッパー／chouki フランキー／gaigaku ブルック。
+- `irisOf` に足したもの：`M.guru` 端がうずをまくまゆ（閉じた輪は数えない）、`M.hana` 瞳の中の小さな輪が四つ以上、`M.kizu` 眼の外のななめの直線の数。`M.zen` は黒も見る。
+- 演出：chainsaw chitsui kon kokutou akumaashi kaihou。
+- 黄色い瞳に黒い輪だけなら飼主眼（マキマ）。鷹目眼（ミホーク）は、黒いまゆか黒い前髪がいる。
+
+## 鬼3人（半天狗・獪岳・鳴女）
+- MELD：kyoukaku 半天狗（赤い眼＋ひたいのこぶ、または角2本）／kokurai 獪岳（黒い白目＋水色・緑・青の瞳＋ほおの黒い線か、たて長の瞳孔か、黒髪）／biwa 鳴女（桃色の瞳＋赤い血管3本以上、または大きな瞳＋黒髪。ふつうの大きさなら禰豆子）。
+- `M.tsuno`：眼の上の、上にとがった線の数（赤・桃は数えない。赤い角はパワー）。
+- 演出：kidoairaku kurorai biwa。
+
+- 千筆（h-senpitsu）は、線だけを数えて300本より多く（塗りつぶし・消しゴムは数えない）。100だと、描きこむ人がほぼ必ず届いた。
+- 氷炎（h-hyouen）は一度きり、ほかの紋様がない絵だけ。虹氷（童磨）は、輪なら五色。前は四色の輪まで拾って、機械の測定でいちばん多かった（2.1%）。

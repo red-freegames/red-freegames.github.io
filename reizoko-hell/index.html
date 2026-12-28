@@ -154,7 +154,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
   <nav class="lv" id="hmL" aria-label="練習ステージ"></nav>
   <div class="ft"><a class="btn sub" href="https://red-freegames.github.io/">他のゲームを見る</a><button class="btn sub" id="tEn" type="button">夜ふかし</button><button class="btn sub" id="tBk" type="button">ことば帳</button><button class="btn sub" id="tSn" type="button"></button></div>
 <!-- AdSense Multiplex: ゲームページ下部 -->
-<div style="width:100%;max-width:960px;margin:48px auto 0;padding:0 12px 48px;box-sizing:border-box">
+<div style="width:100%;max-width:960px;margin:64px auto 0;padding:0 12px 48px;box-sizing:border-box">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9601375144116186" crossorigin="anonymous"></script>
 <ins id="rfg-ad-ins" class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-9601375144116186" data-ad-slot="9046688608"></ins>
 <script>
@@ -692,11 +692,11 @@ let DPR=1,VW=0,VH=0,fw=0,fx=0,pad=7,y0=0,y1=0,tray=0,th=0,LS=0,HS=0,bg=null,dawn
 // Xのアプリ内で開くと、画面の下に元のポストが重なる。縦長の画面では、そのぶん下をあけておく
 const LIFT=80;
 // 画面の上下の余白（ノッチなど）。Xのアプリ内では、開いたあとで変わることがあるので、loop で見はる
-const INS=document.createElement('div');INS.style.cssText='position:fixed;visibility:hidden;pointer-events:none;height:env(safe-area-inset-top,0px);width:env(safe-area-inset-bottom,0px)';document.body.append(INS);let insK='';
+const INS=document.createElement('div');INS.style.cssText='position:fixed;visibility:hidden;pointer-events:none;height:env(safe-area-inset-top,0px);width:env(safe-area-inset-bottom,0px)';document.body.append(INS);let insK='';const insKey=()=>[INS.offsetHeight,INS.offsetWidth,cv.clientWidth,cv.clientHeight].join('/');
 
-function size(){DPR=Math.min(2,devicePixelRatio||1);VW=innerWidth;VH=innerHeight;cv.width=VW*DPR;cv.height=VH*DPR;
- const st=INS.offsetHeight;insK=INS.offsetHeight+'/'+INS.offsetWidth;wide=VW>VH*.8;const sb=INS.offsetWidth+(wide?0:VH<590?44:LIFT);
- pad=wide?46:10;fw=wide?Math.min(VW,VH*.7+pad*2,680):VW;fx=(VW-fw)/2;
+function size(){DPR=Math.min(2,devicePixelRatio||1);VW=cv.clientWidth||innerWidth;VH=cv.clientHeight||innerHeight;cv.width=VW*DPR;cv.height=VH*DPR;
+ const st=INS.offsetHeight;insK=insKey();wide=VW>VH*.8;const sb=INS.offsetWidth+(wide?0:VH<590?44:LIFT);
+ pad=wide?46:10;fw=wide?Math.min(VW,Math.max(VH*.7+pad*2,VH<520?600:0),680):VW;fx=(VW-fw)/2;
  th=cl(VH*.21,122,170)+sb;tray=VH-th;HS=cl(VH*.088,54,78);const top=st+cl(VH*.2,128,168);LS=cl((tray-top)*.2,50,88);y0=top+LS*.72;y1=tray-LS*.9;SP.clear();
  const R=document.documentElement.style;R.setProperty('--fw',fw+'px');R.setProperty('--ib',th+6+'px');R.setProperty('--if',sb+8+'px');R.setProperty('--pb',sb+'px');bg=null}
 const mix=(a,b,t)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);return'rgb('+A.map((v,i)=>Math.round(lerp(v,B[i],t)))+')'};
@@ -729,31 +729,34 @@ function scene(g,w,h,x0,fw,ty,d,noTray){
 
 /* ---------- 盤面 ---------- */
 let G=null,mode='title',ls=[],hand=[],D=null,busy=false,mood='bad',wy=0,T=0,idle=0,shk=0,red=0,deb=[],fxs=[],guide=null,pause=true,tpl='',lid=1,big=1,al=1,run=0,lift=null;
-const cellW=n=>Math.min(LS*.92,(fw-pad*2-6)/(n+1.3)),lx0=n=>VW/2-cellW(n)*n/2,colX=(i,n=ls.length)=>lx0(n)+cellW(n)*(i+.5),wsize=()=>Math.min(LS,cellW(ls.length)*1.16,home?$('hmW').offsetHeight*.84:1e9);
+// 文字の間は広めにとり、すき間をねらいやすくする。持ったあとも位置は変えない（見えている場所＝当たり）
+const cell0=n=>Math.min(LS*.92,(fw-pad*2-6)/(n+1.3)),cellW=n=>home?cell0(n):Math.min(LS*1.22,(fw-pad*2-6)/(n+1.3)),lx0=n=>VW/2-cellW(n)*n/2,colX=(i,n=ls.length)=>lx0(n)+cellW(n)*(i+.5),wsize=()=>Math.min(LS,cell0(ls.length)*1.16,home?$('hmW').offsetHeight*.84:1e9);
 const slotX=(i,n=hand.length)=>VW/2+(i-(n-1)/2)*Math.min(HS*1.5,(fw-pad*2)/3.2),slotY=()=>tray+12+HS*.6;
 const setWord=s=>{ls=[...s].map((c,i)=>({id:lid++,c,x:colX(i,s.length),y:-LS*1.5-i*18,k:1}))};
 const setHand=()=>{hand=G.hand.map((l,i,a)=>({...l,x:slotX(i,a.length),y:VH+90}))};
 // 上に出ている文（日本語）と重ならない、いちばん高い位置
 const under=id=>{const e=$(id);return e.hidden?0:e.offsetTop+e.offsetHeight+10+wsize()*.72};
 let home=false;const homeY=()=>home?(r=>r.top+r.height*.52)($('hmW').getBoundingClientRect()):mode==='title'?Math.max(lerp(y0,y1,.36),under('tt')):(t=>lerp(Math.min(y1,Math.max(y0,under('say'))),y1,t))(G&&G.st===FIN?.4:G?G.t:0);
-// いまの指の位置が、どこに「入れる」か、どれと「入れ替える」か
-function aim(){if(!D||busy||D.y>tray-4||!ls.length)return null;const n=ls.length,c=cellW(n),r=(D.x-lx0(n))/c;if(r<-1.6||r>n+1.6)return null;const i=Math.floor(r),f=r-i;if(i>=0&&i<n&&f>.25&&f<.75&&ls[i].c!==D.L.c)return{k:'sw',i,c:D.L.c};return{k:'in',i:cl(Math.round(r),0,n),c:D.L.c}}
+// いまの指の位置が、どこに「入れる」か、どれと「入れ替える」か。すき間と文字を同じ幅で交互に並べて見る（z：偶数=すき間、奇数=文字）
+// 境目では、少しずれただけで変わらないように、いま選んでいるほうを残す
+function aim(){if(!D)return null;D.same=false;if(busy||!ls.length||D.y>tray-4||D.y>wy+LS*2.4){D.z=null;return null}const n=ls.length,u=(D.x-lx0(n))/cellW(n)*2+.5;if(u<-2.7||u>2*n+3.7){D.z=null;return null}
+ if(D.z==null||Math.abs(u-D.z-.5)>.72)D.z=cl(Math.floor(u),0,2*n);const i=D.z>>1;if(!(D.z&1))return{k:'in',i,c:D.L.c};if(ls[i].c===D.L.c){D.same=true;return null}return{k:'sw',i,c:D.L.c}}
 const lab=(g,t,x,y,fs,b,f,rot=0)=>{g.save();g.translate(x,y);g.rotate(rot);g.font='700 '+fs+'px '+FONT;const w=g.measureText(t).width+fs*.9;g.fillStyle='rgba(16,20,42,.25)';g.fillRect(-w/2+1,-fs*.68+2,w,fs*1.42);g.fillStyle=b;g.fillRect(-w/2,-fs*.7,w,fs*1.42);g.fillStyle=f;g.textAlign='center';g.textBaseline='middle';g.fillText(t,0,fs*.06);g.restore()};
 function draw(dt){T+=dt;const g=X;g.setTransform(DPR,0,0,DPR,0,0);if(!bg){bg=mkc(VW*DPR,VH*DPR);const q=bg.getContext('2d');q.scale(DPR,DPR);scene(q,VW,VH,fx,fw,home?VH:tray,dawn,home)}
  g.save();if(shk>0){shk=Math.max(0,shk-dt*3);g.translate(Math.sin(T*70)*shk*7,Math.cos(T*61)*shk*5)}g.drawImage(bg,0,0,VW,VH);
  const A=aim(),n=ls.length,late=G&&mode==='play'&&!pause&&G.t>.62;if(late){g.fillStyle='rgba(216,50,47,'+(.4+.35*Math.sin(T*(7+G.t*9)))+')';g.fillRect(fx,tray-7,fw,10)}
  wy=home?homeY():wy+(homeY()-wy)*(1-Math.exp(-dt*9));const s=wsize(),c=n?cellW(n):0,sh=late&&!busy?Math.sin(T*46)*G.t*1.6:0;
  if(A&&A.k==='sw'){g.fillStyle='rgba(255,203,46,.75)';g.fillRect(colX(A.i)-c*.5,wy-s*.62,c,s*1.24)}
- if(A&&A.k==='in'){g.fillStyle='rgba(255,203,46,.75)';g.fillRect(lx0(n)+A.i*c-c*.42,wy-s*.62,c*.84,s*1.24)}
+ if(A&&A.k==='in'){g.fillStyle='rgba(255,203,46,.75)';g.fillRect(lx0(n)+A.i*c-c*.27,wy-s*.72,c*.54,s*1.44)}
  const evil=mood==='bad'&&!(G&&G.st===FIN&&mode!=='title'),tw=evil&&!A&&T%2.6<.28?Math.sin(T*75)*.07:0;
- ls.forEach((l,i)=>{let tx=colX(i)+sh,ty=wy+(mood==='joy'?-Math.abs(Math.sin(T*8+i*.5))*s*.2:evil?jagY(i,n)*s:0),a=al,sc=1;if(A&&A.k==='in')tx+=(i<A.i?-1:1)*c*.44;if(A&&A.k==='sw'&&i===A.i){ty-=s*1.02;a*=.6;sc=.72}
+ ls.forEach((l,i)=>{let tx=colX(i)+sh,ty=wy+(mood==='joy'?-Math.abs(Math.sin(T*8+i*.5))*s*.2:evil?jagY(i,n)*s:0),a=al,sc=1;if(A&&A.k==='in')tx+=(i<A.i?-1:1)*c*.16;if(A&&A.k==='sw'&&i===A.i){ty-=s*1.02;a*=.6;sc=.72}
   const k=1-Math.exp(-dt*(l.sp||14));l.x+=(tx-l.x)*k;l.y+=(ty-l.y)*k;l.k=lerp(l.k,sc,1-Math.exp(-dt*12));l.r=lerp(l.r||0,evil?jag(i,n):0,1-Math.exp(-dt*12));letter(g,l.c,l.x,l.y,s,l.r+tw*(i%2?1:-1),l.k*big,a)});
  fxs=fxs.filter(f=>(f.t+=dt/f.d)<1);for(const f of fxs)f.fn(g,f.t);for(const d of deb){d.vy+=1500*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.rot+=d.vr*dt;letter(g,d.c,d.x,d.y,s,d.rot)}deb=deb.filter(d=>d.y<VH+90);
  const tip=!D&&!busy&&hint();hand.forEach((l,i)=>{if(D&&D.L.id===l.id||lift===l.id)return;let ty=slotY();if(tip&&tip.has(l.c))ty-=Math.abs(Math.sin(T*5))*13;const k=1-Math.exp(-dt*13);l.x+=(slotX(i)-l.x)*k;l.y+=(ty-l.y)*k;letter(g,l.c,l.x,l.y,HS,Math.sin(l.id*3)*.05)});
  if(guide&&!D&&!busy){const l=hand.find(l=>l.c===guide.c);if(l){const k=(T*.5)%1,e=cl(k*1.5,0,1),q=e*e*(3-2*e),to={x:guide.k==='sw'?colX(guide.i):lx0(n)+c*(guide.i+(guide.i===n?.5:0)),y:wy},x=lerp(l.x,to.x,q),y=lerp(l.y,to.y,q);letter(g,l.c,x,y,lerp(HS,s,q),0,1,.62);g.fillStyle='#fffdf3';g.strokeStyle='#1c2436';g.lineWidth=3;g.beginPath();g.arc(x+s*.22,y+s*.58,11,0,TAU);g.fill();g.stroke()}}
  if(D)letter(g,D.L.c,D.x,D.y,A?s:HS,Math.sin(T*8)*.05,1.08);
  g.restore();if(red>0){red=Math.max(0,red-dt*2);g.fillStyle='rgba(216,50,47,'+red*.5+')';g.fillRect(0,0,VW,VH)}
- let h='';if(A){const w=ls.map(l=>l.c).join('');h='<span class="w"><em>'+(A.k==='in'?'間に入れる':'入れ替える')+'</em>　'+put(w,A)+'</span>'}else if(!busy&&(mode==='play'||mode==='title')&&hand.length)h='<span>文字の<em>間に入れる</em>か、文字と<em>入れ替える</em>か</span>';if(h!==infoK){infoK=h;$('info').innerHTML=h}}
+ let h='';if(A){const w=ls.map(l=>l.c).join('');h='<span class="w"><em>'+(A.k==='in'?'間に入れる':'入れ替える')+'</em>　'+put(w,A)+'</span>'}else if(D&&!busy)h=D.same?'<span>おなじ文字とは、入れ替えられない</span>':'<span><em>'+D.L.c+'</em> を、文字の間か、文字の上へ</span>';else if(!busy&&(mode==='play'||mode==='title')&&hand.length)h='<span>文字の<em>間に入れる</em>か、文字と<em>入れ替える</em>か</span>';if(h!==infoK){infoK=h;$('info').innerHTML=h}}
 let infoK='';
 // ステージでは、時間が半分すぎるか、手が止まると、正解のある文字がはねる
 let hc=null;function hint(){if(mode!=='play'||!G||G.st<0||G.st===FIN||guide||!(G.t>.5||idle>9))return null;if(!hc||hc.w!==G.word)hc={w:G.word,s:new Set(G.answers().map(a=>a.c))};return hc.s}
@@ -789,14 +792,21 @@ $('bGive').onclick=()=>{if(mode==='play'&&G&&!G.over&&!busy&&!pause&&hand.length
 
 /* ---------- 操作：つかんで運ぶ。押してから、置く場所を押してもよい ---------- */
 const pt=e=>({x:e.clientX,y:e.clientY-(e.pointerType==='touch'?LS*.75:0)});let sticky=false,down=null,lastM={x:innerWidth/2,y:innerHeight*.7};
-cv.addEventListener('pointerdown',e=>{snd();idle=0;if(busy||!hand.length||(mode!=='play'&&mode!=='title'))return;const p=pt(e);e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}
+const hold=()=>{sticky=true;D.x=slotX(hand.findIndex(h=>h.id===D.L.id));D.y=slotY()-14;D.z=null};
+cv.addEventListener('pointerdown',e=>{if(e.button>0)return;snd();idle=0;if(busy||!hand.length||(mode!=='play'&&mode!=='title'))return;e.preventDefault();if(D&&down!=null&&down!==e.pointerId)return; // 運んでいる間、べつの指は無視する
+ const p=pt(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}
  let l=null,d=HS*.85;if(e.clientY>tray-4)hand.forEach((h,i)=>{const q=Math.abs(slotX(i)-e.clientX);if(q<d){d=q;l=h}});
- if(l){if(sticky&&D&&D.L.id===l.id){D=null;sticky=false;return}D={L:l,x:p.x,y:p.y,x0:e.clientX,y0:e.clientY};sticky=false;down=e.pointerId;snd('pick')}else if(D&&sticky){D.x=p.x;D.y=p.y;D.x0=-999;down=e.pointerId}});
-cv.addEventListener('pointermove',e=>{if(D&&(down===e.pointerId||(sticky&&e.pointerType!=='touch'))){const p=pt(e);D.x=p.x;D.y=p.y}});
-cv.addEventListener('pointerup',e=>{if(!D||down!==e.pointerId)return;down=null;if(Math.hypot(e.clientX-D.x0,e.clientY-D.y0)<9){sticky=true;D.x=slotX(hand.findIndex(h=>h.id===D.L.id));D.y=slotY()-14;return}drop()});
-cv.addEventListener('pointercancel',()=>{D=null;down=null;sticky=false});cv.addEventListener('contextmenu',e=>e.preventDefault());
+ if(l){if(sticky&&D&&D.L.id===l.id){D=null;sticky=false;return}D={L:l,x:p.x,y:p.y,x0:e.clientX,y0:e.clientY,z:null,h:[]};sticky=false;down=e.pointerId;snd('pick')}else if(D&&sticky){D.x=p.x;D.y=p.y;D.x0=-999;D.z=null;D.h=[];down=e.pointerId}});
+cv.addEventListener('pointermove',e=>{if(D&&(down===e.pointerId||(sticky&&down==null&&e.pointerType!=='touch'))){const p=pt(e);D.x=p.x;D.y=p.y;if(e.pointerType==='touch'){D.h.push([e.timeStamp,p.x,p.y]);if(D.h.length>40)D.h.shift()}}});
+cv.addEventListener('pointerup',e=>{if(down!==e.pointerId)return;down=null;if(!D)return;const t=e.pointerType==='touch',m=Math.hypot(e.clientX-D.x0,e.clientY-D.y0);
+ if(m<(t?14:9)||(t&&D.x0!==-999&&e.clientY>tray&&m<HS*.7))return hold(); // 軽くふれただけなら、持ったまま。つぎに押した場所へ置く
+ // 指をはなす瞬間のわずかなずれは、なかったことにする
+ if(t){const q=D.h.filter(h=>h[0]<=e.timeStamp-90).pop();if(q&&Math.hypot(q[1]-D.x,q[2]-D.y)<14){D.x=q[1];D.y=q[2]}}
+ if(t&&D.x0===-999&&!aim())return hold();drop()});
+// アプリ側に操作を取られたら、文字は持ったままにする（押して置ける）
+cv.addEventListener('pointercancel',e=>{if(down!==e.pointerId)return;down=null;if(D)hold()});for(const k of['touchstart','touchmove'])cv.addEventListener(k,e=>{if(e.cancelable)e.preventDefault()},{passive:false});cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('pointermove',e=>{if(e.pointerType!=='touch')lastM={x:e.clientX,y:e.clientY}});
-addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||busy||!$('ov').hidden||(mode!=='play'&&mode!=='title'))return;const k=e.key.toUpperCase();if(k==='ESCAPE'){D=null;sticky=false;return}const l=hand.find(l=>l.c===k);if(l){idle=0;snd('pick');D={L:l,...lastM};sticky=true;down=null}});
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||busy||!$('ov').hidden||(mode!=='play'&&mode!=='title'))return;const k=e.key.toUpperCase();if(k==='ESCAPE'){D=null;sticky=false;return}const l=hand.find(l=>l.c===k);if(l){idle=0;snd('pick');D={L:l,...lastM,h:[]};sticky=true;down=null}});
 function drop(){const a=aim(),L=D.L,at={x:D.x,y:D.y};D=null;sticky=false;const h=hand.find(l=>l.id===L.id);if(h){h.x=at.x;h.y=at.y}if(!a)return;
  if(mode==='title')return titleAct(a,L,at);if(guide&&!(a.k==='sw'&&a.i===guide.i)){toast(guide.c+' を、'+G.word[guide.i]+' の上ではなす');return}act(a,L,at)}
 
@@ -968,9 +978,9 @@ async function graduate(my){const n=G.score(),ms=Math.round(G.ms),best=n>(sv.e3=
 let lt=0;function loop(t){const real=(t-lt)/1000||0,dt=Math.min(.05,real);lt=t;
  if(mode==='play'&&G&&!G.over&&!busy&&!pause&&($('ov').hidden||G.st===-2)){idle+=dt;if(G.sec){const d=G.st===-2?Math.min(real,G.sec*(1-G.t)):dt;G.ms+=d*1000;G.t+=d/G.sec; // 検定は、メニューを開いても時間が進む
   if(G.t>=1){G.t=1;timeup()}}}
- if(insK!==INS.offsetHeight+'/'+INS.offsetWidth){size();ls.forEach((l,i)=>l.x=colX(i));if(home)hmO()}$('bGive').disabled=busy;draw(dt);requestAnimationFrame(loop)}
+ if(insK!==insKey()){size();ls.forEach((l,i)=>l.x=colX(i));if(home)hmO()}$('bGive').disabled=busy;draw(dt);requestAnimationFrame(loop)}
 addEventListener('resize',()=>{size();ls.forEach((l,i)=>l.x=colX(i))});
-if(location.hash==='#test')window.TT={get G(){return G},get busy(){return busy},get mode(){return mode},get ls(){return ls},get hand(){return hand},get tray(){return tray},get LS(){return LS},get wy(){return wy},sv,start,title,story,stagesP,book,act,colX,lx0,cellW,slotX,slotY,PIN,size:wsize,prep(){prep();return SH},force(w){G.word=G.org=w;G.tpl=PIN[w];G.kind='sw';G.deal();enter()},setRank(u){RANK=u},scene,cert,fonts,letter,strip,lab,mkc,card,FONT,setDPR(n){DPR=n},W};
+if(location.hash==='#test')window.TT={get G(){return G},get held(){return D&&sticky?D.L.c:null},get busy(){return busy},get mode(){return mode},get ls(){return ls},get hand(){return hand},get tray(){return tray},get LS(){return LS},get wy(){return wy},sv,start,title,story,stagesP,book,act,colX,lx0,cellW,slotX,slotY,PIN,size:wsize,prep(){prep();return SH},force(w){G.word=G.org=w;G.tpl=PIN[w];G.kind='sw';G.deal();enter()},setRank(u){RANK=u},scene,cert,fonts,letter,strip,lab,mkc,card,FONT,setDPR(n){DPR=n},W};
 size();title();if(/kentei/.test(location.search))examP();requestAnimationFrame(loop);
 
 </script>
