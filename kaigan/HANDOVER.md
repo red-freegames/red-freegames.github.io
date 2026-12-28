@@ -188,3 +188,8 @@ node og.js
 
 - 千筆（h-senpitsu）は、線だけを数えて300本より多く（塗りつぶし・消しゴムは数えない）。100だと、描きこむ人がほぼ必ず届いた。
 - 氷炎（h-hyouen）は一度きり、ほかの紋様がない絵だけ。虹氷（童磨）は、輪なら五色。前は四色の輪まで拾って、機械の測定でいちばん多かった（2.1%）。
+
+## 原神（10＋オッドアイ1）
+- MELD の「原神」の節：meichou 胡桃／kusagami ナヒーダ／iwagami 鍾離／yasha 魈／raijin 雷電将軍（紫髪＋ほくろ。ほくろが無ければ、しのぶ）／suirou タルタリヤ／meshitsukai アルレッキーノ／tousei ガイア／kazegami ウェンティ／negaiishi 神の目。フリーナは `x-kageki`（水色＋青）。
+- `M.hana` は一筆がきの花（まるい花びら4〜6枚）も見る。`M.waku` 瞳をかこむ太い金の輪。`M.kuro` 眼の中で黒が赤より多い（黒い瞳に赤いばつは、色としては「赤い瞳」と読まれるため）。`M.tip` は黒髪の毛先の水色・緑も見る。
+- 演出：meichou tensei musou tanka nanagenso。
