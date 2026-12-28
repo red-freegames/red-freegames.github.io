@@ -166,3 +166,10 @@ node og.js
 - MELD の「鬼滅の刃」の節：kiso 無惨／hakoiri 禰豆子／enshin 煉獄／hekireki 善逸／chototsu 伊之助／nagimizu 義勇／choudoku しのぶ／fuushou 実弥／ganrui 悲鳴嶼／kouhyou 童磨（瞳が四〜五色。六色以上は「万象」のまま）／obibana 堕姫／minsha 魘夢。伊黒は `x-shirohebi`（オッドアイ）。半天狗は未収録。
 - 多くは「前髪の色＋瞳の色」（`M.hair`）。黒髪も見るようにした。瞳に紋様があるときは取らない（`plainT`）。黄色い瞳＋金髪は、毛先が赤い（`M.tip`）と煉獄、なければ善逸。夜帝眼（ディオ）は赤・橙・茶の瞳だけ。
 - 演出：ikazuchi enko nagi chou hasu kishi。
+
+## 8作品＋黒執事・プライベートキングダム・ウルトラマン
+- MELD：hiashi 森羅／kishiou アーサー／shirodouke アレン／hyakuoku 千空／hama アスタ／taishou デス・ザ・キッド／nanatsu ケンシロウ／gouken ラオウ／bakusou オカルン／kaijuu カフカ／keiyakuin シエル（並びのいちばん上）／kodoku 22番／akaikyojin セブン／wakakyojin ゼロ／yamikyojin ベリアル／hikarikyojin 初代。オッドアイ：x-katama（アスタ）、x-shitsuji（シエル）。
+- **kodoku（孤独眼）は仮のもの**。作中の「孤独の目」の見た目を確かめられなかったので、エニアグラムの九つの点にした。絵が手に入ったら条件を直す。
+- `irisOf` に足したもの：`M.wp` 白い瞳孔（赤い瞳だけ）、`M.hibi` ひたいのひびの本数、`M.kiba` ほおの牙、`M.penta` 瞳の中の五芒星（線の色。同じ向きに曲がり、閉じ、辺がそろう。ゆるめるとなぐり書きを拾って出すぎる）、`M.zen` 瞳をかかずに眼ぜんぶを一色でぬった色。`M.hair` は灰色も見る。
+- 演出：kakato douke kagaku hamaken nichou hyakuretsu turbo kaijuken keiyaku ennea specium slugger（specium と slugger は、だれの能力かで色と刃の数が変わる）。
+- 見本の線は `poly2` で細かくすること。点が少ない線は、読み取りで消えたものとみなされる。
