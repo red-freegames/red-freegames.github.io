@@ -56,7 +56,7 @@
     "$r": {
      ".read": "$r.length === 6 || $r.length === 20",
      ".write": "newData.exists() ? !data.exists() : (data.child('at').val() < now - 86400000 || (data.child('z/h').exists() && data.child('z/g').exists()))",
-     ".validate": "$r.matches(/^[0-9A-Za-z]+$/) && ($r.length === 6 || $r.length === 20) && newData.hasChildren(['at','lv','h'])",
+     ".validate": "$r.matches(/^[0-9A-Za-z]+$/) && ($r.length === 6 || $r.length === 20) && newData.hasChildren(['at','lv','h','q'])",
      "at": {
       ".validate": "newData.val() === now || newData.val() === data.val()"
      },
@@ -67,6 +67,9 @@
       ".validate": "newData.hasChildren(['n'])",
       "n": {
        ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
+      },
+      "r": {
+       ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 4000"
       },
       "$other": {
        ".validate": false
@@ -80,6 +83,9 @@
       },
       "x": {
        ".validate": "newData.val() === true"
+      },
+      "r": {
+       ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 4000"
       },
       "$other": {
        ".validate": false
@@ -142,7 +148,7 @@
       "$k": {
        "$w": {
         ".write": "newData.exists() && data.parent().parent().parent().child('g').exists()",
-        ".validate": "$k.matches(/^k[0-9][0-9]?$/) && ($w === 'h' || $w === 'g') && newData.val() === true"
+        ".validate": "$k.matches(/^k[0-9][0-9]?$/) && ($w === 'h' || $w === 'g') && newData.isNumber() && newData.val() >= 0 && newData.val() <= 4000"
        }
       }
      },
@@ -152,9 +158,25 @@
        ".validate": "($w === 'h' || $w === 'g') && newData.val() === true"
       }
      },
+     "q": {
+      ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() : root.child('nanpure/si/' + newData.val()).val() === $r || newData.parent().parent().parent().child('si/' + newData.val()).val() === $r)"
+     },
      "$other": {
       ".validate": false
      }
+    }
+   },
+   "sa": {
+    ".read": true,
+    "$n": {
+     ".write": "newData.exists() ? (newData.parent().parent().child('si/' + $n).val() === root.child('nanpure/si/' + $n).val() || (!root.child('nanpure/sa/' + $n).exists() || root.child('nanpure/sa/' + $n).val() < now - 30000)) : ((!root.child('nanpure/sa/' + $n).exists() || root.child('nanpure/sa/' + $n).val() < now - 30000) || (!root.child('nanpure/r/' + root.child('nanpure/si/' + $n).val() + '/at').exists() || root.child('nanpure/r/' + root.child('nanpure/si/' + $n).val() + '/z').exists()))",
+     ".validate": "$n.matches(/^([0-9]|[1-4][0-9])$/) && newData.val() === now && newData.parent().parent().child('si/' + $n).exists()"
+    }
+   },
+   "si": {
+    "$n": {
+     ".write": "newData.exists() ? (newData.val() === data.val() || (!root.child('nanpure/sa/' + $n).exists() || root.child('nanpure/sa/' + $n).val() < now - 30000)) : ((!root.child('nanpure/sa/' + $n).exists() || root.child('nanpure/sa/' + $n).val() < now - 30000) || (!root.child('nanpure/r/' + root.child('nanpure/si/' + $n).val() + '/at').exists() || root.child('nanpure/r/' + root.child('nanpure/si/' + $n).val() + '/z').exists()))",
+     ".validate": "$n.matches(/^([0-9]|[1-4][0-9])$/) && newData.isString() && newData.val().length <= 20 && newData.parent().parent().child('sa/' + $n).val() === now"
     }
    }
   }
