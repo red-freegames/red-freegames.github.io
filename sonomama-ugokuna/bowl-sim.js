@@ -7,13 +7,15 @@
   const noise = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }; // 人ごとに決まったばらつき
   const KIND = ['punch', 'thMug', 'thTray', 'kick'];
   const man = (i, x, z, kind) => ({ id: i, kind: kind || KIND[Math.floor(noise(i, 1) * 4)], x, z, r: kind === 'sumo' ? .74 : .36, big: kind === 'sumo' });
+  // ボウリングのピンのように、先頭（主人公側）が1人で、奥へ行くほど広がる並び。幅は9人まで。力士のいる所は空ける
+  const wedge = (E, N, dx, dz) => { const big = [...E]; for (let r = 0; E.length < N; r++) { const w = Math.min(r + 1, 9), z = 2.7 - r * dz, m = Math.min(w, N - E.length); for (let c = 0; c < m && E.length < N; c++) { const i = E.length, x = (c - (m - 1) / 2) * dx + (noise(i, 2) - .5) * .1, zz = z + (noise(i, 3) - .5) * .12; if (big.every(o => Math.hypot(x - o.x, zz - o.z) > 1.12)) E.push(man(i, x, zz)); } } return E; };
   const STAGE = {
     // 三角に並んだ10人。まん中の先頭を奥へ殴れば気持ちよく崩れる
     1: () => { const E = []; for (let r = 0; r < 4; r++) for (let c = 0; c <= r; c++) E.push(man(E.length, (c - r / 2) * 1.12, .9 - r * 1.05)); return { n: 1, goal: 8, E }; },
-    // 道いっぱいの40人
-    2: () => { const E = []; for (let r = 0; r < 7; r++) for (let c = 0; c < (r < 5 ? 6 : 5); c++) { const i = E.length; E.push(man(i, (c - (r < 5 ? 2.5 : 2)) * 1.02 + (r % 2 ? .2 : -.2) + (noise(i, 2) - .5) * .28, 1.9 - r * 1.2 + (noise(i, 3) - .5) * .36)); } return { n: 2, goal: 34, E }; },
-    // 力士が2人混ざった100人
-    3: () => { const E = [man(0, -.9, -1.4, 'sumo'), man(1, 1.1, -5.6, 'sumo')]; for (let r = 0; r < 20 && E.length < 100; r++) for (let c = 0; c < 8 && E.length < 100; c++) { const i = E.length, x = (c - 3.5) * .84 + (r % 2 ? .13 : -.13) + (noise(i, 2) - .5) * .16, z = 2.5 - r * .98 + (noise(i, 3) - .5) * .26; if (Math.hypot(x - E[0].x, z - E[0].z) > 1.15 && Math.hypot(x - E[1].x, z - E[1].z) > 1.15) E.push(man(i, x, z)); } return { n: 3, goal: 90, E }; },
+    // 逆三角に45人（1人、2人…9人の9列）
+    2: () => ({ n: 2, goal: 40, E: wedge([], 45, .74, .95) }),
+    // 力士が2人混ざった100人。先頭から逆三角に広がって、あとは道いっぱい
+    3: () => ({ n: 3, goal: 90, E: wedge([man(0, -.95, -1.6, 'sumo'), man(1, 1.1, -5.4, 'sumo')], 100, .74, .9) }),
   };
   const stage = n => STAGE[n]();
   const beatTime = e => e.big ? BEAT * 2 : BEAT;
@@ -54,7 +56,7 @@
             if (isBall && v > 7) { this.ko(o, nx / n * 4.5, nz / n * 4.5, e.id); e.vx *= .35; e.vz *= .35; } else if (this.t - (o.boing || -1) > .2) { o.boing = this.t; this.log('boing', { x: o.x, z: o.z, who: o.id }); const k = (e.vx * dx + e.vz * dz) / d; e.vx -= 1.6 * k * dx / d; e.vz -= 1.6 * k * dz / d; }
             break;
           }
-          const s = isBall ? Math.max(8, v * .66) : Math.max(3, v * .72); this.ko(o, nx / n * s, nz / n * s, e.id, isBall);
+          const s = isBall ? Math.max(8, v * .7) : Math.max(3.4, v * .8); this.ko(o, nx / n * s, nz / n * s, e.id, isBall);
           const keep = isBall ? (e.big ? .988 : .935 + .03 * e.p) : .62; e.vx *= keep; e.vz *= keep; v *= keep; if (isBall && !e.big) { e.vx -= dx / d * (.5 - .3 * e.p); } // 玉も少しずつ曲がる
         }
         const drag = isBall ? (e.big ? 2.2 : 4 - 1.5 * e.p) : e.y > .05 ? .4 : 9, k = Math.max(0, v - drag * DT) / (v || 1); e.vx *= k; e.vz *= k;

@@ -133,7 +133,7 @@
 
   /* ---- 進行 ---- */
   function mode(m) { G.mode = m; G.at = 0; }
-  const WORD = { 1: ['変なのが、10人来た。', '先頭の男をつかんで、奥へスワイプ'], 2: ['40人に増えた。', '誰かをつかんで、飛ばしたい方へスワイプ'], 3: ['100人、来た。', '力士は玉でしか倒れない。殴り飛ばすなら2秒かかる'] };
+  const WORD = { 1: ['変なのが、10人来た。', '先頭の男をつかんで、奥へスワイプ'], 2: ['45人に増えた。', '先頭を飛ばすと、奥まで崩れる'], 3: ['100人、来た。', '力士は玉でしか倒れない。殴り飛ばすなら2秒かかる'] };
   function load(n) { G.n = n; G.st = B.stage(n); newV(); resize(); }
   function begin(n, skip) {
     snd.init(); load(n); Object.assign(G, { hero: { x: 0, z: B.HERO.z }, time: B.LIMIT, shots: [], cmds: [], cur: null, sel: null, drag: null, sim: null, flee: 0, stopped: false, stop: 0, last: 10, auto: 0 }); shopsReset(); for (const i of ['title', 'res', 'count', 'foot', 'act', 'skip']) show(i, false); hideLines(); show('hud', false); $('go').classList.remove('call'); $('left').textContent = G.st.E.length;
