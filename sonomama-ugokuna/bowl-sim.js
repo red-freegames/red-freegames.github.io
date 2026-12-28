@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const DT = 1 / 120, RX = 3.4, ZN = 6.4, ZF = -14, HERO = { x: 0, z: 5 };
-  const BEAT = 1, LIMIT = 5, POW = .8, SPEED = 9, ORDER = .3; // 1人殴る秒数／止まっていられる秒数／走る速さ／何発か殴ったとき、玉が飛び出す間隔
+  const BEAT = 1, LIMIT = 5, POW = .8, VTOP = 16.5, SPEED = 9, ORDER = .3; // 1人殴る秒数／止まっていられる秒数／玉の勢い／いちばん高く飛ぶ人の初速（画面に入る高さに合わせる）／走る速さ／何発か殴ったとき、玉が飛び出す間隔
   const noise = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }; // 人ごとに決まったばらつき
   const KIND = ['punch', 'thMug', 'thTray', 'kick'];
   const man = (i, x, z, kind) => ({ id: i, kind: kind || KIND[Math.floor(noise(i, 1) * 4)], x, z, r: kind === 'sumo' ? .74 : .36, big: kind === 'sumo' });
@@ -44,23 +44,22 @@
     log(type, o) { this.ev.push({ t: this.t, type, ...o }); }
     fell(e) { return e.st !== 'run' && e.st !== 'held' && e.st !== 'stop'; }
     // 倒れた瞬間。ピンは浮く
-    ko(e, vx, vz, by, hard) { e.st = 'fling'; e.t0 = this.t; e.vx = vx; e.vz = vz; const v = Math.hypot(vx, vz); e.vy = e.big ? 5 : (hard ? 5 : 3) + v * .34 + noise(e.id, 4) ** 2 * 7; e.dir = Math.atan2(vz, vx); e.spin = (noise(e.id, 5) - .5) * 9; this.n++;
-      if (!e.big && hard && v > 9 && noise(e.id, 6) > .82) { e.st = 'sky'; e.vy = 19 + noise(e.id, 8) * 6; } // 空の彼方へ
+    ko(e, vx, vz, by, hard) { e.st = 'fling'; e.t0 = this.t; e.vx = vx; e.vz = vz; const v = Math.hypot(vx, vz), q = noise(e.id, 4); e.dir = Math.atan2(vz, vx); e.spin = (noise(e.id, 5) - .5) * 9; this.n++;
+      if (!e.big && v > 4 && noise(e.id, 6) > (hard ? .55 : .74)) { e.high = 1; e.vy = VTOP * (.72 + .28 * q); e.vx *= .5; e.vz *= .5; } // まっすぐ高く上がって、落ちてくる
+      else e.vy = e.big ? 6 : Math.min(VTOP * .7, (hard ? 5 : 3.5) + v * .3 + q * q * 5);
       this.log('ko', { who: e.id, by, x: e.x, z: e.z, n: this.n, v, to: e.st }); }
     step() {
       this.t += DT; const E = this.E; let live = this.t < this.last + .1;
       for (const e of E) {
         if (e.st === 'held') { live = true; if (this.t >= e.at) { e.st = 'ball'; e.t0 = this.t; const v0 = 17 + 9 * e.p; e.r *= 1 + .5 * e.p; e.vx = Math.cos(e.a) * v0; e.vz = Math.sin(e.a) * v0; e.dir = e.a; this.n++; this.log('shot', { who: e.id, x: e.x, z: e.z, n: this.n, big: e.big }); } continue; }
         if (e.st === 'run') { const dx = HERO.x - e.x, dz = HERO.z - e.z, d = Math.hypot(dx, dz) || 1; if (this.t > .7) e.st = 'stop'; else if (d > 1.6) { e.x += dx / d * 1.1 * DT; e.z += dz / d * 1.1 * DT; } continue; }
-        if (e.st === 'sky') { live = true; e.x += e.vx * .5 * DT; e.z += e.vz * .5 * DT; e.y += e.vy * DT; if (this.t - e.t0 > .75) { e.st = 'gone'; this.log('star', { x: e.x, y: e.y, z: e.z, who: e.id, sky: 1 }); } continue; }
         if (e.st !== 'ball' && e.st !== 'fling') continue;
         const isBall = e.st === 'ball'; let v = Math.hypot(e.vx, e.vz); live = true;
         e.x += e.vx * DT; e.z += e.vz * DT;
-        const over = !isBall && (e.over || e.y > 3.3); if (over && Math.abs(e.x) > this.rx) e.over = 1; // 高く飛んだ人は、店の屋根を越えていく
-        if (!over && Math.abs(e.x) > this.rx - e.r * .5 && e.x * e.vx > 0) { e.x = Math.sign(e.x) * (this.rx - e.r * .5); if (v > 3) this.log('wall', { x: e.x, y: e.y, z: e.z, v, who: e.id }); e.vx *= isBall ? -.86 : -.5; }
+        if (Math.abs(e.x) > this.rx - e.r * .5 && e.x * e.vx > 0) { e.x = Math.sign(e.x) * (this.rx - e.r * .5); if (v > 3 && e.y < 3.3) this.log('wall', { x: e.x, y: e.y, z: e.z, v, who: e.id }); e.vx *= isBall ? -.86 : -.5; }
         if (e.z > ZN) { e.z = ZN; e.vz *= -.3; }
-        if (e.z < ZF) { if (isBall || v > 7) { e.st = 'star'; e.t0 = this.t; this.log('star', { x: e.x, z: e.z, who: e.id }); continue; } e.z = ZF; e.vz *= -.3; }
-        if (!isBall) { e.vy -= 13 * DT; e.y += e.vy * DT; if (e.y < 0) { e.y = 0; if (e.vy < -3) this.log('land', { x: e.x, z: e.z, who: e.id }); e.vy = e.vy < -3.2 ? -e.vy * .4 : 0; } }
+        if (e.z < ZF) { e.z = ZF; if (isBall) { e.st = 'fling'; e.high = 1; e.vy = VTOP - 1; e.vx *= .2; e.vz = 3; this.log('wall', { x: e.x, y: 1, z: e.z, v, who: e.id, end: 1 }); } else e.vz *= -.3; } // 奥まで行った玉は、突き当たりで跳ね上がって落ちてくる
+        if (!isBall) { e.vy -= 13 * DT; e.y += e.vy * DT; if (e.y < 0) { e.y = 0; if (e.vy < -3) this.log('land', { x: e.x, z: e.z, who: e.id, v: -e.vy }); if (e.vy < -9) for (const o of E) if (!o.big && (o.st === 'run' || o.st === 'stop')) { const dx = o.x - e.x, dz = o.z - e.z, d = Math.hypot(dx, dz) || .01; if (d < 1.05) this.ko(o, dx / d * 5, dz / d * 5, e.id); } /* 落ちてきた人の下敷き */ e.vy = e.vy < -3.2 ? -e.vy * .4 : 0; } }
         if (v > (isBall ? 1 : 2.6) && e.y < 1.25) for (const o of E) {
           if (o === e || (o.st !== 'run' && o.st !== 'stop')) continue; const dx = o.x - e.x, dz = o.z - e.z, d = Math.hypot(dx, dz) || .01;
           if (d > e.r + o.r + (isBall ? .16 + .22 * e.p : .1) || dx * e.vx + dz * e.vz <= 0) continue;
@@ -85,5 +84,5 @@
     while (go < far && z > ZF && z < ZN) { x += cx * .06; z += cz * .06; go += .06; if (Math.abs(x) > rx - e.r * .5 && x * cx > 0) { seg.push([x, z]); cx = -cx; if (++b > 1) break; } for (const o of st.E) if (o !== e && !hits.includes(o.id) && !(taken && taken.has(o.id)) && Math.hypot(o.x - x, o.z - z) < e.r + o.r + .16) hits.push(o.id); }
     seg.push([x, z]); return { seg, hits };
   }
-  root.BOWL = { DT, POW, RX, ZN, ZF, HERO, BEAT, LIMIT, SPEED, ORDER, STAGES, stage, beatTime, beatStand, Sim, aim, noise };
+  root.BOWL = { DT, POW, TOP: VTOP * VTOP / 26, RX, ZN, ZF, HERO, BEAT, LIMIT, SPEED, ORDER, STAGES, stage, beatTime, beatStand, Sim, aim, noise };
 })(typeof window === 'undefined' ? globalThis : window);
