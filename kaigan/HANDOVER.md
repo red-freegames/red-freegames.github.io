@@ -163,7 +163,7 @@ node og.js
 - `M.hair`：紙の上のはしから、横に広くたれた色（前髪）。金の前髪＋赤・橙・茶・黄の瞳は `n-shihaisha`（夜帝眼＝ディオ）。前は `M.zig` で漫画家眼になっていた。金の太いまゆ（`M.brow`）は爆轟眼のまま。
 
 ## 鬼滅の刃の残り（12＋オッドアイ1）
-- MELD の「鬼滅の刃」の節：kiso 無惨／hakoiri 禰豆子／enshin 煉獄／hekireki 善逸／chototsu 伊之助／nagimizu 義勇／choudoku しのぶ／fuushou 実弥／ganrui 悲鳴嶼／kouhyou 童磨（瞳が四〜五色。六色以上は「万象」のまま）／obibana 堕姫／minsha 魘夢。伊黒は `x-shirohebi`（オッドアイ）。半天狗は未収録。
+- MELD の「鬼滅の刃」の節：kiso 無惨／hakoiri 禰豆子／enshin 煉獄／hekireki 善逸／chototsu 伊之助／nagimizu 義勇／choudoku しのぶ／fuushou 実弥／ganrui 悲鳴嶼／kouhyou 童磨（瞳が四〜五色。六色以上は「万象」のまま）／obibana 堕姫／minsha 魘夢。伊黒は `x-shirohebi`（オッドアイ）。半天狗・獪岳・鳴女は後から追加（下の節）。
 - 多くは「前髪の色＋瞳の色」（`M.hair`）。黒髪も見るようにした。瞳に紋様があるときは取らない（`plainT`）。黄色い瞳＋金髪は、毛先が赤い（`M.tip`）と煉獄、なければ善逸。夜帝眼（ディオ）は赤・橙・茶の瞳だけ。
 - 演出：ikazuchi enko nagi chou hasu kishi。
 
@@ -180,4 +180,8 @@ node og.js
 - `irisOf` に足したもの：`M.guru` 端がうずをまくまゆ（閉じた輪は数えない）、`M.hana` 瞳の中の小さな輪が四つ以上、`M.kizu` 眼の外のななめの直線の数。`M.zen` は黒も見る。
 - 演出：chainsaw chitsui kon kokutou akumaashi kaihou。
 - 黄色い瞳に黒い輪だけなら飼主眼（マキマ）。鷹目眼（ミホーク）は、黒いまゆか黒い前髪がいる。
-- 鬼滅の鬼で未収録：半天狗（上弦の肆）、獪岳、鳴女。
+
+## 鬼3人（半天狗・獪岳・鳴女）
+- MELD：kyoukaku 半天狗（赤い眼＋ひたいのこぶ、または角2本）／kokurai 獪岳（黒い白目＋水色・緑・青の瞳＋ほおの黒い線か、たて長の瞳孔か、黒髪）／biwa 鳴女（桃色の瞳＋赤い血管3本以上、または大きな瞳＋黒髪。ふつうの大きさなら禰豆子）。
+- `M.tsuno`：眼の上の、上にとがった線の数（赤・桃は数えない。赤い角はパワー）。
+- 演出：kidoairaku kurorai biwa。
