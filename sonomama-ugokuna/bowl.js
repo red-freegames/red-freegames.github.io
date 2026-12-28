@@ -27,28 +27,30 @@
   scene.add(new T.HemisphereLight(0xf3f8ff, 0x9a7a60, .62)); const sun = new T.DirectionalLight(0xfff0cf, .74); sun.position.set(-3.5, 11, 3.5); sun.target.position.set(0, 0, -2.5); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 24 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(sun, sun.target);
   let hero, horde, fx, aimL, shotL, hitR, selR, tapR, W = 1, H = 1, fit = {}, low = false;
   const G = { mode: 'load', t: 0, st: B.stage(2), n: 1, hero: { x: 0, z: B.HERO.z }, time: B.LIMIT, shots: [], cmds: [], cur: null, sel: null, drag: null, best: {}, open: 1, dt: 0, stop: 0 };
-  try { G.best = JSON.parse(localStorage.getItem('sonomama-bowl') || '{}'); G.open = Object.keys(G.best).reduce((m, k) => G.best[k] >= B.stage(+k).goal ? Math.max(m, +k + 1) : m, 1); } catch (e) { }
+  try { G.best = JSON.parse(localStorage.getItem('sonomama-bowl8') || '{}'); } catch (e) { }
 
   /* ---- 商店街 ---- */
   const shops = [];
+  let widen = () => { }; // 道幅をステージに合わせる
   function street() {
-    const { mesh, grp, toon, flat, box, cyl, cone, ball, canvas, thaw } = A.kit, g = new T.Group(); scene.add(g);
+    const { mesh, grp, toon, flat, box, cyl, cone, ball, canvas, thaw } = A.kit, g = new T.Group(), side = { '-1': new T.Group(), 1: new T.Group() }; scene.add(g); g.add(side[-1], side[1]);
     const tex = canvas(512, 1024, (c, w, h) => { c.fillStyle = '#e9dcc4'; c.fillRect(0, 0, w, h); const s = 64; for (let y = 0; y < h / s; y++) for (let x = 0; x < w / s; x++) { const mid = x > 1 && x < 6; c.fillStyle = mid ? ((x + y) % 2 ? '#f1e6d0' : '#e6d6ba') : ((x + y) % 2 ? '#cf8d6a' : '#c47e5c'); c.fillRect(x * s + 1.5, y * s + 1.5, s - 3, s - 3); } });
     tex.wrapS = tex.wrapT = T.RepeatWrapping; tex.repeat.set(1, 3.2); const fl = new T.Mesh(new T.PlaneGeometry(B.RX * 2 + .5, 40), thaw(new T.MeshLambertMaterial({ map: tex }))); fl.rotation.x = -PI / 2; fl.position.z = -8; fl.receiveShadow = true; g.add(fl);
     const NAME = [['魚まさ', '#2b6cb0'], ['八百源', '#3d8b4a'], ['喫茶ルル', '#8a4b2a'], ['床屋サトウ', '#c0392b'], ['肉のかどや', '#a8322a'], ['電器ナガイ', '#d08a1e'], ['文具みどり', '#2f7f78'], ['たばこ', '#b3402f'], ['団子の月見', '#7a5a9c'], ['金物いしい', '#5b6570'], ['薬局', '#2f8f5f'], ['うどん', '#33557a']];
     const wall = ['#f0e2c8', '#d9c6a6', '#e7d3bd', '#cfd6d2', '#ecd9b0'], X = B.RX + .32;
     for (let i = 0; i < 14; i++) for (const s of [-1, 1]) {
-      const z = 5.2 - i * 2.6, q = (i * 2 + (s > 0 ? 5 : 0)) % 12, [name, col] = NAME[q], u = grp(g, s * X, 0, z), aw = grp(u, 0, 2.1, 0), sb = grp(u, -s * .08, 2.95, .95); shops.push({ z, s, aw, sb, t: -1 }); const h = 3.6 + (q % 3) * .5; mesh(box(1.6, h, 2.56), toon(wall[q % 5]), u, s * .8, h / 2, 0);
+      const z = 5.2 - i * 2.6, q = (i * 2 + (s > 0 ? 5 : 0)) % 12, [name, col] = NAME[q], u = grp(side[s], s * X, 0, z), aw = grp(u, 0, 2.1, 0), sb = grp(u, -s * .08, 2.95, .95); shops.push({ z, s, aw, sb, t: -1 }); const h = 3.6 + (q % 3) * .5; mesh(box(1.6, h, 2.56), toon(wall[q % 5]), u, s * .8, h / 2, 0);
       if (q % 3) { mesh(box(.05, 1.7, 2.05), toon('#9fb0b8'), u, -s * .02, .85, 0, false); for (let k = 0; k < 6; k++) mesh(box(.03, .03, 2.05), toon('#7d8f98'), u, -s * .055, .25 + k * .27, 0, false, false); } else { mesh(box(.05, 1.7, 2.05), toon('#4a3528'), u, -s * .02, .85, 0, false); for (let k = 0; k < 3; k++) mesh(box(.3, .34, .56), toon(['#d96b2f', '#7fae3c', '#e0b23a'][k]), u, s * .06, .5, (k - 1) * .66, false); }
       for (let k = 0; k < 5; k++) { const a = mesh(box(.62, .04, .5), toon(k % 2 ? '#fff6e4' : col), aw, -s * .24, -.12, (k - 2) * .5, false); a.rotation.z = s * .42; }
       const sg = canvas(128, 320, (c, w, h2) => { c.fillStyle = col; c.fillRect(0, 0, w, h2); c.fillStyle = '#fff6e4'; c.textAlign = 'center'; c.textBaseline = 'middle'; const f = Math.min(80, 290 / name.length); c.font = `${f}px "Reggae One",serif`; [...name].forEach((ch, k) => { c.save(); c.translate(w / 2, h2 / 2 + (k - (name.length - 1) / 2) * f); if (ch === 'ー') c.rotate(PI / 2); c.fillText(ch, 0, 0); c.restore(); }); });
       const b = mesh(box(.5, 1.2, .1), toon('#fff6e4'), sb); const f = new T.Mesh(new T.PlaneGeometry(.46, 1.15), thaw(new T.MeshBasicMaterial({ map: sg }))); f.position.z = .055; sb.add(f); b.castShadow = false;
     }
     // 奥のアーチと空
-    const ar = grp(g, 0, 0, -17.5); for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const k = i * 2 + (s > 0 ? 1 : 0), hh = 1.6 + B.noise(k, 21) * 1.6; mesh(box(5 + B.noise(k, 22), hh, 3.5), toon(['#e8dcc0', '#d8cbb0', '#dfd2ba'][k % 3]), g, s * (B.RX + 6.6), hh / 2, 3.4 - i * 3.9, false); mesh(box(5.6, .24, 3.8), toon(['#8a4a38', '#5b6a78', '#6d7a55'][(k + i) % 3]), g, s * (B.RX + 6.6), hh + .1, 3.4 - i * 3.9, false); } for (const s of [-1, 1]) mesh(cyl(.16, .16, 5, 12), toon('#c0392b'), ar, s * 3.5, 2.5, 0); const st = canvas(1024, 192, (c, w, h) => { c.fillStyle = '#c0392b'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffd35a'; c.lineWidth = 12; c.strokeRect(10, 10, w - 20, h - 20); c.fillStyle = '#fff6e4'; c.font = '128px "Reggae One",serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('夕やけ商店街', w / 2, h / 2 + 6); });
+    const ar = grp(g, 0, 0, -17.5); for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const k = i * 2 + (s > 0 ? 1 : 0), hh = 1.6 + B.noise(k, 21) * 1.6; mesh(box(5 + B.noise(k, 22), hh, 3.5), toon(['#e8dcc0', '#d8cbb0', '#dfd2ba'][k % 3]), side[s], s * (B.RX + 6.6), hh / 2, 3.4 - i * 3.9, false); mesh(box(5.6, .24, 3.8), toon(['#8a4a38', '#5b6a78', '#6d7a55'][(k + i) % 3]), side[s], s * (B.RX + 6.6), hh + .1, 3.4 - i * 3.9, false); } for (const s of [-1, 1]) mesh(cyl(.16, .16, 5, 12), toon('#c0392b'), ar, s * 3.5, 2.5, 0); const st = canvas(1024, 192, (c, w, h) => { c.fillStyle = '#c0392b'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffd35a'; c.lineWidth = 12; c.strokeRect(10, 10, w - 20, h - 20); c.fillStyle = '#fff6e4'; c.font = '128px "Reggae One",serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('夕やけ商店街', w / 2, h / 2 + 6); });
     mesh(box(7.5, 1.35, .3), toon('#7d170c'), ar, 0, 4.9, 0); const sf = new T.Mesh(new T.PlaneGeometry(6.7, 1.25), thaw(new T.MeshBasicMaterial({ map: st }))); sf.position.set(0, 4.9, .17); ar.add(sf);
     const sky = canvas(1024, 512, (c, w, h) => { const q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#4a9fd8'); q.addColorStop(.46, '#c4e8f2'); q.addColorStop(.52, '#ffe7bd'); q.addColorStop(1, '#ffe7bd'); c.fillStyle = q; c.fillRect(0, 0, w, h); const r = A.kit.mulberry(4); c.fillStyle = '#fff'; for (let i = 0; i < 14; i++) { const x = r() * w, y = 120 + r() * 100; for (let k = 0; k < 6; k++) { c.beginPath(); c.arc(x + k * 14, y - Math.sin(k / 5 * PI) * 13, 9 + r() * 9, 0, 7); c.fill(); } } }); g.add(new T.Mesh(new T.SphereGeometry(60, 32, 20), thaw(new T.MeshBasicMaterial({ map: sky, side: T.BackSide, fog: false }))));
     const gd = new T.Mesh(new T.PlaneGeometry(120, 120), thaw(new T.MeshLambertMaterial({ color: A.lin('#b9a78c') }))); gd.rotation.x = -PI / 2; gd.position.y = -.03; g.add(gd);
+    widen = rx => { for (const s of [-1, 1]) side[s].position.x = s * (rx - B.RX); fl.scale.x = (rx * 2 + .5) / (B.RX * 2 + .5); ar.scale.setScalar(rx / B.RX); };
   }
 
   function wreck(x, z) { const q = shops.filter(o => o.t < 0 && o.s === Math.sign(x) && Math.abs(o.z - z) < 1.5)[0]; if (!q) return false; q.t = 0; return true; }
@@ -100,7 +102,7 @@
   function resize() {
     W = innerWidth; H = innerHeight; ren.setPixelRatio(Math.min(devicePixelRatio || 1, low ? 1.25 : 2)); ren.setSize(W, H, false); cam.aspect = W / H; const tall = W < H, pitch = tall ? .56 : .46, fov = tall ? 68 : 56, zs = G.st.E.map(e => e.z), z0 = Math.min(-7, ...zs) - .5, z1 = Math.max(...zs) + .4, hz = B.HERO.z, mid = (z0 + hz) / 2; cam.fov = fov; cam.clearViewOffset(); cam.updateProjectionMatrix();
     // 主人公・群れ全員・奥で宙に浮く人までが、いつも画面に入る距離
-    const top = tall ? 96 : 54, bot = tall ? 128 : 62, X = B.RX - .1, pts = [[-.8, 0, hz + .5], [.8, 0, hz + .5], [0, 3.2, z0]].concat(...[-X, X].map(x => [[x, 0, z1], [x, 1.7, z1], [x, 0, z0], [x, 1.7, z0]])).map(q => new T.Vector3(...q)), v = new T.Vector3(); let lo = 5, hi = 70, r;
+    const top = tall ? 96 : 54, bot = tall ? 128 : 62, X = G.st.rx - .1, pts = [[-.8, 0, hz + .5], [.8, 0, hz + .5], [0, 3.2, z0]].concat(...[-X, X].map(x => [[x, 0, z1], [x, 1.7, z1], [x, 0, z0], [x, 1.7, z0]])).map(q => new T.Vector3(...q)), v = new T.Vector3(); let lo = 5, hi = 70, r;
     const probe = d => { cam.position.set(0, Math.sin(pitch) * d, mid + Math.cos(pitch) * d); cam.lookAt(0, .5, mid); cam.updateMatrixWorld(); let x = 0, a = 9, b = -9; for (const p of pts) { v.copy(p).project(cam); x = Math.max(x, Math.abs(v.x)); a = Math.min(a, v.y); b = Math.max(b, v.y); if (v.z > 1) x = 9; } return { x, a, b }; };
     for (let i = 0; i < 24; i++) { const d = (lo + hi) / 2; r = probe(d); if (r.x < 1 && (r.b - r.a) / 2 * H < H - top - bot) hi = d; else lo = d; } r = probe(hi); fit = { p: new T.Vector3(0, Math.sin(pitch) * hi, mid + Math.cos(pitch) * hi), l: new T.Vector3(0, .5, mid), fov, dy: (1 - r.a) / 2 * H - (H - bot) }; // 主人公を画面の下に置き、上は飛んでいく人のために空けておく;
   }
@@ -133,15 +135,16 @@
 
   /* ---- 進行 ---- */
   function mode(m) { G.mode = m; G.at = 0; }
-  const WORD = { 1: ['変なのが、10人来た。', '先頭の男をつかんで、奥へスワイプ'], 2: ['45人に増えた。', '先頭を飛ばすと、奥まで崩れる'], 3: ['100人、来た。', '力士は玉でしか倒れない。殴り飛ばすなら2秒かかる'] };
-  function load(n) { G.n = n; G.st = B.stage(n); newV(); resize(); }
+  const WORD = [null, ['変なのが、10人来た。', '先頭の男をつかんで、奥へスワイプ'], ['45人に増えた。', '先頭を飛ばすと、奥まで崩れる'], ['一人だけ、足が速い。', '近い一人で、遠くの群れを狙い撃て'], ['左右から来た。', '2つの群れ。5秒で何人殴れる？'], ['100人、来た。', '力士は玉でしか倒れない。殴り飛ばすなら2秒かかる'], ['行列ができている。', '5列の長い行列。どこから崩す？'], ['力士が、一人で来た。', '力士を殴れば、特大の玉になる。2秒かかる'], ['大通りが、埋まった。', '3つの群れ、100人。順番を考えろ']];
+  function load(n) { G.n = n; G.st = B.stage(n); newV(); widen(G.st.rx); resize(); }
   function begin(n, skip) {
     snd.init(); load(n); Object.assign(G, { hero: { x: 0, z: B.HERO.z }, time: B.LIMIT, shots: [], cmds: [], cur: null, sel: null, drag: null, sim: null, flee: 0, stopped: false, stop: 0, last: 10, auto: 0 }); shopsReset(); for (const i of ['title', 'res', 'count', 'foot', 'act', 'skip']) show(i, false); hideLines(); show('hud', false); $('go').classList.remove('call'); $('left').textContent = G.st.E.length;
     if (skip) { G.stopped = true; U.uStop.value = 1; U.uR.value = 90; G.wave = 0; plan(); } else { U.uStop.value = 0; U.uR.value = 90; G.wave = 0; mode('intro'); cap(WORD[n][0], 1.3); snd.amb(.06, 0); }
   }
   function plan() { mode('plan'); show('hud', true); show('foot', true); show('go', false); show('redo', false); snd.amb(0, .07); ask(); }
   const queued = () => G.cmds.concat(G.cur || []).reduce((s, c) => s + B.beatTime(G.st.E[c.id]) - (c.at || 0), 0), room = () => G.time - queued();
-  function ask() { const s = G.sel, n = G.shots.length + G.cmds.length + (G.cur ? 1 : 0); if (G.noT > 0) return; hint(s ? '飛ばす方をタップ' : !n ? WORD[G.n][1] : room() < B.BEAT + .15 ? '時間が動く' : 'もう一人殴るか、時間を動かす'); }
+  function ask() { const s = G.sel, n = G.shots.length + G.cmds.length + (G.cur ? 1 : 0); if (G.noT > 0) return; hint(s ? '飛ばす方をタップ' : !n ? WORD[G.n][1] : spent() ? '時間が動く' : 'もう一人殴るか、時間を動かす'); }
+  const spent = () => room() < B.BEAT + .15 || G.st.E.every(e => isShot(e) || cost(e) > room()); // もう誰も殴れない
   function warn(s) { snd.play('no'); hint(s); G.noT = 1.6; }
   function select(e) { if (isShot(e)) return warn('そいつは、もう十分に殴った'); const c = cost(e); if (c > room()) return warn(`そいつを殴るには${c.toFixed(1)}秒いる。もう間に合わない`); G.sel = { id: e.id }; G.noT = 0; snd.play('pick'); ask(); }
   const isShot = e => G.shots.some(s => s.id === e.id) || G.cmds.some(c => c.id === e.id) || !!(G.cur && G.cur.id === e.id);
@@ -182,10 +185,10 @@
   function impact() { if (calmMotion) return; cv.classList.add('hit'); setTimeout(() => cv.classList.remove('hit'), 90); }
   function num(n) { const c = $('count'); c.hidden = false; c.innerHTML = +n + '<small>人</small>'; c.classList.remove('p'); void c.offsetWidth; c.classList.add('p'); }
   function result() {
-    document.querySelectorAll('.pop').forEach(p => p.remove()); mode('result'); show('skip', false); show('count', false); const o = G.out, st = G.st, left = o.all - o.n, win = o.n >= st.goal, all = !left; const old = G.best[G.n] || 0; if (o.n > old) { G.best[G.n] = o.n; try { localStorage.setItem('sonomama-bowl', JSON.stringify(G.best)); } catch (e) { } } if (win) G.open = Math.max(G.open, G.n + 1);
+    document.querySelectorAll('.pop').forEach(p => p.remove()); mode('result'); show('skip', false); show('count', false); const o = G.out, st = G.st, left = o.all - o.n, win = o.n >= st.goal, all = !left; const old = G.best[G.n] || 0; if (o.n > old) { G.best[G.n] = o.n; try { localStorage.setItem('sonomama-bowl8', JSON.stringify(G.best)); } catch (e) { } }
     $('rn').textContent = o.n; $('of').textContent = `／${o.all}人`; $('rt').textContent = all ? (o.shots === 1 ? '一人でストライク' : 'ストライク') : win ? (left <= o.all * .1 ? 'ほぼ全員' : 'だいたい片づいた') : '残りに囲まれた';
     $('rs').textContent = o.shots ? `${o.shots}人殴って、${o.n}人倒した。` : '誰も殴らずに、時間を動かした。'; $('rb').textContent = !win ? `あと${st.goal - o.n}人倒せばクリア。` : all ? (o.shots > 1 ? '殴る人数を減らすと、もっとえらい。' : 'これ以上はない。') : `残り${left}人は、走って帰った。`;
-    const nx = win && G.n < 3; show('next', nx); $('again').className = nx ? 'sub' : 'big'; show('res', true); snd.play(all ? 'strike' : win ? 'end' : 'bad');
+    const nx = win && G.n < B.STAGES; show('next', nx); $('again').className = nx ? 'sub' : 'big'; show('res', true); snd.play(all ? 'strike' : win ? 'end' : 'bad');
   }
 
   /* ---- 線と輪 ---- */
@@ -197,7 +200,7 @@
   }
   const cut = (seg, len) => { const o = [seg[0]]; for (let i = 1; i < seg.length; i++) { const [a, b] = seg[i - 1], [c, d] = seg[i], l = Math.hypot(c - a, d - b); if (l >= len) { o.push([a + (c - a) * len / l, b + (d - b) * len / l]); break; } o.push(seg[i]); len -= l; } return o; };
   function ui() {
-    const p = G.mode === 'plan' || G.mode === 'act'; if (p) { show('act', !!G.sel); show('go', G.mode === 'act' && !G.sel && !!G.shots.length); show('redo', G.mode === 'act' && !G.sel); const full = !G.cur && !G.cmds.length && room() < B.BEAT + .15; $('go').classList.toggle('call', full && !G.auto); $('go').disabled = !!G.cur || !!G.cmds.length; }
+    const p = G.mode === 'plan' || G.mode === 'act'; if (p) { show('act', !!G.sel); show('go', G.mode === 'act' && !G.sel && !!G.shots.length); show('redo', G.mode === 'act' && !G.sel); const full = !G.cur && !G.cmds.length && spent(); $('go').classList.toggle('call', full && !G.auto); $('go').disabled = !!G.cur || !!G.cmds.length; }
 
     const c = G.mode === 'plan' && G.n === 1 && !G.drag && !G.sel; show('coach', c || (G.mode === 'plan' && G.n === 1 && !!G.sel && !G.drag)); if (c) { const k = ease((G.t % 1.8) / 1.1), a = toS(G.st.E[0].x, .8, G.st.E[0].z), b = toS(0, .8, -3.6); $('coach').style.transform = `translate(${mix(a.x, b.x, k)}px,${mix(a.y, b.y, k)}px)`; $('coach').style.opacity = G.t % 1.8 > 1.45 ? 0 : 1; } else if (!$('coach').hidden) { const b = toS(0, .8, -3.2); $('coach').style.opacity = 1; $('coach').style.transform = `translate(${b.x}px,${b.y + 12 * Math.abs(Math.sin(G.t * 4))}px)`; }
   }
@@ -212,7 +215,7 @@
       if (!G.stopped && G.at >= T0) { G.stopped = true; G.tk = 0; snd.play('halt'); snd.amb(0, .09); buzz([30, 40, 120]); G.shake = 1.4; warp('stop'); cap('動くな。', 1.25, 'za'); } if (G.at > T0 + 1.05) plan();
     }
     if (G.mode === 'plan') { heroAt(G.hero.x, G.hero.z, -PI / 2); A.pose(hero, 'guard', .1); hero.mood('calm'); }
-    if (G.mode === 'act') { act(dt); if (G.shots.length && !G.cur && !G.cmds.length && !G.sel && !G.drag && room() < B.BEAT + .15) { G.auto += dt; if (G.auto > .55) release(); } else if (G.time <= 0 && G.shots.length) release(); }
+    if (G.mode === 'act') { act(dt); if (G.shots.length && !G.cur && !G.cmds.length && !G.sel && !G.drag && spent()) { G.auto += dt; if (G.auto > .55) release(); } else if (G.time <= 0 && G.shots.length) release(); }
     if (G.mode === 'plan' || G.mode === 'act') { G.shots.forEach(q => { if (Math.random() < .25 + q.p * .5) { const e = G.st.E[q.id]; fx.burst(e.x, .5 + Math.random(), e.z, 1, ['#ff7a2a', '#ffcf3f'], 1, .07 + .05 * q.p); } }); drawFrozen(); drawLines(); $('time').textContent = G.time.toFixed(1); $('time').classList.toggle('low', G.time < 1.2); }
     if (G.mode === 'resolve' || G.mode === 'replay') {
       const sim = G.sim, re = G.mode === 'replay';
@@ -233,14 +236,17 @@
   cv.addEventListener('pointermove', ev => { const x = ev.clientX, y = ev.clientY, d = G.drag; if (!d) { if (G.sel && ev.pointerType === 'mouse') { const o = G.st.E[G.sel.id]; G.hov = { o, a: toward(o, x, y) }; } return; } if (d.id !== ev.pointerId) return; d.a = d.sel || Math.hypot(x - d.x, y - d.y) > 18 ? toward(d.o, x, y) : undefined; });
   cv.addEventListener('pointerup', ev => { const d = G.drag; if (!d || d.id !== ev.pointerId) return; G.drag = null; const q = toS(d.o.x, .75, d.o.z), on = Math.hypot(q.x - ev.clientX, q.y - ev.clientY) < 20; if (d.sel) { if (on) { G.sel = null; ask(); } else punch(d.o, d.a); } else if (d.a !== undefined && !on) punch(d.o, d.a); else select(d.o); });
   cv.addEventListener('pointercancel', () => { G.drag = null; });
-  $('mNo').onclick = () => { G.sel = null; ask(); }; $('go').onclick = release; $('redo').onclick = $('again').onclick = () => begin(G.n, true); $('next').onclick = () => begin(G.n + 1); $('start').onclick = () => begin(1); $('start2').onclick = () => begin(2); $('start3').onclick = () => begin(3);
+  $('mNo').onclick = () => { G.sel = null; ask(); }; $('go').onclick = release; $('redo').onclick = $('again').onclick = () => begin(G.n, true); $('next').onclick = () => begin(G.n + 1); $('start').onclick = () => begin(1);
+  for (let i = 1; i <= B.STAGES; i++) { const b = document.createElement('button'); b.className = 'sub'; b.textContent = i; b.setAttribute('aria-label', `ステージ${i}`); b.onclick = () => begin(i); $('pick').append(b); }
+  const picks = () => [...$('pick').children].forEach((b, i) => b.classList.toggle('done', (G.best[i + 1] || 0) >= B.stage(i + 1).goal)); // クリアした面は色をつける
+  $('list').onclick = () => { show('res', false); Object.assign(G, { sim: null, shots: [], cmds: [], cur: null, sel: null, drag: null, flee: 0, stopped: false }); U.uStop.value = 0; load(2); shopsReset(); G.hero = { x: 0, z: B.HERO.z }; mode('title'); step(0); camera(0, true); picks(); show('title', true); };
   $('cam').onclick = () => { show('res', false); start('replay'); show('skip', true); snd.play('go'); }; $('skip').onclick = () => { if (G.mode === 'replay') result(); };
   $('mute').onclick = () => { const on = snd.toggle(); $('mute').textContent = on ? '音 入' : '音 切'; $('mute').setAttribute('aria-pressed', !on); }; addEventListener('resize', resize);
 
   async function boot() {
     const wait = ms => new Promise(r => setTimeout(r, ms)); try { await Promise.race([document.fonts.load('40px "Reggae One"', '夕やけ商店街魚まさ八百源'), wait(2500)]); } catch (e) { }
     street(); hero = A.person('hero'); scene.add(hero.J.root); hero.J.root.scale.setScalar(SCALE * 1.04); horde = makeHorde(); fx = A.sparks(scene, 900); aimL = A.ribbon(scene); shotL = [0, 1, 2, 3, 4].map(() => A.ribbon(scene)); hitR = [...Array(26)].map(() => A.ring(scene, .5, '#ffd84a', .09)); selR = A.ring(scene, .56, '#ff7a2a', .13); tapR = A.ring(scene, .5, '#fff', .1);
-    load(2); hideLines(); mode('title'); step(0); camera(0, true); show('load', false); show('title', true); show('start2', G.open > 1); show('start3', G.open > 2);
+    load(2); hideLines(); mode('title'); step(0); camera(0, true); show('load', false); picks(); show('title', true);
     let last = performance.now(), slow = 0, cnt = 0; (function loop(n) { requestAnimationFrame(loop); if (G.hold) return; const raw = n - last; G.dt = clamp(raw / 1000, 0, .05); last = n; step(G.dt); render(); if (!low && raw < 200 && cnt++ > 20) { slow = slow * .95 + (raw > 27 ? .05 : 0); if (slow > .6) { low = true; ren.shadowMap.enabled = false; sun.castShadow = false; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); resize(); } } /* 重い端末では影と解像度を落とす */ })(last);
   }
   window.GAME = { G, B, cam, fit: () => fit, begin, release, punch, toS, step, render, ren, result, frame(n, dt = 1 / 60) { G.dt = dt; for (let i = 0; i < n; i++) { step(dt); camera(dt); } ren.render(scene, cam); } };

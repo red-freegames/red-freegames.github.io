@@ -7,24 +7,37 @@
   const noise = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }; // 人ごとに決まったばらつき
   const KIND = ['punch', 'thMug', 'thTray', 'kick'];
   const man = (i, x, z, kind) => ({ id: i, kind: kind || KIND[Math.floor(noise(i, 1) * 4)], x, z, r: kind === 'sumo' ? .74 : .36, big: kind === 'sumo' });
-  // ボウリングのピンのように、先頭（主人公側）が1人で、奥へ行くほど広がる並び。幅は9人まで。力士のいる所は空ける
-  const wedge = (E, N, dx, dz) => { const big = [...E]; for (let r = 0; E.length < N; r++) { const w = Math.min(r + 1, 9), z = 2.7 - r * dz, m = Math.min(w, N - E.length); for (let c = 0; c < m && E.length < N; c++) { const i = E.length, x = (c - (m - 1) / 2) * dx + (noise(i, 2) - .5) * .1, zz = z + (noise(i, 3) - .5) * .12; if (big.every(o => Math.hypot(x - o.x, zz - o.z) > 1.12)) E.push(man(i, x, zz)); } } return E; };
-  const STAGE = {
+  // ボウリングのピンのように、先頭（主人公側）が1人で、奥へ行くほど広がる並び。幅は max 人まで。力士のいる所は空ける
+  const put = (E, x, z, j = .1) => { const i = E.length; x += (noise(i, 2) - .5) * j; z += (noise(i, 3) - .5) * j; if (E.every(o => !o.big || Math.hypot(x - o.x, z - o.z) > 1.12)) E.push(man(i, x, z)); };
+  const wedge = (E, N, dx, dz, cx = 0, z0 = 2.7, max = 9) => { N += E.length; for (let r = 0; E.length < N; r++) { const m = Math.min(r + 1, max, N - E.length); for (let c = 0; c < m && E.length < N; c++) put(E, cx + (c - (m - 1) / 2) * dx, z0 - r * dz); } return E; };
+  // rx = 道の半分の幅
+  const STAGE = [null,
     // 三角に並んだ10人。まん中の先頭を奥へ殴れば気持ちよく崩れる
-    1: () => { const E = []; for (let r = 0; r < 4; r++) for (let c = 0; c <= r; c++) E.push(man(E.length, (c - r / 2) * 1.12, .9 - r * 1.05)); return { n: 1, goal: 8, E }; },
+    () => { const E = []; for (let r = 0; r < 4; r++) for (let c = 0; c <= r; c++) E.push(man(E.length, (c - r / 2) * 1.12, .9 - r * 1.05)); return { goal: 8, E }; },
     // 逆三角に45人（1人、2人…9人の9列）
-    2: () => ({ n: 2, goal: 40, E: wedge([], 45, .74, .95) }),
-    // 力士が2人混ざった100人。先頭から逆三角に広がって、あとは道いっぱい
-    3: () => ({ n: 3, goal: 90, E: wedge([man(0, -.95, -1.6, 'sumo'), man(1, 1.1, -5.4, 'sumo')], 100, .74, .9) }),
-  };
-  const stage = n => STAGE[n]();
+    () => ({ goal: 40, E: wedge([], 45, .74, .95) }),
+    // 一人だけ近くて、残りは遠い。近い一人で狙い撃つ
+    () => ({ goal: 40, rx: 4.2, E: wedge([man(0, -2.2, 2.6)], 45, .8, .9, .6, -4.6) }),
+    // 広い道の左右に分かれた2つの群れ
+    () => ({ goal: 50, rx: 4.8, E: wedge(wedge([], 28, .7, .95, -2.45, 2.2), 28, .7, .95, 2.45, 1.2) }),
+    // 力士が2人混ざった100人
+    () => ({ goal: 90, E: wedge([man(0, -.95, -1.6, 'sumo'), man(1, 1.1, -5.4, 'sumo')], 98, .74, .9) }),
+    // 道を端から端まで折り返す、長い行列
+    () => { const E = [], W = 3.5, L = 2 * W, D = 2.5; for (let k = 0; k < 48; k++) { const u = k * .78, q = Math.floor(u / (L + D)), f = u - q * (L + D), s = q % 2 ? -1 : 1; put(E, s * (W - Math.min(f, L)), 2.2 - q * D - Math.max(0, f - L), .06); } return { goal: 42, rx: 4.2, E }; },
+    // 力士が一人だけ近い。広い道をふさぐ90人の壁が遠くにいる
+    () => { const E = [man(0, 1.6, 1.6, 'sumo')]; for (let r = 0; r < 8; r++) for (let c = 0; c < 11; c++) put(E, (c - 5) * .78 + (r % 2 ? .12 : -.12), -5 - r * .95); return { goal: 80, rx: 4.6, E }; },
+    // 大通り。3つの群れと、力士が2人
+    () => { const E = [man(0, -3.5, -3.4, 'sumo'), man(1, 3.5, -3.4, 'sumo')]; wedge(E, 28, .72, .92, -3.4, .9, 5); wedge(E, 42, .72, .92, 0, 2.7, 5); wedge(E, 28, .72, .92, 3.4, .9, 5); return { goal: 88, rx: 5.2, E }; },
+  ];
+  const STAGES = STAGE.length - 1;
+  const stage = n => ({ n, rx: RX, ...STAGE[n]() });
   const beatTime = e => e.big ? BEAT * 2 : BEAT;
   const beatStand = (e, a) => ({ x: e.x - Math.cos(a) * (e.r + .5), z: e.z - Math.sin(a) * (e.r + .5) });
 
   // shots: [{id, a, p}] を、殴った順に。p は勢い（0〜1。ふだんは POW）。a は飛ぶ向き（cos a, sin a）=（x, z）
   class Sim {
     constructor(st, shots) {
-      this.t = 0; this.ev = []; this.n = 0; this.done = false; this.quiet = 0;
+      this.rx = st.rx || RX; this.t = 0; this.ev = []; this.n = 0; this.done = false; this.quiet = 0;
       this.E = st.E.map(e => ({ ...e, y: 0, vx: 0, vz: 0, vy: 0, st: 'run', t0: 0, spin: 0, dir: 0 }));
       shots.forEach((s, i) => { const e = this.E[s.id]; e.st = 'held'; e.a = s.a; e.p = s.p ?? POW; e.at = .12 + i * ORDER; e.shot = i; }); this.last = .12 + Math.max(0, shots.length - 1) * ORDER;
     }
@@ -43,8 +56,8 @@
         if (e.st !== 'ball' && e.st !== 'fling') continue;
         const isBall = e.st === 'ball'; let v = Math.hypot(e.vx, e.vz); live = true;
         e.x += e.vx * DT; e.z += e.vz * DT;
-        const over = !isBall && (e.over || e.y > 3.3); if (over && Math.abs(e.x) > RX) e.over = 1; // 高く飛んだ人は、店の屋根を越えていく
-        if (!over && Math.abs(e.x) > RX - e.r * .5 && e.x * e.vx > 0) { e.x = Math.sign(e.x) * (RX - e.r * .5); if (v > 3) this.log('wall', { x: e.x, y: e.y, z: e.z, v, who: e.id }); e.vx *= isBall ? -.86 : -.5; }
+        const over = !isBall && (e.over || e.y > 3.3); if (over && Math.abs(e.x) > this.rx) e.over = 1; // 高く飛んだ人は、店の屋根を越えていく
+        if (!over && Math.abs(e.x) > this.rx - e.r * .5 && e.x * e.vx > 0) { e.x = Math.sign(e.x) * (this.rx - e.r * .5); if (v > 3) this.log('wall', { x: e.x, y: e.y, z: e.z, v, who: e.id }); e.vx *= isBall ? -.86 : -.5; }
         if (e.z > ZN) { e.z = ZN; e.vz *= -.3; }
         if (e.z < ZF) { if (isBall || v > 7) { e.st = 'star'; e.t0 = this.t; this.log('star', { x: e.x, z: e.z, who: e.id }); continue; } e.z = ZF; e.vz *= -.3; }
         if (!isBall) { e.vy -= 13 * DT; e.y += e.vy * DT; if (e.y < 0) { e.y = 0; if (e.vy < -3) this.log('land', { x: e.x, z: e.z, who: e.id }); e.vy = e.vy < -3.2 ? -e.vy * .4 : 0; } }
@@ -68,9 +81,9 @@
   }
   // 狙いの線：まっすぐ飛んだときの道筋（壁で1回はね返る）と、玉がじかに当たる人
   function aim(st, id, a, taken) {
-    const e = st.E[id]; let x = e.x, z = e.z, cx = Math.cos(a), cz = Math.sin(a), go = 0, b = 0; const seg = [[x, z]], hits = [], far = 18;
-    while (go < far && z > ZF && z < ZN) { x += cx * .06; z += cz * .06; go += .06; if (Math.abs(x) > RX - e.r * .5 && x * cx > 0) { seg.push([x, z]); cx = -cx; if (++b > 1) break; } for (const o of st.E) if (o !== e && !hits.includes(o.id) && !(taken && taken.has(o.id)) && Math.hypot(o.x - x, o.z - z) < e.r + o.r + .16) hits.push(o.id); }
+    const e = st.E[id], rx = st.rx || RX; let x = e.x, z = e.z, cx = Math.cos(a), cz = Math.sin(a), go = 0, b = 0; const seg = [[x, z]], hits = [], far = 18;
+    while (go < far && z > ZF && z < ZN) { x += cx * .06; z += cz * .06; go += .06; if (Math.abs(x) > rx - e.r * .5 && x * cx > 0) { seg.push([x, z]); cx = -cx; if (++b > 1) break; } for (const o of st.E) if (o !== e && !hits.includes(o.id) && !(taken && taken.has(o.id)) && Math.hypot(o.x - x, o.z - z) < e.r + o.r + .16) hits.push(o.id); }
     seg.push([x, z]); return { seg, hits };
   }
-  root.BOWL = { DT, POW, RX, ZN, ZF, HERO, BEAT, LIMIT, SPEED, ORDER, stage, beatTime, beatStand, Sim, aim, noise };
+  root.BOWL = { DT, POW, RX, ZN, ZF, HERO, BEAT, LIMIT, SPEED, ORDER, STAGES, stage, beatTime, beatStand, Sim, aim, noise };
 })(typeof window === 'undefined' ? globalThis : window);
