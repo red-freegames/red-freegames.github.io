@@ -3,19 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>ドパガキ検定2026｜今年の流行りクイズでわかる、あなたのドパガキ度｜RED FREE GAMES</title>
+<title>ドパガキ検定2026｜2026年の流行りクイズでわかる、あなたのドパガキ度｜RED FREE GAMES</title>
 <meta name="description" content="TikTokやYouTubeショートにしか流れてこない、2026年の変な流行りだけのクイズ24問で、あなたのドパガキ度を測ります。ネタ・音源・変な動画・アプリ・バズり飯・バズり物の6ジャンルを、どれくらい知っているかグラフでわかります。知らないほど、いい称号がもらえます。">
 <meta property="og:title" content="ドパガキ検定2026">
-<meta property="og:description" content="TikTokやショートにしか流れてこない今年の変な流行り、いくつ知ってる？ 知らないほど、えらい。24問で、あなたのドパガキ度と、くわしい領域がグラフでわかります。">
+<meta property="og:description" content="TikTokやショートにしか流れてこない、2026年の変な流行り、いくつ知ってる？ 知らないほど、えらい。24問で、あなたのドパガキ度と、くわしい領域がグラフでわかります。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://red-freegames.github.io/dopagaki-2026/">
 <meta property="og:site_name" content="RED FREE GAMES">
 <meta property="og:locale" content="ja_JP">
-<meta property="og:image" content="https://red-freegames.github.io/dopagaki-2026/og.jpg?v=1">
+<meta property="og:image" content="https://red-freegames.github.io/dopagaki-2026/og.jpg?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://red-freegames.github.io/dopagaki-2026/og.jpg?v=1">
+<meta name="twitter:image" content="https://red-freegames.github.io/dopagaki-2026/og.jpg?v=2">
 <link rel="canonical" href="https://red-freegames.github.io/dopagaki-2026/">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -602,12 +602,13 @@ const TH=[/エアロピクルス/,/コラショ/,/ペンギン/,/ショートス
 const themes=q=>{const t=q[1]+q[2][0]+q[3];return TH.map((r,i)=>r.test(t)?i:-1).filter(i=>i>=0)};
 // まだ出していない問題から選ぶ。出しつくしたら、そのむずかしさだけ最初にもどす
 function pool(k,lv,n){const all=QUIZ[k].map((q,i)=>i).filter(i=>QUIZ[k][i][0]===lv);let s=DB.seen[k]||(DB.seen[k]=[]);let f=all.filter(i=>!s.includes(i));if(f.length<n){s=DB.seen[k]=s.filter(i=>!all.includes(i));f=all}return f}
-// テーマが重ならない組み合わせを探す。残りの多いテーマから先に使い、どうしても無理なら重なりの一番少ない組にする
+// テーマが重ならない組み合わせを探す。残りが2回分のときは、最後の1回に残る組も重ならないように選ぶ。残りの多いテーマから先に使い、どうしても無理なら重なりの一番少ない組にする
 function choose(){const slots=[];for(const g of GEN)for(const lv of[1,2,3]){const n=lv===2?2:1;slots.push({k:g.k,lv,n,f:pool(g.k,lv,n).map(i=>({i,t:themes(QUIZ[g.k][i])}))})}
-  const left={};for(const s of slots)for(const c of s.f)for(const t of c.t)left[t]=(left[t]||0)+1;let best=null,min=1e9;
-  for(let r=0;r<200&&min;r++){const used=new Set(),out={};let bad=0;for(const s of[...slots].sort((a,b)=>a.f.length/a.n-b.f.length/b.n||Math.random()-.5)){const got=[];
+  const left={};for(const s of slots)for(const c of s.f)for(const t of c.t)left[t]=(left[t]||0)+1;const two=slots.every(s=>s.f.length===s.n*2);let best=null,min=1e9;
+  for(let r=0;r<(two?1500:200)&&min;r++){const used=new Set(),out={};let bad=0;for(const s of[...slots].sort((a,b)=>a.f.length/a.n-b.f.length/b.n||Math.random()-.5)){const got=[];
       for(let n=0;n<s.n;n++){let b=null,bs=-1e9;for(const c of s.f){if(got.includes(c))continue;const hit=c.t.filter(t=>used.has(t)).length,v=-hit*1e3+Math.max(0,...c.t.map(t=>left[t]))*.25+Math.random()*(1+r*.02);if(v>bs){bs=v;b=c}}bad+=b.t.filter(t=>used.has(t)).length;got.push(b);b.t.forEach(t=>used.add(t))}
       out[s.k+s.lv]=got.map(c=>c.i)}
+    if(two){const l=slots.flatMap(s=>s.f.filter(c=>!out[s.k+s.lv].includes(c.i)).flatMap(c=>c.t));bad+=l.length-new Set(l).size}
     if(bad<min){min=bad;best=out}}return best}
 function newRun(){const qs=[],C=choose();for(const gn of GEN){for(const i of[1,2,3].flatMap(l=>C[gn.k+l])){const q=QUIZ[gn.k][i];qs.push({g:gn.k,i,lv:q[0],q:q[1],a:q[2][0],o:shuf(q[2]),e:q[3]})}}
   G={qs,i:0,score:0,by:Object.fromEntries(GEN.map(x=>[x.k,0])),idk:0,right:0,ms:0,fast:0,rs:shuf(REAL.map((r,i)=>i)),ds:shuf(DOPA.map((r,i)=>i)),ps:shuf(POP.map((r,i)=>i))};
