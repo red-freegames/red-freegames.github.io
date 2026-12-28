@@ -175,5 +175,6 @@
   function beatStand(o, a) {
     const k = (o.r || R) + .42; return { x: Math.max(-RX + .3, Math.min(RX - .3, o.x - Math.cos(a) * k)), z: Math.max(-RZ + .3, Math.min(RZ - .3, o.z - Math.sin(a) * k)) };
   }
-  root.SIM = { DT, RX, RZ, R, stage, clone, Sim, trace, standFor, SPEED: 6, ACT: .42, BEAT: 3, LIMIT: 10, beatStand, beatTime: e => 3 * e.hp };
+  const BEAT = 2; // 1人殴るのにかかる秒数
+  root.SIM = { DT, RX, RZ, R, stage, clone, Sim, trace, standFor, SPEED: 6, ACT: .42, BEAT, LIMIT: 10, beatStand, beatTime: e => BEAT * e.hp };
 })(typeof window === 'undefined' ? globalThis : window);

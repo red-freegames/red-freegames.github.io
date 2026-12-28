@@ -135,17 +135,17 @@
     2: { intro: '二人同時に、殴りかかってくる。', hour: 12, cam: 'CAM 04　屋上', seen: '学校の防犯カメラには、こう映っていた', task: { punch: ['人の向きも変えられる。金髪をタップ', '金髪を向ける相手をタップ。アロハにぶつけよう'], kick: ['次はアロハをタップ', '金髪をタップ。向かい合えば相打ちになる'] }, ready: '安全な場所に立てた。時間を動かす', away: 'ここにいると、吹っ飛んだ人に当たる。床をタップして離れる',
       win: ['もう、こつはつかんだ人', '誰も殴っていないのに、四人とも倒れた。', '次は居酒屋。いよいよ、自分でも殴る。'], tip: '金髪とアロハを向かい合わせて、自分は線の先から離れる。' },
     3: { intro: '飲みに来ただけなのに。', hour: 19, cam: 'CAM 02　座敷', seen: '店の防犯カメラには、こう映っていた', task: { mug: ['ジョッキをタップ', '投げたリーゼントをタップ'], lantern: ['親分の上の大ちょうちんをタップ。切って落とす'], thTray: ['残りは丸腰。殴るしかない。モヒカンをタップ', 'パンチパーマをタップ。そっちへ殴り飛ばす'] }, ready: '準備完了。時間を動かす', away: 'ここは巻き込まれる。床をタップして離れる',
-      win: ['殴る相手を選べる人', '一人殴って、二人倒した。', '次は同じ店の、満席の日。7人いっぺんに来る。'], tip: '殴るのは一人3秒。飛ばした先に人がいれば、まとめて倒せる。' },
+      win: ['殴る相手を選べる人', '一人殴って、二人倒した。', '次は同じ店の、満席の日。7人いっぺんに来る。'], tip: '殴るのは一人2秒。飛ばした先に人がいれば、まとめて倒せる。' },
     4: { intro: '全員、こっちに来る。', hour: 22, cam: 'CAM 02　座敷', seen: '店の防犯カメラには、こう映っていた', tip: '投げ返すだけでは足りない。人を向かい合わせるか、殴り飛ばすか。' },
   };
   const canBeat = () => orig.n >= 3, IDLE = '動かしたい物か人をタップ';
   // 何かを選んだとき・選び終えたときの一文
-  function ask() { const q = G.sel, o = q && find(q.id); hint(!q ? IDLE : q.beat ? `${o.name}を、どっちへ殴り飛ばす？ 相手か床をタップ` : o.hp ? `${o.name}を、誰に向ける？ 相手か床をタップ` : `${o.name}を、どこへ飛ばす？ 相手か床をタップ`); }
+  function ask() { const q = G.sel, o = q && find(q.id); hint(!q ? IDLE : q.menu ? `${o.name}をどうする？` : q.beat ? `${o.name}を、どっちへ殴り飛ばす？ 相手か床をタップ` : o.hp ? `${o.name}を、誰に向ける？ 相手か床をタップ` : `${o.name}を、どこへ飛ばす？ 相手か床をタップ`); }
   function warn(s) { snd.play('no'); hint(s); G.step = ''; G.noT = 1.7; }
   function select(o) {
     if (o.beat !== undefined) return warn(`${o.name}は、もう十分に殴った`); if (o.hp && !o.atk && !canBeat()) return warn(`${o.name}は、触らなくていい`);
-    const beat = !!o.hp && !o.atk; if (beat && G.time < S.beatTime(o)) return warn(`${o.name}を殴るには${S.beatTime(o)}秒いる。もう時間が足りない`);
-    lit(false); G.sel = { id: o.id, beat }; lit(true); G.noT = 0; G.hov = null; snd.play('pick'); ask();
+    const beat = !!o.hp && !o.atk, menu = !!o.atk && canBeat(); if (beat && G.time < S.beatTime(o)) return warn(`${o.name}を殴るには${S.beatTime(o)}秒いる。もう時間が足りない`);
+    lit(false); G.sel = { id: o.id, beat, menu }; lit(true); G.noT = 0; G.hov = null; snd.play('pick'); ask();
     if (orig.n === 1 && Math.hypot(o.x - G.hero.x, o.z - G.hero.z) > 1) { const sd = G.hero.x < o.x ? -1 : 1; command({ walk: { x: o.x + sd * .8, z: o.z + .3 } }); } // 最初だけは、先にそばまで走って見せる
   }
   // 選んでいる間だけ色を戻す。やめたら灰色へ
@@ -230,15 +230,18 @@
     for (const o of st.E) { const w = wait[o.id], a = o.beat ?? (w && w.beat ? w.a : undefined); if (a === undefined) { if (!o.atk) lines[o.id][0].hide(); continue; } lines[o.id][0].set([[o.x + Math.cos(a) * .4, o.z + Math.sin(a) * .4], [clamp(o.x + Math.cos(a) * 2.6, -S.RX, S.RX), clamp(o.z + Math.sin(a) * 2.6, -S.RZ, S.RZ)]], '#ff8a2a', .95, .24); }
     for (const o of st.P.concat(st.E.filter(e => e.atk && e.beat === undefined && !(wait[e.id] && wait[e.id].beat)))) { const w = wait[o.id], a = w ? w.a : o.a; fan(o, a).forEach((b, i) => { const t = S.trace(st, o, b), bad = t.hits.includes('hero') && !w; lines[o.id][i].set(t.seg, bad ? '#ff2a12' : w || G.used.has(o.id) ? '#ffc23a' : '#ffffff', G.drag && G.drag.o === o ? .15 : bad ? .95 : w || G.used.has(o.id) ? .85 : .15, o.atk ? .2 : .09); }); }
     const f = st.F[0]; ringF.visible = !!f; if (f) { ringF.position.set(f.x, .03, f.z); ringF.material.opacity = f.cut || wait.lantern ? .95 : .4; ringF.material.color.copy(A.lin(f.cut || wait.lantern ? '#ffc23a' : '#ffffff')); }
-    aimLine.forEach(l => l.hide()); rings.forEach(r => { r.visible = false; }); const d = G.drag && G.drag.o ? G.drag : G.hov || (G.sel && { o: find(G.sel.id) }), beat = d && d.o && (G.sel ? G.sel.beat : d.o.hp && !d.o.atk); cand.forEach((r, i) => { const e = G.sel && st.E[i]; r.visible = !!e && e.id !== G.sel.id; if (r.visible) { r.position.set(e.x, .04, e.z); r.scale.setScalar((e.r || S.R) / S.R * (1 + .08 * Math.sin(G.t * 5))); } }); ringSel.visible = !!(d && d.o); if (d && d.o) { ringSel.position.set(d.o.x, .04, d.o.z); if (d.a !== undefined) { let n = 0; fan(d.o, d.a).forEach((b, i) => { const t = beat ? S.trace(st, { ...d.o, atk: 2.4 }, b, d.o.id) : S.trace(st, d.o, b); aimLine[i].set(t.seg, beat ? '#ff8a2a' : '#ffd84a', 1, d.o.atk || beat ? .26 : .13, .05); for (const id of t.hits) { const e = st.E.find(e => e.id === id); if (e && rings[n]) { rings[n].visible = true; rings[n].position.set(e.x, .05, e.z); rings[n++].scale.setScalar((e.r || S.R) / S.R); } } }); } }
+    aimLine.forEach(l => l.hide()); rings.forEach(r => { r.visible = false; }); const d = G.drag && G.drag.o && !(G.sel && G.sel.menu) ? G.drag : G.hov || (G.sel && { o: find(G.sel.id) }), beat = d && d.o && (G.sel ? G.sel.beat : d.o.hp && !d.o.atk); ringSel.material.color.copy(A.lin(beat && !(G.sel && G.sel.menu) ? '#ff7a2a' : '#ffd84a')); cand.forEach((r, i) => { const e = G.sel && !G.sel.menu && st.E[i]; r.visible = !!e && e.id !== G.sel.id; if (r.visible) { r.position.set(e.x, .04, e.z); r.scale.setScalar((e.r || S.R) / S.R * (1 + .08 * Math.sin(G.t * 5))); } }); ringSel.visible = !!(d && d.o); if (d && d.o) { ringSel.position.set(d.o.x, .04, d.o.z); if (d.a !== undefined) { let n = 0; fan(d.o, d.a).forEach((b, i) => { const t = beat ? S.trace(st, { ...d.o, atk: 2.4 }, b, d.o.id) : S.trace(st, d.o, b); aimLine[i].set(t.seg, beat ? '#ff8a2a' : '#ffd84a', 1, d.o.atk || beat ? .26 : .13, .05); for (const id of t.hits) { const e = st.E.find(e => e.id === id); if (e && rings[n]) { rings[n].visible = true; rings[n].position.set(e.x, .05, e.z); rings[n++].scale.setScalar((e.r || S.R) / S.R); } } }); } }
   }
   function ui() {
     const play = G.mode === 'plan' || G.mode === 'act', idle = !G.cur && !G.cmds.length, s = G.coach, on = !!orig.guide && play && idle && !G.drag && !!s; show('coach', on); ringTap.visible = on && s.y < 2;
     if (on) { ringTap.position.set(s.x, .045, s.z); ringTap.scale.setScalar(.95 + .2 * Math.sin(G.t * 6)); const q = toS(s.x, s.y, s.z), k = Math.abs(Math.sin(G.t * 4)); $('coach').style.transform = `translate(${q.x}px,${q.y + 14 * k}px)`; }
     if (play) { // 下の段：選んでいる間は「どう動かすか」、そうでなければ「時間を動かす」
-      const o = G.sel && find(G.sel.id), act = G.mode === 'act' && !o, two = !!o && !!o.hp && !!o.atk && canBeat(); show('act', !!o && canBeat()); show('mTurn', two); show('mBeat', two); show('go', act && (orig.n > 1 || G.step === 'ready')); show('redo', act && orig.n > 1); $('go').classList.toggle('call', G.step === 'ready');
-      if (two) { const c = S.beatTime(o), b = !!G.sel.beat; $('mBeat').disabled = G.time < c; $('mTurn').setAttribute('aria-pressed', !b); $('mBeat').setAttribute('aria-pressed', b); }
+      const o = G.sel && find(G.sel.id), act = G.mode === 'act' && !o; show('act', !!o && canBeat()); show('go', act && (orig.n > 1 || G.step === 'ready')); show('redo', act && orig.n > 1); $('go').classList.toggle('call', G.step === 'ready');
     }
+    // 殴りかかってくる人を選んだら、すぐ横に2つのボタン。押したあとは、選んだ方を頭の上に出す
+    const so = play && G.sel && find(G.sel.id), menu = !!so && !!G.sel.menu, tag = !!so && !menu && !!so.hp && canBeat(); show('menu', menu); show('tag', tag);
+    if (menu) { const m = $('menu'), q = toS(so.x, .8, so.z), w = m.offsetWidth, h = m.offsetHeight, g = 34, right = q.x + g + w < W - 6; const c = S.beatTime(so), no = G.time < c; $('mBeat').disabled = no; $('mBeatS').textContent = no ? '時間が足りない' : `${c}秒使う`; m.style.transform = `translate(${right ? q.x + g : Math.max(6, q.x - g - w)}px,${clamp(q.y - h / 2, 70, Math.max(70, $('foot').offsetTop - h - 6))}px)`; }
+    if (tag) { const t = $('tag'), q = toS(so.x, 2.4, so.z), s = G.sel.beat ? '殴り飛ばす' : '向きを変える'; if (t.textContent !== s) t.textContent = s; t.className = G.sel.beat ? 'beat' : ''; t.style.transform = `translate(${clamp(q.x - t.offsetWidth / 2, 6, W - t.offsetWidth - 6)}px,${q.y - t.offsetHeight - 6}px)`; }
     const l = play && !!orig.F[0] && !G.stage.F[0].cut && !G.cmds.concat(G.cur || []).some(c => c.id === 'lantern'); show('tapL', l); if (l) { const q = toS(orig.F[0].x, 3.1, orig.F[0].z), w = $('tapL').offsetWidth; $('tapL').style.transform = `translate(${clamp(q.x - w / 2, 6, W - w - 6)}px,${q.y - 14}px)`; }
   }
 
@@ -254,20 +257,21 @@
   function decide(o, a, beat) { if (a === undefined) return; if (beat && G.time < S.beatTime(o)) return warn('もう殴る時間が足りない'); command({ id: o.id, a, beat }); unselect(); if (beat) hint(`${o.name}を殴る。${S.beatTime(o)}秒使う`); }
   cv.addEventListener('pointerdown', e => {
     if (G.mode !== 'plan' && G.mode !== 'act' || G.drag) return; const x = e.clientX, y = e.clientY, d = G.drag = { id: e.pointerId, x, y };
+    if (G.sel && G.sel.menu) { d.was = G.sel.id; unselect(); } // ボタン以外を押したら閉じる
     if (G.sel) { d.o = find(G.sel.id); d.sel = true; d.a = toward(d.o, x, y); } else d.o = pick(x, y); try { cv.setPointerCapture(e.pointerId); } catch (_) { }
   });
   cv.addEventListener('pointermove', e => {
-    const d = G.drag, x = e.clientX, y = e.clientY; if (!d) { if (G.sel && e.pointerType === 'mouse') { const o = find(G.sel.id); G.hov = { o, a: toward(o, x, y) }; } return; } if (d.id !== e.pointerId || !d.o || 'cut' in d.o) return;
+    const d = G.drag, x = e.clientX, y = e.clientY; if (!d) { if (G.sel && !G.sel.menu && e.pointerType === 'mouse') { const o = find(G.sel.id); G.hov = { o, a: toward(o, x, y) }; } return; } if (d.id !== e.pointerId || !d.o || 'cut' in d.o) return;
     if (d.sel) d.a = toward(d.o, x, y); else if (d.o.beat === undefined && (!d.o.hp || d.o.atk || canBeat())) d.a = Math.hypot(x - d.x, y - d.y) < 16 ? undefined : toward(d.o, x, y, true);
   });
   cv.addEventListener('pointerup', e => {
     const d = G.drag, x = e.clientX, y = e.clientY; if (!d || d.id !== e.pointerId) return; G.drag = null; if (G.mode !== 'plan' && G.mode !== 'act') return; const moved = Math.hypot(x - d.x, y - d.y) > 16;
-    if (d.sel) { if (!G.sel) return; const o = d.o, h = o.hp ? bodyY(o) : 1.15; if (!moved && !person(o, x, y, 24)) { if (off(o, h, x, y) < 26) return unselect(); const p = pick(x, y), r = snapR() * .7; if (p && !p.hp && p !== o && ('cut' in p ? Math.min(off(p, 3.1, x, y), off(p, 2.6, x, y)) : off(p, 1.15, x, y)) < r) { unselect(); return 'cut' in p ? command({ id: 'lantern', a: 0 }) : select(p); } } return decide(o, d.a, G.sel.beat); }
-    if (d.o && 'cut' in d.o) return command({ id: 'lantern', a: 0 }); if (d.o && d.a !== undefined) return decide(d.o, d.a, !!d.o.hp && !d.o.atk); if (d.o) return moved ? undefined : select(d.o); if (moved) return;
+    if (d.sel) { if (!G.sel) return; const o = d.o, h = o.hp ? bodyY(o) : 1.15; if (!moved && !person(o, x, y, 24)) { if (off(o, h, x, y) < 26) return o.atk && canBeat() ? select(o) : unselect(); /* 本人をもう一度押すと選び直し */ const p = pick(x, y), r = snapR() * .7; if (p && !p.hp && p !== o && ('cut' in p ? Math.min(off(p, 3.1, x, y), off(p, 2.6, x, y)) : off(p, 1.15, x, y)) < r) { unselect(); return 'cut' in p ? command({ id: 'lantern', a: 0 }) : select(p); } } return decide(o, d.a, G.sel.beat); }
+    if (d.o && 'cut' in d.o) return command({ id: 'lantern', a: 0 }); if (d.o && d.a !== undefined) return decide(d.o, d.a, !!d.o.hp && !d.o.atk); if (d.o) return moved || d.was === d.o.id ? undefined : select(d.o); if (moved || d.was) return;
     const w = toW(x, y, 0); if (w && Math.abs(w.x) < S.RX + .3 && Math.abs(w.z) < S.RZ + .3) command({ walk: { x: clamp(w.x, -S.RX + .3, S.RX - .3), z: clamp(w.z, -S.RZ + .3, S.RZ - .3) } });
   });
   cv.addEventListener('pointercancel', () => { G.drag = null; });
-  $('mTurn').onclick = () => { if (G.sel) { G.sel.beat = false; ask(); } }; $('mBeat').onclick = () => { if (G.sel) { G.sel.beat = true; ask(); } }; $('mNo').onclick = unselect; $('redo').onclick = () => begin(true);
+  const choose = beat => () => { if (!G.sel) return; G.sel.beat = beat; G.sel.menu = false; snd.play('pick'); ask(); }; $('mTurn').onclick = choose(false); $('mBeat').onclick = choose(true); $('mNo').onclick = unselect; $('redo').onclick = () => begin(true);
   $('start').onclick = () => begin(false, 1); $('start2').onclick = () => begin(false, 2); $('start3').onclick = () => begin(false, 3); $('start4').onclick = () => begin(false, 4); $('next').onclick = () => begin(false, orig.n + 1); $('again').onclick = () => begin(true); $('cam').onclick = cctv; $('go').onclick = release; $('skip').onclick = () => { if (G.mode === 'cctv') result(); }; $('mute').onclick = () => { const on = snd.toggle(); $('mute').textContent = on ? '音 入' : '音 切'; $('mute').setAttribute('aria-pressed', !on); };
   addEventListener('resize', resize);
 
