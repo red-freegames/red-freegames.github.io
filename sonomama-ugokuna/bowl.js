@@ -45,7 +45,7 @@
       const b = mesh(box(.5, 1.2, .1), toon('#fff6e4'), sb); const f = new T.Mesh(new T.PlaneGeometry(.46, 1.15), thaw(new T.MeshBasicMaterial({ map: sg }))); f.position.z = .055; sb.add(f); b.castShadow = false;
     }
     // 奥のアーチと空
-    const ar = grp(g, 0, 0, -17.5); for (const s of [-1, 1]) mesh(cyl(.16, .16, 5, 12), toon('#c0392b'), ar, s * 3.5, 2.5, 0); const st = canvas(1024, 192, (c, w, h) => { c.fillStyle = '#c0392b'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffd35a'; c.lineWidth = 12; c.strokeRect(10, 10, w - 20, h - 20); c.fillStyle = '#fff6e4'; c.font = '128px "Reggae One",serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('夕やけ商店街', w / 2, h / 2 + 6); });
+    const ar = grp(g, 0, 0, -17.5); for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const k = i * 2 + (s > 0 ? 1 : 0), hh = 1.6 + B.noise(k, 21) * 1.6; mesh(box(5 + B.noise(k, 22), hh, 3.5), toon(['#e8dcc0', '#d8cbb0', '#dfd2ba'][k % 3]), g, s * (B.RX + 6.6), hh / 2, 3.4 - i * 3.9, false); mesh(box(5.6, .24, 3.8), toon(['#8a4a38', '#5b6a78', '#6d7a55'][(k + i) % 3]), g, s * (B.RX + 6.6), hh + .1, 3.4 - i * 3.9, false); } for (const s of [-1, 1]) mesh(cyl(.16, .16, 5, 12), toon('#c0392b'), ar, s * 3.5, 2.5, 0); const st = canvas(1024, 192, (c, w, h) => { c.fillStyle = '#c0392b'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffd35a'; c.lineWidth = 12; c.strokeRect(10, 10, w - 20, h - 20); c.fillStyle = '#fff6e4'; c.font = '128px "Reggae One",serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('夕やけ商店街', w / 2, h / 2 + 6); });
     mesh(box(7.5, 1.35, .3), toon('#7d170c'), ar, 0, 4.9, 0); const sf = new T.Mesh(new T.PlaneGeometry(6.7, 1.25), thaw(new T.MeshBasicMaterial({ map: st }))); sf.position.set(0, 4.9, .17); ar.add(sf);
     const sky = canvas(1024, 512, (c, w, h) => { const q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#4a9fd8'); q.addColorStop(.46, '#c4e8f2'); q.addColorStop(.52, '#ffe7bd'); q.addColorStop(1, '#ffe7bd'); c.fillStyle = q; c.fillRect(0, 0, w, h); const r = A.kit.mulberry(4); c.fillStyle = '#fff'; for (let i = 0; i < 14; i++) { const x = r() * w, y = 120 + r() * 100; for (let k = 0; k < 6; k++) { c.beginPath(); c.arc(x + k * 14, y - Math.sin(k / 5 * PI) * 13, 9 + r() * 9, 0, 7); c.fill(); } } }); g.add(new T.Mesh(new T.SphereGeometry(60, 32, 20), thaw(new T.MeshBasicMaterial({ map: sky, side: T.BackSide, fog: false }))));
     const gd = new T.Mesh(new T.PlaneGeometry(120, 120), thaw(new T.MeshLambertMaterial({ color: A.lin('#b9a78c') }))); gd.rotation.x = -PI / 2; gd.position.y = -.03; g.add(gd);
@@ -81,42 +81,35 @@
   }
   function drawSim(sim, dt, real) {
     const flee = G.flee || 0;
-    horde.draw(sim.E.filter(e => e.st !== 'gone' && !(G.bt && e.st !== 'lens' && Math.hypot(e.x - cam.position.x, e.y + .7 - cam.position.y, e.z - cam.position.z) < 3.6)), V, (e, v) => {
+    horde.draw(sim.E.filter(e => e.st !== 'gone'), V, (e, v) => {
       const col = G.pre > 0 ? 0 : 1; // 溜めの間は、まだ灰色
       if (e.st === 'held') return { pose: 'beaten', face: e.a + PI + (Math.random() - .5) * .5, mood: 'ko', k: 1, s: 1 + .28 * e.p };
       if (e.st === 'ball') { v.ang += Math.hypot(e.vx, e.vz) / .42 * dt * .7; return { pose: 'ball', face: e.dir, mood: 'ko', k: col, ang: v.ang, h: .62 * (1 + .5 * e.p), s: 1 + .5 * e.p }; }
       if (e.st === 'sky') { v.ang += 17 * dt; return { pose: 'fly', face: e.dir + PI, mood: 'ko', k: col, ang: v.ang, h: .72, s: clamp((.8 - (sim.t - e.t0)) * 4, 0, 1) }; }
-      if (e.st === 'lens') { // 画面へ飛んできて、張り付いて、ずり落ちる
-        if (!(G.bt && (v.l || 0) < .4)) v.l = (v.l || 0) + real; const tall = W < H, d = tall ? 2.15 : 2.5, side = e.id % 2 ? .22 : -.22, slide = Math.max(0, v.l - .85); if (v.l > 1.5) return { pose: 'fly', face: 0, mood: 'ko', k: col, s: 0 };
-        const to = new T.Vector3(side * (tall ? 1 : 3), -.12 - slide * slide * 7, -d).applyMatrix4(cam.matrixWorld), k = clamp(v.l / .4, 0, 1), pos = new T.Vector3(e.x, .8 + Math.sin(k * PI) * 1.5, e.z).lerp(to, k * k); const roll = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), (1 - k) * 9).premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), side)).premultiply(cam.quaternion);
-        if (k >= 1 && !v.hit) { v.hit = 1; snd.play('splat'); buzz(70); G.shake = 1.5; const q = toS(to.x, to.y + .2, to.z), c = $('crack'); c.style.transform = `translate(${q.x}px,${q.y}px)`; c.classList.remove('on'); void c.getBoundingClientRect(); c.classList.add('on'); pop('ビターン', to.x, to.z, 'r', to.y + .3); }
-        return { pose: k < 1 ? 'fly' : SPLAT, mood: 'ko', k: col, pos, q: roll }; }
       if (e.st === 'star') { v.star = (v.star || 0) + dt; e.z -= 22 * dt; e.y = v.star * 14; return { pose: 'fly', face: e.dir, mood: 'ko', k: col, ang: v.ang += dt * 14, h: .7, s: clamp(1.1 - v.star * 1.6, 0, 1) }; }
       if (e.st === 'fling' || e.st === 'down') { const air = e.y > .02, tgt = Math.round((v.ang - PI / 2) / (2 * PI)) * 2 * PI + PI / 2; if (air) v.ang += (7 + Math.abs(e.spin)) * dt; else v.ang += (tgt - v.ang) * (1 - Math.exp(-14 * dt)); v.h = mix(v.h ?? .72, air ? .72 : .24, 1 - Math.exp(-(air ? 6 : 16) * dt)); return { pose: air || e.st === 'fling' ? 'fly' : 'lie', face: e.dir + PI, mood: 'ko', k: col, ang: v.ang, h: v.h }; }
       if (e.st === 'stop') return flee ? (e.z -= Math.min(flee, 1) * 5.5 * dt, { pose: A.runPose(G.t * 16 + phase(e.id)), face: -PI / 2, mood: 'shock', k: col }) : { pose: 'guardHit', face: toHero(e), mood: 'shock', k: col };
       return { pose: A.runPose(phase(e.id) + sim.t * 9), face: toHero(e), mood: 'angry', k: col };
     });
   }
-  const SPLAT = { torso: [0, 0, 0], head: [-.1, 0, .25], armL: [-.2, 0, 2.2], armR: [-.2, 0, -2.3], foreL: [-.2, 0, .5], foreR: [-.2, 0, -.4], legL: [0, 0, .75], legR: [0, 0, -.7], shinL: [.2, 0, 0], shinR: [.3, 0, 0] };
   const heroAt = (x, z, a) => { hero.J.root.position.set(x, 0, z); hero.J.root.rotation.y = PI / 2 - a; };
 
   /* ---- カメラ ---- */
   const cs = { p: new T.Vector3(), l: new T.Vector3(), fov: 40 };
   const vfov = hd => clamp(2 * Math.atan(Math.tan(hd * PI / 360) / cam.aspect) * 180 / PI, 34, 82);
   function resize() {
-    W = innerWidth; H = innerHeight; ren.setPixelRatio(Math.min(devicePixelRatio || 1, low ? 1.25 : 2)); ren.setSize(W, H, false); cam.aspect = W / H; const tall = W < H, pitch = tall ? .98 : .72, zs = G.st.E.map(e => e.z), z0 = Math.min(...zs) - .5, z1 = B.HERO.z + .5, mid = (z0 + z1) / 2; cam.fov = 34; cam.clearViewOffset(); cam.updateProjectionMatrix();
-    const top = tall ? 96 : 54, bot = tall ? 128 : 62, pts = []; for (const x of [-B.RX, B.RX]) for (const z of [z0, z1]) for (const y of [0, 1.7]) pts.push(new T.Vector3(x, y, z)); const v = new T.Vector3(); let lo = 5, hi = 70, r;
-    const probe = d => { cam.position.set(0, Math.sin(pitch) * d, mid + Math.cos(pitch) * d); cam.lookAt(0, .5, mid); cam.updateMatrixWorld(); let x = 0, a = 9, b = -9; for (const p of pts) { v.copy(p).project(cam); x = Math.max(x, Math.abs(v.x)); a = Math.min(a, v.y); b = Math.max(b, v.y); } return { x, a, b }; };
-    for (let i = 0; i < 24; i++) { const d = (lo + hi) / 2; r = probe(d); if (r.x < 1 && (r.b - r.a) / 2 * H < H - top - bot) hi = d; else lo = d; } r = probe(hi); fit = { p: new T.Vector3(0, Math.sin(pitch) * hi, mid + Math.cos(pitch) * hi), l: new T.Vector3(0, .5, mid), dy: (1 - (r.a + r.b) / 2) / 2 * H - (top + (H - top - bot) / 2) };
+    W = innerWidth; H = innerHeight; ren.setPixelRatio(Math.min(devicePixelRatio || 1, low ? 1.25 : 2)); ren.setSize(W, H, false); cam.aspect = W / H; const tall = W < H, pitch = tall ? .56 : .46, fov = tall ? 68 : 56, zs = G.st.E.map(e => e.z), z0 = Math.min(-7, ...zs) - .5, z1 = Math.max(...zs) + .4, hz = B.HERO.z, mid = (z0 + hz) / 2; cam.fov = fov; cam.clearViewOffset(); cam.updateProjectionMatrix();
+    // 主人公・群れ全員・奥で宙に浮く人までが、いつも画面に入る距離
+    const top = tall ? 96 : 54, bot = tall ? 128 : 62, X = B.RX - .1, pts = [[-.8, 0, hz + .5], [.8, 0, hz + .5], [0, 3.2, z0]].concat(...[-X, X].map(x => [[x, 0, z1], [x, 1.7, z1], [x, 0, z0], [x, 1.7, z0]])).map(q => new T.Vector3(...q)), v = new T.Vector3(); let lo = 5, hi = 70, r;
+    const probe = d => { cam.position.set(0, Math.sin(pitch) * d, mid + Math.cos(pitch) * d); cam.lookAt(0, .5, mid); cam.updateMatrixWorld(); let x = 0, a = 9, b = -9; for (const p of pts) { v.copy(p).project(cam); x = Math.max(x, Math.abs(v.x)); a = Math.min(a, v.y); b = Math.max(b, v.y); if (v.z > 1) x = 9; } return { x, a, b }; };
+    for (let i = 0; i < 24; i++) { const d = (lo + hi) / 2; r = probe(d); if (r.x < 1 && (r.b - r.a) / 2 * H < H - top - bot) hi = d; else lo = d; } r = probe(hi); fit = { p: new T.Vector3(0, Math.sin(pitch) * hi, mid + Math.cos(pitch) * hi), l: new T.Vector3(0, .5, mid), fov, dy: (1 - r.a) / 2 * H - (H - bot) }; // 主人公を画面の下に置き、上は飛んでいく人のために空けておく;
   }
   function camera(dt, snap) {
     const p = new T.Vector3(), l = new T.Vector3(); let fov = 34, dy = 0, k = 4;
     if (G.mode === 'title') { const a = Math.sin(G.t * .3) * .2; p.set(Math.sin(a) * 7, 2.5, 9.6); l.set(0, 1.5, 0); fov = vfov(44); }
-    else if (G.mode === 'intro') { p.set(0, 2.1, 9.2); l.set(0, 1.1, 0); fov = vfov(46); k = 6; if (G.stopped && G.at > 2.35) { p.copy(fit.p); l.copy(fit.l); fov = 34; dy = fit.dy; k = 5; } }
-    else if (G.mode === 'plan' || G.mode === 'act') { p.copy(fit.p); l.copy(fit.l); dy = fit.dy; k = 5; }
-    else if (G.mode === 'resolve' || G.mode === 'result') { const z = G.fz ?? 1; p.set((G.fx || 0) * .35, 3.5, z + 6); l.set((G.fx || 0) * .55, W < H ? 1.5 : 1.1, z - 1.6); fov = vfov(50); k = G.at < .35 ? 12 : 5; if (G.bt) { G.bto = (G.bto || 0) + dt; p.set(2.4 - G.bto * 1.6, .7, z + 4.6); l.set(-.1, 2.3, z - 1.8); fov = vfov(58); k = 7; } else G.bto = 0; if (G.mode === 'result') { p.set(0, 6, 9.5); l.set(0, W < H ? -2.6 : -1.6, 1); k = 1.6; } }
-    else if (G.mode === 'replay') { const q = ease(G.at / 3); p.set(mix(1.5, .4, q), mix(.75, 2.4, q), Math.min(...G.st.E.map(e => e.z)) - mix(2.3, 4.6, q)); l.set(0, .9, 2); fov = vfov(52); k = G.at < .1 ? 99 : 4; }
-    k = snap ? 1 : 1 - Math.exp(-k * dt); cs.p.lerp(p, k); cs.l.lerp(l, k); cs.fov += (fov - cs.fov) * k; cs.dy = (cs.dy || 0) + (dy - (cs.dy || 0)) * k; G.shake = Math.max(0, (G.shake || 0) - dt * 2.4); const s = calmMotion ? 0 : G.shake * G.shake * .3;
+    else if (G.mode !== 'replay') { p.copy(fit.p); l.copy(fit.l); fov = fit.fov; dy = fit.dy; k = 99; } // 遊んでいる間は、主人公の後ろに固定したまま動かさない
+    else { p.set(.8, 3.4, Math.min(...G.st.E.map(e => e.z)) - 4); l.set(0, .9, 2); fov = vfov(52); k = 99; }
+    k = snap ? 1 : 1 - Math.exp(-k * dt); cs.p.lerp(p, k); cs.l.lerp(l, k); cs.fov += (fov - cs.fov) * k; cs.dy = (cs.dy || 0) + (dy - (cs.dy || 0)) * k; G.shake = Math.max(0, (G.shake || 0) - dt * 2.4); const s = calmMotion ? 0 : G.shake * G.shake * .16;
     cam.position.copy(cs.p).add(new T.Vector3((Math.random() - .5) * s, (Math.random() - .5) * s, 0)); cam.lookAt(cs.l); cam.aspect = W / H; cam.fov = Math.min(120, cs.fov + (G.kick || 0)); cam.setViewOffset(W, H, 0, cs.dy, W, H); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   }
   const toS = (x, y, z) => { const v = new T.Vector3(x, y, z).project(cam); return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H, f: v.z < 1 }; };
@@ -132,7 +125,7 @@
   function warp(type) { const q = toS(G.hero.x, 1, G.hero.z); G.warp = { type, t: 0, x: clamp(q.x, 0, W), y: clamp(q.y, 0, H) }; if (calmMotion) { G.warp = null; if (type === 'stop') { U.uStop.value = 1; U.uR.value = 90; } } }
   function warpTick(dt) {
     const w = G.warp; if (!w) return; w.t += dt; const t = w.t, L = R0(); let rad = 0;
-    if (w.type === 'stop') { if (t < .34) rad = Math.pow(t / .34, 1.6) * L; else if (t < .5) rad = L; else rad = L * Math.pow(1 - clamp((t - .5) / .42, 0, 1), 1.5); if (t > .4 && !w.g) { w.g = 1; G.wave = 0; U.uStop.value = 1; U.uR.value = 90; } G.kick = t < .34 ? 26 * t / .34 : 26 * Math.exp(-(t - .34) * 5); if (t > .94) G.warp = null; }
+    if (w.type === 'stop') { if (t < .34) rad = Math.pow(t / .34, 1.6) * L; else if (t < .5) rad = L; else rad = L * Math.pow(1 - clamp((t - .5) / .42, 0, 1), 1.5); if (t > .4 && !w.g) { w.g = 1; G.wave = 0; U.uStop.value = 1; U.uR.value = 90; } G.kick = t < .34 ? 14 * t / .34 : 14 * Math.exp(-(t - .34) * 5); if (t > .94) G.warp = null; }
     else { rad = L * Math.pow(clamp((t - .07) / .26, 0, 1), 1.4); G.kick = -16 * Math.exp(-t * 7); if (t > .34) G.warp = null; } // 一瞬で全部が反転し、主人公から元の色が戻る
     const n = $('neg'), g = $('negr'), on = !!G.warp; show('neg', on); show('negr', on); if (!on) { G.kick = 0; return; } if (w.type === 'stop') { n.style.clipPath = `circle(${rad}px at ${w.x}px ${w.y}px)`; n.style.maskImage = n.style.webkitMaskImage = 'none'; } else { n.style.clipPath = 'none'; n.style.maskImage = n.style.webkitMaskImage = `radial-gradient(circle at ${w.x}px ${w.y}px,#0000 ${rad}px,#000 ${rad + 1}px)`; } g.style.transform = `translate(${w.x}px,${w.y}px) scale(${rad / 100})`;
   }
@@ -148,7 +141,7 @@
   }
   function plan() { mode('plan'); show('hud', true); show('foot', true); show('go', false); show('redo', false); snd.amb(0, .07); ask(); }
   const queued = () => G.cmds.concat(G.cur || []).reduce((s, c) => s + B.beatTime(G.st.E[c.id]) - (c.at || 0), 0), room = () => G.time - queued();
-  function ask() { const s = G.sel, n = G.shots.length + G.cmds.length + (G.cur ? 1 : 0); if (G.noT > 0) return; hint(s ? '飛ばす方をタップ' : G.cur ? '画面を連打！ 叩くほど飛ぶ' : !n ? WORD[G.n][1] : room() < B.BEAT + .15 ? '時間が動く' : 'もう一人殴るか、時間を動かす'); }
+  function ask() { const s = G.sel, n = G.shots.length + G.cmds.length + (G.cur ? 1 : 0); if (G.noT > 0) return; hint(s ? '飛ばす方をタップ' : !n ? WORD[G.n][1] : room() < B.BEAT + .15 ? '時間が動く' : 'もう一人殴るか、時間を動かす'); }
   function warn(s) { snd.play('no'); hint(s); G.noT = 1.6; }
   function select(e) { if (isShot(e)) return warn('そいつは、もう十分に殴った'); const c = cost(e); if (c > room()) return warn(`そいつを殴るには${c.toFixed(1)}秒いる。もう間に合わない`); G.sel = { id: e.id }; G.noT = 0; snd.play('pick'); ask(); }
   const isShot = e => G.shots.some(s => s.id === e.id) || G.cmds.some(c => c.id === e.id) || !!(G.cur && G.cur.id === e.id);
@@ -158,22 +151,19 @@
     if (!G.cur && G.cmds.length) { G.cur = G.cmds.shift(); G.cur.to = B.beatStand(G.st.E[G.cur.id], G.cur.a); ask(); }
     const c = G.cur, h = G.hero; if (!c) { A.pose(hero, 'guard', .15); return; } G.time = Math.max(0, G.time - dt);
     if (c.at === undefined) { const dx = c.to.x - h.x, dz = c.to.z - h.z, d = Math.hypot(dx, dz), s = B.SPEED * dt; if (d <= s) { h.x = c.to.x; h.z = c.to.z; c.at = 0; c.ph = 0; c.k = 0; } else { h.x += dx / d * s; h.z += dz / d * s; heroAt(h.x, h.z, Math.atan2(dz, dx)); A.pose(hero, A.runPose(G.t * 17), .5); } return; }
-    const e = G.st.E[c.id], all = B.beatTime(e), was = c.ph; c.at += dt; const k = clamp(c.at / all, 0, 1); c.p = c.p ?? .2; c.ph += dt * (22 + 34 * c.p); heroAt(h.x, h.z, c.a); A.pose(hero, A.rushPose(c.ph), .7);
-    if (Math.floor(c.ph / PI) !== Math.floor(was / PI)) jab(c, e, 0); gauge(c.p);
-    if (k >= 1) { G.shots.push({ id: c.id, a: c.a, p: c.p }); G.cur = null; gauge(0); snd.play('hit'); buzz(40); G.shake = 1.1; G.stop = .1; fx.burst(e.x, 1, e.z, 24, ['#fff', '#ffcf3f', '#ff5a48'], 6, .1); pop(c.p > .95 ? '全力' : 'ドゴッ', e.x, e.z, 'r', 1.7); ask(); }
+    const e = G.st.E[c.id], all = B.beatTime(e), was = c.ph; c.at += dt; const k = clamp(c.at / all, 0, 1); c.p = .25 + (B.POW - .25) * k; c.ph += dt * (22 + 34 * c.p); heroAt(h.x, h.z, c.a); A.pose(hero, A.rushPose(c.ph), .7);
+    if (Math.floor(c.ph / PI) !== Math.floor(was / PI)) jab(c, e);
+    if (k >= 1) { G.shots.push({ id: c.id, a: c.a, p: B.POW }); G.cur = null; snd.play('hit'); buzz(40); G.shake = 1.1; G.stop = .1; fx.burst(e.x, 1, e.z, 24, ['#fff', '#ffcf3f', '#ff5a48'], 6, .1); pop('ドゴッ', e.x, e.z, 'r', 1.7); ask(); }
   }
-  function jab(c, e, tap) { c.k++; const p = c.p; snd.play('rush', p); G.shake = Math.max(G.shake || 0, .3 + p * .5 + tap * .15); fx.burst(e.x - Math.cos(c.a) * .25, .6 + (c.k % 4) * .28, e.z - Math.sin(c.a) * .25, 3 + Math.round(p * 5), p > .7 ? ['#ff7a2a', '#ffcf3f', '#fff'] : ['#fff', '#ffcf3f'], 2.6 + p * 3, .06 + p * .04); if (c.k % 3 === 1) pop(['ドカ', 'バキ', 'ボコ', 'ベシ'][(c.k / 3 | 0) % 4], e.x + (c.k % 2 ? -.7 : .7), e.z, p > .7 ? 'r' : '', 1 + (c.k % 5) * .3); }
-  // 連打：殴っている間は、画面のどこを叩いても1発。叩くほど玉が大きく速くなる
-  function mash() { const c = G.cur; if (G.mode !== 'act' || !c || c.at === undefined) return false; c.p = Math.min(1, (c.p ?? .2) + .115); c.ph += .9; buzz(8); jab(c, G.st.E[c.id], 1); return true; }
-  function gauge(p) { show('pow', p > 0); if (p > 0) { $('powb').style.transform = `scaleX(${p})`; $('pow').classList.toggle('max', p >= 1); } }
+  function jab(c, e) { c.k++; const p = c.p; snd.play('rush', p); buzz(8); G.shake = Math.max(G.shake || 0, .3 + p * .6); fx.burst(e.x - Math.cos(c.a) * .25, .6 + (c.k % 4) * .28, e.z - Math.sin(c.a) * .25, 4 + Math.round(p * 5), p > .6 ? ['#ff7a2a', '#ffcf3f', '#fff'] : ['#fff', '#ffcf3f'], 2.6 + p * 3, .06 + p * .04); if (c.k % 3 === 1) pop(['ドカ', 'バキ', 'ボコ', 'ベシ'][(c.k / 3 | 0) % 4], e.x + (c.k % 2 ? -.7 : .7), e.z, p > .6 ? 'r' : '', 1 + (c.k % 5) * .3); }
   function release() {
-    if (G.mode !== 'act' || !G.shots.length && (G.cur || G.cmds.length)) return; G.cmds = []; G.cur = G.sel = G.drag = null; gauge(0); const f = new B.Sim(G.st, G.shots); let most = 0; G.peak = 0; while (!f.done) { f.step(); let a = 0; for (const e of f.E) if (e.st === 'fling' && e.y > 1.1) a++; if (a > most) { most = a; G.peak = f.t; } } if (most < 4) G.peak = 99; G.out = { n: f.n, all: G.st.E.length, shots: G.shots.length, t: f.t };
+    if (G.mode !== 'act' || !G.shots.length && (G.cur || G.cmds.length)) return; G.cmds = []; G.cur = G.sel = G.drag = null; const f = new B.Sim(G.st, G.shots); let most = 0; G.peak = 0; while (!f.done) { f.step(); let a = 0; for (const e of f.E) if (e.st === 'fling' && e.y > 1.1) a++; if (a > most) { most = a; G.peak = f.t; } } if (most < 4) G.peak = 99; G.out = { n: f.n, all: G.st.E.length, shots: G.shots.length, t: f.t };
     document.querySelectorAll('.pop').forEach(p => p.remove()); show('foot', false); show('hud', false); hideLines(); start('resolve'); G.pre = PRE; G.tk = 0; G.hero = { x: 0, z: B.HERO.z + .4 }; snd.amb(0, .12); cap('動いていいぞ。', .95, 'za go');
   }
   const PRE = 1.0; // 動き出す前のため
-  function start(m) { G.pre = 0; G.sim = new B.Sim(G.st, G.shots); const f0 = G.shots.length ? G.st.E[G.shots[0].id] : { x: 0, z: 1 }; G.fx = f0.x * .6; G.fz = Math.min(f0.z, 1.6); G.popT = 0; G.first = 0; G.bt = 0; shopsReset(); G.evi = 0; G.acc = 0; G.stop = 0; G.flee = 0; newV(); mode(m); show('count', false); }
+  function start(m) { G.pre = 0; G.sim = new B.Sim(G.st, G.shots); G.popT = 0; G.first = 0; G.bt = 0; shopsReset(); G.evi = 0; G.acc = 0; G.stop = 0; G.flee = 0; newV(); mode(m); show('count', false); }
   // 追うのは、いま飛んでいる人たちのまん中（玉は重め）
-  function focus(sim, dt) { let x = 0, z = 0, w = 0; for (const e of sim.E) if (e.st === 'ball' || e.st === 'fling') { const k = (e.st === 'ball' ? 5 : 1) * Math.min(1, Math.hypot(e.vx, e.vz) / 3); x += e.x * k; z += e.z * k; w += k; } if (w < 2) return; const k = 1 - Math.exp(-3.2 * dt); G.fx += (x / w - G.fx) * k; G.fz += (clamp(z / w, -10.5, 2) - G.fz) * k; }
+
   const boom = (s, x, z, c, y) => { if (G.t < G.popT) return; G.popT = G.t + .34; pop(s, x, z, c, y); }; // 文字は続けて出しすぎない
   function events(loud) {
     const sim = G.sim; let kos = 0;
@@ -208,7 +198,7 @@
   const cut = (seg, len) => { const o = [seg[0]]; for (let i = 1; i < seg.length; i++) { const [a, b] = seg[i - 1], [c, d] = seg[i], l = Math.hypot(c - a, d - b); if (l >= len) { o.push([a + (c - a) * len / l, b + (d - b) * len / l]); break; } o.push(seg[i]); len -= l; } return o; };
   function ui() {
     const p = G.mode === 'plan' || G.mode === 'act'; if (p) { show('act', !!G.sel); show('go', G.mode === 'act' && !G.sel && !!G.shots.length); show('redo', G.mode === 'act' && !G.sel); const full = !G.cur && !G.cmds.length && room() < B.BEAT + .15; $('go').classList.toggle('call', full && !G.auto); $('go').disabled = !!G.cur || !!G.cmds.length; }
-    const ln = (G.mode === 'resolve' || G.mode === 'replay') && G.sim && G.sim.t > .1 && G.sim.E.some(e => e.st === 'ball') && !G.bt && !calmMotion; show('lines', ln); if (ln) $('lines').style.transform = `rotate(${Math.random() * 360}deg)`;
+
     const c = G.mode === 'plan' && G.n === 1 && !G.drag && !G.sel; show('coach', c || (G.mode === 'plan' && G.n === 1 && !!G.sel && !G.drag)); if (c) { const k = ease((G.t % 1.8) / 1.1), a = toS(G.st.E[0].x, .8, G.st.E[0].z), b = toS(0, .8, -3.6); $('coach').style.transform = `translate(${mix(a.x, b.x, k)}px,${mix(a.y, b.y, k)}px)`; $('coach').style.opacity = G.t % 1.8 > 1.45 ? 0 : 1; } else if (!$('coach').hidden) { const b = toS(0, .8, -3.2); $('coach').style.opacity = 1; $('coach').style.transform = `translate(${b.x}px,${b.y + 12 * Math.abs(Math.sin(G.t * 4))}px)`; }
   }
 
@@ -226,8 +216,8 @@
     if (G.mode === 'plan' || G.mode === 'act') { G.shots.forEach(q => { if (Math.random() < .25 + q.p * .5) { const e = G.st.E[q.id]; fx.burst(e.x, .5 + Math.random(), e.z, 1, ['#ff7a2a', '#ffcf3f'], 1, .07 + .05 * q.p); } }); drawFrozen(); drawLines(); $('time').textContent = G.time.toFixed(1); $('time').classList.toggle('low', G.time < 1.2); }
     if (G.mode === 'resolve' || G.mode === 'replay') {
       const sim = G.sim, re = G.mode === 'replay';
-      if (G.pre > 0) { G.pre -= dt; const n = [0, .3, .6].filter(v => PRE - G.pre >= v).length; if (n > G.tk) { G.tk = n; snd.play('clock', .8 + n * .12); G.shake = .3 + n * .2; buzz(10); } G.at = 0; drawSim(sim, 0, 0); heroAt(0, B.HERO.z + .4, PI / 2); A.pose(hero, 'tidy', .3); hero.mood('calm'); for (const q of G.shots) { const e = G.st.E[q.id]; fx.burst(e.x, .3 + Math.random() * 1.2, e.z, 2, ['#ff7a2a', '#ffcf3f', '#fff'], 2.2, .1); } if (G.pre <= 0) { G.pre = 0; snd.play('unhalt'); snd.amb(0, 0); buzz(90); warp('go'); wave(0, 0, B.HERO.z); G.shake = 1.6; } fx.tick(dt); ui(); return; } const pk = !calmMotion && sim.t > G.peak - .04 && sim.t < G.peak + .12; if (pk && !G.bt) { G.bt = 1; snd.play('slow'); $('crack').classList.remove('on'); document.querySelectorAll('.pop').forEach(p => p.remove()); } if (!pk && G.bt === 1) { G.bt = 0; G.peak = 99; G.slam = .28; } if (G.slam > 0 && (G.slam -= dt * 1.1) <= 0) { snd.play('boom'); buzz([60, 30, 90]); G.shake = 1.8; for (const e of sim.E) if (e.st === 'fling' || e.st === 'down') fx.burst(e.x, .1, e.z, 2, '#e4cfa9', 3, .13); } let r = G.at < .3 ? .4 : pk ? .1 : re ? .7 : .95; if (G.stop > 0) { G.stop -= dt; r = .02; } G.acc += dt * r; let k = 0; while (G.acc >= B.DT && !sim.done) { sim.step(); G.acc -= B.DT; k++; } if (sim.done) G.end = (G.end || 0) + dt; else G.end = 0;
-      if (sim.done && sim.n < sim.E.length && G.out.n >= G.st.goal) G.flee += dt * 2; events(!re); focus(sim, dt); if (k) for (const e of sim.E) if (e.st === 'ball') fx.burst(e.x, e.big ? .5 : .3, e.z, e.big ? 4 : 2, ['#ff7a2a', '#ffcf3f', '#fff'], 1.4, e.big ? .2 : .13); drawSim(sim, dt * r, dt); heroAt(0, B.HERO.z + .4, re ? PI / 2 : PI / 2); A.pose(hero, 'tidy', .2); hero.mood('calm');
+      if (G.pre > 0) { G.pre -= dt; const n = [0, .3, .6].filter(v => PRE - G.pre >= v).length; if (n > G.tk) { G.tk = n; snd.play('clock', .8 + n * .12); G.shake = .3 + n * .2; buzz(10); } G.at = 0; drawSim(sim, 0, 0); heroAt(0, B.HERO.z + .4, PI / 2); A.pose(hero, 'tidy', .3); hero.mood('calm'); for (const q of G.shots) { const e = G.st.E[q.id]; fx.burst(e.x, .3 + Math.random() * 1.2, e.z, 2, ['#ff7a2a', '#ffcf3f', '#fff'], 2.2, .1); } if (G.pre <= 0) { G.pre = 0; snd.play('unhalt'); snd.amb(0, 0); buzz(90); warp('go'); wave(0, 0, B.HERO.z); G.shake = 1.6; } fx.tick(dt); ui(); return; } const pk = !calmMotion && sim.t > G.peak - .04 && sim.t < G.peak + .12; if (pk && !G.bt) { G.bt = 1; snd.play('slow'); document.querySelectorAll('.pop').forEach(p => p.remove()); } if (!pk && G.bt === 1) { G.bt = 0; G.peak = 99; G.slam = .28; } if (G.slam > 0 && (G.slam -= dt * 1.1) <= 0) { snd.play('boom'); buzz([60, 30, 90]); G.shake = 1.8; for (const e of sim.E) if (e.st === 'fling' || e.st === 'down') fx.burst(e.x, .1, e.z, 2, '#e4cfa9', 3, .13); } let r = G.at < .3 ? .4 : pk ? .16 : re ? .7 : .95; if (G.stop > 0) { G.stop -= dt; r = .02; } G.acc += dt * r; let k = 0; while (G.acc >= B.DT && !sim.done) { sim.step(); G.acc -= B.DT; k++; } if (sim.done) G.end = (G.end || 0) + dt; else G.end = 0;
+      if (sim.done && sim.n < sim.E.length && G.out.n >= G.st.goal) G.flee += dt * 2; events(!re); if (k) for (const e of sim.E) if (e.st === 'ball') fx.burst(e.x, e.big ? .5 : .3, e.z, e.big ? 4 : 2, ['#ff7a2a', '#ffcf3f', '#fff'], 1.4, e.big ? .2 : .13); drawSim(sim, dt * r, dt); heroAt(0, B.HERO.z + .4, re ? PI / 2 : PI / 2); A.pose(hero, 'tidy', .2); hero.mood('calm');
       if (G.end && !G.said && sim.n === sim.E.length && !re) { G.said = 1; cap('ストライク！', 1.3, 'st'); flash(); }
       if (G.end > (sim.n === sim.E.length ? 1.3 : .9)) { G.said = 0; result(); }
     }
@@ -239,11 +229,10 @@
   /* ---- 操作：人をつかんで、飛ばしたい方へスワイプ。タップで選んで、方向をタップでも同じ ---- */
   function pick(x, y) { let b = null, bd = 44; for (const e of G.st.E) { const q = toS(e.x, e.big ? 1 : .75, e.z), d = Math.hypot(q.x - x, q.y - y) * (e.big ? .7 : 1); if (d < bd) { bd = d; b = e; } } return b; }
   const toward = (e, x, y) => { const w = toW(x, y, .7); return w && Math.hypot(w.x - e.x, w.z - e.z) > .15 ? Math.atan2(w.z - e.z, w.x - e.x) : undefined; };
-  cv.addEventListener('pointerdown', ev => { if (mash()) return; if (G.cur || G.cmds.length) return; if (G.mode !== 'plan' && G.mode !== 'act' || G.drag) return; G.auto = 0; const x = ev.clientX, y = ev.clientY, d = { id: ev.pointerId, x, y }; if (G.sel) { d.o = G.st.E[G.sel.id]; d.sel = true; d.a = toward(d.o, x, y); } else { const e = pick(x, y); if (!e) return; if (isShot(e) || cost(e) > room()) { select(e); return; } d.o = e; snd.play('touch'); } G.hov = null; G.drag = d; try { cv.setPointerCapture(ev.pointerId); } catch (e) { } });
+  cv.addEventListener('pointerdown', ev => { if (G.mode !== 'plan' && G.mode !== 'act' || G.drag) return; G.auto = 0; const x = ev.clientX, y = ev.clientY, d = { id: ev.pointerId, x, y }; if (G.sel) { d.o = G.st.E[G.sel.id]; d.sel = true; d.a = toward(d.o, x, y); } else { const e = pick(x, y); if (!e) return; if (isShot(e) || cost(e) > room()) { select(e); return; } d.o = e; snd.play('touch'); } G.hov = null; G.drag = d; try { cv.setPointerCapture(ev.pointerId); } catch (e) { } });
   cv.addEventListener('pointermove', ev => { const x = ev.clientX, y = ev.clientY, d = G.drag; if (!d) { if (G.sel && ev.pointerType === 'mouse') { const o = G.st.E[G.sel.id]; G.hov = { o, a: toward(o, x, y) }; } return; } if (d.id !== ev.pointerId) return; d.a = d.sel || Math.hypot(x - d.x, y - d.y) > 18 ? toward(d.o, x, y) : undefined; });
   cv.addEventListener('pointerup', ev => { const d = G.drag; if (!d || d.id !== ev.pointerId) return; G.drag = null; const q = toS(d.o.x, .75, d.o.z), on = Math.hypot(q.x - ev.clientX, q.y - ev.clientY) < 20; if (d.sel) { if (on) { G.sel = null; ask(); } else punch(d.o, d.a); } else if (d.a !== undefined && !on) punch(d.o, d.a); else select(d.o); });
   cv.addEventListener('pointercancel', () => { G.drag = null; });
-  addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && mash()) e.preventDefault(); });
   $('mNo').onclick = () => { G.sel = null; ask(); }; $('go').onclick = release; $('redo').onclick = $('again').onclick = () => begin(G.n, true); $('next').onclick = () => begin(G.n + 1); $('start').onclick = () => begin(1); $('start2').onclick = () => begin(2); $('start3').onclick = () => begin(3);
   $('cam').onclick = () => { show('res', false); start('replay'); show('skip', true); snd.play('go'); }; $('skip').onclick = () => { if (G.mode === 'replay') result(); };
   $('mute').onclick = () => { const on = snd.toggle(); $('mute').textContent = on ? '音 入' : '音 切'; $('mute').setAttribute('aria-pressed', !on); }; addEventListener('resize', resize);
@@ -254,6 +243,6 @@
     load(2); hideLines(); mode('title'); step(0); camera(0, true); show('load', false); show('title', true); show('start2', G.open > 1); show('start3', G.open > 2);
     let last = performance.now(), slow = 0, cnt = 0; (function loop(n) { requestAnimationFrame(loop); if (G.hold) return; const raw = n - last; G.dt = clamp(raw / 1000, 0, .05); last = n; step(G.dt); render(); if (!low && raw < 200 && cnt++ > 20) { slow = slow * .95 + (raw > 27 ? .05 : 0); if (slow > .6) { low = true; ren.shadowMap.enabled = false; sun.castShadow = false; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); resize(); } } /* 重い端末では影と解像度を落とす */ })(last);
   }
-  window.GAME = { G, B, mash, begin, release, punch, toS, step, render, ren, result, frame(n, dt = 1 / 60) { G.dt = dt; for (let i = 0; i < n; i++) { step(dt); camera(dt); } ren.render(scene, cam); } };
+  window.GAME = { G, B, cam, fit: () => fit, begin, release, punch, toS, step, render, ren, result, frame(n, dt = 1 / 60) { G.dt = dt; for (let i = 0; i < n; i++) { step(dt); camera(dt); } ren.render(scene, cam); } };
   boot().catch(e => { $('load').textContent = 'この端末では3Dを表示できませんでした'; console.error(e); });
 })();
