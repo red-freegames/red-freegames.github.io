@@ -3,6 +3,8 @@ const open = require('./open.js'), ok = (n, v) => { console.log(v ? 'OK ' : 'NG 
 (async () => {
   const { b, p, errs } = await open({ w: 200, h: 400 }), ev = s => p.evaluate(s); await ev('T.SV.snd=false;window.cnt=()=>{const I=T.renderer.info;I.autoReset=false;I.reset();T.render();return[Math.round(I.render.triangles/1e4),I.render.calls]}');
   for (const i of [0, 1, 2, 3, 4]) { const r = await ev(`(T.setScene(${i}),T.tick(.03),cnt())`); ok(`舞台${i} ${r[0]}万枚 ${r[1]}回`, r[0] < 105 && r[1] < 370); }
+  /* 極みの奥義の最中。いちばん重い場面でも上限を超えない */
+  for (const id of ['nene', 'gakuhi', 'musashi']) { const r = await ev(`(async()=>{T.SV.own=Object.fromEntries(T.MEI.map(m=>[m.id,1]));T.G.c=T.SV.c=T.fix(T.wearMei(T.fix(T.PRESETS[1].c),T.MID['${id}']));await T.tryOgi();const w=T.W_;let i=0,a=[0,0],t=performance.now();while(!w.ogn&&i++<90)T.tick(1/30);for(i=0;w.ogi>0&&i<300;i++){T.tick(1/30);if(i%12===0){const r=cnt();a=[Math.max(a[0],r[0]),Math.max(a[1],r[1])]}}T.warOff();T.toTitle();return a})()`); ok(`極みの奥義 ${id} ${r[0]}万枚 ${r[1]}回`, r[0] < 130 && r[1] < 370); }
   await ev('T.setScene(1)'); const s = await ev('(()=>{T.draw();const I=T.renderer.info,a=[];for(let i=0;i<4;i++){I.reset();T.draw();a.push(I.render.calls)}return a})()'); ok('眺めている間、影は2コマに1回 ' + s, Math.max(...s) - Math.min(...s) > 9 && s[0] === s[2] && s[1] === s[3]);
   /* 速さを偽って、画質の上げ下げを確かめる。fast(q)＝その画質での1コマの時間 */
   const run = (f, n = 1500, q0 = 0, k = 'v') => ev(`(()=>{const f=${f},M=T.G.mode,q0=${q0};T.G.mode='${k}'==='w'?'war':'title';T.setQ(q0);Object.assign(T.GQ,{base:0,off:0,wait:0,bad:0,up:0,a:[],k:'${k}',mode:T.G.mode,no:{v:-1,w:-1},good:{v:0,w:0}});let ch=0,q=q0;for(let i=0;i<${n};i++){T.gauge(f(T.view.q,i));if(T.view.q!==q){q=T.view.q;ch++}}T.G.mode=M;return[q,ch]})()`);
