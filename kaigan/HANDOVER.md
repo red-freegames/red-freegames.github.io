@@ -163,7 +163,7 @@ node og.js
 - `M.hair`：紙の上のはしから、横に広くたれた色（前髪）。金の前髪＋赤・橙・茶・黄の瞳は `n-shihaisha`（夜帝眼＝ディオ）。前は `M.zig` で漫画家眼になっていた。金の太いまゆ（`M.brow`）は爆轟眼のまま。
 
 ## 鬼滅の刃の残り（12＋オッドアイ1）
-- MELD の「鬼滅の刃」の節：kiso 無惨／hakoiri 禰豆子／enshin 煉獄／hekireki 善逸／chototsu 伊之助／nagimizu 義勇／choudoku しのぶ／fuushou 実弥／ganrui 悲鳴嶼／kouhyou 童磨（瞳が四〜五色。六色以上は「万象」のまま）／obibana 堕姫／minsha 魘夢。伊黒は `x-shirohebi`（オッドアイ）。半天狗・獪岳・鳴女は後から追加（下の節）。
+- MELD の「鬼滅の刃」の節：kiso 無惨／hakoiri 禰豆子／enshin 煉獄／hekireki 善逸／chototsu 伊之助／nagimizu 義勇／choudoku しのぶ／fuushou 実弥／ganrui 悲鳴嶼／kouhyou 童磨（瞳が五色。輪にしないなら四色でも。六色以上は「万象」のまま）／obibana 堕姫／minsha 魘夢。伊黒は `x-shirohebi`（オッドアイ）。半天狗・獪岳・鳴女は後から追加（下の節）。
 - 多くは「前髪の色＋瞳の色」（`M.hair`）。黒髪も見るようにした。瞳に紋様があるときは取らない（`plainT`）。黄色い瞳＋金髪は、毛先が赤い（`M.tip`）と煉獄、なければ善逸。夜帝眼（ディオ）は赤・橙・茶の瞳だけ。
 - 演出：ikazuchi enko nagi chou hasu kishi。
 
@@ -187,3 +187,4 @@ node og.js
 - 演出：kidoairaku kurorai biwa。
 
 - 千筆（h-senpitsu）は、線だけを数えて300本より多く（塗りつぶし・消しゴムは数えない）。100だと、描きこむ人がほぼ必ず届いた。
+- 氷炎（h-hyouen）は一度きり、ほかの紋様がない絵だけ。虹氷（童磨）は、輪なら五色。前は四色の輪まで拾って、機械の測定でいちばん多かった（2.1%）。
