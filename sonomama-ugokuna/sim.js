@@ -30,8 +30,20 @@
     for (const o of E) o.a = face(o, h);
     return { n: 2, guide: true, place: 'roof', tasks: [{ id: 'punch', to: 'kick' }, { id: 'kick', to: 'punch' }], safe: { x: 1.9, z: 1.7 }, view: [2.95, -3.1, 2.7], hero: h, E, P: [], F: [] };
   }
-  function stage(n = 3) {
-    if (n === 1) return lesson(); if (n === 2) return roof();
+  // ステージ3は空いている居酒屋。ちょうちんを切る・丸腰の相手を殴り飛ばす、を1つずつ
+  function bar() {
+    const h = { x: 0, z: .8 }, E = [
+      at({ id: 'thMug', name: 'リーゼント', atk: 0, hp: 1 }, -2.1, -2.3),
+      at({ id: 'boss', name: '親分', atk: 0, hp: 2, r: .62 }, 2.4, -3),
+      at({ id: 'thTray', name: 'モヒカン', atk: 0, hp: 1, base: 'guard' }, -.9, 2.6),
+      at({ id: 'thSkw', name: 'パンチパーマ', atk: 0, hp: 1, base: 'guard' }, 1.2, 2.9)];
+    const P = [at({ id: 'mug', by: 'thMug', name: 'ジョッキ', v: 9, pow: 7, dmg: 1 }, -.85, -.55)];
+    for (const o of E.concat(P)) o.a = face(o, h);
+    return { n: 3, guide: true, place: 'izakaya', tasks: [{ id: 'mug', to: 'thMug' }, { id: 'lantern', cut: true }, { id: 'thTray', beat: true, to: 'thSkw' }], safe: { x: 0, z: .3 }, view: [2.9, -3.7, 3.3], hero: h, E, P, F: [at({ id: 'lantern', name: '大ちょうちん', r: 1.15, cut: false }, 2.4, -3)] };
+  }
+  // ステージ4は満席の7人。案内なし
+  function stage(n = 4) {
+    if (n === 1) return lesson(); if (n === 2) return roof(); if (n === 3) return bar();
     const h = { x: 0, z: .7 };
     const E = [
       at({ id: 'punch', name: '金髪', atk: .75, pow: 7, dmg: 1, hp: 1 }, -1.4, 1.0),
@@ -49,7 +61,7 @@
     ];
     for (const o of E.concat(P)) o.a = face(o, h);
     const F = [at({ id: 'lantern', name: '大ちょうちん', r: 1.15, cut: false }, 2.75, -3.4)];
-    return { n: 3, place: 'izakaya', view: [3.95, -4.1, 4.3], hero: h, E, P, F };
+    return { n: 4, place: 'izakaya', view: [3.95, -4.1, 4.3], hero: h, E, P, F };
   }
   const clone = s => ({ ...s, hero: { ...s.hero }, E: s.E.map(o => ({ ...o })), P: s.P.map(o => ({ ...o })), F: s.F.map(o => ({ ...o })) });
 
@@ -159,9 +171,9 @@
     else { const k = o.hp ? .8 : .6; x = o.x - Math.cos(a) * k; z = o.z - Math.sin(a) * k; }
     return { x: Math.max(-RX + .3, Math.min(RX - .3, x)), z: Math.max(-RZ + .3, Math.min(RZ - .3, z)) };
   }
-  // 殴るときは、来た側に立つ。相手はその反対へ飛ぶ
-  function beatStand(o, hero) {
-    const a = Math.atan2(o.z - hero.z, o.x - hero.x), k = (o.r || R) + .42; return { a, x: Math.max(-RX + .3, Math.min(RX - .3, o.x - Math.cos(a) * k)), z: Math.max(-RZ + .3, Math.min(RZ - .3, o.z - Math.sin(a) * k)) };
+  // 殴り飛ばす向き a の、反対側に立つ
+  function beatStand(o, a) {
+    const k = (o.r || R) + .42; return { x: Math.max(-RX + .3, Math.min(RX - .3, o.x - Math.cos(a) * k)), z: Math.max(-RZ + .3, Math.min(RZ - .3, o.z - Math.sin(a) * k)) };
   }
   root.SIM = { DT, RX, RZ, R, stage, clone, Sim, trace, standFor, SPEED: 6, ACT: .42, BEAT: 3, LIMIT: 10, beatStand, beatTime: e => 3 * e.hp };
 })(typeof window === 'undefined' ? globalThis : window);

@@ -177,7 +177,7 @@
     // 隅に押しやられた座卓と座布団
     const table = (x, z, ry, tip) => { const t = grp(g, x, tip ? .52 : .42, z); t.rotation.set(tip ? 1.35 : 0, ry, 0, 'YXZ'); mesh(box(1.15, .08, .78), toon('#8a4a22'), t); for (const a of [-.48, .48]) for (const b of [-.3, .3]) mesh(box(.08, .36, .08), toon('#6b3416'), t, a, -.2, b); return t; };
     const t1 = table(-3.95, 4.3, .15); mesh(cyl(.17, .1, .05, 16), toon('#fff4dc'), t1, -.25, .07, 0); mesh(cyl(.07, .06, .16, 12), toon('#f6b322'), t1, .2, .12, .1); mesh(cyl(.05, .06, .2, 10), toon('#e9e2d6'), t1, .34, .14, -.16); table(4.1, 4.45, -.3, 1); table(-4.35, .35, PI / 2 + .05); table(4.3, -.9, PI / 2 - .1);
-    for (const [x, z, a, c] of [[-2.9, 4.5, .3, '#b3402f'], [-3.3, .9, .2, '#33557a'], [3.3, -1.7, .5, '#b3402f'], [2.8, 4.5, 1, '#33557a'], [-2.1, -4.3, .4, '#33557a']]) { const o = mesh(ball(.34), toon(c), g, x, .06, z); o.scale.set(1, .2, 1); o.rotation.y = a; }
+    for (const [x, z, a, c] of [[-2.9, 4.5, .3, '#b3402f'], [2.8, 4.5, 1, '#33557a']]) { const o = mesh(ball(.34), toon(c), g, x, .06, z); o.scale.set(1, .2, 1); o.rotation.y = a; }
     return g;
   }
 
@@ -222,16 +222,6 @@
     return { g };
   }
 
-  /* ---- 宙に浮いた小物。位置は時刻 t の式で決まるので、巻き戻しも再生も同じ動きになる ---- */
-  function debris(scene, place) {
-    const river = place === 'river', keepScene = scene; scene = grp(keepScene); const r = mulberry(21), L = [], mk = (f, n) => { for (let i = 0; i < n; i++) { const a = r() * 7, d = 1 + r() * 2.9, o = f(i); scene.add(o); L.push({ o, x: Math.cos(a) * d, y: .7 + r() * 1.5, z: Math.sin(a) * d - .2, vx: (r() - .5) * 2.6, vy: .5 + r() * 2, vz: (r() - .5) * 2.6, rx: r() * 6, rz: r() * 6, w: 4 + r() * 8, h: .05 }); } };
-    if (river) { mk(i => { const s = .03 + (i % 4) * .015, o = mesh(ball(.5), toon(i % 3 ? '#d8c6aa' : '#a99f94')); o.scale.setScalar(s * 2); return o; }, 20); mk(() => { const o = mesh(ball(.05), toon('#f1dfae'), null, 0, 0, 0, false); o.scale.set(2, .5, .7); return o; }, 10); }
-    else if (place === 'roof') { mk(i => mesh(box(.2, .012, .28), toon(i % 3 ? '#fffdf5' : '#f7e9b0')), 14); mk(() => { const q = new T.Group(); mesh(cap(.075, .22, .075), toon('#c98a4b'), q, 0, .1, 0); mesh(box(.05, .24, .1), toon('#7a4a22'), q, 0, 0, .05); return q; }, 3); mk(() => mesh(box(.1, .17, .1), toon('#ffffff')), 3); mk(() => mesh(ball(.035), toon('#d9d3c6'), null, 0, 0, 0, false), 8); }
-    else { mk(() => { const o = mesh(ball(.06), toon('#8fc23f')); o.scale.set(1.7, .8, .8); return o; }, 12); mk(() => mesh(box(.02, .42, .02), toon('#c8502e')), 6); mk(() => mesh(cyl(.17, .1, .045, 18), toon('#fff4dc')), 3); mk(() => mesh(cyl(.07, .055, .13, 12), toon('#dfe7ea')), 3); mk(() => mesh(ball(.04), toon('#f6b322'), null, 0, 0, 0, false), 10); }
-    const run = t => { for (const p of L) { const g = 9; let y = p.y + p.vy * t - g / 2 * t * t, tt = t; if (y < p.h && t > 0) { tt = (p.vy + Math.sqrt(p.vy * p.vy + 2 * g * (p.y - p.h))) / g; y = p.h; } p.o.position.set(p.x + p.vx * tt, Math.max(p.h, y), p.z + p.vz * tt); p.o.rotation.set(p.rx + p.w * tt, 0, p.rz + p.w * .6 * tt); } };
-    return { g: scene, run };
-  }
-
   /* ---- 粒・輪・ねらい線 ---- */
   function sparks(scene, N = 220) {
     const im = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshBasicMaterial(), N), d = new T.Object3D(), A = []; im.frustumCulled = false; im.castShadow = false; scene.add(im); let at = 0; const col = new T.Color();
@@ -252,5 +242,5 @@
   }
   const ring = (scene, r, hex, w = .07) => { const o = new T.Mesh(new T.RingGeometry(r - w, r, 44), new T.MeshBasicMaterial({ color: lin(hex), transparent: true, opacity: .8, depthWrite: false })); o.rotation.x = -PI / 2; o.position.y = .03; o.renderOrder = 1; o.visible = false; scene.add(o); return o; };
 
-  window.ART = { U, lin, person, pose, runPose, rushPose, prop, lantern, room, river, roof, debris, sparks, ribbon, ring };
+  window.ART = { U, lin, person, pose, runPose, rushPose, prop, lantern, room, river, roof, sparks, ribbon, ring };
 })();
