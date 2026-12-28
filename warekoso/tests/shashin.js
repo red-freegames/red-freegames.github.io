@@ -1,5 +1,5 @@
-// 写真の舞台（62_genzou）：使う画面と使わない画面、仕上がるまでのちらつき、読めないとき。 node tests/shashin.js [a|b|c]
-const open = require('./open.js'), ok = (n, v) => { console.log(v ? 'OK ' : 'NG ', n); if (!v) process.exitCode = 1; }, k = process.argv[2] || 'abc';
+// 写真の舞台（62_genzou）：使う画面と使わない画面、仕上がるまでのちらつき、読めないとき。 node tests/shashin.js [a|b|c|d|e]
+const open = require('./open.js'), ok = (n, v) => { console.log(v ? 'OK ' : 'NG ', n); if (!v) process.exitCode = 1; }, k = process.argv[2] || 'abcde';
 const prep = `T.SV.snd=false;document.querySelector('#boot').style.display='none';T.GQ.off=1;window.on=async()=>{for(let i=0;i<200&&!(T.PH.on&&T.ST.i===T.G.c.scene);i++){T.tick(1/30);await new Promise(r=>setTimeout(r,40))}return T.PH.on};window.still=()=>{for(let i=0;i<400&&!T.frozen();i++)T.tick(1/30);return T.frozen()};`;
 (async () => {
   if (k.includes('a')) {
@@ -13,8 +13,23 @@ const prep = `T.SV.snd=false;document.querySelector('#boot').style.display='none
     await p.click('#sheetB >> text="HOME"'); ok('HOMEへ戻れる', await ev('T.G.mode==="title"&&!T.W_.photo&&!T.G.B.lo') && await ev('on()') === 1); ok('エラーなし ' + errs.join('/'), !errs.length); await b.close();
   }
   if (k.includes('b')) { /* 動いている絵から仕上がりまで、明るさが跳ねないこと */
-    const { b, p, errs } = await open({ w: 200, h: 360, hi: 0 }), ev = s => p.evaluate(s); await ev(prep + `const c=document.createElement('canvas');c.width=20;c.height=36;const x=c.getContext('2d',{willReadFrequently:true});window.lum=()=>{x.drawImage(T.renderer.domElement,0,0,20,36);const d=x.getImageData(0,0,20,36).data;let s=0;for(let i=0;i<d.length;i+=4)s+=(d[i]+d[i+1]+d[i+2])/3;return s/720};`);
+    const { b, p, errs } = await open({ w: 200, h: 360, hi: 0 }), ev = s => p.evaluate(s); await ev(prep + `T.PH.ls=.8;const c=document.createElement('canvas');c.width=20;c.height=36;const x=c.getContext('2d',{willReadFrequently:true});window.lum=()=>{x.drawImage(T.renderer.domElement,0,0,20,36);const d=x.getImageData(0,0,20,36).data;let s=0;for(let i=0;i<d.length;i+=4)s+=(d[i]+d[i+1]+d[i+2])/3;return s/720};`);
     for (const s of [+process.argv[3] || 0]) { await ev(`T.G.c=T.SV.c=T.fix({...T.PRESETS[1].c,scene:${s},pose:0});T.build(T.G.c);T.toTitle()`); await ev('on()'); await ev('T.CM.auto=0;for(let i=0;i<60;i++)T.tick(1/30)'); await ev('T.CM.to.az+=.02'); const L = []; for (let j = 0; j < 12; j++) L.push(...await ev('(()=>{const o=[];for(let i=0;i<10;i++){T.tick(1/30);T.draw();o.push(lum())}return [...o,]})()')); const d = L.slice(1).map((v, i) => Math.abs(v - L[i])), m = Math.max(...d); ok(`舞台${s} 1コマの明るさの変化 最大${m.toFixed(1)}（${L[0].toFixed(0)}→${L[L.length - 1].toFixed(0)}）`, m < 7); ok(`舞台${s} 仕上がった ` + await ev('T.PH.n'), await ev('T.PH.n>=T.PH.N&&T.PH.f===1')); }
+    ok('エラーなし ' + errs.join('/'), !errs.length); await b.close();
+  }
+  if (k.includes('d')) { /* 重さ：映らない草を描かない、影は2コマに1回、合戦との行き来で描画プログラムを作り直さない、動いている間の画素の調整 */
+    const { b, p, errs } = await open({ w: 260, h: 460 }), ev = s => p.evaluate(s); await ev(prep + 'T.renderer.info.autoReset=false;window.cnt=()=>{const r=T.renderer.info;r.reset();T.render();return r.render.triangles/1e4};window.lm=()=>{const c=document.createElement("canvas");c.width=20;c.height=36;const x=c.getContext("2d");x.drawImage(T.renderer.domElement,0,0,20,36);const d=x.getImageData(0,0,20,36).data;let s=0;for(let i=0;i<d.length;i+=4)s+=d[i]+d[i+1]+d[i+2];return s/2160}');
+    for (const s of [0, 2, 5]) { await ev(`T.G.c=T.SV.c=T.fix({...T.PRESETS[1].c,scene:${s}});T.build(T.G.c);T.toTitle()`); await ev('on()'); const r = await ev('(()=>{T.CM.auto=0;T.PH.st=0;const a=[];for(let i=0;i<6;i++){T.PH.st=0;a.push(cnt())}return a.slice(2)})()'), m = (r[0] + r[1] + r[2] + r[3]) / 4; ok(`舞台${s} 動いている間 平均${m.toFixed(0)}万枚`, m < 70); ok(`舞台${s} 影は2コマに1回`, Math.max(...r) - Math.min(...r) > 10); }
+    const L = await ev('[1,.8,.65,.5,1].map(k=>{T.PH.ls=k;T.PH.st=0;T.render();T.PH.st=0;T.render();return +lm().toFixed(2)})'); ok('画素を減らしても明るさは同じ ' + L, Math.max(...L) - Math.min(...L) < 3);
+    await ev('T.PH.st=0;Object.assign(T.PH,{li:0,lx:0,ls:1,lg:0,lu:0,pa:0,pc:0});window.run=(f,n)=>{for(let i=0;i<n;i++)T.phPace(f(T.PH.li));return T.PH.li}'); ok('速い端末は減らさない', await ev('run(()=>16.7,600)') === 0); ok('重い端末は足りるところまで減らす', await ev('run(i=>[45,33,20,14][i],200)') === 2); ok('上げ直して重ければ、もう上げない', await ev('(run(i=>[45,33,16.7,16.7][i],3000),T.PH.lx===2&&T.PH.li===2)')); await ev('Object.assign(T.PH,{li:0,lx:0,ls:1})');
+    await ev('T.draw()'); const n0 = await ev('(window.ids=()=>new Set(T.renderer.info.programs.map(p=>p.id)),window.I0=ids(),I0.size)'); await ev('T.startWar(0,T.MEI[3])'); const nw = await ev('[...ids()].filter(i=>!I0.has(i)).length'); ok(`合戦に入るときに作り直す描画プログラム ${nw}本`, nw < 25); await ev('window.I0=ids();T.W_.kills=9;T.kachi(true);T.tick(.03);T.render()'); const nb = await ev('[...ids()].filter(i=>!I0.has(i)).length'); ok(`写真に戻るとき ${nb}本`, nb < 12); ok('エラーなし ' + errs.join('/'), !errs.length); await b.close();
+  }
+  if (k.includes('e')) { /* 動き：疾駆は止まらない。ほかの構えはゆっくり静止して仕上がり、気だけは動き続ける */
+    const { b, p, errs } = await open({ w: 130, h: 220, hi: -1 }), ev = s => p.evaluate(s); await ev(prep + 'window.leg=()=>{let q=null,m=1e9;for(let i=0;i<12;i++){T.tick(1/30);const w=T.G.B.h.b.fPR.getWorldPosition(T.V(0,0,0));if(q)m=Math.min(m,w.distanceTo(q));q=w}return m};window.set=(q,s)=>{T.G.c=T.SV.c=T.fix({...T.PRESETS[2].c,scene:s,aura:0,hfx:0,...q});T.build(T.G.c);T.toTitle();T.CM.auto=0;for(let i=0;i<90;i++){T.tick(1/30);if(i>70)T.render()}};window.lit=()=>{const g=T.au.s;let n=0;for(const v of g)if(v>0)n++;return n}');
+    await ev('set({},1)'); await ev('on()');
+    await ev('set({pose:3},1)'); ok('疾駆は3秒たっても走り続ける', await ev('leg()>.0005&&!T.frozen()')); ok('地面も流れる', await ev('(()=>{const a=T.PH.rz;T.tick(1/30);return T.PH.rz>a})()'));
+    const v = await ev('(()=>{set({pose:1},1);T.PH.st=0;T.PH.t=0;let q=null;const L=[];for(let i=0;i<24;i++){T.tick(1/30);const w=T.G.B.h.b.fPR.getWorldPosition(T.V(0,0,0));if(q)L.push(w.distanceTo(q));q=w}return [Math.max(...L.slice(0,5)),L[12],L[22]]})()'); ok('前脚を上げる構えは、ゆっくり静止する ' + v.map(x => x.toFixed(5)), v[0] > 1e-4 && v[1] < v[0] * .6 && v[2] === 0);
+    await ev('set({pose:0,aura:1,hfx:1},1)'); ok('ほかの構えは写真に仕上がる', await ev('T.frozen()&&T.PH.n>=T.PH.N')); const L = await ev('[0,1,2,3,4,5].map(()=>{for(let i=0;i<20;i++)T.tick(1/30);return lit()})'); ok('仕上がった後も気が出続ける ' + L, Math.min(...L) > 10);
     ok('エラーなし ' + errs.join('/'), !errs.length); await b.close();
   }
   if (k.includes('c')) { /* 写真が1枚も読めない：これまでの絵の舞台と、計算で作る頭で遊べる */

@@ -1514,7 +1514,8 @@ const mkRT = (w, h) => { const t = new THREE.WebGLRenderTarget(w, h, { type: THR
 const skyRT = mkRT(1024, 512), ridgeRT = mkRT(4096, 1); let envRT = null, envPM = null;
 const domeMat = skyMat.clone(); domeMat.uniforms = { ...skyMat.uniforms, live: { value: 1 }, envM: { value: 0 }, bake: { value: skyRT.texture }, ridge: { value: ridgeRT.texture } }; domeMat.vertexShader = 'varying vec2 vU;varying vec3 vD;void main(){vU=uv;vD=mat3(modelMatrix)*position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}'; domeMat.side = THREE.BackSide; domeMat.depthTest = true;
 const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), domeMat); dome.frustumCulled = false; dome.renderOrder = -10; scene.add(dome);
-const PH = { on: 0, i: -1, off: 0, want: -1, ng: -1e9, tex: new Map(), N: 72, n: 0, st: 0, t: 0, f: 0, ap: .01, sig: '', sky: [], shot: 0 }; /* 現像（62_genzou） */
+const PH = { on: 0, i: -1, off: 0, want: -1, ng: -1e9, tex: new Map(), N: 72, n: 0, st: 0, t: 0, f: 0, ap: .01, sig: '', sky: [], shot: 0, ls: 1, li: 0, lx: 0, lg: 0, lu: 0, pa: 0, pc: 0, sh: 1, lr: 0 };
+if (matchMedia('(pointer:coarse)').matches && devicePixelRatio >= 2) { PH.li = PH.lx = 1; PH.ls = .8; } /* 現像（62_genzou） */
 const ST = { i: -1, props: new THREE.Group(), S: SCN[0], dyn: [] }; scene.add(ST.props);
 /* 地面 */
 const gTex = (() => { const N = 512, [c, x] = cv(N, N), [b, y] = cv(N, N); x.fillStyle = '#808080'; x.fillRect(0, 0, N, N); y.fillStyle = '#808080'; y.fillRect(0, 0, N, N); for (let i = 0; i < 5200; i++) { const X = Math.random() * N, Y = Math.random() * N, r = Math.pow(Math.random(), 3) * 26 + 1.5, v = Math.random() < .5 ? 255 : 0, a = .02 + .16 / r; for (const [ox, oy] of [[0, 0], [N, 0], [0, N], [-N, 0], [0, -N]]) for (const q of [x, y]) { q.fillStyle = `rgba(${v},${v},${v},${q === y ? a * 1.3 : a})`; q.beginPath(); q.ellipse(X + ox, Y + oy, r, r * .7, i, 0, TAU); q.fill(); } } const t = tex(c), u = tex(b, false); return [t, u]; })();
@@ -1550,7 +1551,7 @@ function tickParts(dt, t, sp = 0) { const k = pt.kind, p = pt.p, vy = { firefly:
 
 /* ===== 気（刀・蹄にまとう光） ===== */
 const AN = 1300, au = { p: new Float32Array(AN * 3), c: new Float32Array(AN * 3), s: new Float32Array(AN), L: Array.from({ length: AN }, () => ({ l: 0 })), i: 0 }; {
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(au.p, 3)); g.setAttribute('color', new THREE.BufferAttribute(au.c, 3)); g.setAttribute('aSize', new THREE.BufferAttribute(au.s, 1)); const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { map: { value: dotT }, uH: { value: 800 } }, vertexShader: 'attribute float aSize;attribute vec3 color;varying vec3 vC;uniform float uH;void main(){vC=color;vec4 p=modelViewMatrix*vec4(position,1.);gl_PointSize=aSize*uH/max(.1,-p.z);gl_Position=projectionMatrix*p;}', fragmentShader: 'varying vec3 vC;uniform sampler2D map;void main(){float a=texture2D(map,gl_PointCoord).a;gl_FragColor=vec4(vC*a,a);}' }); au.o = new THREE.Points(g, m); au.o.frustumCulled = false; scene.add(au.o); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(au.p, 3)); g.setAttribute('color', new THREE.BufferAttribute(au.c, 3)); g.setAttribute('aSize', new THREE.BufferAttribute(au.s, 1)); /* uG＝明るさ、uCv＝後ろを隠す度合い（0なら光を足すだけ）。写真の明るい空の前でも気が消えないように、写真の舞台でだけ使う */ const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { map: { value: dotT }, uH: { value: 800 }, uG: { value: 1 }, uCv: { value: 0 } }, vertexShader: 'attribute float aSize;attribute vec3 color;varying vec3 vC;uniform float uH;void main(){vC=color;vec4 p=modelViewMatrix*vec4(position,1.);gl_PointSize=aSize*uH/max(.1,-p.z);gl_Position=projectionMatrix*p;}', fragmentShader: 'varying vec3 vC;uniform sampler2D map;uniform float uG,uCv;void main(){float a=texture2D(map,gl_PointCoord).a;gl_FragColor=vec4(vC*a*a*uG,min(1.,a*uCv*max(vC.r,max(vC.g,vC.b))));}' }); au.o = new THREE.Points(g, m); au.o.frustumCulled = false; scene.add(au.o); }
 function spark(p, v, life, size, col, grav = 0) { const q = au.L[au.i], i = au.i; au.i = (au.i + 1) % AN; q.l = q.m = life; q.v = v; q.z = size; q.g = grav; q.col = col; au.p.set([p.x, p.y, p.z], i * 3); }
 function tickAura(dt) { for (let i = 0; i < AN; i++) { const q = au.L[i]; if (q.l <= 0) { au.s[i] = 0; continue; } q.l -= dt; const k = Math.max(0, q.l / q.m); au.p[i * 3] += q.v.x * dt; au.p[i * 3 + 1] += q.v.y * dt; au.p[i * 3 + 2] += q.v.z * dt; q.v.y -= q.g * dt; au.s[i] = q.z * (.35 + .65 * k); const e = Math.min(1, (1 - k) * 8) * k; au.c.set([q.col.r * e, q.col.g * e, q.col.b * e], i * 3); } for (const k of ['position', 'color', 'aSize']) au.o.geometry.attributes[k].needsUpdate = true; }
 const C3 = (h, k = 1) => new THREE.Color(h).multiplyScalar(k);
@@ -1633,27 +1634,31 @@ phG.material.onBeforeCompile = s => { s.vertexShader = 'varying vec3 vR;\n' + s.
   {vec2 u=vMapUv,w=mat2(.8,.6,-.6,.8)*u*.37+.31;vec3 a=texture2D(map,u).rgb,b2=texture2D(map,w).rgb;float r=length(vR.xz);diffuseColor.rgb*=mix(a,b2,.25+.45*smoothstep(3.,12.,r));diffuseColor.a*=1.-smoothstep(9.,34.,r);}`); };
 phG.material.customProgramCacheKey = () => 'phG';
 /* 光の写真：向きごとの明るさを数え、空を PHN 個の向きに分ける。一番近い向きへ、画素を振り分ける */
-let PHN = 0; function phPlan(hi) { const n = hi > 0 ? 92 : hi < 0 ? 4 : 44; if (n === PHN) return; PHN = n; PHK = hi > 0 ? [24, 12] : hi < 0 ? [1, 1] : [16, 12]; PH.sky.length = 0; phSeq = phOrder(); PH.N = phSeq.length; PH.n = 0; for (let i = 0; i < PHN; i++) { const y = 1 - 2 * (i + .5) / PHN, r = Math.sqrt(1 - y * y), a = i * 2.399963; PH.sky.push({ d: V(Math.cos(a) * r, y, Math.sin(a) * r), c: new THREE.Color(0, 0, 0) }); } }
+/* 上の半球は細かく、地面からの照り返し（弱くてむらが少ない）は粗く分ける。広さ w は写り込みの重みに使う */
+let PHN = 0; function phPlan(hi) {
+  const [u, l, a, b] = hi > 0 ? [60, 24, 24, 12] : hi < 0 ? [3, 1, 1, 1] : [26, 8, 14, 8], n = u + l; if (n === PHN) return; PHN = n; PHK = [a, b]; PH.sky.length = 0; phSeq = phOrder(); PH.N = phSeq.length; PH.n = 0;
+  for (let i = 0; i < n; i++) { const y = i < u ? 1 - (i + .5) / u : -(i - u + .5) / l, r = Math.sqrt(1 - y * y), a = i * 2.399963; PH.sky.push({ d: V(Math.cos(a) * r, y, Math.sin(a) * r), c: new THREE.Color(0, 0, 0), w: 0 }); }
+}
 const phEnvM = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { b: { value: null }, uY: phU.uY, uK: { value: 1 } }, vertexShader: 'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `varying vec2 vU;uniform sampler2D b;uniform float uY,uK;${PHD}void main(){gl_FragColor=vec4(min(phDec(texture2D(b,vec2(vU.x+uY,vU.y)).rgb),vec3(6.))*uK,1.);}` });
 const phEnvS = new THREE.Scene(); { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), phEnvM); m.frustumCulled = false; phEnvS.add(m); }
 let phPM = null;
 function phLight(t, S, Q) {
-  phPlan(PH.hi ?? (view.q < 2 ? 1 : 0));
-  const W = 128, H = 64, [c, x] = cv(W, H); x.drawImage(t.image, 0, 0, W, H); const D = x.getImageData(0, 0, W, H).data, dec = v => Math.min(6, (Math.exp(v / 255 * PHL) - 1) / PHA), L = PH.sky; for (const s of L) s.c.setRGB(0, 0, 0); let E = 0;
-  for (let j = 0; j < H; j++) { const e = (.5 - (j + .5) / H) * Math.PI, ce = Math.cos(e), dy = Math.sin(e), w = ce * (Math.PI / H) * (TAU / W); for (let i = 0; i < W; i++) { const a = ((i + .5) / W - .5 - phU.uY.value) * TAU, dx = Math.cos(a) * ce, dz = Math.sin(a) * ce, o = (j * W + i) * 4, r = dec(D[o]), g = dec(D[o + 1]), b = dec(D[o + 2]); let k = 0, m = -2; for (let n = 0; n < PHN; n++) { const q = L[n].d, z = q.x * dx + q.y * dy + q.z * dz; if (z > m) { m = z; k = n; } } const C = L[k].c; C.r += r * w * Q.env; C.g += g * w * Q.env; C.b += b * w * Q.env; if (dy > 0) E += (r + g + b) / 3 * w * dy; } }
+  phPlan(PH.hi ?? 0);
+  const W = 128, H = 64, [c, x] = cv(W, H); x.drawImage(t.image, 0, 0, W, H); const D = x.getImageData(0, 0, W, H).data, dec = v => Math.min(6, (Math.exp(v / 255 * PHL) - 1) / PHA), L = PH.sky; for (const s of L) { s.c.setRGB(0, 0, 0); s.w = 0; } let E = 0;
+  for (let j = 0; j < H; j++) { const e = (.5 - (j + .5) / H) * Math.PI, ce = Math.cos(e), dy = Math.sin(e), w = ce * (Math.PI / H) * (TAU / W); for (let i = 0; i < W; i++) { const a = ((i + .5) / W - .5 - phU.uY.value) * TAU, dx = Math.cos(a) * ce, dz = Math.sin(a) * ce, o = (j * W + i) * 4, r = dec(D[o]), g = dec(D[o + 1]), b = dec(D[o + 2]); let k = 0, m = -2; for (let n = 0; n < PHN; n++) { const q = L[n].d, z = q.x * dx + q.y * dy + q.z * dz; if (z > m) { m = z; k = n; } } const C = L[k].c; L[k].w += w / (4 * Math.PI); C.r += r * w * Q.env; C.g += g * w * Q.env; C.b += b * w * Q.env; if (dy > 0) E += (r + g + b) / 3 * w * dy; } }
   PH.E = E * Q.env;
-  phEnvM.uniforms.b.value = t; phEnvM.uniforms.uK.value = Q.env; const rt = mkRT(256, 128), tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(rt); renderer.render(phEnvS, skyCam); renderer.setRenderTarget(null); renderer.toneMapping = tm; if (phPM) phPM.dispose(); phPM = pmrem.fromEquirectangular(rt.texture); rt.dispose();
+  phEnvM.uniforms.b.value = t; phEnvM.uniforms.uK.value = Q.env; const rt = mkRT(envRT.width, envRT.height), tm = renderer.toneMapping; /* 合戦の光の素材と同じ大きさにする。違うと、切り替えのたびに描画プログラムが全部作り直しになる */ renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(rt); renderer.render(phEnvS, skyCam); renderer.setRenderTarget(null); renderer.toneMapping = tm; if (phPM) phPM.dispose(); phPM = pmrem.fromEquirectangular(rt.texture); rt.dispose();
 }
 /* 場所に合わせて写真を用意する。読めなければ、これまでの絵の舞台のまま */
 const phRes = {}, phLd = {};
 function phLoad(i) { if (phRes[i]) return Promise.resolve(true); if (phLd[i]) return phLd[i]; const Q = PHS[i]; return phLd[i] = Promise.all([phTex('b' + i), phTex('l' + i), phTex(Q.g, 1, 1), phTex(Q.g + '_n', 0, 1), phKizu]).then(([b, l, g, n]) => { delete phLd[i]; if (!b || !l || !g || !n) { PH.ng = performance.now(); return false; } phRes[i] = { b, l, g, n }; return true; }); }
 function phApply(i) {
   const S = SCN[i], Q = PHS[i], T = phRes[i], sn = V(...S.sun).normalize(), m = phG.material; phU.uY.value = Q.u - (Math.atan2(sn.z, sn.x) / TAU + .5); phU.b.value = T.b; phU.uK.value = Q.bg; phU.uMoon.value = i ? 0 : 1; phU.uSun.value.copy(sn); phLight(T.l, S, Q);
-  if (m.map !== T.g) { const f = !m.map; m.map = T.g; m.normalMap = T.n; if (f) m.needsUpdate = true; } m.color.set(Q.gc); m.normalScale.setScalar(Q.gn); m.roughness = i === 3 ? .7 : .95; PH.i = i; phProps(i);
+  if (m.map !== T.g) { const f = !m.map; m.map = T.g; m.normalMap = T.n; if (f) m.needsUpdate = true; } m.color.set(Q.gc); m.normalScale.setScalar(Q.gn); m.roughness = i === 3 ? .7 : .95; PH.i = i; phProps(i); phKi();
 }
 /* 写真の舞台と、絵の舞台（合戦）の切り替え */
 function phSet(on) {
-  on = on && phRes[ST.i] && !PH.off ? 1 : 0; if (PH.on === on) return; if (on && PH.i !== ST.i) phApply(ST.i); PH.on = on; PH.st = PH.n = 0; PH.sig = '';
+  on = on && phRes[ST.i] && !PH.off ? 1 : 0; if (PH.on === on) return; if (on && PH.i !== ST.i) phApply(ST.i); PH.on = on; phKi(); PH.st = PH.n = 0; PH.sig = ''; PH.sh = 1; shSize();
   phDome.visible = phG.visible = phP.visible = !!on; WIND.uHs.value = on; dome.visible = ground.visible = !on; for (const o of ST.props.children) o.visible = !on || !!o.userData.ph;
   if (on) { const S = ST.S, Q = PHS[ST.i]; scene.environment = phPM.texture; scene.environmentIntensity = 1; renderer.toneMappingExposure = Q.exp; scene.fog.density = .003; bloom.strength = .1; hemi.intensity = fill.intensity = 0; phLive(); }
   else { const i = ST.i; bloom.strength = .3; key.shadow.intensity = 1; Object.assign(key.shadow.camera, { left: -2.6, right: 2.6, top: 3, bottom: -2.2 }); key.shadow.camera.updateProjectionMatrix(); key.shadow.bias = -.0004; key.shadow.normalBias = .018; key.target.position.set(0, 0, 0); fill.intensity = .7; PH.want = -1; setScene(i, true); }
@@ -1665,7 +1670,19 @@ function phShadow(d) {
   Object.assign(C, { left: -r, right: r, top: r, bottom: -r, near: .5, far: 18 }); C.updateProjectionMatrix(); key.shadow.normalBias = .0025 + r * .0035; key.shadow.bias = -.00012 - r * .00004;
 }
 /* 動いている間の光 */
-function phLive() { const S = ST.S, Q = PHS[ST.i], k = S.key[2], sn = phU.uSun.value; phDir.k.set(-k[0], k[1], k[2]).normalize(); phDir.s.set(sn.x, Math.max(sn.y, .22), sn.z).normalize(); key.color.set(Q.key[0]); key.intensity = Q.key[1]; key.shadow.intensity = 1.25; phShadow(phDir.k); rim.color.set(Q.sun[0]); rim.intensity = Q.sun[1] * .7; rim.position.copy(phDir.s).multiplyScalar(6); scene.environmentIntensity = .8; hemi.intensity = fill.intensity = 0; phU.uB.value = clamp(4.6 - CM.d * .35, 1.2, 4); phU.uAz.value = Math.atan2(CM.t.z - cam.position.z, CM.t.x - cam.position.x); phG.position.y = 0; const g = [1, .8, .55, .35][view.q]; for (const o of phP.children) if (o.isInstancedMesh) o.count = Math.ceil(o.userData.n * g); }
+/* 草・石・花びらは武将の周り一面にあるので、画面に入るものだけを詰めて描く。カメラが少し動いたくらいでは選び直さない */
+const phCu = { k: '', a: new Float32Array(9), f: new THREE.Frustum(), m: new THREE.Matrix4(), s: new THREE.Sphere() };
+function phCull() {
+  cam.updateMatrixWorld(); const e = cam.matrixWorld.elements, p = cam.projectionMatrix.elements, A = phCu.a, N = [e[12], e[13], e[14], e[8], e[9], e[10], p[0], p[8], p[9]], k = phP.uuid + PH.i + '.' + PH.pn + '.' + view.q + '.' + (PH.rz || 0); let d = 0, r = 0; for (let i = 0; i < 3; i++) { d += Math.abs(N[i] - A[i]); r += Math.abs(N[i + 3] - A[i + 3]); }
+  if (k === phCu.k && d < .08 && r < .02 && Math.abs(N[6] - A[6]) < .02 * A[6] && Math.abs(N[7] - A[7]) + Math.abs(N[8] - A[8]) < .03) return; phCu.k = k; A.set(N);
+  phCu.f.setFromProjectionMatrix(phCu.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const g = [1, .8, .55, .35][view.q], P = phCu.f.planes, F = [0, 1, 2, 3].map(i => [P[i].normal.x, P[i].normal.y, P[i].normal.z, P[i].constant]);
+  for (const o of phP.children) if (o.isInstancedMesh) {
+    const U = o.userData, M = U.M, C = U.C, D = o.instanceMatrix.array, c = o.instanceColor && o.instanceColor.array, n = Math.ceil(U.n * g); let w = 0; const rz = PH.rz || 0;
+    for (let i = 0; i < n; i++) { const j = i * 16, x = M[j + 12], y = M[j + 13], R = U.R[i] + .3; let z = M[j + 14], e = 1; if (rz) { /* 流れた分を、端で小さくしながら前へ回す。背の高いものは馬の通り道に置かない */ z = ((z - rz + 12) % 24 + 24) % 24 - 12; e = Math.min(1, (12 - Math.abs(z)) / 1.5); if (U.R[i] > .8 && Math.abs(x) < 2.4) continue; } let q = 0; for (; q < 4; q++) { const f = F[q]; if (f[0] * x + f[1] * y + f[2] * z + f[3] < -R) break; } if (q < 4) continue; const t = w * 16; for (let b = 0; b < 16; b++) D[t + b] = b < 12 ? M[j + b] * e : M[j + b]; D[t + 14] = z; if (c) { c[w * 3] = C[i * 3]; c[w * 3 + 1] = C[i * 3 + 1]; c[w * 3 + 2] = C[i * 3 + 2]; } w++; }
+    o.count = w; o.visible = w > 0; for (const [a, z] of [[o.instanceMatrix, 16], [o.instanceColor, 3]]) if (a) { a.clearUpdateRanges(); a.addUpdateRange(0, w * z); a.needsUpdate = true; }
+  }
+}
+function phLive() { const S = ST.S, Q = PHS[ST.i], k = S.key[2], sn = phU.uSun.value; phDir.k.set(-k[0], k[1], k[2]).normalize(); phDir.s.set(sn.x, Math.max(sn.y, .22), sn.z).normalize(); key.color.set(Q.key[0]); key.intensity = Q.key[1]; key.shadow.intensity = 1.25; phShadow(phDir.k); rim.color.set(Q.sun[0]); rim.intensity = Q.sun[1] * .7; rim.position.copy(phDir.s).multiplyScalar(6); scene.environmentIntensity = .8; hemi.intensity = fill.intensity = 0; phU.uB.value = clamp(4.6 - CM.d * .35, 1.2, 4); phU.uAz.value = Math.atan2(CM.t.z - cam.position.z, CM.t.x - cam.position.x); phG.position.y = 0; phCull(); }
 /* 重ね描き用の板 */
 let PHT = { s: null, a: null, p: null, k: '' }, phQ = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), phQS = new THREE.Scene(); phQ.frustumCulled = false; phQS.add(phQ);
 const QV = 'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}';
@@ -1688,9 +1705,9 @@ function phCone(d, r, i, n) { const t = phV1.crossVectors(d, Math.abs(d.y) < .9 
 function phSample(i) {
   const [ty, j] = phSeq[i], Q = PHS[ST.i], N = PH.N, P = cam.projectionMatrix.elements, fx = phFx(), vis = fx.map(o => o.visible); fx.forEach(o => { o.visible = false; });
   rim.intensity = 0; key.shadow.intensity = ty ? 1.25 : 2;
-  if (ty === 0) { const s = PH.sky[(j * 37) % PHN]; key.color.copy(s.c); key.intensity = N; scene.environmentIntensity = N / PHN; phShadow(s.d); }
+  if (ty === 0) { const s = PH.sky[(j * 37) % PHN]; key.color.copy(s.c); key.intensity = N; scene.environmentIntensity = N * s.w; phShadow(s.d); }
   else { const q = ty === 1 ? Q.key : Q.sun, n = PHK[ty - 1]; key.color.set(q[0]); key.intensity = q[1] * N / n; scene.environmentIntensity = 0; phShadow(phCone(ty === 1 ? phDir.k : phDir.s, q[2], j, n)); }
-  phU.uB.value = 0;
+  phU.uB.value = 0; PH.sh = 1; /* 影の絵を使い回さない合図 */
   /* レンズ：絞りの円の上へ動かし、狙った距離だけがぴたりと合う */
   const last = i === N - 1, f = CM.d, R = last ? 0 : PH.ap * Math.sqrt(hal(i + 1, 2)), a = TAU * hal(i + 1, 3), dx = R * Math.cos(a), dy = R * Math.sin(a), e = cam.matrixWorld.elements, p0 = cam.position.clone();
   cam.position.add(phV1.set(e[0], e[1], e[2]).multiplyScalar(dx)).add(phV2.set(e[4], e[5], e[6]).multiplyScalar(dy)); P[8] -= P[0] * dx / f; P[9] -= P[5] * dy / f; if (!last) { P[8] += (hal(i + 1, 5) - .5) * 2.4 / PHT.s.width; P[9] += (hal(i + 1, 7) - .5) * 2.4 / PHT.s.height; } cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.updateMatrixWorld();
@@ -1708,11 +1725,18 @@ function phShow(f, k) {
 function phPost() { rpass.enabled = false; comp.render(); rpass.enabled = true; }
 /* 止まったかどうか。止まったら武将の動きも止めて（frozen）現像に入る */
 const phSig = () => { const t = CM.to.t, r = v => Math.round(v * 500); return [G.mode, ST.i, G.B && G.B.root.id, KS && KS.id, KS && KS.userData.saya.visible, heya, CM.what, r(t.x), r(t.y), r(t.z), r(CM.to.az), r(CM.to.el), r(CM.to.d), r(view.tx), r(view.ty), rsKey, G.act ? 1 : 0, PT.size, PH.shot].join(); };
+/* 動きが見どころの疾駆は、止めて仕上げずに、動かし続ける */
+const phMv = () => G.mode !== 'war' && !KS && G.B && G.B.P.gallop;
+/* ほかの構えは、急に固まらないように、ゆっくり静止してから仕上げる（動きの速さ 1→0） */
+const PHW = .5, phEase = () => { if (!PH.on || PH.st) return PH.st ? 0 : 1; const t = Math.min(1, PH.t / PHW); return 1 - t * t * (3 - 2 * t); };
+/* 疾駆の間は、地面と草を後ろへ流す（v＝進んだ距離 m） */
+function phRun(v) { PH.rz = ((PH.rz || 0) + v) % 1200; const m = phG.material; for (const t of new Set([m.map, m.normalMap, m.roughnessMap, m.bumpMap])) if (t) t.offset.y = -(PH.rz * t.repeat.y / 120) % 1; }
+function phKi() { const u = au.o.material.uniforms; u.uG.value = PH.on ? [1.2, 2, 2, 1.8, 1.8, 1.4][ST.i] || 1.5 : 1; u.uCv.value = PH.on ? .85 : 0; }
 const phNear = () => Math.abs(CM.az - CM.to.az) < .0015 && Math.abs(CM.el - CM.to.el) < .0015 && Math.abs(CM.d - CM.to.d) < .004 * CM.d && CM.t.distanceTo(CM.to.t) < .002 * CM.d && Math.abs(view.dx - view.tx) < .6 && Math.abs(view.dy - view.ty) < .6 && (G.mode !== 'toru' || Math.abs(cam.fov - TOR.fov) < .02);
-const phCan = () => PH.on && G.B && !G.act && !PT.size && CM.shake <= 0 && G.mode !== 'boot' && (G.mode !== 'cine' || !!$('nm').textContent);
+const phCan = () => PH.on && G.B && !phMv() && !G.act && !PT.size && CM.shake <= 0 && G.mode !== 'boot' && (G.mode !== 'cine' || !!$('nm').textContent);
 function phTick(dt) {
   const s = phSig(); if (s !== PH.sig) { PH.sig = s; PH.st = 0; PH.n = 0; PH.t = 0; } if (!phCan()) { PH.st = 0; PH.t = 0; return; }
-  if (!PH.st) { if (phNear()) PH.t += dt; else PH.t = 0; if (PH.t > .12) { PH.st = 1; PH.n = 0; PH.f = 0; Object.assign(CM, { az: CM.to.az, el: CM.to.el, d: CM.to.d }); } }
+  if (!PH.st) { if (phNear()) PH.t += dt; else PH.t = 0; if (PH.t > PHW) { PH.st = 1; PH.n = 0; PH.f = 0; Object.assign(CM, { az: CM.to.az, el: CM.to.el, d: CM.to.d }); } }
 }
 const frozen = () => PH.on && PH.st > 0;
 /* 枚数を変える（確認用。-1＝とても少なく） */
@@ -1723,7 +1747,7 @@ function phAll() { phRT(); PH.ap = phAp(); for (let i = 0; i < PH.N; i++) phSamp
 let phJob = 0;
 async function snapP(w, h, f, calmly) {
   if (!PH.on) return snap(w, h, 1, f); const id = ++phJob, B = G.B, stop = () => id !== phJob || G.B !== B || !PH.on; while (PH.busy) { await wait(20); if (stop()) return null; }
-  if (calmly) for (let i = 0; i < 60 && !(frozen() && PH.n >= PH.N); i++) { await wait(50); if (stop()) return null; }
+  if (calmly) for (let i = 0; i < 60 && !phMv() && !(frozen() && PH.n >= PH.N); i++) { await wait(50); if (stop()) return null; }
   PH.busy = 1; const T = { s: null, a: null, p: null, k: '' }, s = view.q > 2 ? .7 : 1, W = Math.round(w * s), H = Math.round(h * s); let out = null;
   const inn = g => { const o = { ...view }, cs = { t: CM.t, az: CM.az, el: CM.el, d: CM.d, to: CM.to, k: CM.k, shake: CM.shake }, asp = cam.aspect, fov = cam.fov, M = PHT, n = PH.n, ap = PH.ap; PHT = T; PH.off_ = H; Object.assign(view, { W: w, H: h, dx: f.dx || 0, dy: f.dy || 0, tx: f.dx || 0, ty: f.dy || 0 }); Object.assign(CM, { t: f.t.clone(), az: f.az, el: f.el, d: f.d, shake: 0 }); CM.to = { t: CM.t, az: CM.az, el: CM.el, d: CM.d }; cam.aspect = w / h; cam.fov = 30; try { camTick(0); cam.updateMatrixWorld(); phLive(); PH.ap = phAp(); g(); } finally { PHT = M; PH.n = n; PH.ap = ap; PH.off_ = 0; Object.assign(view, o); Object.assign(CM, cs); cam.aspect = asp; cam.fov = fov; camTick(0); cam.updateMatrixWorld(); if (PH.on) phLive(); } };
   try {
@@ -1734,13 +1758,27 @@ async function snapP(w, h, f, calmly) {
 }
 const phAp = () => clamp(CM.d * .0062, .004, .03);
 function phDraw() {
-  if (!PH.st) { phLive(); PO.uPh.value = 1; comp.render(); return; }
+  if (!PH.st) { /* 動いている間：影は2コマに1回。画素も少し減らす（止まれば、元の細かさで仕上げる） */
+    const s = renderer.shadowMap, id = G.B && G.B.root.id, sk = calm() && !PH.sh && PH.lr === id && key.shadow.map && ++shN % 2; PH.sh = 0; PH.lr = id; phLive(); PO.uPh.value = 1; if (sk) s.autoUpdate = false; try { PH.ls < 1 ? phSoft(PH.ls) : comp.render(); } finally { s.autoUpdate = true; } return;
+  }
   PO.uPh.value = 1;
-  if (PH.n < PH.N) {
+  /* 重い端末では、描き重ねを1コマおきにして、気や舞うものの動きを滑らかに保つ */
+  PH.did = 0; if (PH.n > 0 && PH.n < PH.N && PH.sm > 26 && (PH.sk ^= 1)) { if (PH.n < PH.N * .3) phShow(0, 1); else { PH.f = Math.min(.92, PH.f + 1 / 30); const e = PH.f; phShow(e * e * (3 - 2 * e), PH.N / PH.n); } return; }
+  if (PH.n < PH.N) { PH.did = 1;
     if (PH.n === 0) { phRT(); PH.ap = phAp(); phLive(); comp.renderTarget2.texture; rpass.renderToScreen = false; phSample0(); }
     phSample(PH.n++); if (PH.n < PH.N * .3) { phShow(0, 1); phLive(); return; }
   }
   PH.f = Math.min(1, PH.f + 1 / 30); const e = PH.n >= PH.N ? PH.f : Math.min(PH.f, .92); phShow(e * e * (3 - 2 * e), PH.N / PH.n);
+}
+/* 小さめに描いて、広げて映す */
+let phM = null; function phSoft(k) {
+  const W = Math.round(renderer.domElement.width * k), H = Math.round(renderer.domElement.height * k); if (!phM || phM.width !== W || phM.height !== H) { if (phM) phM.dispose(); phM = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 }); }
+  const tm = renderer.toneMapping; PH.off_ = H; offset(); renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(phM); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.toneMapping = tm; PH.off_ = 0; offset(); phCopy.uniforms.t.value = phM.texture; phQuad(phCopy, comp.renderTarget2); phPost();
+}
+/* 動いている間の画素の割合。重ければ下げ、余裕が長く続いたら一段だけ戻す */
+const PHLS = [1, .8, .65, .5]; function phPace(ms) {
+  if (!PH.on || PH.st || ms > 200) { PH.pa = 0; PH.pc = 0; return; } PH.pa = (PH.pa || 0) + ms; if (++PH.pc < 14) return; const a = PH.pa / PH.pc; PH.pa = PH.pc = 0;
+  if (a > 23 && PH.li < 3) { if (PH.lu) PH.lx = PH.li + 1; PH.li++; PH.lu = PH.lg = 0; } else if (a < 18 && ++PH.lg > 12 && PH.li > PH.lx) { PH.li--; PH.lu = 1; PH.lg = 0; } PH.ls = PHLS[PH.li];
 }
 /* 止まる直前の絵を控えておき、そこから仕上がりへ、なめらかに移す */
 function phSample0() { const fx = phFx(), vis = fx.map(o => o.visible); fx.forEach(o => { o.visible = false; }); const tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(comp.renderTarget2); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.toneMapping = tm; fx.forEach((o, k) => { o.visible = vis[k]; }); phCopy.uniforms.t.value = comp.renderTarget2.texture; phQuad(phCopy, PHT.p); }
@@ -1748,8 +1786,8 @@ function phSample0() { const fx = phFx(), vis = fx.map(o => o.visible); fx.forEa
 const phP = new THREE.Group(); phP.visible = false; scene.add(phP);
 const phThin = m => { m.defines = { ...(m.defines || {}), PH_THIN: '' }; return m; };
 function phProps(i) {
-  phP.traverse(o => { if (o.geometry) o.geometry.dispose(); }); phP.clear(); const sd = seed; seed = 4711 + i; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = V(0, 1, 0), C = new THREE.Color();
-  const put = (g, m, n, f, sh) => { const o = new THREE.InstancedMesh(g, m, n); for (let k = 0; k < n; k++) { const a = srnd() * TAU, r = f.r(srnd()), s = f.s(srnd()), x = Math.cos(a) * r, z = Math.sin(a) * r; M.compose(V(x, f.y || 0, z), f.q ? f.q(Q) : Q.setFromAxisAngle(Y, srnd() * TAU), V(s, s * (f.h ? f.h(srnd()) : 1), s)); o.setMatrixAt(k, M); if (f.c) o.setColorAt(k, C.set(f.c[Math.floor(srnd() * f.c.length)]).multiplyScalar(.75 + srnd() * .5)); } o.castShadow = !!sh; o.receiveShadow = true; o.frustumCulled = false; o.userData.n = n; phP.add(o); return o; };
+  PH.pn = (PH.pn || 0) + 1;  phP.traverse(o => { if (o.geometry) o.geometry.dispose(); }); phP.clear(); const sd = seed; seed = 4711 + i; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = V(0, 1, 0), C = new THREE.Color();
+  const put = (g, m, n, f, sh) => { const o = new THREE.InstancedMesh(g, m, n); for (let k = 0; k < n; k++) { const a = srnd() * TAU, r = f.r(srnd()), s = f.s(srnd()), x = Math.cos(a) * r, z = Math.sin(a) * r; M.compose(V(x, f.y || 0, z), f.q ? f.q(Q) : Q.setFromAxisAngle(Y, srnd() * TAU), V(s, s * (f.h ? f.h(srnd()) : 1), s)); o.setMatrixAt(k, M); if (f.c) o.setColorAt(k, C.set(f.c[Math.floor(srnd() * f.c.length)]).multiplyScalar(.75 + srnd() * .5)); } o.castShadow = !!sh; o.receiveShadow = true; o.frustumCulled = false; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); g.computeBoundingSphere(); const b = g.boundingSphere, R0 = b.center.length() + b.radius; Object.assign(o.userData, { n, M: o.instanceMatrix.array.slice(), C: o.instanceColor && o.instanceColor.array.slice(), R: Float32Array.from({ length: n }, (_, k) => { const E = o.instanceMatrix.array, j = k * 16, l = i => Math.hypot(E[j + i], E[j + i + 1], E[j + i + 2]); return R0 * Math.max(l(0), l(4), l(8)); }) }); phP.add(o); return o; };
   const blades = (n, h, w, sp, lean) => { const L = []; for (let k = 0; k < n; k++) { const a = srnd() * TAU, r = Math.sqrt(srnd()) * sp, b = a + (srnd() - .5) * 2, H = h * (.45 + srnd() * .75), l = lean * H * (.3 + srnd()), x = Math.cos(a) * r, z = Math.sin(a) * r; L.push({ p: [V(x, -.01, z), V(x + Math.cos(b) * l * .15, H * .45, z + Math.sin(b) * l * .15), V(x + Math.cos(b) * l * .5, H * .85, z + Math.sin(b) * l * .5), V(x + Math.cos(b) * l, H * (.98 - lean * .3 * srnd()), z + Math.sin(b) * l)], w: w * (.6 + srnd() * .7), up: V(Math.sin(b), 0, -Math.cos(b)) }); } return hairGeo(L, 3, 1); };
   const G = { 0: ['#4b4a34', '#5c573a', '#3d432e', '#6a6146'], 1: ['#5d4c2e', '#6f5a34', '#4a4028'], 2: ['#4a5f2c', '#586c34', '#3d5326', '#6d7a40'], 5: ['#4c553c', '#5d6246', '#3f4834'] }[i];
   if (G) { const m = phThin(windy(new THREE.MeshStandardMaterial({ roughness: .62, side: THREE.DoubleSide }), .05, 'hair', 1)), d = { 0: [1500, .24, 11], 1: [420, .17, 10], 2: [2600, .10, 9], 5: [1100, .17, 11] }[i]; put(blades(24, d[1], .0034, .17, .6), m, d[0], { r: u => .25 + Math.pow(u, .62) * d[2], s: u => .6 + u * .9, h: u => .5 + u * u * 1.3, c: G }); }
@@ -2821,12 +2859,14 @@ document.addEventListener('visibilitychange', () => { if (AC) document.hidden ? 
 /* アプリ内のブラウザはメモリが少なく、3Dの描画を止められることがある。画質を下げて一度だけ自動で開き直す（支度は保存ずみ） */
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); let t = 0; try { t = +sessionStorage.getItem('warekoso_lost') || 0; sessionStorage.setItem('warekoso_lost', Date.now()); GQ.q.v = Math.max(1, GQ.q.v); GQ.q.w = Math.max(2, GQ.q.w); keepQ(); if (!(+sessionStorage.getItem('warekoso_lost'))) t = Date.now(); } catch (q) { t = Date.now(); } if (Date.now() - t > 6e4) { const go = () => { if (!document.hidden) location.reload(); }; if (document.hidden) document.addEventListener('visibilitychange', go); else { toast('3Dの表示を立て直しています', 4000); setTimeout(go, 600); } } else toast('3Dの表示が止まりました。ページを開き直してください', 9000); });
 let last = 0, T0 = 0, WT0 = 0; /* WT0＝風の時計。写真を仕上げている間は止める */
-function tick(dt) { T0 += dt; phMgr(); phTick(dt); const fz = frozen(); if (!fz) WT0 += dt; WIND.uTime.value = WT0; const g = G.mode === 'war' || (G.B && G.B.P.gallop && G.B); WIND.uWind.value += ((g ? 2.1 : 1) - WIND.uWind.value) * Math.min(1, dt * 2); if (G.mode === 'war' && W_.on && !W_.photo) { warTick(dt); tickParts(dt, T0, W_.dp === 'intro' && W_.st === 'duel' ? 0 : 8); } else if (G.B) { if (CM.auto && PH.on) CM.to.az = G.mode === 'kore' ? CM.base : -.78 + [0, .34, -.22, .16][Math.floor(T0 / 11) % 4]; else if (CM.auto) CM.to.az = G.mode === 'kore' ? CM.base + Math.sin(T0 * .35) * .3 : -.78 + Math.sin(T0 * .16) * .3; if (!fz && (!G.act || !actTick(dt))) G.B.update(dt); { const m = G.B.mane || (G.B.mane = G.B.h.group.getObjectByName('mane')); if (m) m.visible = !(G.mode === 'edit' && CM.what === 'face' && CM.d < 2.6); /* 顔を選ぶ間は、かぶるたてがみを隠す */ } armyTick(dt); emitAura(KS ? KS.userData : G.B, dt, !KS && G.B.P.gallop ? 2.2 : 0); if (G.B.P.gallop) gTex.forEach(t => { t.offset.y -= dt * 1.1; }); tickParts(dt, T0, G.B.P.gallop ? 3 : 0); } tickAura(dt); tickDust(dt); for (const f of ST.dyn) f(T0); if (ST.S.bolt && Math.random() < dt * .08) { ST.fl = 1; if (G.mode !== 'boot') noise(120, 40, 1.6, .22, .5, .3, 'lowpass'); } if (TN.on) ST.fl = 0; /* 奥義の嵐の間は、舞台の稲光を休む */ if (ST.fl > 0) { ST.fl = Math.max(0, ST.fl - dt * 1.1); const f = Math.sin(Math.PI * Math.sqrt(1 - ST.fl)); /* 稲光は、点滅させず一度だけふわっと明るくする */ rim.intensity = ST.S.rim[1] * (1 + f * .9); hemi.intensity = ST.S.hemi[0] * (1 + f * .4); } camTick(dt); }
+function tick(dt) { T0 += dt; phMgr(); phTick(dt); const fz = frozen(), ez = phEase(); if (!fz) WT0 += dt * ez; WIND.uTime.value = WT0; const g = G.mode === 'war' || (G.B && G.B.P.gallop && G.B); WIND.uWind.value += ((g ? 2.1 : 1) - WIND.uWind.value) * Math.min(1, dt * 2); if (G.mode === 'war' && W_.on && !W_.photo) { warTick(dt); tickParts(dt, T0, W_.dp === 'intro' && W_.st === 'duel' ? 0 : 8); } else if (G.B) { if (CM.auto && PH.on) CM.to.az = G.mode === 'kore' ? CM.base : -.78 + [0, .34, -.22, .16][Math.floor(T0 / 20) % 4]; else if (CM.auto) CM.to.az = G.mode === 'kore' ? CM.base + Math.sin(T0 * .35) * .3 : -.78 + Math.sin(T0 * .16) * .3; if (!fz && (!G.act || !actTick(dt))) G.B.update(dt * ez); { const m = G.B.mane || (G.B.mane = G.B.h.group.getObjectByName('mane')); if (m) m.visible = !(G.mode === 'edit' && CM.what === 'face' && CM.d < 2.6); /* 顔を選ぶ間は、かぶるたてがみを隠す */ } armyTick(dt); emitAura(KS ? KS.userData : G.B, dt, !KS && G.B.P.gallop ? 2.2 : 0); if (G.B.P.gallop && !KS && !fz) { gTex.forEach(t => { t.offset.y -= dt * 1.1; }); if (PH.on) phRun(dt * 6); } tickParts(dt, T0, G.B.P.gallop ? 3 : 0); } tickAura(dt); tickDust(dt); for (const f of ST.dyn) f(T0); if (ST.S.bolt && Math.random() < dt * .08) { ST.fl = 1; if (G.mode !== 'boot') noise(120, 40, 1.6, .22, .5, .3, 'lowpass'); } if (TN.on) ST.fl = 0; /* 奥義の嵐の間は、舞台の稲光を休む */ if (ST.fl > 0) { ST.fl = Math.max(0, ST.fl - dt * 1.1); const f = Math.sin(Math.PI * Math.sqrt(1 - ST.fl)); /* 稲光は、点滅させず一度だけふわっと明るくする */ rim.intensity = ST.S.rim[1] * (1 + f * .9); hemi.intensity = ST.S.hemi[0] * (1 + f * .4); } camTick(dt); }
 /* 重い端末では自動で画質を下げる。段は、眺める画面 v と合戦 w で別々に持つ（合戦の都合で支度の絵を荒らさない）。
    眺める画面は絵を優先し、25コマを切るまで下げない。始まった直後と、ときどきの引っかかりは数えない（アプリ内のブラウザは出だしだけ遅い）。
    下げても速くならなければ元に戻し（省電力で30コマに抑えられているときなど）、余裕が続けば一段ずつ上げ直す */
 const GQ = { q: { v: 0, w: 0 }, no: { v: -1, w: -1 }, good: { v: 0, w: 0 }, a: [], base: 0, off: 0, bad: 0, wait: 150 }, inWar = () => G.mode === 'war' && !W_.photo, kd = () => inWar() ? 'w' : 'v';
-const setQ = q => { GQ.q[kd()] = view.q = q; bloom.enabled = q < (inWar() ? 2 : 3); const s = q < 2 ? 2048 : 1024; if (key.shadow.mapSize.x !== s) { key.shadow.mapSize.set(s, s); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } } renderer.shadowMap.needsUpdate = true; resize(); };
+const setQ = q => { GQ.q[kd()] = view.q = q; bloom.enabled = q < (inWar() ? 2 : 3); shSize(); renderer.shadowMap.needsUpdate = true; resize(); };
+/* 影の細かさ。写真は向きを変えて何枚も重ねるので、1枚は粗くてよい */
+function shSize() { const s = PH.on || view.q > 1 ? 1024 : 2048; if (key.shadow.mapSize.x !== s) { key.shadow.mapSize.set(s, s); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } } }
 const keepQ = () => { try { localStorage.setItem('warekoso_q2', [GQ.q.v, GQ.q.w, Date.now()].join()); } catch (e) {} };
 try { localStorage.removeItem('warekoso_q'); const [v, w, d] = (localStorage.getItem('warekoso_q2') || '').split(',').map(Number), g = q => q > 0 && q < 4 ? q : 0; if (Date.now() - d < 864e5) { GQ.q.w = g(w); setQ(g(v)); } } catch (e) {}
 function gauge(ms) {
@@ -2845,8 +2885,8 @@ function gauge(ms) {
 let shN = 0; const calm = () => G.mode !== 'war' && !G.act && !(G.B && G.B.P.gallop);
 function draw() { if (PH.on) return phDraw(); PO.uPh.value = 0; const s = renderer.shadowMap; if (calm() && ++shN % 2) { s.autoUpdate = false; comp.render(); s.autoUpdate = true; } else comp.render(); }
 let szN = 0; /* 大きさが変わっても知らせが来ないブラウザがあるので、ときどき自分で見る */
-function loop(t) { requestAnimationFrame(loop); if (++szN % 20 === 0 && innerWidth > 0 && innerHeight > 0 && (innerWidth !== view.W || innerHeight !== view.H) && !kbOn) dispatchEvent(new Event('resize')); if (G.mode === 'boot' || document.hidden || (window.T && window.T.hold)) return; const ms = last ? t - last : 16; last = t; if (PH.busy) return; gauge(ms); tick(Math.min(.05, ms / 1000)); draw(); }
-if (/[#&]test/.test(location.hash)) window.T = { G, gauge, GQ, setQ, draw, calm, W_, SV, HOB, TN, PO, ryuAt, RY0, RY1, S0, buAt, tenSet, hideBase, meiCol, meiDyed, meiOf, ownN, CM, cam, scene, view, PRESETS, ITEM, ITEMS, POSES, V, THREE, renderer, fix, encode, decode, stats, epithet, build, frame, show, toEdit, toTitle, toFuda, toru, toruShot, TOR, card, snap, enter, nanori, startWar, tapDuel, ogi, finish, rndCfg, tick, setCfg, setScene, MEI, MID, MK, monomi, wearMei, meiOK, equip, kime, sortie, depart, BG, KT, topMei, has, ogOf, ONA, OGS, KOG, OP, FX, tryOgi, AUC, YURAI, toKore, koShow, chooseWar, has, KS: () => KS, render: () => PH.on ? phDraw() : comp.render(), PH, PHS, HT, htLoad, htHead, snapP, phHi, kachi, PHT, phSet, phAll, phLoad, phMgr, phU, frozen, LV, vtext, drawMon, wait, chooseWar, fonts, cv, warOff, keys, comp, bloom, key, ST, rim, hemi, CC };
+function loop(t) { requestAnimationFrame(loop); if (++szN % 20 === 0 && innerWidth > 0 && innerHeight > 0 && (innerWidth !== view.W || innerHeight !== view.H) && !kbOn) dispatchEvent(new Event('resize')); if (G.mode === 'boot' || document.hidden || (window.T && window.T.hold)) return; /* 眺める画面は60コマまで。写真が仕上がったら、舞うものだけなので30コマで足りる */ const idle = PH.on && !inWar() && frozen() && PH.n >= PH.N && PH.f >= 1; if (last && !inWar() && t - last < (idle ? 30 : 10.5)) return; const ms = last ? t - last : 16; last = t; if (PH.did && ms < 200) PH.sm = (PH.sm || ms) * .7 + ms * .3; if (PH.busy) return; if (!idle) { gauge(ms); phPace(ms); } tick(Math.min(.05, ms / 1000)); draw(); }
+if (/[#&]test/.test(location.hash)) window.T = { G, gauge, GQ, setQ, draw, calm, W_, SV, HOB, TN, PO, ryuAt, RY0, RY1, S0, buAt, tenSet, hideBase, meiCol, meiDyed, meiOf, ownN, CM, cam, scene, view, PRESETS, ITEM, ITEMS, POSES, V, THREE, renderer, fix, encode, decode, stats, epithet, build, frame, show, toEdit, toTitle, toFuda, toru, toruShot, TOR, card, snap, enter, nanori, startWar, tapDuel, ogi, finish, rndCfg, tick, setCfg, setScene, MEI, MID, MK, monomi, wearMei, meiOK, equip, kime, sortie, depart, BG, KT, topMei, has, ogOf, ONA, OGS, KOG, OP, FX, tryOgi, AUC, YURAI, toKore, koShow, chooseWar, has, KS: () => KS, render: () => PH.on ? phDraw() : comp.render(), PH, PHS, HT, htLoad, htHead, snapP, au, phHi, phCull, phPace, phP, kachi, PHT, phSet, phAll, phLoad, phMgr, phU, frozen, LV, vtext, drawMon, wait, chooseWar, fonts, cv, warOff, keys, comp, bloom, key, ST, rim, hemi, CC };
 /* 描く準備を先にまとめて頼む。並行して用意できる端末では、固まる時間が短くなる */
 async function warm() { try { renderer.setRenderTarget(comp.renderTarget2); const p = renderer.compileAsync(scene, cam); renderer.setRenderTarget(null); await Promise.race([p, wait(6000)]); } catch (e) { renderer.setRenderTarget(null); } }
 resize();
