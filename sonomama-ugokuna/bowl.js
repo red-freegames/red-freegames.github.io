@@ -25,7 +25,7 @@
   const ren = new T.WebGLRenderer({ canvas: cv, antialias: true }); ren.outputEncoding = T.sRGBEncoding; ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap;
   const scene = new T.Scene(); scene.background = A.lin('#8fcdec'); const cam = new T.PerspectiveCamera(34, 1, .1, 120);
   scene.add(new T.HemisphereLight(0xf3f8ff, 0x9a7a60, .62)); const sun = new T.DirectionalLight(0xfff0cf, .74); sun.position.set(-3.5, 11, 3.5); sun.target.position.set(0, 0, -2.5); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 24 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(sun, sun.target);
-  let hero, horde, fx, aimL, shotL, hitR, selR, tapR, W = 1, H = 1, fit = {}, low = false;
+  let hero, horde, fx, aimL, shotL, hitR, selR, tapR, W = 1, H = 1, fit = {}, near = {}, low = false;
   const G = { mode: 'load', t: 0, st: B.stage(2), n: 1, hero: { x: 0, z: B.HERO.z }, time: B.LIMIT, shots: [], cmds: [], cur: null, sel: null, drag: null, best: {}, open: 1, dt: 0, stop: 0 };
   try { G.best = JSON.parse(localStorage.getItem('sonomama-bowl8') || '{}'); } catch (e) { }
 
@@ -98,16 +98,25 @@
   const cs = { p: new T.Vector3(), l: new T.Vector3(), fov: 40 };
   const vfov = hd => clamp(2 * Math.atan(Math.tan(hd * PI / 360) / cam.aspect) * 180 / PI, 34, 82);
   function resize() {
-    W = innerWidth; H = innerHeight; ren.setPixelRatio(Math.min(devicePixelRatio || 1, low ? 1.25 : 2)); ren.setSize(W, H, false); cam.aspect = W / H; const LEAN = 1.5, tall = W < H, pitch = tall ? .46 : .34, fov = tall ? 68 : 56, zs = G.st.E.map(e => e.z), z0 = Math.min(-7, ...zs) - .5, z1 = Math.max(...zs) + .4, hz = B.HERO.z, mid = (z0 + hz) / 2; cam.fov = fov; cam.clearViewOffset(); cam.updateProjectionMatrix();
-    // 主人公・群れ全員・いちばん高く飛んだ人（B.TOP）までが、いつも画面に入る距離
-    const top = tall ? 14 : 8, bot = tall ? 128 : 62, X = G.st.rx + .35, pts = [[-.8, 0, hz + .5], [.8, 0, hz + .5], [0, B.TOP + .6, zs.reduce((a, b) => a + b, 0) / zs.length - LEAN]].concat(...[-X, X].map(x => [[x, 0, z1], [x, 1.7, z1], [x, 0, z0], [x, 1.7, z0]])).map(q => new T.Vector3(...q)), v = new T.Vector3(); let lo = 5, hi = 70, r;
+    W = innerWidth; H = innerHeight; ren.setPixelRatio(Math.min(devicePixelRatio || 1, low ? 1.25 : 2)); ren.setSize(W, H, false); cam.aspect = W / H; const tall = W < H, E = G.st.E, hz = B.HERO.z, me = [[-.8, 0, hz + .5], [.8, 0, hz + .5]], zs = E.map(e => e.z);
+    // 狙うとき：主人公と敵全員がちょうど収まるまで寄る。見下ろす角度は、群れのあたりの床の広さ×人の高さがいちばん大きく映るもの（＝指で狙いやすい）を選ぶ。真上に近づけると人が頭だけになるので上限あり
+    const cx = E.reduce((a, e) => a + e.x, 0) / E.length, cz = zs.reduce((a, b) => a + b, 0) / zs.length, P = me.concat([[-2.3, 0, 1], [2.3, 0, 1]], ...E.map(e => [-1, 1].flatMap(s => [[e.x + s * (e.r + .12), 0, e.z], [e.x + s * (e.r + .12), e.big ? 2.3 : 1.5, e.z]]))); let bestA = 0;
+    for (let a = tall ? .54 : .46; a < (tall ? .75 : .6); a += .04) { const f = frame(a, tall ? 60 : 46, tall ? 82 : 50, tall ? 94 : 56, Math.min(...zs), P), s = area(f, cx, cz) * (toS(cx, 0, cz).y - toS(cx, 1.5, cz).y); if (s > bestA) { bestA = s; near = f; } }
+    // 動き出したあと：通りの幅と、いちばん高く飛んだ人（B.TOP）までが収まるまで引く
+    const z0 = Math.min(-7, ...zs) - .5, z1 = Math.max(...zs) + .4, X = G.st.rx + .35; fit = frame(tall ? .46 : .34, tall ? 68 : 56, tall ? 14 : 8, tall ? 128 : 62, z0, me.concat([[0, B.TOP + .6, zs.reduce((a, b) => a + b, 0) / zs.length - 1.5]], ...[-X, X].map(x => [[x, 0, z1], [x, 1.7, z1], [x, 0, z0], [x, 1.7, z0]])));
+  }
+  // その場所の床1m四方が、画面で何ピクセル四方分に映るか
+  function area(f, x, z) { cam.fov = f.fov; cam.position.copy(f.p); cam.lookAt(f.l); cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); const a = toS(x - .5, 0, z), b = toS(x + .5, 0, z), c = toS(x, 0, z - .5), d = toS(x, 0, z + .5); return Math.abs((b.x - a.x) * (d.y - c.y)); }
+  // 点が全部、画面の上下の余白（top・bot）の内側に入る、いちばん近いカメラ
+  function frame(pitch, fov, top, bot, z0, P) {
+    const mid = (z0 + B.HERO.z) / 2, pts = P.map(q => new T.Vector3(...q)), v = new T.Vector3(); let lo = 4, hi = 70, r; cam.fov = fov; cam.clearViewOffset(); cam.updateProjectionMatrix();
     const probe = d => { cam.position.set(0, Math.sin(pitch) * d, mid + Math.cos(pitch) * d); cam.lookAt(0, .5, mid); cam.updateMatrixWorld(); let x = 0, a = 9, b = -9; for (const p of pts) { v.copy(p).project(cam); x = Math.max(x, Math.abs(v.x)); a = Math.min(a, v.y); b = Math.max(b, v.y); if (v.z > 1) x = 9; } return { x, a, b }; };
-    for (let i = 0; i < 24; i++) { const d = (lo + hi) / 2; r = probe(d); if (r.x < 1 && (r.b - r.a) / 2 * H < H - top - bot) hi = d; else lo = d; } r = probe(hi); fit = { p: new T.Vector3(0, Math.sin(pitch) * hi, mid + Math.cos(pitch) * hi), l: new T.Vector3(0, .5, mid), fov, dy: (1 - r.a) / 2 * H - (H - bot) }; // 主人公を画面の下に置き、上は飛んでいく人のために空けておく;
+    for (let i = 0; i < 24; i++) { const d = (lo + hi) / 2; r = probe(d); if (r.x < .97 && (r.b - r.a) / 2 * H < H - top - bot) hi = d; else lo = d; } r = probe(hi); return { p: new T.Vector3(0, Math.sin(pitch) * hi, mid + Math.cos(pitch) * hi), l: new T.Vector3(0, .5, mid), fov, dy: (1 - r.a) / 2 * H - (H - bot) }; // 主人公を画面の下に置く
   }
   function camera(dt, snap) {
     const p = new T.Vector3(), l = new T.Vector3(); let fov = 34, dy = 0, k = 4;
     if (G.mode === 'title') { const a = Math.sin(G.t * .3) * .2; p.set(Math.sin(a) * 7, 2.5, 9.6); l.set(0, 1.5, 0); fov = vfov(44); }
-    else if (G.mode !== 'replay') { p.copy(fit.p); l.copy(fit.l); fov = fit.fov; dy = fit.dy; k = 99; } // 遊んでいる間は、主人公の後ろに固定したまま動かさない
+    else if (G.mode !== 'replay') { const f = G.mode === 'intro' || G.mode === 'plan' || G.mode === 'act' ? near : fit; p.copy(f.p); l.copy(f.l); fov = f.fov; dy = f.dy; k = G.mode === 'intro' && G.at < .1 ? 99 : 6; } // 狙うときは寄り、動き出したら引く。それ以外は動かさない
     else { p.set(.8, 3.4, Math.min(...G.st.E.map(e => e.z)) - 4); l.set(0, .9, 2); fov = vfov(52); k = 99; }
     k = snap ? 1 : 1 - Math.exp(-k * dt); cs.p.lerp(p, k); cs.l.lerp(l, k); cs.fov += (fov - cs.fov) * k; cs.dy = (cs.dy || 0) + (dy - (cs.dy || 0)) * k; G.shake = Math.max(0, (G.shake || 0) - dt * 2.4); const s = calmMotion ? 0 : G.shake * G.shake * .16;
     cam.position.copy(cs.p).add(new T.Vector3((Math.random() - .5) * s, (Math.random() - .5) * s, 0)); cam.lookAt(cs.l); cam.aspect = W / H; cam.fov = Math.min(120, cs.fov + (G.kick || 0)); cam.setViewOffset(W, H, 0, cs.dy, W, H); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
@@ -133,7 +142,7 @@
 
   /* ---- 進行 ---- */
   function mode(m) { G.mode = m; G.at = 0; }
-  const WORD = [null, ['変なのが、10人来た。', '先頭の男をつかんで、奥へスワイプ'], ['45人に増えた。', '先頭を飛ばすと、奥まで崩れる'], ['一人だけ、足が速い。', '近い一人で、遠くの群れを狙い撃て'], ['左右から来た。', '2つの群れ。5秒で何人殴れる？'], ['100人、来た。', '力士は玉でしか倒れない。殴り飛ばすなら2秒かかる'], ['行列ができている。', '5列の長い行列。どこから崩す？'], ['力士が、一人で来た。', '力士を殴れば、特大の玉になる。2秒かかる'], ['大通りが、埋まった。', '3つの群れ、100人。順番を考えろ']];
+  const WORD = [null, ['変なのが、10人来た。', '先頭の男をつかんで、奥へスワイプ'], ['45人に増えた。', '先頭を飛ばすと、奥まで崩れる'], ['一人だけ、足が速い。', '近い一人で、遠くの群れを狙い撃て'], ['左右から来た。', '2つの群れ。5秒で何人殴れる？'], ['100人、来た。', '力士は玉でしか倒れない。殴り飛ばすなら2秒かかる'], ['行列ができている。', '長い行列。どこから崩す？'], ['力士が、一人で来た。', '力士を殴れば、特大の玉になる。2秒かかる'], ['大通りが、埋まった。', '3つの群れ、100人。順番を考えろ']];
   function load(n) { G.n = n; G.st = B.stage(n); newV(); widen(G.st.rx); resize(); }
   function begin(n, skip) {
     snd.init(); load(n); Object.assign(G, { hero: { x: 0, z: B.HERO.z }, time: B.LIMIT, shots: [], cmds: [], cur: null, sel: null, drag: null, sim: null, flee: 0, stopped: false, stop: 0, last: 10, auto: 0 }); shopsReset(); for (const i of ['title', 'res', 'count', 'foot', 'act', 'skip']) show(i, false); hideLines(); show('hud', false); $('go').classList.remove('call'); $('left').textContent = G.st.E.length;
@@ -246,6 +255,6 @@
     load(2); hideLines(); mode('title'); step(0); camera(0, true); show('load', false); picks(); show('title', true);
     let last = performance.now(), slow = 0, cnt = 0; (function loop(n) { requestAnimationFrame(loop); if (G.hold) return; const raw = n - last; G.dt = clamp(raw / 1000, 0, .05); last = n; step(G.dt); render(); if (!low && raw < 200 && cnt++ > 20) { slow = slow * .95 + (raw > 27 ? .05 : 0); if (slow > .6) { low = true; ren.shadowMap.enabled = false; sun.castShadow = false; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); resize(); } } /* 重い端末では影と解像度を落とす */ })(last);
   }
-  window.GAME = { G, B, cam, fit: () => fit, begin, release, punch, toS, step, render, ren, result, frame(n, dt = 1 / 60) { G.dt = dt; for (let i = 0; i < n; i++) { step(dt); camera(dt); } ren.render(scene, cam); } };
+  window.GAME = { G, B, cam, fit: () => fit, near: () => near, area, begin, release, punch, toS, step, render, ren, result, frame(n, dt = 1 / 60) { G.dt = dt; for (let i = 0; i < n; i++) { step(dt); camera(dt); } ren.render(scene, cam); } };
   boot().catch(e => { $('load').textContent = 'この端末では3Dを表示できませんでした'; console.error(e); });
 })();

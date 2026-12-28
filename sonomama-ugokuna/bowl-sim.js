@@ -23,7 +23,7 @@
     // 力士が2人混ざった100人
     () => ({ goal: 90, E: wedge([man(0, -.95, -1.6, 'sumo'), man(1, 1.1, -5.4, 'sumo')], 98, .74, .9) }),
     // 道を端から端まで折り返す、長い行列
-    () => { const E = [], W = 3.5, L = 2 * W, D = 2.5; for (let k = 0; k < 48; k++) { const u = k * .78, q = Math.floor(u / (L + D)), f = u - q * (L + D), s = q % 2 ? -1 : 1; put(E, s * (W - Math.min(f, L)), 2.2 - q * D - Math.max(0, f - L), .06); } return { goal: 42, rx: 4.2, E }; },
+    () => { const E = [], W = 2.95, L = 2 * W, D = 2.5; for (let k = 0; k < 48; k++) { const u = k * .78, q = Math.floor(u / (L + D)), f = u - q * (L + D), s = q % 2 ? -1 : 1; put(E, s * (W - Math.min(f, L)), 2.2 - q * D - Math.max(0, f - L), .06); } return { goal: 42, rx: 3.7, E }; },
     // 力士が一人だけ近い。広い道をふさぐ90人の壁が遠くにいる
     () => { const E = [man(0, 1.6, 1.6, 'sumo')]; for (let r = 0; r < 8; r++) for (let c = 0; c < 11; c++) put(E, (c - 5) * .78 + (r % 2 ? .12 : -.12), -5 - r * .95); return { goal: 80, rx: 4.6, E }; },
     // 大通り。3つの群れと、力士が2人
