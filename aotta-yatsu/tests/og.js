@@ -1,4 +1,4 @@
-// og.jpg（1200×630）を作る：node aotta-yatsu/tests/og.js（日本語の太字フォント Noto Sans JP が要る）。破片や煙は毎回ばらつくので、よい1枚が出るまで何度か回す。ST=秒 で撮る瞬間、H=手の武器の番号、OUT=ファイル で書き出し先を変えられる。作り直したら og:image の ?v= を上げる
+// og.jpg（1200×630）を作る：node aotta-yatsu/tests/og.js（日本語の太字フォント Noto Sans JP が要る）。破片や煙は毎回ばらつくので、よい1枚が出るまで何度か回す。ST=秒 で撮る瞬間、H=武器の番号（0生卵〜6大砲）、OUT=ファイル で書き出し先を変えられる。作り直したら og:image の ?v= を上げる
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1.5 });
@@ -6,8 +6,8 @@ const { chromium } = require('playwright'), path = require('path'), fs = require
   await p.route(/^https?:/, r => r.abort());
   await p.goto('file://' + path.join(__dirname, '../index.html') + '#test'); await p.waitForFunction(() => window.T_);
   const d = await p.evaluate(ST => {
-    const T = T_, G = T.G, W = 1200, H = 630; T.DB.u = T.GBASE[10]; T.DB.hd = 4; T.begin(0); T.startPlay(); G.gift = 1; G.gi = 9; T.step(2);
-    // 車をほどよくボコボコにしてから、手の武器（H=番号）で殴った瞬間を撮る
+    const T = T_, G = T.G, W = 1200, H = 630; T.DB.w = 8; T.begin(0); T.startPlay(); G.gift = 1; G.cd = [1e9, 1e9]; T.step(2);
+    // 車をほどよくボコボコにしてから、武器（H=番号）で攻撃した瞬間を撮る
     for (let n = 0; n < 700 && T.J.hp > T.J.max * .5; n++) { T.tick(1 / 30); if (n % 8 === 0) T.press(600); }
     for (let i = 0; i < 90; i++) T.tick(1 / 30);
     T.J.hp = T.J.max * .5; G.cheer = 1; T.equip(ST[1], 1); T.strike(600, 330); T.CSset({ h: 9, az: Math.PI + .1, el: .27, d: 10, ty: 2.55, tx: -1.5, tz: -1 }); T.step(ST[0], 1 / 60); T.draw(1e-4);
@@ -20,6 +20,6 @@ const { chromium } = require('playwright'), path = require('path'), fs = require
     g.save(); g.translate(372, 128); g.rotate(-.055); for (const [s, y, z] of [['煽った奴が', -34, 124], ['悪い！', 104, 150]]) { T.txt(g, s, 0, y, z, '#fff', '#21141c', .34); T.txt(g, s, 0, y, z, '#fff', '#d8261c', .24); } g.restore();
     g.font = '900 36px "Noto Sans JP",sans-serif'; const s = '煽り運転の車を、ボコボコにして返り討ち。', w = g.measureText(s).width; g.fillStyle = '#21141c'; g.beginPath(); g.roundRect(22, 548, w + 44, 62, 14); g.fill(); g.fillStyle = '#ffe14a'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(s, 44, 580);
     return k.toDataURL('image/jpeg', .9);
-  }, [+process.env.ST || .1, +process.env.H || 5]);
+  }, [+process.env.ST || .1, +process.env.H || 1]);
   fs.writeFileSync(process.env.OUT || path.join(__dirname, '../og.jpg'), Buffer.from(d.split(',')[1], 'base64')); await b.close();
 })();
