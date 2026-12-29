@@ -1,4 +1,4 @@
-// 文字・ことば・地図・教科書：NODE_PATH に lib.js のものと @expo-google-fonts/noto-music・world-atlas・jpn-atlas・topojson-client が要る。node tools/know.js
+// 文字・ことば・地図・教科書：NODE_PATH に lib.js のものと @expo-google-fonts/noto-music・world-atlas・topojson-client が要る。node tools/know.js
 const{fs,path,items,W,H,F,T,R,C,D,add,mx,my,tf}=require('./lib.js'),ot=require('opentype.js'),topo=require('topojson-client');
 const INK='#14201f',pc=(x0,y0,x1,y1,w,h,p=8)=>[(x0-p)/w*100,(y0-p)/h*100,(x1-x0+2*p)/w*100,(y1-y0+2*p)/h*100].map(v=>+v.toFixed(1));
 
@@ -69,12 +69,13 @@ const SEA='#a9d3ea',LAND='#f3e6bd',ED='#7d8f7a';
 const proj=(rs,box,geo)=>{const m=p=>geo?[p[0]*Math.cos(geo*Math.PI/180),-p[1]]:p;const q=rs.map(r=>r.map(m)),X=q.flat().map(p=>p[0]),Y=q.flat().map(p=>p[1]),x0=X.reduce((a,b)=>Math.min(a,b)),x1=X.reduce((a,b)=>Math.max(a,b)),y0=Y.reduce((a,b)=>Math.min(a,b)),y1=Y.reduce((a,b)=>Math.max(a,b)),k=Math.min((box[2]-box[0])/(x1-x0),(box[3]-box[1])/(y1-y0)),ox=(box[0]+box[2])/2-(x0+x1)/2*k,oy=(box[1]+box[3])/2-(y0+y1)/2*k;return p=>{const a=m(p);return[a[0]*k+ox,a[1]*k+oy]}};
 const thin=(r,e)=>{const o=[r[0]];for(const p of r)if(Math.hypot(p[0]-o[o.length-1][0],p[1]-o[o.length-1][1])>e)o.push(p);return o},dd=(rs,e=1)=>rs.map(r=>thin(r,e)).filter(r=>r.length>3).map(r=>'M'+r.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')+'z').join('');
 const area=r=>Math.abs(r.reduce((s,p,i)=>{const q=r[(i+1)%r.length];return s+p[0]*q[1]-q[0]*p[1]},0))/2,rings=g=>(g.type==='Polygon'?[g.coordinates]:g.coordinates).map(p=>p[0]),land=(rs,e)=>`<path d="${dd(rs,e)}" fill="${LAND}" stroke="${ED}" stroke-width="1.6" stroke-linejoin="round"/>`,bb=rs=>{const X=rs.flat().map(p=>p[0]),Y=rs.flat().map(p=>p[1]);return[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)]};
-const JT=require('jpn-atlas/japan/japan.json'),PF={};JT.objects.prefectures.geometries.forEach(g=>PF[g.id]=rings(topo.feature(JT,g).geometry));
+/* 都道府県の形：tools/pref.py で Natural Earth から取り出したもの。緯度36度で、縦横の比を合わせる */
+const PF=Object.fromEntries(Object.entries(require('./pref.json')).map(([k,l])=>[k,l.map(r=>r.map(p=>[p[0]*.809,-p[1]]))]));
 const main=(id,r=.02)=>{const l=PF[id],m=Math.max(...l.map(area));return l.filter(x=>area(x)>m*r)};
 /* 県の名前を入れた地図。L=[[番号,名前,x補正,y補正]]、sw=[[a,b]] 名前を入れかえる組 */
 const pref=(id,n,lv,L,fakes,t,o={})=>{const all=L.flatMap(l=>main(l[0],o.r)),w0=o.w||W,h0=o.h||H,P=proj(all,[20,20,w0-20,h0-20]),f0=o.sz||24;const dr=sw=>{const nm=Object.fromEntries(L.map(l=>[l[1],l[1]]));if(sw){nm[sw[0]]=sw[1];nm[sw[1]]=sw[0]}const z=[];let a='',b='';for(const[i,s,dx=0,dy=0]of L){const rs=main(i,o.r).map(r=>r.map(P));a+=land(rs,1.2);const B=bb([rs.sort((p,q)=>area(q)-area(p))[0]]),x=(B[0]+B[2])/2+dx,y=(B[1]+B[3])/2+dy;const w=f0*nm[s].length;b+=`<rect x="${x-w/2-5}" y="${y-f0*.68}" width="${w+10}" height="${f0*1.36}" rx="4" fill="#fff" fill-opacity=".86"/>`+T(nm[s],x,y,f0);if(sw&&sw.includes(s))z.push(pc(x-w/2,y-f0/2,x+w/2,y+f0/2,w0,h0,8))}return[a+b,z]};
   add('map',id,n,lv,dr()[0],fakes.map(([a,b,l])=>{const[v,z]=dr([a,b]);return[`「${a}」と「${b}」の場所が逆です。`,v,l,z]}),t,{bg:SEA,w:o.w,h:o.h})};
-{const P0=PF['01'].sort((a,b)=>area(b)-area(a)).slice(0,1),P=proj(P0,[40,30,460,370]),h=land(P0.map(r=>r.map(P)),1.2);
+{const P0=PF['01'].sort((a,b)=>area(b)-area(a)).slice(0,1).map(r=>r.map(p=>[p[0]*.9,p[1]])),P=proj(P0,[40,30,460,370]),h=land(P0.map(r=>r.map(P)),1.2);
 add('map','hokkaido','北海道の形',1,h,[['左右が逆です。本当は、細長い半島（渡島半島）が左下にあります。',mx(h),1],['上下が逆です。本当は、いちばん上が宗谷岬です。',my(h),1]],'左下にのびるのが、函館のある渡島半島。大きさは、九州のおよそ2倍です。',{bg:SEA,by:'大きい島だけ'})}
 pref('shikoku','四国4県の、場所',2,[['36','徳島'],['37','香川',0,4],['38','愛媛',14,-6],['39','高知',-52,6]],[['徳島','高知',2],['香川','愛媛',2]],'右上が香川、右が徳島、左が愛媛、下が高知。うどん、阿波おどり、みかん、かつおの順です。',{r:.05});
 pref('kyushu','九州7県の、場所',2,[['40','福岡'],['41','佐賀',0,2],['42','長崎',-6,14],['43','熊本'],['44','大分'],['45','宮崎'],['46','鹿児島',-10,-6]],[['大分','宮崎',2],['佐賀','長崎',1]],'右がわは、上から大分、宮崎。「おんせん県」のほうが上です。',{r:.25,sz:23,w:420,h:480});

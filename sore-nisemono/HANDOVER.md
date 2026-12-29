@@ -23,7 +23,7 @@
 ## 著作権と商標
 - 名画：作者の死後70年以上たった、著作権の切れた絵だけ。画像はウィキメディア・コモンズとメトロポリタン美術館のもの
 - 教科書の肖像（ザビエル）と鳥獣戯画も同じ。「ことば」は、作者の死後70年以上たった文学・俳句・唱歌と、ことわざ・四字熟語だけ
-- 都道府県の地図：国土地理院「地球地図日本」を加工（出どころの表示が必要。「絵や文の出どころ」に書いてある）。世界はNatural Earth
+- 地図：世界も都道府県も Natural Earth（パブリックドメイン）。**国土地理院の「地球地図日本」（npm の jpn-atlas など）は使わない。** 少しの利用や非営利のほかは申請が要ると、データの中に書いてある。広告つきのサイトなので避けた
 - 生きもの・漢字・理科の図：自分で描いたもの
 - 標識・国旗・身のまわりのもの：自分で描いたもの、または著作権のない図
 - ロゴ：文字や単純な図形だけのもの。CC0 で配られているデータを使用。**絵として凝ったロゴ（リンゴ、人魚、鳥、動物など）とキャラクターは入れない**
@@ -43,7 +43,7 @@
 python3 -I tools/paint.py <もとの絵のフォルダ> [id]        # opencv-contrib-python-headless が必要
 NODE_PATH=<node_modules> node tools/logos.js               # gilbarbara/logos と simple-icons のデータが必要
 NODE_PATH=<node_modules> node tools/life.js <ウィキメディアのSVGのフォルダ>
-NODE_PATH=<node_modules> node tools/know.js                # opentype.js・@expo-google-fonts/noto-sans-jp・noto-serif-jp・noto-music・world-atlas・jpn-atlas・topojson-client が必要
+NODE_PATH=<node_modules> node tools/know.js                # opentype.js・@expo-google-fonts/noto-sans-jp・noto-serif-jp・noto-music・world-atlas・topojson-client が必要
 NODE_PATH=<node_modules> node tools/bio.js
 node tools/build.js                                        # data.js を書き出し、使っていない画像を img/ から消す
 ```
