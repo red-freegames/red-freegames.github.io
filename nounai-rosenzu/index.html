@@ -149,7 +149,7 @@ table{width:100%;border-collapse:collapse;margin:14px 0 6px;font-size:14px}td{pa
 'use strict';
 const $=i=>document.getElementById(i),E=Engine(DATA),{N,L,G,P,kinds}=DATA,NL=E.NL,el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
 const track=(n,p)=>{try{if(window.gtag)gtag('event',n,p||{})}catch(e){}};
-const CAP=2400,LIM=300,OKD=60,SITE='https://red-freegames.github.io/nounai-rosenzu/'; // 秒。CAP：降参したときの差と、1区間の上限。LIM：回答の時間切れ。OKD：この差までは正解（時刻表が1分きざみのため）
+const CAP=2400,LIM=300,OKD=60,SITE='https://red-freegames.github.io/nounai-rosenzu/'; // 秒。CAP：降参したときの差と、1区間の上限。LIM：回答時間の上限（時計が止まるだけで、問題は終わらない）。OKD：この差までは正解（時刻表が1分きざみのため）
 /* ---- 保存 ---- */
 let sv={};try{sv=JSON.parse(localStorage.getItem('nounai-rosenzu-2')||'{}')}catch(e){}sv.day=sv.day||{};const save=()=>{try{localStorage.setItem('nounai-rosenzu-2',JSON.stringify(sv))}catch(e){}};
 /* ---- 日付（日本時間）と問題 ---- */
@@ -243,7 +243,7 @@ function stops(l){S.line=l;const p=$('pan'),m=E.legs[l].get(S.cur),t=S.q[1];p.in
  for(const[al,a]of DATA.T[l].t){const f=a.filter(k=>ok(k,al));if(f.length){w.append(el('h4','','直通　'+L[al].n));f.forEach(k=>cell(k,al))}}p.append(w);
  p.append(el('p','note',(L[l].k==='JK'?'平日の昼は快速運転なので、日暮里・御徒町・有楽町・新橋などには止まりません。<br>':'')+'乗り換えできる駅だけを出しています。黒い点は、近くの駅へ歩ける駅。'))}
 function ride(l,k){S.legs.push({from:S.cur,to:k,line:l,pa:S.arr});S.cur=k;S.arr=l===NL?NL:E.arrL(l,k);S.line=null;if(k===S.q[1])return done();view();lines()}
-const think=()=>(Date.now()-S.t0)/1000;
+const think=()=>Math.min(LIM,(Date.now()-S.t0)/1000);
 // df＝この区間の記録（移動の差 mv＋回答時間 th）
 function done(giveup){const[s,t]=S.q,bp=E.cost(E.path(E.from(s),t)),bs=bp.sum*10,th=Math.max(0,Math.min(LIM,Math.round(think()*10)/10)),my=giveup?null:E.cost(S.legs),gap=my?Math.max(0,my.sum*10-bs):CAP,mv=gap<=OKD?0:Math.min(gap,CAP),df=Math.min(CAP,mv+th);
  S.line=null;const o={s,t,df,mv,th,my:my?my.sum*10:0,bs};R.log.push(o);if(R.kind==='day'){sv.day[R.d]={log:R.log};save()}
@@ -295,11 +295,11 @@ document.addEventListener('click',e=>{if(e.target.closest('.fx'))track('x_follow
 $('bD').onclick=()=>begin('day');$('bF').onclick=()=>begin('free');$('bR').onclick=()=>rankDlg(rankOn.day?'day':'week');
 function dlg(h){const b=$('dlg').firstElementChild;const old=$('rk');if(old&&!b.contains(old))old.removeAttribute('id');b.innerHTML=h;$('dlg').hidden=false;return b}
 function ask(t,s,y,f){dlg('<h3>'+t+'</h3><p>'+s+'</p><button class="btn p" id="dY">'+y+'</button><button class="btn" id="dN">つづける</button>');$('dN').onclick=()=>$('dlg').hidden=true;$('dY').onclick=()=>{$('dlg').hidden=true;f()}}
-$('quit').onclick=()=>{if(mode==='play'&&R.kind==='day')ask('HOMEにもどりますか？','この区間の回答時間は、もどっても止まりません。','もどる',title);else if(mode==='play')ask('HOMEにもどりますか？','ここまでの記録は残りません。','もどる',title);else title()};
+$('quit').onclick=()=>{if(mode==='play'&&R.kind==='day')ask('HOMEにもどりますか？','この問題は、つぎに来たときに続けられます。回答時間は、もどっているあいだも進みます（5分まで）。','もどる',title);else if(mode==='play')ask('HOMEにもどりますか？','ここまでの記録は残りません。','もどる',title);else title()};
 /* ---- 動かす ---- */
 let lt=0,lastC='';function loop(t){const dt=Math.min(.05,(t-lt)/1000||0);lt=t;if(size()&&fitK.length){fit(fitK,true);if(S.q)fitOd()}
  const e=1-Math.exp(-dt*7);V.x+=(V.tx-V.x)*e;V.y+=(V.ty-V.y)*e;V.z+=(V.tz-V.z)*e;
- if(mode==='play'){const s=think();const c=sc(s);if(c!==lastC)$('clk').textContent=lastC=c;if(s>=LIM){$('dlg').hidden=true;done(true)}}
+ if(mode==='play'){const s=think();const c=sc(s);if(c!==lastC)$('clk').textContent=lastC=c}
  if(mode==='race'){race.t+=dt*race.sp;$('clk').textContent=hms(Math.min(race.t,race.end));if(!race.bd&&race.t>=race.b.end){race.bd=true;snd.best()}if(race.t>=race.end)raceEnd()}
  if($('fin').hidden)draw(dt);requestAnimationFrame(loop)}
 title();requestAnimationFrame(loop);
