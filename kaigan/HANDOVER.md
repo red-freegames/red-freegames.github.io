@@ -1,6 +1,6 @@
 # 『開眼』引き継ぎ資料（Claude Code 向け）
 
-最終更新: 2026-12-28
+最終更新: 2026-12-29
 
 ## 1. 状態
 - URL（main に入ると表示される）: https://red-freegames.github.io/kaigan/
@@ -18,7 +18,7 @@ kaigan/
 ## 2.5 英語版・韓国語版（`en/` `ko/`）
 - **`en/index.html` `ko/index.html` は直接なおさない。** `i18n/build.js` が、日本語版 `index.html` の中の文字を対訳に置きかえて書き出す。判定・演出のコードは3言語で同じ
 - 日本語版を直したら必ず：`npm i acorn acorn-walk`（好きな場所に）→ `NODE_PATH=<その node_modules> node i18n/build.js`。訳のない日本語があれば、行番号つきで一覧が出て終了コード1になる
-- 訳の置き場：`ui.json`（画面・演出 `{日本語:[英,韓]}`）、`abilities.json`（能力）、`html.txt`（HTML の文字）、`build.js` の `T`（色・冠名・系統など短い語）と `patches`（1か所だけ書きかえる所）、`en.css` `ko.css`（見た目の調整）、`ja.json`（日本語の能力の控え。能力を足したら `__kg.AB` から作りなおす）、`keep.json`（日本語のままでよい文字列）
+- 訳の置き場：`ui.json`（画面・演出 `{日本語:[英,韓]}`）、`abilities.json`（能力）、`html.txt`（HTML の文字）、`build.js` の `T`（色・冠名・系統など短い語）と `patches`（1か所だけ書きかえる所）、`en.css` `ko.css`（見た目の調整）、`ja.json`（日本語の能力の控え。能力を足したら `node build.js --ja` で作りなおす。playwright がいる）、`keep.json`（日本語のままでよい文字列）
 - 差しこみ：`{0}`、`{^0}`＝先頭を大文字、`{_0}`＝小文字、`{0:을}`＝韓国語の助詞を自動で選ぶ
 - 能力名は直訳ではなく、その言語でかっこよい名前。名前の重複は0。元ネタの作品名・公式の技名は使わない。印の漢字一文字と、名前の上に小さく出る元の漢字名は残す
 - 言語の切りかえ：タイトル左上のリンク。選ぶと `localStorage 'kaigan-lang'` に残る。日本語ページだけ、端末の言語が日本語でない人を `en/` か `ko/` へ自動で移す（ボットと file:// は移さない）。記録（図鑑など）は同じ場所に保存されるので、言語を変えても引きつがれる
@@ -77,6 +77,11 @@ kaigan/
 
 - `TABLE` の決まり：同じ紋様の行にも、同じ色の列にも、**同じ演出（fx）を二度使わない**。名前も重複させない。`tests/combi.js` が確かめる
 - 能力を書きかえるとき: `TABLE` の1行（名|よみ|演出|言葉|説明）。技名はオリジナルにする（既存作品の名前を使わない）
+
+### ぐるぐるまゆ・ギザギザの帯の見分け（2026-12-29 直し）
+- `curlEnd`（face）：線の**端だけ**が小さく巻き、残りがなめらかな一本のときだけ `me.guru`。前は曲がった角度の合計だけを見ていて、短い線を往復してまゆをぬると 98% が「巻き」、55% が渦眉眼になっていた
+- `me.zig`：行ったり来たりの線や、すき間のないぬりつぶしは数えない
+- 確認：`node tests/guru.js`（15種の描き方。`HTML=古い版.html` で前とくらべられる）
 
 ## 5. 演出
 - `drawBattle(ctx,w,h,t,結果,絵)` 1人称の戦闘（7〜10秒）。敵が迫る→時が止まる→能力を放つ→命中の止め絵→（奥義は三連撃）→とどめ。これも時刻だけで絵が決まる。`plan(結果)` が場面わりの時刻、`HITS` が演出ごとの［命中する p、とどめの種類 blow/burst/run/hold、とどめへ移る p］、`battleCues` と ui.js の `BS` が音と文字。`FX` を足したら `HITS` にも足す（tests/battle.js が確かめる）
@@ -198,6 +203,13 @@ node og.js
 
 - 千筆（h-senpitsu）は、線だけを数えて300本より多く（塗りつぶし・消しゴムは数えない）。100だと、描きこむ人がほぼ必ず届いた。
 - 氷炎（h-hyouen）は一度きり、ほかの紋様がない絵だけ。虹氷（童磨）は、輪なら五色。前は四色の輪まで拾って、機械の測定でいちばん多かった（2.1%）。
+
+## ブルーロック（16＋オッドアイ1）
+- MELD の「ブルーロック」の節（前髪の線がギザギザの帯にも見えるので、漫画家より前）：fukan メタ・ビジョン（青か水色＋輪3重以上、または輪＋十字、または輪2重＋黒か青の前髪。白い輪は青守のまま。ひびは死線のまま）／houyou 蜂楽／taisai 凪／banki 玲王／sekihyou 千切／shiou 馬狼（眼の形が ikari。ほかの形なら鬼祖）／hekikai 凛／shihou 冴／bakushuu 士道／seibara カイザー（毛先の青か、目もとの赤。なければ騎士王）／masou ネス／karasume 烏／hyoushi 氷織／gokuten ノア／kinshi ロレンツォ／riko 絵心。愛空は `x-hebikabe`（緑＋紫）
+- 紫の前髪＋紫の瞳は、しのぶ（蝶毒）から玲王（万器）に移した。しのぶは黒い前髪だけ
+- `M.tip`：黒髪の毛先の黄色、金髪の毛先の青・水色も見る
+- 演出（fx4.js、系統「蹴技」）：fukan kaibutsu pitatto akahyou shiou aobara bakushuu magekyuu。部品は skBall skField skShot skLeg skRose
+- 能力を足したら：`node i18n/build.js --ja`（ja.json を作りなおす）→ abilities.json と ui.json に訳 → `node i18n/build.js` → 3言語の cards.js
 
 ## 原神（10＋オッドアイ1）
 - MELD の「原神」の節：meichou 胡桃／kusagami ナヒーダ／iwagami 鍾離／yasha 魈／raijin 雷電将軍（紫髪＋ほくろ。ほくろが無ければ、しのぶ）／suirou タルタリヤ／meshitsukai アルレッキーノ／tousei ガイア／kazegami ウェンティ／negaiishi 神の目。フリーナは `x-kageki`（水色＋青）。
