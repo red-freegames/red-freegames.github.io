@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>脳内路線図｜東京23区の電車、最速ルートを瞬時に答える乗り換えゲーム｜RED FREE GAMES</title>
+<meta name="description" content="東京23区の2つの駅が出たら、いちばん早く着く行き方を頭の中の路線図だけで答える乗り換えゲーム。所要時間は平日昼のダイヤから計算、直通運転も徒歩乗り換えもあり。考えているあいだも時計は進む。全国同じ問題の「今日の5区間」で、最速の電車と競走。登録・インストール不要。">
+<meta property="og:title" content="脳内路線図">
+<meta property="og:description" content="23区の2つの駅が出たら、最速の行き方を瞬時に答えろ。考えているあいだも、時計は進む。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://red-freegames.github.io/nounai-rosenzu/">
+<meta property="og:site_name" content="RED FREE GAMES">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:image" content="https://red-freegames.github.io/nounai-rosenzu/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://red-freegames.github.io/nounai-rosenzu/og.jpg">
+<link rel="canonical" href="https://red-freegames.github.io/nounai-rosenzu/">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15171a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#15171a;--dim:#5b6068;--line:#d5d8dc;--paper:#fff;--map:#eef0ec;--led:#ffa21a;--grn:#0b7d4b;--red:#d0251c;--b:"BIZ UDPGothic","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;--d:"DotGothic16","BIZ UDPGothic",monospace}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--ink);font:400 15px/1.55 var(--b);overscroll-behavior:none;word-break:auto-phrase;text-wrap:pretty}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer;touch-action:manipulation}a{color:inherit}
+:focus{outline:none}:focus-visible{outline:3px solid #1b74d1;outline-offset:2px}
+b,h1,h2,h3{font-weight:700}
+#app{position:fixed;inset:0;display:grid;grid-template:auto minmax(150px,1fr) auto/100%;grid-template-areas:"hud" "map" "pan"}
+body.title #hud,body.title #pan{display:none}body.title #app{display:block}body.title #mapw{height:100%}
+/* 発車標 */
+#hud{grid-area:hud;background:#15171a;color:var(--led);font-family:var(--d);padding:max(6px,env(safe-area-inset-top)) 10px 7px;z-index:2}
+#hud .r1{display:flex;align-items:center;gap:8px;color:#cfd3d8;font-size:14px}
+#hud .r1 button{min-width:44px;height:36px;padding:0 10px;border:1px solid #4a4f57;border-radius:6px;font-family:var(--b);font-size:12px;color:#e8eaed}
+#no{flex:1;text-align:center;white-space:nowrap}
+#clk{font-size:30px;line-height:1.1;color:#5fe08a;font-variant-numeric:tabular-nums;letter-spacing:.02em;white-space:nowrap}
+#od{display:flex;align-items:baseline;justify-content:center;gap:10px;font-size:clamp(20px,6.6vw,34px);line-height:1.25;margin-top:4px;white-space:nowrap}
+#od i{font-style:normal;color:#7d838c;font-size:.7em}#od b{font-weight:400}#od b+i+b{color:#ff6a4d}
+#mapw{grid-area:map;position:relative;background:var(--map);overflow:hidden}#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#skip{position:absolute;inset:0;width:100%;height:100%}#skip span{position:absolute;right:10px;bottom:10px;background:#15171acc;color:#fff;border-radius:6px;padding:6px 12px;font-size:13px}
+/* 操作パネル */
+#pan{grid-area:pan;background:var(--paper);max-height:58dvh;overflow-y:auto;padding:10px 10px max(10px,env(safe-area-inset-bottom));box-shadow:0 -1px 0 #0002;z-index:1}
+.sgn{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.sgn p{flex:1;line-height:1.3}.sgn small{display:block;font-size:12px;color:var(--dim)}.sgn b{font-size:19px}
+.sgn button{flex:none;height:42px;padding:0 12px;border:1.5px solid var(--ink);border-radius:8px;font-weight:700;font-size:13px}.sgn button:disabled{opacity:.3}
+.sgn button.gv{border-color:var(--line);color:var(--dim);font-weight:400}
+.ls{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:6px}
+.ln{display:flex;align-items:center;gap:8px;min-height:46px;padding:4px 8px;border:1.5px solid var(--line);border-radius:8px;text-align:left;font-weight:700;font-size:14px;line-height:1.2;background:#fff}
+.ln small{display:block;font-weight:400;font-size:11px;color:var(--dim)}
+.ln:active,.st button:active{background:#e6ecf2}
+.sy{flex:none;width:30px;height:30px;border-radius:50%;border:5px solid var(--c);display:grid;place-items:center;font:700 11px/1 Arial,sans-serif;color:var(--ink);background:#fff}
+.sy.w{border:0;background:var(--ink);color:#fff}
+.lh{display:flex;align-items:center;gap:8px;border-left:0;margin-bottom:8px;padding:5px 8px;border-radius:8px;color:#fff;background:var(--c);font-weight:700}
+.lh span{flex:1;text-shadow:0 1px 2px #0006}.lh button{height:38px;padding:0 12px;background:#fff;color:var(--ink);border-radius:6px;font-size:13px;font-weight:700}
+.goal{display:block;width:100%;min-height:50px;margin-bottom:8px;border-radius:8px;background:var(--red);color:#fff;font-weight:700;font-size:18px}
+.st{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:5px}
+.st h4{grid-column:1/-1;font-size:12px;font-weight:700;color:var(--dim);margin-top:4px}
+.st button,.st .now{min-height:46px;padding:3px 5px;border:1.5px solid var(--line);border-radius:8px;font-weight:700;font-size:13.5px;line-height:1.2;background:#fff}
+.st .now{display:grid;place-items:center;background:var(--ink);color:#fff;border-color:var(--ink);font-size:12px}
+.ds{display:flex;justify-content:center;flex-wrap:wrap;gap:3px;margin-top:4px}.ds i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+/* 結果 */
+.vd{text-align:center;margin-bottom:6px}.vd b{display:block;font-size:28px;line-height:1.25}.vd.g b{color:var(--grn)}.vd.r b{color:var(--red)}
+.bar{display:grid;grid-template-columns:44px 1fr 62px;gap:6px;align-items:center;margin:5px 0;font-size:12px}.bar b:last-child{text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+.bar div{display:flex;height:20px;background:#eceef0;border-radius:4px;overflow:hidden}.bar i{height:100%;background:var(--c)}.bar i.x{background:#fff;box-shadow:inset 0 0 0 1px #aab0b7}.bar i.k{background:repeating-linear-gradient(45deg,#8a9099 0 4px,#a9aeb5 4px 8px)}.bar i.w{background:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.rt h3{font-size:13px;margin-bottom:4px;padding-bottom:3px;border-bottom:2px solid var(--ink)}
+.rt li{list-style:none;position:relative;padding-left:14px;font-size:13px;line-height:1.35}
+.rt li.s{font-weight:700;display:flex;gap:6px;justify-content:space-between}.rt li.s:before{content:"";position:absolute;left:0;top:4px;width:9px;height:9px;border-radius:50%;background:#fff;border:2px solid var(--ink);z-index:1}
+.rt li.s time{font-weight:400;color:var(--dim);font-variant-numeric:tabular-nums}
+.rt li.l{padding:4px 0 6px 14px;font-size:12px;color:#33373d}.rt li.l:before{content:"";position:absolute;left:3px;top:-6px;bottom:-5px;width:5px;background:var(--c)}
+.rt li.l small{display:block;color:var(--dim)}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;margin-top:8px;padding:6px 14px;border:2px solid var(--ink);border-radius:10px;font-weight:700;font-size:16px;line-height:1.3;text-align:center;text-decoration:none;background:#fff}
+.btn small{display:block;font-weight:400;font-size:12px}.btn.p{background:var(--grn);border-color:var(--grn);color:#fff}.btn.x{background:#000;color:#fff}.btn:active{transform:translateY(1px)}.btn:disabled{opacity:.5}
+/* 題名・まとめ */
+.sheet{position:fixed;inset:0;overflow-y:auto;z-index:5}
+#title .pg{min-height:100dvh;display:flex;flex-direction:column;justify-content:space-between;gap:16px;padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));max-width:560px;margin:auto}
+.tb{display:flex;justify-content:space-between;font-size:13px}.tb a,.tb button{background:#fff;border:1.5px solid var(--ink);border-radius:8px;min-height:44px;min-width:44px;display:grid;place-items:center;padding:0 12px;text-decoration:none;font-weight:700}
+.eki{background:#fff;border:2px solid var(--ink);box-shadow:0 8px 0 #15171a22;text-align:center;padding:14px 0 0}
+.eki h1{white-space:nowrap;font-size:clamp(38px,12vw,64px);line-height:1.15;letter-spacing:.08em;text-indent:.08em}.eki .kn{font-weight:700;letter-spacing:.35em;text-indent:.35em}.eki .en{font:400 14px/1.4 Arial,sans-serif;margin-bottom:8px}
+.eki .bd{height:26px;background:var(--grn);position:relative}.eki .bd:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:26px;margin-left:-13px;background:#ff8a00}
+.eki .nx{display:flex;justify-content:space-between;padding:6px 14px 8px;font-weight:700}
+.crd{background:#fffffff2;border-radius:14px;padding:14px;box-shadow:0 1px 0 #0003}
+.crd ol{padding-left:1.4em;font-size:14px}.crd li{margin-bottom:3px}
+.crd .rec{font-size:13px;color:var(--dim);text-align:center;margin-top:8px}
+#fin{background:#f3f4f2}#fin .pg{max-width:560px;margin:auto;padding:max(20px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));min-height:100dvh;background:#fff}
+#fin h2{font-size:15px;text-align:center}.big{text-align:center;font-size:clamp(34px,11vw,52px);font-weight:700;line-height:1.2}.ttl{text-align:center;font-size:22px;font-weight:700;margin:4px 0}.sub{text-align:center;color:var(--dim);font-size:13px}
+table{width:100%;border-collapse:collapse;margin:14px 0 6px;font-size:14px}td{padding:8px 4px;border-top:1px solid var(--line);line-height:1.35}td:last-child{text-align:right;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}td:first-child{width:26px}
+.mk{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:-2px;background:var(--c)}
+.nm{display:flex;gap:8px;margin-top:8px}.nm input{flex:1;min-height:50px;border:2px solid var(--ink);border-radius:10px;padding:0 12px;font-size:16px}.nm button{flex:none;width:auto;margin:0}
+#rk ol{list-style:none;margin-top:8px}#rk li{display:grid;grid-template-columns:40px 1fr auto;gap:8px;padding:7px 6px;border-top:1px solid var(--line)}#rk li.me{background:#fff2cf;font-weight:700}#rk li span:last-child{font-variant-numeric:tabular-nums}
+.note{font-size:12px;color:var(--dim);margin-top:8px}
+.ad{padding:64px 12px 48px;background:var(--map)}.ad>div{max-width:960px;margin:auto}
+.cr{background:var(--map);font-size:12px;color:#444a52;padding:0 16px 28px}.cr p{max-width:560px;margin:0 auto 8px}
+#dlg{position:fixed;inset:0;z-index:9;background:#0009;display:grid;place-items:center;padding:20px}#dlg>div{background:#fff;border-radius:14px;padding:18px;max-width:380px;width:100%}
+@media(max-width:374px){#clk{font-size:22px}#hud .r1{font-size:12px;gap:4px}}
+@media(min-width:820px){#app{grid-template:auto 1fr/minmax(0,1fr) 440px;grid-template-areas:"hud hud" "map pan"}#pan{max-height:none;padding:16px}#hud{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:10px 18px}#hud .r1{order:2;width:408px}#od{margin:0;flex:1;font-size:36px}#clk{font-size:36px}}
+@media(max-height:560px) and (min-width:560px) and (max-width:819px){#app{grid-template:auto 1fr/1fr 1fr;grid-template-areas:"hud hud" "map pan"}#pan{max-height:none}#hud{display:flex;align-items:center;gap:12px}#hud .r1{order:2;flex:1}#od{margin:0;font-size:22px}#clk{font-size:24px}}
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9601375144116186" crossorigin="anonymous"></script>
+<!-- Googleアナリティクス4（RED FREE GAMES 共通）。本番（github.io）でだけ計測する。画面には何も出さない -->
+<script data-ga="1">
+(function () {
+  var GA_ID = 'G-FC7LD0DJTQ';
+  if (!/\.github\.io$/.test(location.hostname)) return;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { dataLayer.push(arguments); };
+  gtag('js', new Date()); gtag('config', GA_ID);
+  var s = document.createElement('script'); s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA_ID); document.head.appendChild(s);
+})();
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="hud"><div class="r1"><button id="quit">やめる</button><span id="no"></span><span id="clk" role="timer">12:00:00</span><button id="mute"></button></div><div id="od"></div></div>
+  <div id="mapw"><canvas id="cv" aria-label="路線図"></canvas><button id="skip" hidden aria-label="競走をとばす"><span>とばす</span></button></div>
+  <div id="pan"></div>
+</div>
+<div id="title" class="sheet"><div class="pg">
+  <div class="tb"><a href="https://red-freegames.github.io/">他のゲーム</a><button id="mute2"></button></div>
+  <div class="eki"><p class="kn">のうないろせんず</p><h1>脳内路線図</h1><p class="en">Nounai-Rosenzu</p><div class="bd"></div><div class="nx"><span>◀ うろおぼえ</span><span>最速 ▶</span></div></div>
+  <div class="crd"><ol><li>23区の駅が2つ出る。<b>乗る路線</b>と<b>降りる駅</b>を選んで、目的地へ。</li><li>考えているあいだも時計は進む。<b>1秒で、6秒</b>。</li><li>最速の電車と競走。<b>5区間の差の合計</b>が、あなたの記録。</li></ol>
+    <button class="btn p" id="bD"></button><button class="btn" id="bF"><span>フリー走行<small>ランダムな5区間を、何度でも</small></span></button><button class="btn" id="bR" hidden>今日の全国ランキング</button><p class="rec" id="rec"></p></div>
+</div>
+<!-- AdSense Multiplex: 題名の画面の下（スクロールすると出る）。プレイ中と結果には出さない -->
+<div class="ad"><div><ins id="rfg-ad-ins" class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-9601375144116186" data-ad-slot="9046688608"></ins></div></div>
+<div class="cr"><p>所要時間は、平日の10時〜16時に出発した場合の平均です（待ち時間をふくむ。特急料金のいる列車はのぞく）。乗り換えと徒歩の時間は目安です。実際のおでかけには、各社の案内をお使いください。</p><p>時刻表データ：<a href="https://github.com/nagix/mini-tokyo-3d" target="_blank" rel="noopener">Mini Tokyo 3D</a>（© Akihiko Kusanagi、<a href="LICENSE-mini-tokyo-3d.txt">MIT License</a>）を加工して作成。各鉄道会社とは関係ありません。</p>
+<p><a href="https://docs.google.com/forms/d/e/1FAIpQLSfJ2DevI46AJiB_kUAmPGOvckFRqzzSP_iCVd5qiikxr9SIOg/viewform?usp=pp_url&amp;entry.2056875219=%E8%84%B3%E5%86%85%E8%B7%AF%E7%B7%9A%E5%9B%B3" target="_blank" rel="noopener">要望・バグ報告</a></p></div>
+</div>
+<div id="fin" class="sheet" hidden><div class="pg" id="finp"></div></div>
+<div id="dlg" hidden><div role="dialog"></div></div>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script>
+'use strict';
+const $=i=>document.getElementById(i),E=Engine(DATA),{N,L,G,P,kinds}=DATA,NL=E.NL,el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+const track=(n,p)=>{try{if(window.gtag)gtag('event',n,p||{})}catch(e){}};
+const RATE=6,CAP=2400,SITE='https://red-freegames.github.io/nounai-rosenzu/'; // RATE：考えた1秒が、時計の何秒か。CAP：1区間の差の上限（秒）
+/* ---- 保存 ---- */
+let sv={};try{sv=JSON.parse(localStorage.getItem('nounai-rosenzu')||'{}')}catch(e){}sv.day=sv.day||{};const save=()=>{try{localStorage.setItem('nounai-rosenzu',JSON.stringify(sv))}catch(e){}};
+/* ---- 日付（日本時間）と問題 ---- */
+const DAY0=20817,today=()=>Math.floor((Date.now()+324e5)/864e5); // DAY0＝2026年12月30日（第1回）
+const no=d=>d-DAY0+1,md=d=>{const t=new Date(d*864e5);return t.getUTCMonth()+1+'月'+t.getUTCDate()+'日'};
+const DN=250; // 400問のうち、前の250問は「今日の5区間」、残りはフリー走行
+const pick=(i,k)=>[P[i][k*2],P[i][k*2+1]];
+const daily=d=>P.map((_,i)=>pick(i,((no(d)-1)%DN+DN)%DN)),free=()=>P.map((p,i)=>pick(i,DN+Math.random()*(p.length/2-DN)|0));
+const MK=[[60,'🟢','#0b9d5b'],[180,'🟡','#f2b600'],[480,'🟠','#ee7a1c'],[1e9,'🔴','#d0251c']],mk=s=>MK.find(m=>s<=m[0]);
+const RANKS=[[240,'路線図の化身'],[420,'スジ屋'],[720,'運転指令'],[1200,'運転士'],[2100,'車掌'],[3600,'通勤客'],[1e9,'迷子のお知らせ']],rankOf=s=>RANKS.find(r=>s<=r[0])[1];
+const p2=n=>(''+n).padStart(2,'0'),hms=s=>p2(12+s/3600|0)+':'+p2((s/60|0)%60)+':'+p2(s%60|0),hm=s=>12+(s/3600|0)+':'+p2((s/60|0)%60),dur=s=>(s>=60?(s/60|0)+'分':'')+(s%60||s<60?p2(Math.round(s%60)).replace(/^0(\d)$/,s<60?'$1':'0$1')+'秒':'');
+/* ---- 音 ---- */
+let AC=null,OUT=null;const au=()=>{if(AC||sv.mute)return;try{AC=new(window.AudioContext||window.webkitAudioContext);OUT=AC.createGain();OUT.gain.value=.5;OUT.connect(AC.destination)}catch(e){}};
+const tone=(f,at,d,v=.2,ty='triangle')=>{if(!AC||sv.mute)return;const t=AC.currentTime+at,o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g);g.connect(OUT);o.start(t);o.stop(t+d+.02)};
+const thud=(at,v)=>{if(!AC||sv.mute)return;const t=AC.currentTime+at,n=AC.createBufferSource(),b=AC.createBuffer(1,AC.sampleRate*.09,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**3;n.buffer=b;const f=AC.createBiquadFilter(),g=AC.createGain();f.type='lowpass';f.frequency.value=420;g.gain.value=v;n.connect(f);f.connect(g);g.connect(OUT);n.start(t)};
+const snd={tap(){tone(880,0,.06,.08,'square')},go(){[659,784,988,1175,988,1319].forEach((f,i)=>{tone(f,i*.11,.5,.14);tone(f*2,i*.11,.25,.03,'sine')})},
+ run(s){for(let t=0;t<s;t+=.46){thud(t,.8);thud(t+.13,.6)}},best(){tone(784,0,.25,.15);tone(1047,.13,.4,.15)},me(ok){(ok?[1047,1319,1568,2093]:[523,494,440]).forEach((f,i)=>tone(f,i*(ok?.09:.16),.4,.16))}};
+const muteT=()=>{for(const i of['mute','mute2']){$(i).textContent=sv.mute?'音 切':'音 入';$(i).setAttribute('aria-pressed',!!sv.mute)}};muteT();
+$('mute').onclick=$('mute2').onclick=()=>{sv.mute=!sv.mute;save();muteT();if(!sv.mute){au();if(AC)AC.resume();snd.tap()}};
+/* ---- 地図 ---- */
+const cv=$('cv'),g=cv.getContext('2d'),X=N.map(n=>(n[2]-139.75)*91),Y=N.map(n=>-(n[3]-35.69)*111);let cw=0,ch=0,dpr=1;
+const edge=new Map;G.forEach((a,l)=>{for(let i=0;i<a.length;i+=2){const p=Math.min(a[i],a[i+1]),q=Math.max(a[i],a[i+1]),k=p*1000+q;if(!edge.has(k))edge.set(k,[]);if(!edge.get(k).includes(l))edge.get(k).push(l)}});
+const adj=G.map(a=>{const m=new Map;for(let i=0;i<a.length;i+=2)for(const[p,q]of[[a[i],a[i+1]],[a[i+1],a[i]]]){if(!m.has(p))m.set(p,[]);m.get(p).push(q)}return m});
+const V={x:0,y:0,z:14,tx:0,ty:0,tz:14},sx=k=>(X[k]-V.x)*V.z+cw/2,sy=k=>(Y[k]-V.y)*V.z+ch/2;
+function size(){const r=$('mapw').getBoundingClientRect();if(r.width===cw&&r.height===ch&&dpr===(devicePixelRatio||1))return false;cw=r.width;ch=r.height;dpr=Math.min(3,devicePixelRatio||1);cv.width=cw*dpr;cv.height=ch*dpr;return true}
+let fitK=[];function fit(ks,now){fitK=ks;if(!cw)return;const xs=ks.map(k=>X[k]),ys=ks.map(k=>Y[k]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),px=Math.min(70,cw*.16),py=Math.min(46,ch*.2);V.tx=(x0+x1)/2;V.ty=(y0+y1)/2;V.tz=Math.max(5,Math.min(70,(cw-px*2)/Math.max(.8,x1-x0),(ch-py*2)/Math.max(.8,y1-y0)));if(mode==='title'){V.tz*=1.5;V.ty+=1}if(now){V.x=V.tx;V.y=V.ty;V.z=V.tz}}
+// 路線 l（と直通先）の線路を通る、駅のならび
+const trkC=new Map;function trk(l,a,b){if(l===NL)return[a,b];const key=l+','+a+','+b;if(trkC.has(key))return trkC.get(key);const ls=[l,...DATA.T[l].t.map(x=>x[0])],d=new Map([[a,0]]),pr=new Map,q=[a],dn=new Set;
+ while(q.length){let bi=0;q.forEach((v,i)=>{if(d.get(v)<d.get(q[bi]))bi=i});const u=q.splice(bi,1)[0];if(dn.has(u))continue;dn.add(u);if(u===b)break;for(const m of ls)for(const v of adj[m].get(u)||[]){const w=d.get(u)+Math.hypot(X[u]-X[v],Y[u]-Y[v]);if(!d.has(v)||w<d.get(v)){d.set(v,w);pr.set(v,u);q.push(v)}}}
+ let p=[b];if(d.has(b))while(p[0]!==a)p.unshift(pr.get(p[0]));else p=[a,b];trkC.set(key,p);return p}
+const at=(ks,f)=>{const s=[0];for(let i=1;i<ks.length;i++)s.push(s[i-1]+Math.hypot(X[ks[i]]-X[ks[i-1]],Y[ks[i]]-Y[ks[i-1]]));const t=s[s.length-1]*Math.max(0,Math.min(1,f));let i=1;while(i<ks.length-1&&s[i]<t)i++;const u=(t-s[i-1])/((s[i]-s[i-1])||1);return[(X[ks[i-1]]*(1-u)+X[ks[i]]*u-V.x)*V.z+cw/2,(Y[ks[i-1]]*(1-u)+Y[ks[i]]*u-V.y)*V.z+ch/2]};
+const stroke=(ks,f=1)=>{g.beginPath();g.moveTo(sx(ks[0]),sy(ks[0]));const tot=ks.length;for(let i=1;i<tot;i++)g.lineTo(sx(ks[i]),sy(ks[i]));g.stroke()};
+const FN='"BIZ UDPGothic","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif';
+let boxes=[];function label(t,x,y,s,col,bg,force){g.font='700 '+s+'px '+FN;const w=g.measureText(t).width+8,h=s+6;let done=false;for(const[dx,dy]of[[9,-h/2],[-w-9,-h/2],[-w/2,-h-9],[-w/2,9]]){const bx=Math.max(2,Math.min(cw-w-2,x+dx)),by=Math.max(2,Math.min(ch-h-2,y+dy));if(!boxes.some(b=>bx<b[0]+b[2]&&bx+w>b[0]&&by<b[1]+b[3]&&by+h>b[1])||(force&&dy===9)){boxes.push([bx,by,w,h]);g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(bx,by,w,h,3):g.rect(bx,by,w,h);g.fill();g.fillStyle=col;g.textAlign='left';g.textBaseline='middle';g.fillText(t,bx+4,by+h/2+.5);done=true;break}}return done}
+const dot=(x,y,r,f,s,w=2)=>{g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=f;g.fill();if(s){g.strokeStyle=s;g.lineWidth=w;g.stroke()}};
+const pin=(k,t,c)=>{const x=sx(k),y=sy(k);dot(x,y,12,c,'#fff',2.5);g.fillStyle='#fff';g.font='700 13px '+FN;g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y+.5);boxes.push([x-13,y-13,26,26])};
+const trainAt=(x,y,c,t)=>{g.save();g.translate(x,y);g.fillStyle='#fff';g.beginPath();g.roundRect?g.roundRect(-15,-10,30,20,6):g.rect(-15,-10,30,20);g.fill();g.fillStyle=c;g.beginPath();g.roundRect?g.roundRect(-13,-8,26,16,4):g.rect(-13,-8,26,16);g.fill();g.fillStyle='#fff';g.font='700 11px '+FN;g.textAlign='center';g.textBaseline='middle';g.fillText(t,0,.5);g.restore()};
+const deco=[];for(let i=0;i<46;i++){const l=i%L.length,a=G[l];if(a.length>7)deco.push({l,u:a[(Math.random()*a.length/2|0)*2],v:null,f:Math.random()})}
+function draw(dt){boxes=[];g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#eef0ec';g.fillRect(0,0,cw,ch);const hot=S.line,title=mode==='title',lw=Math.max(1.6,Math.min(4,V.z*.14));g.lineCap=g.lineJoin='round';
+ const faint=hot!=null||race?.2:title?.75:.62;
+ for(const[k,ls]of edge){const a=k/1000|0,b=k%1000,x0=sx(a),y0=sy(a),x1=sx(b),y1=sy(b);if(Math.max(x0,x1)<-20||Math.min(x0,x1)>cw+20||Math.max(y0,y1)<-20||Math.min(y0,y1)>ch+20)continue;const d=Math.hypot(x1-x0,y1-y0)||1,nx=-(y1-y0)/d,ny=(x1-x0)/d;
+  ls.forEach((l,i)=>{const o=(i-(ls.length-1)/2)*lw,on=hot===l;g.globalAlpha=on?1:faint;g.strokeStyle=L[l].c;g.lineWidth=on?lw+3:lw;g.beginPath();g.moveTo(x0+nx*o,y0+ny*o);g.lineTo(x1+nx*o,y1+ny*o);g.stroke()})}g.globalAlpha=1;
+ if(V.z>11)for(let k=0;k<N.length;k++){const x=sx(k),y=sy(k);if(x<-5||x>cw+5||y<-5||y>ch+5||!E.at[k].length)continue;const m=E.at[k].length>1;dot(x,y,m?Math.min(4,V.z*.13):1.6,'#fff',race||hot!=null?'#b9bec4':'#555b63',m?1.3:.8)}
+ if(title){for(const d of deco){if(!d.v){const o=adj[d.l].get(d.u);d.v=o[Math.random()*o.length|0]}d.f+=dt*1.1/Math.max(.4,Math.hypot(X[d.u]-X[d.v],Y[d.u]-Y[d.v]));if(d.f>=1){const o=adj[d.l].get(d.v),n=o.filter(k=>k!==d.u);const p=d.v;d.v=n.length?n[Math.random()*n.length|0]:d.u;d.u=p;d.f=0}const[x,y]=at([d.u,d.v],d.f);dot(x,y,4,L[d.l].c,'#fff',1.6)}return}
+ if(!S.q)return;const[s,t]=S.q;
+ if(race){for(const r of[race.b,race.m]){if(!r)continue;for(const h of r.segs){const u=Math.min(1,(race.t-h.a)/(h.b-h.a));if(u<=0)continue;const ks=h.ks;g.strokeStyle='#fff';g.lineWidth=(r===race.b?12:9);stroke(ks);}}
+  for(const r of[race.b,race.m]){if(!r)continue;for(const h of r.segs){if(race.t<h.a)continue;g.strokeStyle=h.line===NL?'#15171a':L[h.line].c;g.setLineDash(h.line===NL?[3,7]:[]);g.lineWidth=r===race.b?7:4;stroke(h.ks);g.setLineDash([])}}
+  pin(s,'発','#15171a');pin(t,'着','#d0251c');
+  const done=new Set;for(const r of[race.b,race.m])if(r)for(const h of r.segs)if(race.t>=h.b&&h.to!==t&&!done.has(h.to)&&done.add(h.to))label(E.name(h.to,h.line===NL?E.at[h.to][0]:E.arrL(h.line,h.to)),sx(h.to),sy(h.to),11,'#15171a','#ffffffe6');
+  for(const[r,c,n]of[[race.b,'#b8860b','最速'],[race.m,'#15171a','自分']]){if(!r)continue;let p=[sx(s),sy(s)];for(const h of r.segs){if(race.t>=h.a)p=at(h.ks,(race.t-h.a)/(h.b-h.a))}trainAt(p[0],p[1]+(r===race.b?-9:9),c,n)}return}
+ for(const h of S.legs){const ks=trk(h.line,h.from,h.to);g.strokeStyle='#fff';g.lineWidth=11;stroke(ks);g.strokeStyle=h.line===NL?'#15171a':L[h.line].c;g.setLineDash(h.line===NL?[3,7]:[]);g.lineWidth=7;stroke(ks);g.setLineDash([])}
+ if(hot!=null)for(const k of S.cand||[])dot(sx(k),sy(k),5,'#fff',L[hot].c,3);
+ pin(s,'発','#15171a');pin(t,'着','#d0251c');label(N[s][0],sx(s),sy(s),14,'#fff','#15171a',1);label(N[t][0],sx(t),sy(t),14,'#fff','#d0251c',1);
+ if(S.cur!==s){const x=sx(S.cur),y=sy(S.cur),r=10+Math.sin(performance.now()/180)*3;dot(x,y,r+4,'#1b74d144');dot(x,y,7,'#1b74d1','#fff',2.5);label(E.name(S.cur,S.arr===NL?E.at[S.cur][0]:S.arr),x,y,13,'#fff','#1b74d1',1)}
+ if(hot!=null)for(const k of S.cand||[])label(E.name(k,E.arrL(hot,k)),sx(k),sy(k),11,'#15171a','#ffffffd9')}
+/* ---- ゲーム ---- */
+let mode='title',S={},R=null,race=null; // S：いまの1区間、R：5区間の通し
+const curNo=()=>R.log.length;
+function begin(kind){au();if(AC)AC.resume();const d=today();R={kind,d,qs:kind==='day'?daily(d):free(),log:[]};
+ if(kind==='day'){const o=sv.day[d];if(o){R.log=o.log;if(o.log.length>=5)return finish();if(o.t0)return play(o.t0)}}
+ track('nounai_start',{kind});ready()}
+// 「発車」を押すまで、問題は見せない（時計も動かない）
+function ready(){mode='ready';document.body.className='';race=null;S={};$('title').hidden=$('fin').hidden=true;const i=curNo();$('no').textContent=(R.kind==='day'?'第'+no(R.d)+'回':'フリー走行')+'　'+(i+1)+'/5';$('clk').textContent=hms(0);$('od').innerHTML='<i>まもなく、'+(i+1)+'本目が出ます</i>';
+ $('pan').innerHTML='<div class="vd"><b>'+(i+1)+'本目</b>'+['乗り換え1回。大きな駅どうし','乗り換え1回。選択肢は多い','小さな駅が出てくる','乗り換え2回','乗り換え3回以上か、歩く'][i]+'</div><button class="btn p" id="go">発車する<small>　押すと、駅が出て時計が動く</small></button>';
+ $('go').onclick=()=>{snd.go();play(Date.now())};fit(allK);$('go').focus({preventScroll:true})}
+const allK=N.map((n,k)=>k).filter(k=>N[k][4]);
+function play(t0){mode='play';document.body.className='';race=null;$('title').hidden=$('fin').hidden=true;const q=R.qs[curNo()];S={q,t0,cur:q[0],arr:NL,legs:[],line:null};$('no').textContent=(R.kind==='day'?'第'+no(R.d)+'回':'フリー走行')+'　'+(curNo()+1)+'/5';
+ if(R.kind==='day'){sv.day[R.d]={log:R.log,t0};save()}$('od').innerHTML='<b>'+N[q[0]][0]+'</b><i>▶</i><b>'+N[q[1]][0]+'</b>';fitOd();view();lines()}
+function fitOd(){const e=$('od');e.style.fontSize='';let f=parseFloat(getComputedStyle(e).fontSize);while(e.scrollWidth>e.clientWidth+1&&f>13)e.style.fontSize=--f+'px'}
+const view=()=>fit([S.q[0],S.q[1],S.cur,...S.legs.flatMap(h=>trk(h.line,h.from,h.to))]);
+const sym=l=>'<span class="sy" style="--c:'+L[l].c+'">'+L[l].y+'</span>';
+function head(){const c=S.cur,a=S.arr===NL?null:S.arr,e=el('div','sgn');e.innerHTML='<p><small>'+(S.legs.length?'いまの駅':'出発')+'</small><b>'+(a!=null?E.name(c,a):N[c][0])+'</b></p>';
+ const b=el('button','','1つもどる');b.disabled=!S.legs.length;b.onclick=()=>{snd.tap();const h=S.legs.pop();S.cur=h.from;S.arr=h.pa;view();lines()};const v=el('button','gv','降参');v.onclick=()=>ask('この区間を降参しますか？','差は40分として記録します。','降参する',()=>done(true));e.append(b,v);return e}
+// 1．乗る路線
+function lines(){S.line=null;S.cand=null;const p=$('pan');p.innerHTML='';p.scrollTop=0;p.append(head());const w=el('div','ls');
+ for(const l of E.at[S.cur]){if(l===S.arr)continue;const n=E.name(S.cur,l),b=el('button','ln',sym(l)+'<span>'+L[l].n+(n!==N[S.cur][0]?'<small>'+n+'</small>':'')+'</span>');b.dataset.l=l;b.onclick=()=>{snd.tap();stops(l)};w.append(b)}
+ const last=S.legs[S.legs.length-1];if(!last||last.line!==NL)for(const x of E.walks[S.cur]){const b=el('button','ln','<span class="sy w">歩</span><span>'+N[x[0]][0]+'へ歩く<small>約'+(S.arr===x[2]?x[3]:x[1])+'分</small></span>');b.dataset.w=x[0];b.onclick=()=>{snd.tap();ride(NL,x[0])};w.append(b)}p.append(w)}
+// 2．降りる駅（乗り換えできる駅と、目的地だけを出す）
+function stops(l){S.line=l;const p=$('pan'),m=E.legs[l].get(S.cur),t=S.q[1];p.innerHTML='';p.scrollTop=0;
+ const h=el('div','lh','<span>'+L[l].n+'　どこで降りる？</span>');h.style.setProperty('--c',L[l].c);const bk=el('button','','路線を選び直す');bk.onclick=()=>{snd.tap();lines()};h.append(bk);p.append(h);
+ if(m.has(t)){const b=el('button','goal',E.name(t,E.arrL(l,t))+' で降りる（ゴール）');b.dataset.k=t;b.onclick=()=>ride(l,t);p.append(b)}
+ const w=el('div','st'),ok=(k,al)=>k!==t&&m.has(k)&&(E.at[k].some(x=>x!==al&&x!==l)||E.walks[k].length);S.cand=[];
+ const cell=(k,al)=>{S.cand.push(k);const b=el('button','',E.name(k,al)+'<span class="ds">'+E.at[k].filter(x=>x!==al&&x!==l).slice(0,8).map(x=>'<i style="--c:'+L[x].c+'"></i>').join('')+(E.walks[k].length?'<i style="--c:#15171a"></i>':'')+'</span>');b.dataset.k=k;b.onclick=()=>{snd.tap();ride(l,k)};w.append(b)};
+ for(const k of DATA.T[l].a){if(k===S.cur)w.append(el('div','now','いまの駅'));else if(ok(k,l))cell(k,l)}
+ for(const[al,a]of DATA.T[l].t){const f=a.filter(k=>ok(k,al));if(f.length){w.append(el('h4','','直通　'+L[al].n));f.forEach(k=>cell(k,al))}}p.append(w);
+ p.append(el('p','note',(L[l].k==='JK'?'平日の昼は快速運転なので、日暮里・御徒町・有楽町・新橋などには止まりません。<br>':'')+'乗り換えできる駅だけを出しています。黒い点は、近くの駅へ歩ける駅。'))}
+function ride(l,k){S.legs.push({from:S.cur,to:k,line:l,pa:S.arr});S.cur=k;S.arr=l===NL?NL:E.arrL(l,k);S.line=null;if(k===S.q[1])return done();view();lines()}
+const think=()=>(Date.now()-S.t0)/1000*RATE;
+function done(giveup){const[s,t]=S.q,bp=E.cost(E.path(E.from(s),t)),bs=bp.sum*10,th=Math.max(0,Math.round(think())),my=giveup?null:E.cost(S.legs),df=giveup?CAP:Math.max(0,Math.min(CAP,th+my.sum*10-bs));
+ S.line=null;const o={s,t,df,th:Math.min(th,9999),my:my?my.sum*10:0,bs,p:giveup?null:S.legs.map(h=>[h.from,h.to,h.line])};R.log.push(o);if(R.kind==='day'){sv.day[R.d]={log:R.log};save()}
+ track('nounai_leg',{n:R.log.length,diff:df});raceGo(o,bp,my)}
+/* ---- 競走 ---- */
+const segs=(c,t0)=>{let t=t0;return c.legs.map(h=>{const a=t+h.x*10,b=a+h.t*10;t=b;return{...h,a,b,ks:trk(h.line,h.from,h.to)}})};
+function raceGo(o,bp,my){mode='race';const b={segs:segs(bp,0),end:o.bs},m=my?{segs:segs(my,o.th),end:o.th+o.my}:null,end=Math.max(b.end,m?m.end:0);race={t:0,b,m,end,sp:end/5.2,o,bd:false,md:!m};
+ fit([o.s,o.t,...b.segs.flatMap(h=>h.ks),...(m?m.segs.flatMap(h=>h.ks):[])]);$('pan').innerHTML='<div class="vd"><b>最速の電車と競走中</b></div>'+bars(o,b,m);$('skip').hidden=false;snd.run(5.2)}
+function bars(o,b,m){const end=Math.max(b.end,m?m.end:0),bar=(n,r,th)=>{let h=th?'<i class="k" style="width:'+th/end*100+'%"></i>':'',t=th;for(const s of r.segs){if(s.a>t)h+='<i class="x" style="width:'+(s.a-t)/end*100+'%"></i>';h+='<i class="'+(s.line===NL?'w':'')+'" style="width:'+(s.b-s.a)/end*100+'%;--c:'+(s.line===NL?'#15171a':L[s.line].c)+'"></i>';t=s.b}return'<div class="bar"><b>'+n+'</b><div>'+h+'</div><b>'+hm(r.end)+'着</b></div>'};
+ return bar('最速',b,0)+(m?bar('自分',m,o.th):'')}
+function raceEnd(){const r=race;if(!r||mode!=='race')return;r.t=r.end;mode='res';$('skip').hidden=true;const o=r.o,i=R.log.length,same=o.p&&o.my===o.bs,M=mk(o.df);$('clk').textContent=hms(r.m?r.m.end:r.b.end);snd.me(o.df<=180);
+ const list=(ti,x,th)=>{let h='<div class="rt"><h3>'+ti+'</h3><ul>',t=th;if(th)h+='<li class="l" style="--c:#a9aeb5">考えた時間　'+dur(th)+'</li>';x.segs.forEach((s,j)=>{h+='<li class="s"><span>'+(s.line===NL?N[s.from][0]:E.name(s.from,s.line))+'</span><time>'+hm(t)+'</time></li><li class="l" style="--c:'+(s.line===NL?'#15171a':L[s.line].c)+'">'+(s.line===NL?'徒歩':L[s.line].n+(E.arrL(s.line,s.to)!==s.line?'（直通）':''))+(kinds[s.y]?'・'+kinds[s.y]:'')+'<small>'+(s.x?'乗り換え'+s.x/6+'分＋':'')+(s.line===NL?'':'待ち・乗車')+Math.round(s.t/6)+'分</small></li>';t=s.b});const z=x.segs[x.segs.length-1];return h+'<li class="s"><span>'+(z.line===NL?N[z.to][0]:E.name(z.to,E.arrL(z.line,z.to)))+'</span><time>'+hm(x.end)+'</time></li></ul></div>'};
+ $('pan').innerHTML='<div class="vd '+(o.df<=180?'g':o.df>480?'r':'')+'"><b>'+(o.p?'最速と +'+dur(o.df):'降参')+'</b>'+(!o.p?'最速の行き方は、これ':same?'行き方は最速。差は、考えた時間だけ':'行き方で '+dur(o.my-o.bs)+'、考えた時間で '+dur(o.th)+' の差')+'</div>'+bars(o,r.b,r.m)+'<button class="btn p" id="nx">'+(i<5?'つぎの区間へ':'結果を見る')+'</button><div class="two">'+list('最速',r.b,0)+(r.m?list('自分',r.m,o.th):'')+'</div>';$('pan').scrollTop=0;$('nx').onclick=()=>{snd.tap();i<5?ready():finish(1)}}
+$('skip').onclick=raceEnd;
+/* ---- まとめ ---- */
+const total=l=>l.reduce((a,o)=>a+o.df,0);
+function finish(fresh){mode='fin';document.body.className='';race=null;S={};const l=R.log,s=total(l),day=R.kind==='day',D=sv.day[R.d];$('title').hidden=true;$('fin').hidden=false;$('fin').scrollTop=0;let nb=false;
+ if(fresh){track('nounai_finish',{kind:R.kind,total:s});if(!day&&(sv.best==null||s<sv.best)){nb=sv.best!=null;sv.best=s}for(const k in sv.day)if(+k<R.d-14)delete sv.day[k];save();if(s<=1200)snd.go()}
+ const text='【脳内路線図】'+(day?'第'+no(R.d)+'回':'フリー走行')+'\n'+l.map(o=>mk(o.df)[1]).join('')+'\n最速の電車との差 +'+dur(s)+'「'+rankOf(s)+'」\n#脳内路線図';
+ $('finp').innerHTML='<h2>'+(day?'第'+no(R.d)+'回　今日の5区間（'+md(R.d)+'）':'フリー走行')+'</h2><p class="sub" style="margin-top:12px">最速の電車との差</p><p class="big">+'+dur(s)+'</p><p class="ttl">'+rankOf(s)+'</p>'+(nb?'<p class="sub"><b>自己ベスト</b></p>':!day&&sv.best!=null?'<p class="sub">自己ベスト +'+dur(sv.best)+'</p>':'')
+ +'<table>'+l.map(o=>'<tr><td><i class="mk" style="--c:'+mk(o.df)[2]+'"></i></td><td>'+N[o.s][0]+' → '+N[o.t][0]+'<br><span class="sub">'+(o.p?(o.my===o.bs?'最速の行き方':'行き方で +'+dur(o.my-o.bs)):'降参')+'</span></td><td>+'+dur(o.df)+'</td></tr>').join('')+'</table><div id="rk"></div><a class="btn x" target="_blank" rel="noopener" id="sh" href="https://x.com/intent/post?text='+encodeURIComponent(text)+'&url='+encodeURIComponent(SITE)+'">結果をXでポスト</a><button class="btn" id="fr">'+(day?'フリー走行をする':'もう一度走る')+'</button><button class="btn" id="tp">題名にもどる</button>'+(day?'<p class="note">次の5区間は、日本時間の0時に出ます。</p>':'');
+ $('sh').onclick=()=>track('nounai_share');$('fr').onclick=()=>begin('free');$('tp').onclick=title;if(day&&rankOn)rankBox(R.d,s,D)}
+/* ---- 全国ランキング（Firebase）。ルールが貼られていないあいだは、読みこみが断られるので、何も出さない ---- */
+const RANK='https://red-free-games-default-rtdb.asia-southeast1.firebasedatabase.app';let rankOn=false;
+const NG=/死ね|殺す|ちんこ|ちんぽ|まんこ|セックス|レイプ|fuck|shit|nigg|cunt|rape|https?:|www\.|\.com|@/i,cleanN=s=>(''+(s||'')).normalize('NFKC').replace(/[\p{C}\u2028\u2029]/gu,'').replace(/\s+/g,' ').trim().slice(0,16);
+const rq=async(u,o={})=>{const c=new AbortController,t=setTimeout(()=>c.abort(),9000);try{const r=await fetch((window.RANK_URL||RANK)+u,{...o,signal:c.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}};
+const rget=d=>rq('/nounai/d'+d+'.json?orderBy=%22t%22&limitToFirst=100');
+rget(today()).then(()=>{rankOn=true;if(mode==='title')title();else if(mode==='fin'&&R.kind==='day')rankBox(R.d,total(R.log),sv.day[R.d])}).catch(()=>{});
+async function rankList(box,d,mine){box.innerHTML='<p class="sub">よみこみ中…</p>';try{const a=Object.entries(await rget(d)||{}).sort((x,y)=>x[1].t-y[1].t||(x[0]<y[0]?-1:1)),k=a.findIndex(x=>x[0]===mine);box.innerHTML=(mine?'<p class="ttl">'+(k<0?'登録しました（100位の外）':'全国 '+(k+1)+'位')+'</p>':'')+(a.length?'<ol></ol>':'<p class="sub">まだだれもいません。</p>');
+  a.forEach(([id,v],i)=>{const li=el('li',id===mine?'me':'');[i+1,NG.test(v.n)?'名なし':cleanN(v.n)||'名なし','+'+dur(+v.t||0)].forEach(t=>{const s=el('span');s.textContent=t;li.append(s)});box.querySelector('ol').append(li)})}
+ catch(e){box.innerHTML='<p class="sub">ランキングを読みこめませんでした。</p>'}}
+function rankBox(d,s,D){const box=$('rk');if(!box)return;if(D.id)return rankList(box,d,D.id);if(d!==today()){box.innerHTML='';return}
+ box.innerHTML='<div class="nm"><input id="nm" maxlength="16" placeholder="名前（16文字まで）" autocomplete="off" aria-label="ランキングの名前"><button class="btn p" id="rg">登録</button></div><p class="note" id="rn">今日の全国ランキングに、名前と記録がのります。だれでも見られるので、本名は入れないでください。</p>';$('nm').value=sv.name||'';
+ $('rg').onclick=async()=>{const n=cleanN($('nm').value);if(NG.test(n)){$('rn').textContent='その名前は使えません。';return}$('rg').disabled=true;$('rg').textContent='送信中';try{const r=await rq('/nounai/d'+d+'.json',{method:'POST',body:JSON.stringify({n:n||'名なし',t:s,d,at:{'.sv':'timestamp'}})});sv.name=n;D.id=r.name;save();track('nounai_rank');rankList(box,d,D.id)}catch(e){$('rg').disabled=false;$('rg').textContent='登録';$('rn').textContent='登録できませんでした。電波のよいところで、もう一度押してください。'}}}
+/* ---- 題名 ---- */
+function title(){mode='title';document.body.className='title';race=null;S={};$('fin').hidden=true;$('title').hidden=false;$('skip').hidden=true;$('dlg').hidden=true;const d=today(),o=sv.day[d],n=o?o.log.length:0;
+ $('bD').innerHTML='<span>'+(n>=5?'今日の結果を見る':n||o?'今日の5区間のつづき（'+(n+1)+'本目）':'今日の5区間')+'<small>第'+no(d)+'回・'+md(d)+'　全国同じ問題、1日1回</small></span>';$('rec').textContent=[n>=5?'今日 +'+dur(total(o.log)):'',sv.best!=null?'フリー走行の自己ベスト +'+dur(sv.best):''].filter(Boolean).join('　');$('rec').hidden=!$('rec').textContent;$('bR').hidden=!rankOn;size();fit(allK,true)}
+$('bD').onclick=()=>begin('day');$('bF').onclick=()=>begin('free');$('bR').onclick=()=>{const b=dlg('<h3>今日の全国ランキング</h3><div id="rk" style="max-height:60dvh;overflow-y:auto"></div><button class="btn" id="dN">閉じる</button>');$('dN').onclick=()=>$('dlg').hidden=true;const o=sv.day[today()];rankList(b.querySelector('#rk'),today(),o&&o.id)};
+function dlg(h){const b=$('dlg').firstElementChild;const old=$('rk');if(old&&!b.contains(old))old.removeAttribute('id');b.innerHTML=h;$('dlg').hidden=false;return b}
+function ask(t,s,y,f){dlg('<h3>'+t+'</h3><p>'+s+'</p><button class="btn p" id="dY">'+y+'</button><button class="btn" id="dN">つづける</button>');$('dN').onclick=()=>$('dlg').hidden=true;$('dY').onclick=()=>{$('dlg').hidden=true;f()}}
+$('quit').onclick=()=>{if(mode==='play'&&R.kind==='day')ask('題名にもどりますか？','この区間の時計は、もどっても止まりません。','もどる',title);else if(mode==='play')ask('題名にもどりますか？','ここまでの記録は残りません。','もどる',title);else title()};
+/* ---- 動かす ---- */
+let lt=0,lastC='';function loop(t){const dt=Math.min(.05,(t-lt)/1000||0);lt=t;if(size()&&fitK.length){fit(fitK,true);if(S.q)fitOd()}
+ const e=1-Math.exp(-dt*7);V.x+=(V.tx-V.x)*e;V.y+=(V.ty-V.y)*e;V.z+=(V.tz-V.z)*e;
+ if(mode==='play'){const s=think();const c=hms(s);if(c!==lastC)$('clk').textContent=lastC=c;if(s>=CAP){$('dlg').hidden=true;done(true)}}
+ if(mode==='race'){race.t+=dt*race.sp;$('clk').textContent=hms(Math.min(race.t,race.end));if(!race.bd&&race.t>=race.b.end){race.bd=true;snd.best()}if(race.t>=race.end)raceEnd()}
+ if($('fin').hidden)draw(dt);requestAnimationFrame(loop)}
+title();requestAnimationFrame(loop);
+if(location.hash==='#test')window.TT={E,DATA,get S(){return S},get R(){return R},get mode(){return mode},get race(){return race},begin,raceEnd,sv,daily,free,finish,V,fit,setQ(q){R.qs[curNo()]=q}};
+</script>
+<script>
+// 広告は1回だけ読みこむ
+(function(){var ins=document.getElementById('rfg-ad-ins');function push(){if(!ins||ins.offsetWidth===0)return;ins=null;try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}}push();addEventListener('load',push)})();
+</script>
+</body>
+</html>
