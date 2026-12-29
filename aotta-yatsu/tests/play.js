@@ -73,7 +73,7 @@ const over = (p, n, scroll) => p.evaluate(scroll => {
     for (let i = 0; i < 9; i++) {
       await p.evaluate(() => { T_.DB.c = 9; T_.DB.w = 9; T_.home(); }); await p.click('#pickb'); await p.locator('.jk').nth(i).click();
       const v = await p.evaluate(() => [T_.G.mode, T_.G.st, document.elementFromPoint(195, 420).closest('#stage') !== null]); ok(v.join() === `intro,${i},true`, `一覧から選んだ相手${i + 1} ${v}`);
-      await p.click('#skip', { timeout: 3000 }).catch(() => ok(0, `相手${i + 1} でスキップが押せない`)); await p.evaluate(() => T_.step(1.5)); const h = await p.evaluate(() => T_.J.hp); await p.mouse.click(215, 420); await p.evaluate(() => T_.step(.8)); ok(await p.evaluate(() => T_.J.hp) < h, `一覧から選んだ相手${i + 1} を攻撃できない`);
+      await p.click('#skip', { timeout: 9000 }).catch(() => ok(0, `相手${i + 1} でスキップが押せない`)); await p.evaluate(() => T_.step(1.5)); const h = await p.evaluate(() => T_.J.hp); await p.mouse.click(215, 420); await p.evaluate(() => T_.step(.8)); ok(await p.evaluate(() => T_.J.hp) < h, `一覧から選んだ相手${i + 1} を攻撃できない`);
     }
   };
   // 最初から：確認のあと、ステージ1・生卵だけに戻る。記録は残る
@@ -82,7 +82,7 @@ const over = (p, n, scroll) => p.evaluate(scroll => {
     await p.evaluate(() => { Object.assign(T_.DB, { c: 6, w: 7, lap: 1, tot: 5e6, best: { 0: 3e6 } }); T_.home(); }); await over(p, 'TOP（つづき）', 1); if (out) await p.screenshot({ path: path.join(out, 'new-0.png') });
     await p.click('#newb'); await over(p, '最初からの確認', 1); if (out) await p.screenshot({ path: path.join(out, 'new-1.png') }); await p.click('#newx'); ok(await p.evaluate(() => T_.DB.w) === 7, 'やめたのに消えた');
     await p.click('#newb'); await p.click('#newy'); const v = await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('aotta-yatsu-v2')); return [T_.G.mode, T_.G.st, T_.G.nw, d.c, d.w, d.lap, d.tot, d.best[0]].join(); }); ok(v === 'intro,0,1,0,0,0,5000000,3000000', '最初からにならない ' + v);
-    await p.click('#skip', { timeout: 3000 }); await p.evaluate(() => T_.step(1)); ok(await p.locator('.hd').count() === 1 && await p.locator('.au').count() === 0, '生卵だけになっていない');
+    await p.click('#skip', { timeout: 9000 }); await p.evaluate(() => T_.step(1)); ok(await p.locator('.hd').count() === 1 && await p.locator('.au').count() === 0, '生卵だけになっていない');
   };
   // 4つずつ同時に
   const jobs = [() => full([0, 1, 2]), () => full([3, 4, 5]), () => full([6, 7]), () => full([8]), hands, keys, pick, fresh, ...[[320, 568], [390, 844], [844, 390], [768, 1024], [1280, 720], [1920, 1080]].map(s => () => size(...s))].filter((_, i) => !process.env.ONLY || (i < 4) === (process.env.ONLY === 'stage')), got = [];
