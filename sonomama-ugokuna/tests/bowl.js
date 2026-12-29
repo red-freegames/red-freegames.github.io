@@ -1,17 +1,16 @@
-// 使い方: node sonomama-ugokuna/tests/bowl.js … 全ステージで、1〜3発で何人倒れるかの分布。配置や勢いを変えたら必ず見る
-require('../bowl-sim.js'); const B = globalThis.BOWL, P = Math.PI; let ng = 0; const ok = (c, m) => { if (!c) ng++; console.log(c ? 'ok' : 'NG', m); };
-let k = 11; const rnd = () => (k = k * 16807 % 2147483647) / 2147483647, q = (h, p) => h[Math.min(h.length - 1, Math.floor(h.length * p))];
+// 使い方: node sonomama-ugokuna/tests/bowl.js … 全50面の並びと星の条件を確かめる。並びや勢いを変えたら、先に tests/stars.js を回す
+require('../bowl-sim.js'); require('../bowl-stages.js'); const B = globalThis.BOWL, P = Math.PI, A = require('./stars-answer.json'); let ng = 0; const ok = (c, m) => { if (!c) { ng++; console.log('NG', m); } };
+const seen = new Map(), word = new Set();
 for (let n = 1; n <= B.STAGES; n++) {
-  const st = B.stage(n), N = st.E.length, run = s => new B.Sim(st, s).run().n, front = [...st.E].sort((a, b) => b.z - a.z)[0];
-  ok(st.E.every(e => Math.abs(e.x) + e.r < st.rx + .25 && e.z > B.ZF + 1 && e.z < B.HERO.z - 1.5), `ステージ${n}（${N}人・目標${st.goal}・道幅${(st.rx * 2).toFixed(1)}）: 全員が道の中にいる`);
-  // 実際に5秒で殴れる組み合わせだけを数える
-  const cost = s => { let p = B.HERO, t = 0; for (const o of s) { const e = st.E[o.id], w = B.beatStand(e, o.a); t += B.beatTime(e) + Math.hypot(w.x - p.x, w.z - p.z) / B.SPEED; p = w; } return t; };
-  const near = []; for (let d = -60; d <= 60; d += 5) near.push(run([{ id: front.id, a: (d - 90) * P / 180 }]));
-  const one = [], step = N > 60 ? Math.ceil(N / 30) : 1; for (let i = 0; i < N; i += step) for (let d = 0; d < 360; d += 24) { const s = { id: i, a: d * P / 180 }; one.push({ s, n: run([s]) }); } one.sort((a, b) => a.n - b.n); const h = one.map(o => o.n), pool = one.slice(-Math.ceil(one.length * .2)).map(o => o.s);
-  let best = h[h.length - 1]; const rows = [2, 3].map(m => { const r = []; for (let i = 0; i < 60; i++) { const s = []; while (s.length < m) { const o = pool[Math.floor(rnd() * pool.length)]; if (!s.some(x => x.id === o.id)) s.push(o); } if (cost(s) <= B.LIMIT) r.push(run(s)); } r.sort((a, b) => a - b); if (r.length) best = Math.max(best, q(r, 1)); return r.length ? `${m}発 中央${q(r, .5)}・目標に届く${Math.round(r.filter(x => x >= st.goal).length / r.length * 100)}%` : `${m}発 時間切れ`; });
-  console.log(`   一番近い人を飛ばす ${Math.min(...near)}〜${Math.max(...near)}人／1発 適当${q(h, .5)}・最多${q(h, 1)}／${rows.join('／')}`);
-  // 飛んだ人は、全員が通りの中に落ちてくる
-  const end = new B.Sim(st, pool.slice(0, 1)).run(); ok(end.E.every(e => e.y < .05 && Math.abs(e.x) <= st.rx + .3 && e.z >= B.ZF - .1), `ステージ${n}: 飛んだ人は全員、通りに落ちてくる`);
-  ok(best >= N * .95, `ステージ${n}: うまくやれば95%以上倒せる（${best}人）`); if (n === 2 || n === 5) ok(q(near.slice(8, 17).sort((a, b) => a - b), 0) >= N * .75, `ステージ${n}: 逆三角の先頭を奥へ飛ばせば、多少ずれても4分の3は倒れる`);
+  const st = B.stage(n), E = st.E, N = E.length, name = `ステージ${n}（${N}人・道幅${(st.rx * 2).toFixed(1)}）`, kind = {}; E.forEach(e => { kind[e.kind] = (kind[e.kind] || 0) + 1; });
+  ok(E.every((e, i) => e.id === i && Math.abs(e.x) + e.r < st.rx + .25 && e.z > B.ZF + 1 && e.z < B.HERO.z - 1.5), name + ': 道からはみ出した人がいる');
+  ok(N <= 100 && Object.entries(kind).every(([k, v]) => v <= (k === 'sumo' ? 10 : 46)), name + ': 描ける人数を超えた ' + JSON.stringify(kind));
+  let gap = 9; for (const a of E) for (const b of E) if (a.id < b.id) gap = Math.min(gap, Math.hypot(a.x - b.x, a.z - b.z) - a.r - b.r); ok(gap > -.3, `${name}: 重なっている ${gap.toFixed(2)}`);
+  const key = E.map(e => e.x.toFixed(1) + e.z.toFixed(1)).join(); ok(!seen.has(key), name + ': 同じ並びがある'); seen.set(key, n); for (const w of [st.say, st.title]) { ok(!word.has(w), name + ': 同じ言葉がある ' + w); word.add(w); }
+  ok(0 < st.goal && st.goal < st.two && st.two < st.three && st.three <= N && st.par >= 1 && st.par <= 3, `${name}: 星の条件がおかしい ${[st.goal, st.two, st.three, st.par]}`);
+  // 答えの手順で、時間内に、三ツ星が取れる。飛んだ人は全員、通りの中に落ちてくる
+  const s = (A[n] || []).map(([id, d]) => ({ id, a: d * P / 180 })); let p = B.HERO, t = 0; for (const o of s) { const w = B.beatStand(E[o.id], o.a); t += B.beatTime(E[o.id]) + Math.hypot(w.x - p.x, w.z - p.z) / B.SPEED; p = w; }
+  const r = new B.Sim(st, s).run(); ok(s.length && t <= B.LIMIT && B.stars(st, r.n, s.length) === 3, `${name}: 答えで三ツ星にならない ${r.n}人・${s.length}発・${t.toFixed(1)}秒`); ok(r.E.every(e => e.y < .05 && Math.abs(e.x) <= st.rx + .3 && e.z >= B.ZF - .1), name + ': 通りの外に落ちた人がいる');
 }
-process.exit(ng ? 1 : 0);
+const t = B.stage(5), S = (n, k) => B.stars(t, n, k); ok(S(t.goal - 1, 1) === 0 && S(t.goal, 4) === 1 && S(t.two, 4) === 2 && S(t.three, t.par + 1) === 2 && S(t.three, t.par) === 3 && S(t.three, 1) === 3, '星の付き方'); ok(B.stars(t, 1, 0) === 0, '殴らずに星');
+console.log(ng ? `NG ${ng}件` : `OK 全${B.STAGES}面`); process.exit(ng ? 1 : 0);

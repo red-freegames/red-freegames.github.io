@@ -1,36 +1,10 @@
 /* そのまま動くな・ボウリング版：時間が動いてからの計算。乱数なし・固定刻みなので、同じ殴り方なら必ず同じ結果になる。
-   殴られた人＝玉（重くて止まらない）。玉に当たった人＝ピン（宙に飛び、ほかの人も倒す）。奥が -z、自分は手前 */
+   殴られた人＝玉（重くて止まらない）。玉に当たった人＝ピン（宙に飛び、ほかの人も倒す）。奥が -z、自分は手前。並び（ステージ）は bowl-stages.js */
 (function (root) {
   'use strict';
   const DT = 1 / 120, RX = 3.4, ZN = 6.4, ZF = -14, HERO = { x: 0, z: 5 };
   const BEAT = 1, LIMIT = 5, POW = .8, VTOP = 16.5, SPEED = 9, ORDER = .3; // 1人殴る秒数／止まっていられる秒数／玉の勢い／いちばん高く飛ぶ人の初速（画面に入る高さに合わせる）／走る速さ／何発か殴ったとき、玉が飛び出す間隔
   const noise = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }; // 人ごとに決まったばらつき
-  const KIND = ['punch', 'thMug', 'thTray', 'kick'];
-  const man = (i, x, z, kind) => ({ id: i, kind: kind || KIND[Math.floor(noise(i, 1) * 4)], x, z, r: kind === 'sumo' ? .74 : .36, big: kind === 'sumo' });
-  // ボウリングのピンのように、先頭（主人公側）が1人で、奥へ行くほど広がる並び。幅は max 人まで。力士のいる所は空ける
-  const put = (E, x, z, j = .1) => { const i = E.length; x += (noise(i, 2) - .5) * j; z += (noise(i, 3) - .5) * j; if (E.every(o => !o.big || Math.hypot(x - o.x, z - o.z) > 1.12)) E.push(man(i, x, z)); };
-  const wedge = (E, N, dx, dz, cx = 0, z0 = 2.7, max = 9) => { N += E.length; for (let r = 0; E.length < N; r++) { const m = Math.min(r + 1, max, N - E.length); for (let c = 0; c < m && E.length < N; c++) put(E, cx + (c - (m - 1) / 2) * dx, z0 - r * dz); } return E; };
-  // rx = 道の半分の幅
-  const STAGE = [null,
-    // 三角に並んだ10人。まん中の先頭を奥へ殴れば気持ちよく崩れる
-    () => { const E = []; for (let r = 0; r < 4; r++) for (let c = 0; c <= r; c++) E.push(man(E.length, (c - r / 2) * 1.12, .9 - r * 1.05)); return { goal: 8, E }; },
-    // 逆三角に45人（1人、2人…9人の9列）
-    () => ({ goal: 40, E: wedge([], 45, .74, .95) }),
-    // 一人だけ近くて、残りは遠い。近い一人で狙い撃つ
-    () => ({ goal: 40, rx: 4.2, E: wedge([man(0, -2.2, 2.6)], 45, .8, .9, .6, -4.6) }),
-    // 広い道の左右に分かれた2つの群れ
-    () => ({ goal: 50, rx: 4.8, E: wedge(wedge([], 28, .7, .95, -2.45, 2.2), 28, .7, .95, 2.45, 1.2) }),
-    // 力士が2人混ざった100人
-    () => ({ goal: 90, E: wedge([man(0, -.95, -1.6, 'sumo'), man(1, 1.1, -5.4, 'sumo')], 98, .74, .9) }),
-    // 道を端から端まで折り返す、長い行列
-    () => { const E = [], W = 2.95, L = 2 * W, D = 2.5; for (let k = 0; k < 48; k++) { const u = k * .78, q = Math.floor(u / (L + D)), f = u - q * (L + D), s = q % 2 ? -1 : 1; put(E, s * (W - Math.min(f, L)), 2.2 - q * D - Math.max(0, f - L), .06); } return { goal: 42, rx: 3.7, E }; },
-    // 力士が一人だけ近い。広い道をふさぐ90人の壁が遠くにいる
-    () => { const E = [man(0, 1.6, 1.6, 'sumo')]; for (let r = 0; r < 8; r++) for (let c = 0; c < 11; c++) put(E, (c - 5) * .78 + (r % 2 ? .12 : -.12), -5 - r * .95); return { goal: 80, rx: 4.6, E }; },
-    // 大通り。3つの群れと、力士が2人
-    () => { const E = [man(0, -3.5, -3.4, 'sumo'), man(1, 3.5, -3.4, 'sumo')]; wedge(E, 28, .72, .92, -3.4, .9, 5); wedge(E, 42, .72, .92, 0, 2.7, 5); wedge(E, 28, .72, .92, 3.4, .9, 5); return { goal: 88, rx: 5.2, E }; },
-  ];
-  const STAGES = STAGE.length - 1;
-  const stage = n => ({ n, rx: RX, ...STAGE[n]() });
   const beatTime = e => e.big ? BEAT * 2 : BEAT;
   const beatStand = (e, a) => ({ x: e.x - Math.cos(a) * (e.r + .5), z: e.z - Math.sin(a) * (e.r + .5) });
 
@@ -84,5 +58,5 @@
     while (go < far && z > ZF && z < ZN) { x += cx * .06; z += cz * .06; go += .06; if (Math.abs(x) > rx - e.r * .5 && x * cx > 0) { seg.push([x, z]); cx = -cx; if (++b > 1) break; } for (const o of st.E) if (o !== e && !hits.includes(o.id) && !(taken && taken.has(o.id)) && Math.hypot(o.x - x, o.z - z) < e.r + o.r + .16) hits.push(o.id); }
     seg.push([x, z]); return { seg, hits };
   }
-  root.BOWL = { DT, POW, TOP: VTOP * VTOP / 26, RX, ZN, ZF, HERO, BEAT, LIMIT, SPEED, ORDER, STAGES, stage, beatTime, beatStand, Sim, aim, noise };
+  root.BOWL = { DT, POW, TOP: VTOP * VTOP / 26, RX, ZN, ZF, HERO, BEAT, LIMIT, SPEED, ORDER, beatTime, beatStand, Sim, aim, noise };
 })(typeof window === 'undefined' ? globalThis : window);

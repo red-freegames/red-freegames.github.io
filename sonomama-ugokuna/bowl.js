@@ -26,8 +26,9 @@
   const scene = new T.Scene(); scene.background = A.lin('#8fcdec'); const cam = new T.PerspectiveCamera(34, 1, .1, 120);
   scene.add(new T.HemisphereLight(0xf3f8ff, 0x9a7a60, .62)); const sun = new T.DirectionalLight(0xfff0cf, .74); sun.position.set(-3.5, 11, 3.5); sun.target.position.set(0, 0, -2.5); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 24 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(sun, sun.target);
   let hero, horde, fx, aimL, shotL, hitR, selR, tapR, W = 1, H = 1, fit = {}, near = {}, low = false;
-  const G = { mode: 'load', t: 0, st: B.stage(2), n: 1, hero: { x: 0, z: B.HERO.z }, time: B.LIMIT, shots: [], cmds: [], cur: null, sel: null, drag: null, best: {}, open: 1, dt: 0, stop: 0 };
-  try { G.best = JSON.parse(localStorage.getItem('sonomama-bowl8') || '{}'); } catch (e) { }
+  const KEY = 'sonomama-bowl50'; // ステージ番号 → [星, 倒した人数, 殴った数]
+  const G = { mode: 'load', t: 0, st: B.stage(8), n: 1, hero: { x: 0, z: B.HERO.z }, time: B.LIMIT, shots: [], cmds: [], cur: null, sel: null, drag: null, best: {}, open: 1, dt: 0, stop: 0 };
+  try { G.best = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { }
 
   /* ---- 商店街 ---- */
   const shops = [];
@@ -60,7 +61,7 @@
   /* ---- 群れ：種類ごとに1体の骨組みを使い回して、全員分の姿勢を書き込む ---- */
   const SCALE = .92; // 人の大きさ
   function makeHorde() {
-    const C = {}; for (const [k, n] of [['punch', 46], ['thMug', 46], ['thTray', 46], ['kick', 46], ['sumo', 3]]) C[k] = A.crowd(scene, k, n);
+    const C = {}; for (const [k, n] of [['punch', 46], ['thMug', 46], ['thTray', 46], ['kick', 46], ['sumo', 10]]) C[k] = A.crowd(scene, k, n);
     const q1 = new T.Quaternion(), q2 = new T.Quaternion(), ax = new T.Vector3(), up = new T.Vector3(0, 1, 0), off = new T.Vector3();
     return {
       // e: {id,kind,x,z,y,st,...}。v は見た目だけの状態（回転など）
@@ -126,7 +127,7 @@
 
   /* ---- 文字と演出 ---- */
   let capT; const cap = (s, t = 1.4, c = '') => { const e = $('cap'); clearTimeout(capT); if (!s) { e.classList.remove('on'); return; } e.textContent = s; e.className = 'on ' + c; if (t) capT = setTimeout(() => e.classList.remove('on'), t * 1000); };
-  const hint = s => { $('hint').hidden = !s; if (s && $('hint').textContent !== s) $('hint').textContent = s; };
+  const hint = (s, sub = '') => { $('hint').hidden = !s; if (s && $('tip').textContent !== s) $('tip').textContent = s; $('rule').textContent = sub; show('rule', !!sub); };
   const pop = (s, x, z, c = '', y = 1.5) => { const q = toS(x, y, z); if (!q.f) return; const d = document.createElement('div'); d.className = 'pop ' + c; d.textContent = s; document.body.appendChild(d); const w = d.offsetWidth; d.style.translate = `${clamp(q.x - w / 2, 6, W - w - 6)}px ${clamp(q.y - 20, 60, H - 60)}px`; d.style.rotate = (Math.random() * 16 - 8) + 'deg'; setTimeout(() => d.remove(), 760); };
   const flash = () => { const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }, buzz = n => { try { if (navigator.vibrate && !calmMotion) navigator.vibrate(n); } catch (e) { } };
   const hideLines = () => { aimL.hide(); shotL.forEach(l => l.hide()); hitR.concat(selR, tapR).forEach(r => { r.visible = false; }); };
@@ -142,15 +143,15 @@
 
   /* ---- 進行 ---- */
   function mode(m) { G.mode = m; G.at = 0; }
-  const WORD = [null, ['変なのが、10人来た。', '先頭の男をつかんで、奥へスワイプ'], ['45人に増えた。', '先頭を飛ばすと、奥まで崩れる'], ['一人だけ、足が速い。', '近い一人で、遠くの群れを狙い撃て'], ['左右から来た。', '2つの群れ。5秒で何人殴れる？'], ['100人、来た。', '力士は玉でしか倒れない。殴り飛ばすなら2秒かかる'], ['行列ができている。', '長い行列。どこから崩す？'], ['力士が、一人で来た。', '力士を殴れば、特大の玉になる。2秒かかる'], ['大通りが、埋まった。', '3つの群れ、100人。順番を考えろ']];
   function load(n) { G.n = n; G.st = B.stage(n); newV(); widen(G.st.rx); resize(); }
   function begin(n, skip) {
-    snd.init(); load(n); Object.assign(G, { hero: { x: 0, z: B.HERO.z }, time: B.LIMIT, shots: [], cmds: [], cur: null, sel: null, drag: null, sim: null, flee: 0, stopped: false, stop: 0, last: 10, auto: 0 }); shopsReset(); for (const i of ['title', 'res', 'count', 'foot', 'act', 'skip']) show(i, false); hideLines(); show('hud', false); $('go').classList.remove('call'); $('left').textContent = G.st.E.length;
-    if (skip) { G.stopped = true; U.uStop.value = 1; U.uR.value = 90; G.wave = 0; plan(); } else { U.uStop.value = 0; U.uR.value = 90; G.wave = 0; mode('intro'); cap(WORD[n][0], 1.3); snd.amb(.06, 0); }
+    snd.init(); load(n); Object.assign(G, { hero: { x: 0, z: B.HERO.z }, time: B.LIMIT, shots: [], cmds: [], cur: null, sel: null, drag: null, sim: null, flee: 0, stopped: false, stop: 0, last: 10, auto: 0 }); shopsReset(); for (const i of ['title', 'stages', 'res', 'count', 'foot', 'act', 'skip']) show(i, false); hideLines(); show('hud', false); $('go').classList.remove('call'); $('left').textContent = G.st.E.length;
+    if (skip) { G.stopped = true; U.uStop.value = 1; U.uR.value = 90; G.wave = 0; plan(); } else { U.uStop.value = 0; U.uR.value = 90; G.wave = 0; mode('intro'); cap(G.st.say, 1.3); snd.amb(.06, 0); }
   }
+  const rule = st => `${st.par}発${st.par > 1 ? '以内' : ''}で${st.three === st.E.length ? '全員' : st.three + '人'}`; // 三ツ星の条件
   function plan() { mode('plan'); show('hud', true); show('foot', true); show('go', false); show('redo', false); snd.amb(0, .07); ask(); }
   const queued = () => G.cmds.concat(G.cur || []).reduce((s, c) => s + B.beatTime(G.st.E[c.id]) - (c.at || 0), 0), room = () => G.time - queued();
-  function ask() { const s = G.sel, n = G.shots.length + G.cmds.length + (G.cur ? 1 : 0); if (G.noT > 0) return; hint(s ? '飛ばす方をタップ' : !n ? WORD[G.n][1] : spent() ? '時間が動く' : 'もう一人殴るか、時間を動かす'); }
+  function ask() { const s = G.sel, n = G.shots.length + G.cmds.length + (G.cur ? 1 : 0); if (G.noT > 0) return; if (!s && !n) return hint(G.st.tip, `三ツ星　${rule(G.st)}`); hint(s ? '飛ばす方をタップ' : spent() ? '時間が動く' : 'もう一人殴るか、時間を動かす'); }
   const spent = () => room() < B.BEAT + .15 || G.st.E.every(e => isShot(e) || cost(e) > room()); // もう誰も殴れない
   function warn(s) { snd.play('no'); hint(s); G.noT = 1.6; }
   function select(e) { if (isShot(e)) return warn('そいつは、もう十分に殴った'); const c = cost(e); if (c > room()) return warn(`そいつを殴るには${c.toFixed(1)}秒いる。もう間に合わない`); G.sel = { id: e.id }; G.noT = 0; snd.play('pick'); ask(); }
@@ -191,10 +192,12 @@
   function impact() { if (calmMotion) return; cv.classList.add('hit'); setTimeout(() => cv.classList.remove('hit'), 90); }
   function num(n) { const c = $('count'); c.hidden = false; c.innerHTML = +n + '<small>人</small>'; c.classList.remove('p'); void c.offsetWidth; c.classList.add('p'); }
   function result() {
-    document.querySelectorAll('.pop').forEach(p => p.remove()); mode('result'); show('skip', false); show('count', false); const o = G.out, st = G.st, left = o.all - o.n, win = o.n >= st.goal, all = !left; const old = G.best[G.n] || 0; if (o.n > old) { G.best[G.n] = o.n; try { localStorage.setItem('sonomama-bowl8', JSON.stringify(G.best)); } catch (e) { } }
-    $('rn').textContent = o.n; $('of').textContent = `／${o.all}人`; $('rt').textContent = all ? (o.shots === 1 ? '一人でストライク' : 'ストライク') : win ? (left <= o.all * .1 ? 'ほぼ全員' : 'だいたい片づいた') : '残りに囲まれた';
-    $('rs').textContent = o.shots ? `${o.shots}人殴って、${o.n}人倒した。` : '誰も殴らずに、時間を動かした。'; $('rb').textContent = !win ? `あと${st.goal - o.n}人倒せばクリア。` : all ? (o.shots > 1 ? '殴る人数を減らすと、もっとえらい。' : 'これ以上はない。') : `残り${left}人は、走って帰った。`;
-    const nx = win && G.n < B.STAGES; show('next', nx); $('again').className = nx ? 'sub' : 'big'; show('res', true); snd.play(all ? 'strike' : win ? 'end' : 'bad');
+    document.querySelectorAll('.pop').forEach(p => p.remove()); mode('result'); cap(''); show('skip', false); show('count', false); const o = G.out, st = G.st, all = o.n === o.all, s = B.stars(st, o.n, o.shots), old = G.best[G.n] || [0, 0, 9], up = s > old[0];
+    if (up || s === old[0] && (o.n > old[1] || o.n === old[1] && o.shots < old[2])) { G.best[G.n] = [s, o.n, o.shots]; try { localStorage.setItem(KEY, JSON.stringify(G.best)); } catch (e) { } }
+    $('rn').textContent = o.n; $('of').textContent = `／${o.all}人`; $('stars').innerHTML = [1, 2, 3].map(k => `<i class="${k <= s ? 'on' : ''}" style="--w:${k * .16}s">★</i>`).join(''); $('stars').setAttribute('aria-label', `星${s}つ`); $('rl').textContent = !s ? '' : up ? '称号を獲得' : '称号'; $('rt').textContent = s ? `「${B.name(st, s)}」` : '残りに囲まれた';
+    $('rs').textContent = o.shots ? `${o.shots}人殴って、${o.n}人倒した。` : '誰も殴らずに、時間を動かした。';
+    $('rb').textContent = s === 0 ? `あと${st.goal - o.n}人倒せば、一ツ星。` : s === 1 ? `あと${st.two - o.n}人倒せば、二ツ星。` : s === 2 ? `三ツ星は、${rule(st)}。` : o.shots < st.par ? `${st.par}発でいいところを、${o.shots}発で決めた。` : all ? '文句なしの三ツ星。' : `三ツ星。残り${o.all - o.n}人は、走って帰った。`;
+    const nx = s > 0 && G.n < B.STAGES; show('next', nx); $('again').className = nx ? 'sub' : 'big'; show('res', true); snd.play(s === 3 ? 'strike' : s ? 'end' : 'bad');
   }
 
   /* ---- 線と輪 ---- */
@@ -242,19 +245,24 @@
   cv.addEventListener('pointermove', ev => { const x = ev.clientX, y = ev.clientY, d = G.drag; if (!d) { if (G.sel && ev.pointerType === 'mouse') { const o = G.st.E[G.sel.id]; G.hov = { o, a: toward(o, x, y) }; } return; } if (d.id !== ev.pointerId) return; d.a = d.sel || Math.hypot(x - d.x, y - d.y) > 18 ? toward(d.o, x, y) : undefined; });
   cv.addEventListener('pointerup', ev => { const d = G.drag; if (!d || d.id !== ev.pointerId) return; G.drag = null; const q = toS(d.o.x, .75, d.o.z), on = Math.hypot(q.x - ev.clientX, q.y - ev.clientY) < 20; if (d.sel) { if (on) { G.sel = null; ask(); } else punch(d.o, d.a); } else if (d.a !== undefined && !on) punch(d.o, d.a); else select(d.o); });
   cv.addEventListener('pointercancel', () => { G.drag = null; });
-  $('mNo').onclick = () => { G.sel = null; ask(); }; $('go').onclick = release; $('redo').onclick = $('again').onclick = () => begin(G.n, true); $('next').onclick = () => begin(G.n + 1); $('start').onclick = () => begin(1);
-  for (let i = 1; i <= B.STAGES; i++) { const b = document.createElement('button'); b.className = 'sub'; b.textContent = i; b.setAttribute('aria-label', `ステージ${i}`); b.onclick = () => begin(i); $('pick').append(b); }
-  const picks = () => [...$('pick').children].forEach((b, i) => b.classList.toggle('done', (G.best[i + 1] || 0) >= B.stage(i + 1).goal)); // クリアした面は色をつける
-  $('list').onclick = () => { show('res', false); Object.assign(G, { sim: null, shots: [], cmds: [], cur: null, sel: null, drag: null, flee: 0, stopped: false }); U.uStop.value = 0; load(2); shopsReset(); G.hero = { x: 0, z: B.HERO.z }; mode('title'); step(0); camera(0, true); picks(); show('title', true); };
+  $('mNo').onclick = () => { G.sel = null; ask(); }; $('go').onclick = release; $('redo').onclick = $('again').onclick = () => begin(G.n, true); $('next').onclick = () => begin(G.n + 1); $('start').onclick = () => begin(G.next);
+  /* ---- 題名とステージ一覧 ---- */
+  const TITLE = 8; // 題名の後ろに立っている群れ
+  const star = s => '★★★'.slice(0, s) + '<s>' + '★★★'.slice(s) + '</s>', cells = [];
+  for (let i = 1; i <= B.STAGES; i++) { const b = document.createElement('button'); b.onclick = () => begin(i); $('pick').append(b); cells.push([b, B.stage(i)]); }
+  function picks() { let sum = 0, got = 0, nx = 0; cells.forEach(([b, st], i) => { const s = (G.best[i + 1] || [0])[0]; sum += s; got += s > 0; if (!s && !nx) nx = i + 1; b.className = 's' + s; b.innerHTML = `<b>${i + 1}</b><span class="st">${star(s)}</span><span class="nm">${s ? B.name(st, s) : 'まだない'}</span>`; b.setAttribute('aria-label', `ステージ${i + 1} 星${s}つ${s ? ' ' + B.name(st, s) : ''}`); }); G.next = nx || 1; $('sum').textContent = `★ ${sum}／${B.STAGES * 3}　称号 ${got}／${B.STAGES}`; $('start').textContent = G.next > 1 ? `ステージ${G.next}へ` : 'はじめる'; }
+  function home(id) { show('res', false); show('hud', false); show('foot', false); Object.assign(G, { sim: null, shots: [], cmds: [], cur: null, sel: null, drag: null, flee: 0, stopped: false, warp: null }); hideLines(); const n = G.n; load(TITLE); shopsReset(); G.hero = { x: 0, z: B.HERO.z }; mode('title'); step(0); camera(0, true); picks(); show('title', id === 'title'); show('stages', id === 'stages'); if (id === 'stages') cells[n - 1][0].scrollIntoView({ block: 'center' }); }
+  $('list').onclick = () => home('stages'); $('all').onclick = () => { show('title', false); show('stages', true); cells[G.next - 1][0].scrollIntoView({ block: 'center' }); }; $('back').onclick = () => { show('stages', false); show('title', true); };
+  $('names').onclick = () => { const on = $('pick').classList.toggle('names'); $('names').textContent = on ? '番号で見る' : '称号を見る'; $('pick').scrollTop = 0; };
   $('cam').onclick = () => { show('res', false); start('replay'); show('skip', true); snd.play('go'); }; $('skip').onclick = () => { if (G.mode === 'replay') result(); };
   $('mute').onclick = () => { const on = snd.toggle(); $('mute').textContent = on ? '音 入' : '音 切'; $('mute').setAttribute('aria-pressed', !on); }; addEventListener('resize', resize);
 
   async function boot() {
     const wait = ms => new Promise(r => setTimeout(r, ms)); try { await Promise.race([document.fonts.load('40px "Reggae One"', '夕やけ商店街魚まさ八百源'), wait(2500)]); } catch (e) { }
     street(); hero = A.person('hero'); scene.add(hero.J.root); hero.J.root.scale.setScalar(SCALE * 1.04); horde = makeHorde(); fx = A.sparks(scene, 900); aimL = A.ribbon(scene); shotL = [0, 1, 2, 3, 4].map(() => A.ribbon(scene)); hitR = [...Array(26)].map(() => A.ring(scene, .5, '#ffd84a', .09)); selR = A.ring(scene, .56, '#ff7a2a', .13); tapR = A.ring(scene, .5, '#fff', .1);
-    load(2); hideLines(); mode('title'); step(0); camera(0, true); show('load', false); picks(); show('title', true);
+    load(TITLE); hideLines(); mode('title'); step(0); camera(0, true); show('load', false); picks(); show('title', true);
     let last = performance.now(), slow = 0, cnt = 0; (function loop(n) { requestAnimationFrame(loop); if (G.hold) return; const raw = n - last; G.dt = clamp(raw / 1000, 0, .05); last = n; step(G.dt); render(); if (!low && raw < 200 && cnt++ > 20) { slow = slow * .95 + (raw > 27 ? .05 : 0); if (slow > .6) { low = true; ren.shadowMap.enabled = false; sun.castShadow = false; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); resize(); } } /* 重い端末では影と解像度を落とす */ })(last);
   }
-  window.GAME = { G, B, cam, fit: () => fit, near: () => near, area, begin, release, punch, toS, step, render, ren, result, frame(n, dt = 1 / 60) { G.dt = dt; for (let i = 0; i < n; i++) { step(dt); camera(dt); } ren.render(scene, cam); } };
+  window.GAME = { G, B, cam, home, cut: () => camera(0, true), fit: () => fit, near: () => near, area, begin, release, punch, toS, step, render, ren, result, frame(n, dt = 1 / 60) { G.dt = dt; for (let i = 0; i < n; i++) { step(dt); camera(dt); } ren.render(scene, cam); } };
   boot().catch(e => { $('load').textContent = 'この端末では3Dを表示できませんでした'; console.error(e); });
 })();
