@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>それ、ニセモノです。｜記憶と知識だけで、ニセモノを見抜くクイズ｜RED FREE GAMES</title>
-<meta name="description" content="モナ・リザに、眉毛はあるか。電池の記号は、長いほうが＋か−か。名画、ロゴ、教科書の絵が1枚出る。本物か、どこかを変えたニセモノかを、記憶と知識だけで見抜く無料のブラウザゲーム。全52種類。">
+<meta name="description" content="モナ・リザに、眉毛はあるか。電池の記号は、長いほうが＋か−か。名画、ロゴ、教科書の絵が1枚出る。本物か、どこかを変えたニセモノかを、記憶と知識だけで見抜く無料のブラウザゲーム。全90種類。">
 <meta property="og:title" content="それ、ニセモノです。">
 <meta property="og:description" content="習ったはず。見たことあるはず。でも、おぼえてる？　記憶と知識だけで、ニセモノを見抜くクイズ。">
 <meta property="og:type" content="website">
@@ -68,6 +68,8 @@ main{position:fixed;inset:0}
 .df{margin-top:3px;font-weight:700;font-size:15px;line-height:1.5}
 .tr{margin:3px 0 10px;font-size:13px;line-height:1.55;color:#2c3b39}
 .tr:has(+.src){margin-bottom:0}.src{margin-bottom:4px;font-size:11px;line-height:1.4;color:var(--dim)}.src a{display:inline-block;padding:5px 0;text-decoration:underline}
+.tr.on{font-size:15px;line-height:1.65;color:var(--ink)}.nx.one{grid-template-columns:1fr!important}.nx.one .b{font-size:17px!important}.pic.svg{overflow:visible}.pic.svg .tag{left:-10px;top:-10px}
+#cmp .tr.on{color:#fff}
 .nx{display:grid;grid-template-columns:auto 1fr;gap:10px}.nx .b:first-child{min-width:112px;font-size:14px}
 /* 題名 */
 #title{overflow-y:auto}
@@ -172,7 +174,7 @@ h2{margin:24px 0 8px;font-size:17px;font-weight:900}
 <div id="zv" class="ov" hidden><div class="big"><img alt=""></div><button id="zx" class="b">拡大をとじる</button></div>
 <div id="inf" class="ov" hidden></div>
 
-<script src="data.js?v=5"></script>
+<script src="data.js?v=6"></script>
 <script>
 'use strict';
 /* data.js の ITEMS：1点ごとに {id, g ジャンル, n 名前, by 作者や補足, lv むずかしさ1〜3, ar 横÷縦, r 本物の画像, f ニセモノ[{s 画像, d どこがちがうか, b 印の場所[左,上,幅,高さ]%, lv}], t ひと言, src 出典[文, リンク]} */
@@ -224,7 +226,7 @@ async function next(){if(busy)return;busy=true;clearInterval(flip);
   if(c.animate)c.animate([{transform:'translateY(26px) scale(.96)',opacity:0},{transform:'none',opacity:1}],{duration:230,easing:'cubic-bezier(.2,.9,.3,1)'});
   $('act').innerHTML='<div class="two"><button class="b fake" id="af">ニセモノ</button><button class="b real" id="ar">本物</button></div><p class="hint">絵を左右にスワイプしても答えられます</p>';
   $('af').onclick=()=>answer(true);$('ar').onclick=()=>answer(false);
-  const n=R.q[R.i+1];if(n){load(n.it.r);load(n.f.s)}load(q.it.r);load(q.f.s);busy=false}
+  const n=R.q[R.i+1];if(n){load(n.it.r);load(n.f.s)}load(q.it.r);if(q.fake)load(q.f.s);busy=false}
 const capOf=it=>`<b>${it.n}</b><span>${GEN[it.g]}${it.by?'　'+it.by:''}</span>`;
 const srcOf=it=>`<p class="src">出典：${it.src[1]?`<a href="${it.src[1]}" target="_blank" rel="noopener">${it.src[0]}</a>`:it.src[0]}</p>`;
 const picBox=it=>`<div class="pic ${it.r.endsWith('.svg')?'svg':''}" style="--ar:${it.ar}"></div>`;
@@ -246,9 +248,12 @@ function answer(sayFake){const q=R&&R.q[R.i];if(!q||q.done||busy)return;q.done=t
   const st=document.createElement('div');st.className='stamp '+(q.fake?'f':'r');st.innerHTML=q.fake?'ニセ<br>モノ':'本物';c.append(st);
   const head=ok?(q.fake?'見抜いた！':'正解！'):(q.fake?'だまされた！':'疑いすぎ！'),sub=q.fake?'これは、ニセモノです。':'これは、本物です。';
   const over=R.mode==='sd'&&!ok,last=over||(R.mode==='ten'&&R.i===R.q.length-1);
-  $('act').innerHTML=`<p class="v"><b class="${ok?'o':'x'}">${head}</b><span>${sub}</span></p><p class="df">${q.fake?'':'ニセモノなら、'}${q.f.d}</p><p class="tr">${q.it.t}</p>${srcOf(q.it)}<div class="nx"><button class="b" id="tg">止めて見る</button><button class="b ink" id="nx">${last?'結果を見る':'次へ'}</button></div>`;
+  $('act').innerHTML=`<p class="v"><b class="${ok?'o':'x'}">${head}</b><span>${sub}</span></p>${noteOf(q.it,q.fake&&q.f)}<div class="nx${q.fake?'':' one'}">${q.fake?'<button class="b" id="tg">止めて見る</button>':''}<button class="b ink" id="nx">${last?'結果を見る':'次へ'}</button></div>`;
   const ready=Date.now()+350;$('nx').onclick=()=>{if(Date.now()<ready)return;snd('t');last?result():next()};
-  setTimeout(()=>{if(!q.done||R&&R.q[R.i]!==q)return;const fl=flipper(c.querySelector('.pic'),q.it,q.f,q.fake);q.fl=fl;if(big(q.it))addZoom(c.querySelector('.pic'),fl.now,q.it);wireTg($('tg'),fl)},900)}
+  setTimeout(()=>{if(!q.done||R&&R.q[R.i]!==q)return;reveal(c.querySelector('.pic'),q.it,q.fake&&q.f,$('tg'))},900)}
+/* 答えのあと。ニセモノだったときだけ、本物とくらべる。本物だったときは、本物だけを見せる（本人の指示） */
+const noteOf=(it,f)=>`${f?`<p class="df">${f.d}</p>`:''}<p class="tr${f?'':' on'}">${it.t}</p>${srcOf(it)}`;
+function reveal(box,it,f,btn){let now=()=>it.r;if(f){const fl=flipper(box,it,f,true);now=fl.now;wireTg(btn,fl)}else{clearInterval(flip);const t=document.createElement('span');t.className='tag r';t.textContent='本物';if(!box.querySelector('img'))box.innerHTML=`<img src="img/${it.r}" alt="本物">`;box.append(t)}if(big(it))addZoom(box,now,it)}
 function wireTg(b,fl){if(b)b.onclick=()=>{if(fl.on){fl.stop();b.textContent='切りかえる'}else fl.step();snd('t')}}
 
 /* 払って答える */
@@ -285,8 +290,8 @@ function result(){clearInterval(flip);const L=R.log,ok=L.filter(l=>l.ok).length,
   $('play').hidden=true;$('res').hidden=false;$('res').scrollTop=0}
 function shareText(){const m=R.log.map(l=>l.ok?'🟦':'🟥').join(''),w=R.log.filter(l=>l.fake&&!l.ok).slice(-1)[0];
   return R.mode==='ten'?`記憶と知識だけで、ニセモノを見抜くクイズ。\n10問中${R.ok}問正解${R.g?`（${GEN[R.g]}）`:`（${R.kd.c.map(x=>GEN[x.g]+x.ok+'／'+x.n).join('・')}）`}\n${m}\n判定：${R.rk}、${R.ty.t[0]}\n${w?`「${w.it.n}」のニセモノにだまされた。\n`:''}#それニセモノです`:`記憶と知識だけで、ニセモノを${R.ok}問連続で見抜いた。\n判定：${R.rk}\n${w?`最後は「${w.it.n}」のニセモノにだまされた。\n`:''}#それニセモノです`}
-function compare(l){const o=$('cmp');o.innerHTML=`<div class="hd"><span style="flex:1"></span><button id="cx">とじる</button></div><div class="cap">${capOf(l.it)}</div><div class="wall"><div class="card">${picBox(l.it)}</div></div><div class="act"><p class="df">ニセモノは、${l.f.d}</p><p class="tr">${l.it.t}</p>${srcOf(l.it)}<button class="b" id="tg2">止めて見る</button></div>`;
-  o.hidden=false;const p=o.querySelector('.pic'),fl=flipper(p,l.it,l.f,true);if(big(l.it))addZoom(p,fl.now,l.it);wireTg($('tg2'),fl);$('cx').onclick=()=>closeOv('cmp');$('cx').focus()}
+function compare(l){const o=$('cmp');o.innerHTML=`<div class="hd"><span style="flex:1"></span><button id="cx">とじる</button></div><div class="cap">${capOf(l.it)}</div><div class="wall"><div class="card">${picBox(l.it)}</div></div><div class="act">${noteOf(l.it,l.fake&&l.f)}${l.fake?'<button class="b" id="tg2">止めて見る</button>':''}</div>`;
+  o.hidden=false;reveal(o.querySelector('.pic'),l.it,l.fake&&l.f,$('tg2'));$('cx').onclick=()=>closeOv('cmp');$('cx').focus()}
 
 /* ---- 題名 ---- */
 let demoT=0;function stopDemo(){clearInterval(demoT)}
