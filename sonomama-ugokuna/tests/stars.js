@@ -2,12 +2,15 @@
 // 「手前の人を、だいたい奥へ」殴る人が何度も遊んだつもりで成績の分布を取り、星の条件を決めて bowl-stages.js の STAR に書く。
 // 三ツ星が本当に取れる手順（答え）も探して tests/stars-answer.json に残す（tests/bowl.js が確かめる）
 const { fork } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'); require('../bowl-sim.js'); require('../bowl-stages.js'); const B = globalThis.BOWL, P = Math.PI;
+// 難しさの流れから外れた面の手直し {面: [三ツ星の人数, 発数]}。tests/balance.js で測って決めた（楽すぎた 14・15・24・27・35、急に厳しかった 32・39・49）
+const FIX = { 14: [34, 3], 15: [17, 2], 24: [58, 2], 27: [32, 3], 32: [38, 3], 35: [38, 2], 39: [48, 2], 49: [92, 3] };
 function solve(n) {
   const st = B.stage(n), N = st.E.length; let k = n * 7919 + 11; const rnd = () => (k = k * 16807 % 2147483647) / 2147483647, shotOf = o => ({ id: o[0], a: o[1] * P / 180 }), run = s => B.play(st, s.map(shotOf)).sim.n;
   const cost = s => { let p = st.hero, t = 0; for (const [id, d] of s) { const e = st.E[id], w = B.beatStand(e, d * P / 180); t += B.beatTime(e) + Math.hypot(w.x - p.x, w.z - p.z) / B.SPEED; p = w; } return t; }, fits = s => cost(s) <= B.LIMIT && new Set(s.map(o => o[0])).size === s.length;
   // ふつうの人の成績
   const F = [...st.E].sort((a, b) => b.z - a.z).map(e => e.id), shot = () => [F[Math.floor(Math.pow(rnd(), 1.6) * N)], -90 + (rnd() + rnd() - 1) * 85], play = [1, 2, 3].map(m => { const h = []; for (let c = 0; h.length < 300 && c < 1500; c++) { const s = Array.from({ length: m }, shot); if (fits(s)) h.push(run(s)); } return h.sort((a, b) => a - b); }), q = (h, p) => h[Math.min(h.length - 1, Math.floor(h.length * p))], rate = (h, v) => h.length ? h.filter(x => x >= v).length / h.length : 0;
   let par = [1, 2].find(m => rate(play[m - 1], N) >= .02), three = N; if (!par) { par = rate(play[1], N * .92) >= .025 || !play[2].length ? 2 : 3; while (three > N * .8 && rate(play[par - 1], three) < .025) three--; }
+  if (FIX[n]) [three, par] = FIX[n];
   const lim = (v, a, b) => Math.round(Math.max(a, Math.min(b, v))); let two = Math.min(three - 1, lim(q(play[1], .8), N * .7, N * .92)), goal = Math.min(two - 1, lim(q(play[1], .45), N * .4, N * .78));
   // 答え：少ない発数から探す
   let ans = null, c = [], best = 0; const R = d => Math.round(d * 10) / 10, add = s => { if (!fits(s)) return; const o = { s, n: run(s) }; best = Math.max(best, o.n); c.push(o); }, sort = () => { c.sort((a, b) => b.n - a.n); c.length = Math.min(c.length, 14); };
