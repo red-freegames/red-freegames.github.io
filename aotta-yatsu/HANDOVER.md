@@ -63,6 +63,7 @@ export { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 まだ入れていない。入れるときは本人に確認する。遊んでいる間は出さない
 
 ## 保存
+TOPの「最初から」（`#newb`）は、確認のあと `c`・`w`・`lap` だけを0に戻す（武器は生卵だけになる）。`tot` と `best` は残す
 localStorage `aotta-yatsu-v1`：`w` 警察からもらった武器の数（0〜8）、`c` 倒した人数、`lap` 周回、`tot` 通算の修理費、`best` ステージごとの最高、`mute` 音
 
 ## 確認
