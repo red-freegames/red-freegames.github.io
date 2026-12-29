@@ -6,7 +6,7 @@ const { chromium } = require('playwright'), path = require('path'), fs = require
   await p.route(/^https?:/, r => r.abort());
   await p.goto('file://' + path.join(__dirname, '../index.html') + '#test'); await p.waitForFunction(() => window.T_);
   const d = await p.evaluate(ST => {
-    const T = T_, G = T.G, W = 1200, H = 630; T.DB.w = 8; T.begin(0); T.startPlay(); G.gift = 1; G.cd = [1e9, 1e9]; T.step(2);
+    const T = T_, G = T.G, W = 1200, H = 630; T.DB.w = 7; T.begin(0); T.startPlay(); G.gift = 1; G.cd = [1e9, 1e9]; T.step(2);
     // 車をほどよくボコボコにしてから、武器（H=番号）で攻撃した瞬間を撮る
     for (let n = 0; n < 700 && T.J.hp > T.J.max * .5; n++) { T.tick(1 / 30); if (n % 8 === 0) T.press(600); }
     for (let i = 0; i < 90; i++) T.tick(1 / 30);
