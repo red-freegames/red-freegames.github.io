@@ -41,6 +41,13 @@ body.title #hud,body.title #pan{display:none}body.title #app{display:block}body.
 #od i{font-style:normal;color:#7d838c;font-size:.7em}#od b{font-weight:400}#od b+i+b{color:#ff6a4d}
 #mapw{grid-area:map;position:relative;background:var(--map);overflow:hidden}#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 #skip{position:absolute;inset:0;width:100%;height:100%}#skip span{position:absolute;right:10px;bottom:10px;background:#15171acc;color:#fff;border-radius:6px;padding:6px 12px;font-size:13px}
+/* 出発の演出 */
+#dep{position:fixed;inset:0;z-index:4;background:#15171a;color:var(--led);font-family:var(--d);display:grid;align-content:center;justify-items:center;gap:clamp(10px,3dvh,26px);padding:16px;text-align:center;overflow:hidden}
+#dep:before,#dep:after{content:"";position:absolute;left:0;right:0;height:14px;background:repeating-linear-gradient(90deg,var(--led) 0 28px,transparent 28px 56px);animation:run .7s linear infinite}#dep:before{top:max(18px,env(safe-area-inset-top))}#dep:after{bottom:max(18px,env(safe-area-inset-bottom));animation-direction:reverse}
+#dep p{max-width:100%;white-space:nowrap;line-height:1.2;animation:slide .32s cubic-bezier(.2,.9,.3,1) both}#dep p b{font-weight:400;font-size:clamp(34px,min(13vw,15dvh),92px)}#dep p i{font-style:normal;color:#cfd3d8;font-size:clamp(18px,5.4vw,36px);margin-left:.25em}#dep small{display:block;font:400 14px/1.3 Arial,sans-serif;color:#9aa1aa}
+#dep p:nth-child(2){animation-delay:.45s}#dep p:nth-child(2) b{color:#ff6a4d}#dep p:nth-child(3){animation:stamp .3s cubic-bezier(.2,1.4,.4,1) 1s both;color:#fff;font-size:clamp(44px,min(17vw,19dvh),120px)}
+@keyframes run{to{background-position:56px 0}}@keyframes slide{from{opacity:0;transform:translateX(60vw)}}@keyframes stamp{from{opacity:0;transform:scale(2.4)}}
+@media(prefers-reduced-motion:reduce){#dep:before,#dep:after,#dep p,#dep p:nth-child(2),#dep p:nth-child(3){animation:none}}
 /* 操作パネル */
 #pan{grid-area:pan;background:var(--paper);max-height:58dvh;overflow-y:auto;padding:10px 10px max(10px,env(safe-area-inset-bottom));box-shadow:0 -1px 0 #0002;z-index:1}
 .sgn{display:flex;align-items:center;gap:8px;margin-bottom:8px}
@@ -115,22 +122,25 @@ table{width:100%;border-collapse:collapse;margin:14px 0 6px;font-size:14px}td{pa
 </head>
 <body>
 <div id="app">
-  <div id="hud"><div class="r1"><button id="quit">やめる</button><span id="no"></span><span id="clk" role="timer">12:00:00</span><button id="mute"></button></div><div id="od"></div></div>
+  <div id="hud"><div class="r1"><button id="quit">HOME</button><span id="no"></span><span id="clk" role="timer">12:00:00</span><button id="mute"></button></div><div id="od"></div></div>
   <div id="mapw"><canvas id="cv" aria-label="路線図"></canvas><button id="skip" hidden aria-label="競走をとばす"><span>とばす</span></button></div>
   <div id="pan"></div>
 </div>
 <div id="title" class="sheet"><div class="pg">
-  <div class="tb"><a href="https://red-freegames.github.io/">他のゲーム</a><button id="mute2"></button></div>
+  <div class="tb"><a href="https://red-freegames.github.io/">他のゲームを見る</a><button id="mute2"></button></div>
   <div class="eki"><p class="kn">のうないろせんず</p><h1>脳内路線図</h1><p class="en">Nounai-Rosenzu</p><div class="bd"></div><div class="nx"><span>◀ うろおぼえ</span><span>最速 ▶</span></div></div>
   <div class="crd"><ol><li>23区の駅が2つ出る。<b>乗る路線</b>と<b>降りる駅</b>を選んで、目的地へ。</li><li>正解は<b>乗車時間＋徒歩</b>がいちばん短い行き方（昼12時発）。待ち時間は数えない。</li><li>記録は<b>移動の差＋回答時間</b>。5区間の合計で競う。</li></ol>
-    <button class="btn p" id="bD"></button><button class="btn" id="bF"><span>フリー走行<small>ランダムな5区間を、何度でも</small></span></button><button class="btn" id="bR" hidden>今日の全国ランキング</button><p class="rec" id="rec"></p></div>
+    <button class="btn p" id="bD"></button><button class="btn" id="bF"><span>フリー走行<small>ランダムな5区間を、何度でも</small></span></button><button class="btn" id="bR" hidden>今日の全国ランキング</button><a class="btn fx" href="https://x.com/red_freegames" target="_blank" rel="noopener">新作をXで受け取る</a><p class="rec" id="rec"></p></div>
 </div>
-<!-- AdSense Multiplex: 題名の画面の下（スクロールすると出る）。プレイ中と結果には出さない -->
+<!-- AdSense Multiplex: 題名の画面の下（スクロールすると出る）。プレイ中には出さない -->
 <div class="ad"><div><ins id="rfg-ad-ins" class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-9601375144116186" data-ad-slot="9046688608"></ins></div></div>
 <div class="cr"><p>乗車時間は、平日の12時台に走る電車の時刻表から計算しています（1時間に2本以上あるもの。特急料金のいる列車はのぞく）。電車を待つ時間は数えません。乗り換えと徒歩の時間は目安です。実際のおでかけには、各社の案内をお使いください。</p><p>時刻表データ：<a href="https://github.com/nagix/mini-tokyo-3d" target="_blank" rel="noopener">Mini Tokyo 3D</a>（© Akihiko Kusanagi、<a href="LICENSE-mini-tokyo-3d.txt">MIT License</a>）を加工して作成。各鉄道会社とは関係ありません。</p>
 <p><a href="https://docs.google.com/forms/d/e/1FAIpQLSfJ2DevI46AJiB_kUAmPGOvckFRqzzSP_iCVd5qiikxr9SIOg/viewform?usp=pp_url&amp;entry.2056875219=%E8%84%B3%E5%86%85%E8%B7%AF%E7%B7%9A%E5%9B%B3" target="_blank" rel="noopener">要望・バグ報告</a></p></div>
 </div>
-<div id="fin" class="sheet" hidden><div class="pg" id="finp"></div></div>
+<div id="fin" class="sheet" hidden><div class="pg" id="finp"></div>
+<!-- AdSense Multiplex: 5区間の結果の画面の下。1区間ごとの結果と、プレイ中には出さない -->
+<div class="ad"><div><ins id="rfg-ad-ins2" class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-9601375144116186" data-ad-slot="9046688608"></ins></div></div></div>
+<div id="dep" role="status" hidden></div>
 <div id="dlg" hidden><div role="dialog"></div></div>
 <script src="data.js"></script>
 <script src="engine.js"></script>
@@ -154,7 +164,7 @@ const p2=n=>(''+n).padStart(2,'0'),hms=s=>p2(12+s/3600|0)+':'+p2((s/60|0)%60)+':
 let AC=null,OUT=null;const au=()=>{if(AC||sv.mute)return;try{AC=new(window.AudioContext||window.webkitAudioContext);OUT=AC.createGain();OUT.gain.value=.5;OUT.connect(AC.destination)}catch(e){}};
 const tone=(f,at,d,v=.2,ty='triangle')=>{if(!AC||sv.mute)return;const t=AC.currentTime+at,o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g);g.connect(OUT);o.start(t);o.stop(t+d+.02)};
 const thud=(at,v)=>{if(!AC||sv.mute)return;const t=AC.currentTime+at,n=AC.createBufferSource(),b=AC.createBuffer(1,AC.sampleRate*.09,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**3;n.buffer=b;const f=AC.createBiquadFilter(),g=AC.createGain();f.type='lowpass';f.frequency.value=420;g.gain.value=v;n.connect(f);f.connect(g);g.connect(OUT);n.start(t)};
-const snd={tap(){tone(880,0,.06,.08,'square')},go(){[659,784,988,1175,988,1319].forEach((f,i)=>{tone(f,i*.11,.5,.14);tone(f*2,i*.11,.25,.03,'sine')})},
+const snd={dep(){tone(659,0,.3,.15);tone(784,.45,.3,.15);[1047,1319,1568].forEach(f=>tone(f,1,.7,.11));thud(1,1)},tap(){tone(880,0,.06,.08,'square')},go(){[659,784,988,1175,988,1319].forEach((f,i)=>{tone(f,i*.11,.5,.14);tone(f*2,i*.11,.25,.03,'sine')})},
  run(s){for(let t=0;t<s;t+=.46){thud(t,.8);thud(t+.13,.6)}},best(){tone(784,0,.25,.15);tone(1047,.13,.4,.15)},me(ok){(ok?[1047,1319,1568,2093]:[523,494,440]).forEach((f,i)=>tone(f,i*(ok?.09:.16),.4,.16))}};
 const muteT=()=>{for(const i of['mute','mute2']){$(i).textContent=sv.mute?'音 切':'音 入';$(i).setAttribute('aria-pressed',!!sv.mute)}};muteT();
 $('mute').onclick=$('mute2').onclick=()=>{sv.mute=!sv.mute;save();muteT();if(!sv.mute){au();if(AC)AC.resume();snd.tap()}};
@@ -198,14 +208,20 @@ function draw(dt){boxes=[];g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#eef0ec'
 let mode='title',S={},R=null,race=null; // S：いまの1区間、R：5区間の通し
 const curNo=()=>R.log.length;
 function begin(kind){au();if(AC)AC.resume();const d=today();R={kind,d,qs:kind==='day'?daily(d):free(),log:[]};
- if(kind==='day'){const o=sv.day[d];if(o){R.log=o.log;if(o.log.length>=5)return finish();if(o.t0)return play(o.t0)}}
+ if(kind==='day'){const o=sv.day[d];if(o){R.log=o.log;if(o.log.length>=5)return finish();if(o.t0)return o.t0>Date.now()?depart(o.t0):play(o.t0)}}
  track('nounai_start',{kind});ready()}
 // 「発車」を押すまで、問題は見せない（計測もはじまらない）
 function ready(){mode='ready';document.body.className='';race=null;S={};$('title').hidden=$('fin').hidden=true;const i=curNo();$('no').textContent=(R.kind==='day'?'第'+no(R.d)+'回':'フリー走行')+'　'+(i+1)+'/5';$('clk').textContent='0.0秒';$('od').innerHTML='<i>まもなく、'+(i+1)+'本目が出ます</i>';
- $('pan').innerHTML='<div class="vd"><b>'+(i+1)+'本目</b>'+['乗り換え1回。大きな駅どうし','乗り換え1回。選択肢は多い','小さな駅が出てくる','乗り換え2回','乗り換え3回以上か、歩く'][i]+'</div><button class="btn p" id="go">発車する<small>　押すと駅が出て、計測開始</small></button>';
- $('go').onclick=()=>{snd.go();play(Date.now())};fit(allK);$('go').focus({preventScroll:true})}
+ $('pan').innerHTML='<div class="vd"><b>'+(i+1)+'本目</b>'+['乗り換え1回。大きな駅どうし','乗り換え1回。選択肢は多い','小さな駅が出てくる','乗り換え2回','乗り換え3回以上か、歩く'][i]+'</div><button class="btn p" id="go">発車する<small>　押すと、行き先が出る</small></button>';
+ $('go').onclick=()=>depart(Date.now()+DEP);fit(allK);$('go').focus({preventScroll:true})}
+// 「○○駅から ○○駅に 向かえ！」。計測は、この演出が終わった瞬間からはじまる（途中で開き直しても、のびない）
+const DEP=2600,eki=k=>{const m=N[k][0].match(/^(.+?)(\(.+\))?$/);return m[1]+'駅'+(m[2]?'<i>'+m[2]+'</i>':'')};let depT=0;
+function depart(t0){mode='intro';race=null;S={};$('title').hidden=$('fin').hidden=true;document.body.className='';if(R.kind==='day'){sv.day[R.d]={log:R.log,t0};save()}
+ const[s,t]=R.qs[curNo()],line=(k,x)=>'<p><b>'+eki(k)+'</b><i>'+x+'</i><small>'+N[k][1]+'</small></p>',e=$('dep');e.innerHTML=line(s,'から')+line(t,'に')+'<p>向かえ！</p>';e.hidden=false;
+ for(const p of e.children){const b=p.querySelector('b');let f=b&&parseFloat(getComputedStyle(b).fontSize);while(b&&p.scrollWidth>p.clientWidth+1&&f>18)b.style.fontSize=--f+'px'}
+ snd.dep();clearTimeout(depT);depT=setTimeout(()=>{if(mode==='intro')play(t0)},Math.max(0,t0-Date.now()))}
 const allK=N.map((n,k)=>k).filter(k=>N[k][4]);
-function play(t0){mode='play';document.body.className='';race=null;$('title').hidden=$('fin').hidden=true;const q=R.qs[curNo()];S={q,t0,cur:q[0],arr:NL,legs:[],line:null};$('no').textContent=(R.kind==='day'?'第'+no(R.d)+'回':'フリー走行')+'　'+(curNo()+1)+'/5';
+function play(t0){mode='play';$('dep').hidden=true;document.body.className='';race=null;$('title').hidden=$('fin').hidden=true;const q=R.qs[curNo()];S={q,t0,cur:q[0],arr:NL,legs:[],line:null};$('no').textContent=(R.kind==='day'?'第'+no(R.d)+'回':'フリー走行')+'　'+(curNo()+1)+'/5';
  if(R.kind==='day'){sv.day[R.d]={log:R.log,t0};save()}$('od').innerHTML='<b>'+N[q[0]][0]+'</b><i>▶</i><b>'+N[q[1]][0]+'</b>';fitOd();view();lines()}
 function fitOd(){const e=$('od');e.style.fontSize='';let f=parseFloat(getComputedStyle(e).fontSize);while(e.scrollWidth>e.clientWidth+1&&f>13)e.style.fontSize=--f+'px'}
 const view=()=>fit([S.q[0],S.q[1],S.cur,...S.legs.flatMap(h=>trk(h.line,h.from,h.to))]);
@@ -246,7 +262,7 @@ function finish(fresh){mode='fin';document.body.className='';race=null;S={};cons
  if(fresh){track('nounai_finish',{kind:R.kind,total:s});if(!day&&(sv.best==null||s<sv.best)){nb=sv.best!=null;sv.best=s}for(const k in sv.day)if(+k<R.d-14)delete sv.day[k];save();if(s<=480)snd.go()}
  const text='【脳内路線図】'+(day?'第'+no(R.d)+'回':'フリー走行')+'\n'+l.map(o=>mk(o)[1]).join('')+' 正解'+ok+'/5\n移動の差 +'+mn(mv)+'　回答 '+dur(th)+'\n「'+rankOf(s)+'」\n#脳内路線図';
  $('finp').innerHTML='<h2>'+(day?'第'+no(R.d)+'回　今日の5区間（'+md(R.d)+'）':'フリー走行')+'</h2><p class="sub" style="margin-top:12px">記録（移動の差＋回答時間）</p><p class="big">'+dur(s)+'</p><p class="sub">移動の差 '+mn(mv)+' ＋ 回答 '+dur(th)+'　正解 '+ok+'/5</p><p class="ttl">'+rankOf(s)+'</p>'+(nb?'<p class="sub"><b>自己ベスト</b></p>':!day&&sv.best!=null?'<p class="sub">自己ベスト '+dur(sv.best)+'</p>':'')
- +'<table>'+l.map(o=>'<tr><td><i class="mk" style="--c:'+mk(o)[2]+'"></i></td><td>'+N[o.s][0]+' → '+N[o.t][0]+'<br><span class="sub">'+(!o.my?'降参':(o.mv?'移動 +'+mn(o.mv):'正解')+'・回答 '+sc(o.th))+'</span></td><td>'+dur(o.df)+'</td></tr>').join('')+'</table><div id="rk"></div><a class="btn x" target="_blank" rel="noopener" id="sh" href="https://x.com/intent/post?text='+encodeURIComponent(text)+'&url='+encodeURIComponent(SITE)+'">結果をXでポスト</a><button class="btn" id="fr">'+(day?'フリー走行をする':'もう一度走る')+'</button><button class="btn" id="tp">題名にもどる</button>'+(day?'<p class="note">次の5区間は、日本時間の0時に出ます。</p>':'');
+ +'<table>'+l.map(o=>'<tr><td><i class="mk" style="--c:'+mk(o)[2]+'"></i></td><td>'+N[o.s][0]+' → '+N[o.t][0]+'<br><span class="sub">'+(!o.my?'降参':(o.mv?'移動 +'+mn(o.mv):'正解')+'・回答 '+sc(o.th))+'</span></td><td>'+dur(o.df)+'</td></tr>').join('')+'</table><div id="rk"></div><a class="btn x" target="_blank" rel="noopener" id="sh" href="https://x.com/intent/post?text='+encodeURIComponent(text)+'&url='+encodeURIComponent(SITE)+'">結果をXでポスト</a><button class="btn" id="fr">'+(day?'フリー走行をする':'もう一度走る')+'</button><button class="btn" id="tp">HOME</button><a class="btn" href="https://red-freegames.github.io/">他のゲームを見る</a><a class="btn fx" href="https://x.com/red_freegames" target="_blank" rel="noopener">新作をXで受け取る</a>'+(day?'<p class="note">次の5区間は、日本時間の0時に出ます。</p>':'');
  $('sh').onclick=()=>track('nounai_share');$('fr').onclick=()=>begin('free');$('tp').onclick=title;if(day&&rankOn)rankBox(R.d,s,D)}
 /* ---- 全国ランキング（Firebase）。ルールが貼られていないあいだは、読みこみが断られるので、何も出さない ---- */
 const RANK='https://red-free-games-default-rtdb.asia-southeast1.firebasedatabase.app';let rankOn=false;
@@ -263,10 +279,11 @@ function rankBox(d,s,D){const box=$('rk');if(!box)return;if(D.id)return rankList
 /* ---- 題名 ---- */
 function title(){mode='title';document.body.className='title';race=null;S={};$('fin').hidden=true;$('title').hidden=false;$('skip').hidden=true;$('dlg').hidden=true;const d=today(),o=sv.day[d],n=o?o.log.length:0;
  $('bD').innerHTML='<span>'+(n>=5?'今日の結果を見る':n||o?'今日の5区間のつづき（'+(n+1)+'本目）':'今日の5区間')+'<small>第'+no(d)+'回・'+md(d)+'　全国同じ問題、1日1回</small></span>';$('rec').textContent=[n>=5?'今日 '+dur(total(o.log)):'',sv.best!=null?'フリー走行の自己ベスト '+dur(sv.best):''].filter(Boolean).join('　');$('rec').hidden=!$('rec').textContent;$('bR').hidden=!rankOn;size();fit(allK,true)}
+document.addEventListener('click',e=>{if(e.target.closest('.fx'))track('x_follow')});
 $('bD').onclick=()=>begin('day');$('bF').onclick=()=>begin('free');$('bR').onclick=()=>{const b=dlg('<h3>今日の全国ランキング</h3><div id="rk" style="max-height:60dvh;overflow-y:auto"></div><button class="btn" id="dN">閉じる</button>');$('dN').onclick=()=>$('dlg').hidden=true;const o=sv.day[today()];rankList(b.querySelector('#rk'),today(),o&&o.id)};
 function dlg(h){const b=$('dlg').firstElementChild;const old=$('rk');if(old&&!b.contains(old))old.removeAttribute('id');b.innerHTML=h;$('dlg').hidden=false;return b}
 function ask(t,s,y,f){dlg('<h3>'+t+'</h3><p>'+s+'</p><button class="btn p" id="dY">'+y+'</button><button class="btn" id="dN">つづける</button>');$('dN').onclick=()=>$('dlg').hidden=true;$('dY').onclick=()=>{$('dlg').hidden=true;f()}}
-$('quit').onclick=()=>{if(mode==='play'&&R.kind==='day')ask('題名にもどりますか？','この区間の回答時間は、もどっても止まりません。','もどる',title);else if(mode==='play')ask('題名にもどりますか？','ここまでの記録は残りません。','もどる',title);else title()};
+$('quit').onclick=()=>{if(mode==='play'&&R.kind==='day')ask('HOMEにもどりますか？','この区間の回答時間は、もどっても止まりません。','もどる',title);else if(mode==='play')ask('HOMEにもどりますか？','ここまでの記録は残りません。','もどる',title);else title()};
 /* ---- 動かす ---- */
 let lt=0,lastC='';function loop(t){const dt=Math.min(.05,(t-lt)/1000||0);lt=t;if(size()&&fitK.length){fit(fitK,true);if(S.q)fitOd()}
  const e=1-Math.exp(-dt*7);V.x+=(V.tx-V.x)*e;V.y+=(V.ty-V.y)*e;V.z+=(V.tz-V.z)*e;
@@ -277,8 +294,9 @@ title();requestAnimationFrame(loop);
 if(location.hash==='#test')window.TT={E,DATA,get S(){return S},get R(){return R},get mode(){return mode},get race(){return race},begin,raceEnd,sv,daily,free,finish,V,fit,setQ(q){R.qs[curNo()]=q}};
 </script>
 <script>
-// 広告は1回だけ読みこむ
-(function(){var ins=document.getElementById('rfg-ad-ins');function push(){if(!ins||ins.offsetWidth===0)return;ins=null;try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}}push();addEventListener('load',push)})();
+// 広告は、その画面がはじめて出たときに1回だけ読みこむ（何度遊んでも、広告を更新しない）
+['rfg-ad-ins','rfg-ad-ins2'].forEach(function(id){var ins=document.getElementById(id),sh=ins.closest('.sheet'),obs;function push(){if(!ins||ins.offsetWidth===0)return;ins=null;obs.disconnect();try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}}
+obs=new MutationObserver(push);obs.observe(sh,{attributes:true,attributeFilter:['hidden']});push();addEventListener('load',push)});
 </script>
 </body>
 </html>
