@@ -7,7 +7,7 @@ await Promise.all(Object.entries(SZ).map(async([n,[w,h,t]])=>{const c=await b.ne
  const shot=async k=>{if(out)await p.screenshot({path:out+'/'+n+'-'+k+'.png'})},over=async k=>{const o=await p.evaluate(()=>{const r=[];for(const e of document.querySelectorAll('#hud *,#pan *,#finp *,#title .pg *'))if(e.offsetWidth&&(e.getBoundingClientRect().right>innerWidth+1||e.getBoundingClientRect().left<-1||(e.tagName==='BUTTON'&&e.scrollWidth>e.clientWidth+1)))r.push(e.tagName+':'+e.textContent.slice(0,20));return r});if(o.length)bad(n+' '+k+' はみ出し '+o.slice(0,4))};
  const tap=s=>t?p.tap(s):p.click(s);
  await shot('title');await over('title');await tap('#bD');await shot('ready');
- for(let i=0;i<5;i++){await tap('#go');await p.waitForTimeout(1500);await shot('dep'+i);{const o=await p.evaluate(()=>[...document.querySelectorAll('#dep p')].some(e=>e.scrollWidth>e.clientWidth+1||e.getBoundingClientRect().right>innerWidth));if(o)bad(n+' 演出のはみ出し')}await p.waitForFunction(()=>TT.mode==='play');if((await p.evaluate(()=>Date.now()-TT.S.t0))>400)bad(n+' 計測の開始がおそい');
+ for(let i=0;i<5;i++){await tap('#go');await p.waitForTimeout(1500);await shot('dep'+i);{const o=await p.evaluate(()=>[...document.querySelectorAll('#dep p')].some(e=>e.scrollWidth>e.clientWidth+1||e.getBoundingClientRect().right>innerWidth));if(o)bad(n+' 演出のはみ出し')}await p.waitForFunction(()=>TT.mode==='play');if((await p.evaluate(()=>TT.now()-TT.S.t0))>400)bad(n+' 計測の開始がおそい');
   if(i===4)await p.evaluate(()=>{});
   // 最速の行き方を、画面のボタンだけでたどる
   const route=await p.evaluate(()=>TT.E.path(TT.E.from(TT.S.q[0]),TT.S.q[1]));await p.waitForTimeout(i?80:500);await shot('q'+i+'a');await over('q'+i+'a');

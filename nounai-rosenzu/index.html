@@ -153,7 +153,11 @@ const CAP=2400,LIM=300,OKD=60,SITE='https://red-freegames.github.io/nounai-rosen
 /* ---- 保存 ---- */
 let sv={};try{sv=JSON.parse(localStorage.getItem('nounai-rosenzu-2')||'{}')}catch(e){}sv.day=sv.day||{};const save=()=>{try{localStorage.setItem('nounai-rosenzu-2',JSON.stringify(sv))}catch(e){}};
 /* ---- 日付（日本時間）と問題 ---- */
-const DAY0=20817,today=()=>Math.floor((Date.now()+324e5)/864e5); // DAY0＝2026年12月30日（第1回）
+// 時刻。端末の時計を変えるズルを防ぐため、日付はサーバーの時刻（このページの応答の Date）、進み方は performance.now で決める。取れないときは、開いたときの端末の時計
+let base=Date.now()-performance.now(),synced=false,tried=false;const now=()=>base+performance.now();
+async function sync(){const c=new AbortController,t=setTimeout(()=>c.abort(),3000);try{const a=performance.now(),r=await fetch(location.pathname+'?t='+Math.random().toString(36).slice(2),{method:'HEAD',cache:'no-store',signal:c.signal}),d=Date.parse(r.headers.get('date'));if(!(d>0))throw 0;
+  const b=d+500-(a+performance.now())/2,run=mode==='play'||mode==='intro';if(run?synced&&b>base+2000:!synced||Math.abs(b-base)>2000){base=b;synced=true;if(mode==='title')title()}}catch(e){}clearTimeout(t)} // 計っているあいだは、時計をもどさない。進めるのは、端末が眠っていたときだけ
+const DAY0=20817,today=()=>Math.floor((now()+324e5)/864e5); // DAY0＝2026年12月30日（第1回）
 const no=d=>d-DAY0+1,md=d=>{const t=new Date(d*864e5);return t.getUTCMonth()+1+'月'+t.getUTCDate()+'日'};
 const DN=250; // 400問のうち、前の250問は「今日の5区間」、残りはフリー走行
 const pick=(i,k)=>[P[i][k*2],P[i][k*2+1]];
@@ -208,19 +212,20 @@ function draw(dt){boxes=[];g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#eef0ec'
 /* ---- ゲーム ---- */
 let mode='title',S={},R=null,race=null; // S：いまの1区間、R：5区間の通し
 const curNo=()=>R.log.length;
-function begin(kind){au();if(AC)AC.resume();const d=today();R={kind,d,qs:kind==='day'?daily(d):free(),log:[]};
- if(kind==='day'){const o=sv.day[d];if(o){R.log=o.log;if(o.log.length>=5)return finish();if(o.t0)return o.t0>Date.now()?depart(o.t0):play(o.t0)}}
+let wait=false;
+function begin(kind){au();if(AC)AC.resume();if(!tried){if(!wait){wait=true;first.then(()=>begin(kind))}return}const d=today();R={kind,d,qs:kind==='day'?daily(d):free(),log:[]};
+ if(kind==='day'){const o=sv.day[d];if(o){R.log=o.log;if(o.log.length>=5)return finish();if(o.t0)return o.t0>now()?depart(Math.min(o.t0,now()+DEP)):play(o.t0)}}
  track('nounai_start',{kind});ready()}
 // 「発車」を押すまで、問題は見せない（計測もはじまらない）
 function ready(){mode='ready';document.body.className='';race=null;S={};$('title').hidden=$('fin').hidden=true;const i=curNo();$('no').textContent=(R.kind==='day'?'第'+no(R.d)+'回':'フリー走行')+'　'+(i+1)+'/5';$('clk').textContent='0.0秒';$('od').innerHTML='<i>まもなく、'+(i+1)+'本目が出ます</i>';
  $('pan').innerHTML='<div class="vd"><b>'+(i+1)+'本目</b>'+['乗り換え1回。大きな駅どうし','乗り換え1回。選択肢は多い','小さな駅が出てくる','乗り換え2回','乗り換え3回以上か、歩く'][i]+'</div><button class="btn p" id="go">発車する<small>　押すと、行き先が出る</small></button>';
- $('go').onclick=()=>depart(Date.now()+DEP);fit(allK);$('go').focus({preventScroll:true})}
+ $('go').onclick=()=>depart(now()+DEP);fit(allK);$('go').focus({preventScroll:true})}
 // 「○○駅から ○○駅に 向かえ！」。計測は、この演出が終わった瞬間からはじまる（途中で開き直しても、のびない）
 const DEP=2600,eki=k=>{const m=N[k][0].match(/^(.+?)(\(.+\))?$/);return m[1]+'駅'+(m[2]?'<i>'+m[2]+'</i>':'')};let depT=0;
 function depart(t0){mode='intro';race=null;S={};$('title').hidden=$('fin').hidden=true;document.body.className='';if(R.kind==='day'){sv.day[R.d]={log:R.log,t0};save()}
  const[s,t]=R.qs[curNo()],line=(k,x)=>'<p><b>'+eki(k)+'</b><i>'+x+'</i><small>'+N[k][1]+'</small></p>',e=$('dep');e.innerHTML=line(s,'から')+line(t,'に')+'<p>向かえ！</p>';e.hidden=false;
  for(const p of e.children){const b=p.querySelector('b');let f=b&&parseFloat(getComputedStyle(b).fontSize);while(b&&p.scrollWidth>p.clientWidth+1&&f>18)b.style.fontSize=--f+'px'}
- snd.dep();clearTimeout(depT);depT=setTimeout(()=>{if(mode==='intro')play(t0)},Math.max(0,t0-Date.now()))}
+ snd.dep();clearTimeout(depT);depT=setTimeout(()=>{if(mode==='intro')play(t0)},Math.max(0,t0-now()))}
 const allK=N.map((n,k)=>k).filter(k=>N[k][4]);
 function play(t0){mode='play';$('dep').hidden=true;document.body.className='';race=null;$('title').hidden=$('fin').hidden=true;const q=R.qs[curNo()];S={q,t0,cur:q[0],arr:NL,legs:[],line:null};$('no').textContent=(R.kind==='day'?'第'+no(R.d)+'回':'フリー走行')+'　'+(curNo()+1)+'/5';
  if(R.kind==='day'){sv.day[R.d]={log:R.log,t0};save()}$('od').innerHTML='<b>'+N[q[0]][0]+'</b><i>▶</i><b>'+N[q[1]][0]+'</b>';fitOd();$('clk').textContent=lastC=sc(Math.max(0,think()));view();lines()}
@@ -243,7 +248,7 @@ function stops(l){S.line=l;const p=$('pan'),m=E.legs[l].get(S.cur),t=S.q[1];p.in
  for(const[al,a]of DATA.T[l].t){const f=a.filter(k=>ok(k,al));if(f.length){w.append(el('h4','','直通　'+L[al].n));f.forEach(k=>cell(k,al))}}p.append(w);
  p.append(el('p','note',(L[l].k==='JK'?'平日の昼は快速運転なので、日暮里・御徒町・有楽町・新橋などには止まりません。<br>':'')+'乗り換えできる駅だけを出しています。黒い点は、近くの駅へ歩ける駅。'))}
 function ride(l,k){S.legs.push({from:S.cur,to:k,line:l,pa:S.arr});S.cur=k;S.arr=l===NL?NL:E.arrL(l,k);S.line=null;if(k===S.q[1])return done();view();lines()}
-const think=()=>Math.min(LIM,(Date.now()-S.t0)/1000);
+const think=()=>Math.max(0,Math.min(LIM,(now()-S.t0)/1000));
 // df＝この区間の記録（移動の差 mv＋回答時間 th）
 function done(giveup){const[s,t]=S.q,bp=E.cost(E.path(E.from(s),t)),bs=bp.sum*10,th=Math.max(0,Math.min(LIM,Math.round(think()*10)/10)),my=giveup?null:E.cost(S.legs),gap=my?Math.max(0,my.sum*10-bs):CAP,mv=gap<=OKD?0:Math.min(gap,CAP),df=Math.min(CAP,mv+th);
  S.line=null;const o={s,t,df,mv,th,my:my?my.sum*10:0,bs};R.log.push(o);if(R.kind==='day'){sv.day[R.d]={log:R.log};save()}
@@ -266,20 +271,22 @@ function finish(fresh){mode='fin';document.body.className='';race=null;S={};cons
  +'<table>'+l.map(o=>'<tr><td><i class="mk" style="--c:'+mk(o)[2]+'"></i></td><td>'+N[o.s][0]+' → '+N[o.t][0]+'<br><span class="sub">'+(!o.my?'降参':(o.mv?'移動 +'+mn(o.mv):'正解')+'・回答 '+sc(o.th))+'</span></td><td>'+dur(o.df)+'</td></tr>').join('')+'</table><div id="rk"></div><a class="btn x" target="_blank" rel="noopener" id="sh" href="https://x.com/intent/post?text='+encodeURIComponent(text)+'&url='+encodeURIComponent(SITE)+'">結果をXでポスト</a><button class="btn" id="fr">'+(day?'フリー走行をする':'もう一度走る')+'</button><button class="btn" id="tp">HOME</button><a class="btn" href="https://red-freegames.github.io/">他のゲームを見る</a><a class="btn fx" href="https://x.com/red_freegames" target="_blank" rel="noopener">新作をXで受け取る</a>'+(day?'<p class="note">次の5区間は、日本時間の0時に出ます。</p>':'');
  $('sh').onclick=()=>track('nounai_share');$('fr').onclick=()=>begin('free');$('tp').onclick=title;finRank()}
 /* ---- 全国ランキング（Firebase）。ルールが貼られていないあいだは、読みこみが断られるので、何も出さない ---- */
-const RANK='https://red-free-games-default-rtdb.asia-southeast1.firebasedatabase.app';const rankOn={day:false,week:false};
+const RANK='https://red-free-games-default-rtdb.asia-southeast1.firebasedatabase.app';const FAST=15; // 5問で最低26回押すので、これより速いのは人には無理。Firebaseのルール（t>=150）とそろえる
+const rankOn={day:false,week:false};
 // day＝今日の5区間（日ごと、1日1回）、week＝フリー走行（月曜はじまりの1週間、1人1行で、いい記録が出たら書きかえ）
 const weekOf=d=>Math.floor((d+3)/7),wmd=w=>md(w*7-3)+'〜'+md(w*7+3),box0={day:d=>'/nounai/d'+d,week:w=>'/nounaiF/w'+w},cur={day:today,week:()=>weekOf(today())};
 const wk=()=>{const w=cur.week();return sv.wk&&sv.wk.w===w?sv.wk:sv.wk={w}},mineOf=k=>k==='day'?(sv.day[today()]||{}).id:wk().id;
 const NG=/死ね|殺す|ちんこ|ちんぽ|まんこ|セックス|レイプ|fuck|shit|nigg|cunt|rape|https?:|www\.|\.com|@/i,cleanN=s=>(''+(s||'')).normalize('NFKC').replace(/[\p{C}\u2028\u2029]/gu,'').replace(/\s+/g,' ').trim().slice(0,16);
 const rq=async(u,o={})=>{const c=new AbortController,t=setTimeout(()=>c.abort(),9000);try{const r=await fetch((window.RANK_URL||RANK)+u,{...o,signal:c.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}};
 const rget=(k,d)=>rq(box0[k](d)+'.json?orderBy=%22t%22&limitToFirst=100');
-for(const k of['day','week'])rget(k,cur[k]()).then(()=>{rankOn[k]=true;if(mode==='title')$('bR').hidden=false;else if(mode==='fin')finRank()}).catch(()=>{});
+const first=sync().then(()=>{tried=true});document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+first.then(()=>{for(const k of['day','week'])rget(k,cur[k]()).then(()=>{rankOn[k]=true;if(mode==='title')$('bR').hidden=false;else if(mode==='fin')finRank()}).catch(()=>{})});
 async function rankList(box,k0,d,mine){const my=box.dataset.q=''+Math.random();box.innerHTML='<p class="sub">よみこみ中…</p>';try{const a=Object.entries(await rget(k0,d)||{}).sort((x,y)=>x[1].t-y[1].t||(x[0]<y[0]?-1:1)),k=a.findIndex(x=>x[0]===mine);if(box.dataset.q!==my)return;box.innerHTML=(k0==='week'?'<p class="sub">今週（'+wmd(d)+'）</p>':'')+(mine?'<p class="ttl">'+(k<0?'登録しました（100位の外）':'全国 '+(k+1)+'位')+'</p>':'')+(a.length?'<ol></ol>':'<p class="sub">まだだれもいません。</p>');
   a.forEach(([id,v],i)=>{const li=el('li',id===mine?'me':'');[i+1,NG.test(v.n)?'名なし':cleanN(v.n)||'名なし',dur((+v.t||0)/10)].forEach(t=>{const s=el('span');s.textContent=t;li.append(s)});box.querySelector('ol').append(li)})}
  catch(e){if(box.dataset.q===my)box.innerHTML='<p class="sub">ランキングを読みこめませんでした。</p>'}}
 // 結果の画面の下。登録の欄か、登録ずみなら順位
 function finRank(){const box=$('rk');if(!box)return;const day=R.kind==='day',k=R.kind==='day'?'day':'week';if(!rankOn[k]){box.innerHTML='';return}
- const d=day?R.d:cur.week(),D=day?sv.day[d]:wk(),s=day?total(R.log):D.t;if(day?D.id:D.id&&s>=D.up)return rankList(box,k,d,D.id);if(s==null||d!==cur[k]()){box.innerHTML='';return}
+ const d=day?R.d:cur.week(),D=day?sv.day[d]:wk(),s=day?total(R.log):D.t;if(day?D.id:D.id&&s>=D.up)return rankList(box,k,d,D.id);if(s==null||d!==cur[k]()){box.innerHTML='';return}if(s<FAST){box.innerHTML='<p class="note">'+FAST+'秒より速い記録は、ランキングに登録できません。</p>';return}
  const up=!!D.id,lb=up?'ランキングの記録を '+dur(s)+' に更新':'登録';
  box.innerHTML='<p class="ttl" style="margin-top:14px">'+(day?'今日の5区間':'今週のフリー走行')+' ランキング</p>'+(day?'':'<p class="sub">'+wmd(d)+'　今週の自分の最高 '+dur(s)+'</p>')+(up?'<button class="btn p" id="rg">'+lb+'</button><p class="note" id="rn"></p>':'<div class="nm"><input id="nm" maxlength="16" placeholder="名前（16文字まで）" autocomplete="off" aria-label="ランキングの名前"><button class="btn p" id="rg">登録</button></div><p class="note" id="rn">全国ランキングに、名前と'+(day?'':'今週の最高')+'記録がのります。'+(day?'':'名前は、今週のあいだ変えられません。')+'だれでも見られるので、本名は入れないでください。</p>');if(!up)$('nm').value=sv.name||'';
  $('rg').onclick=async()=>{const n=up?D.n:cleanN($('nm').value)||'名なし';if(NG.test(n)){$('rn').textContent='その名前は使えません。';return}$('rg').disabled=true;$('rg').textContent='送信中';
@@ -303,7 +310,7 @@ let lt=0,lastC='';function loop(t){const dt=Math.min(.05,(t-lt)/1000||0);lt=t;if
  if(mode==='race'){race.t+=dt*race.sp;$('clk').textContent=hms(Math.min(race.t,race.end));if(!race.bd&&race.t>=race.b.end){race.bd=true;snd.best()}if(race.t>=race.end)raceEnd()}
  if($('fin').hidden)draw(dt);requestAnimationFrame(loop)}
 title();requestAnimationFrame(loop);
-if(location.hash==='#test')window.TT={E,DATA,get S(){return S},get R(){return R},get mode(){return mode},get race(){return race},begin,raceEnd,sv,daily,free,finish,V,fit,setQ(q){R.qs[curNo()]=q}};
+if(location.hash==='#test')window.TT={now,today,E,DATA,get S(){return S},get R(){return R},get mode(){return mode},get race(){return race},begin,raceEnd,sv,daily,free,finish,V,fit,setQ(q){R.qs[curNo()]=q}};
 </script>
 <script>
 // 広告は、その画面がはじめて出たときに1回だけ読みこむ（何度遊んでも、広告を更新しない）

@@ -41,6 +41,7 @@ node tools/build.js mt3d stations.json raw.json && node tools/pool.js raw.json &
 - 『冷蔵庫にHELL〜』と同じ Firebase。`nounai/d<日の番号>` と `nounaiF/w<週の番号>`。記録 `t` は0.1秒単位。ルールは `reizoko-hell/ranking/database.rules.json` にまとめてある
 - **Firebase の「ルール」に貼り直すまで、そのランキングは画面に出ない**（読みこみが断られたら、何も出さない）。貼れば、直さなくても出る。今日の5区間は2026-12-30に貼りずみ、フリー走行（`nounaiF`）はその後に足した
 - フリー走行は問題がランダムなので、運もすこし入る（むずかしさ5段階から1問ずつなのは、だれでも同じ）
+- ズルの対策（2026-12-30 本人の指示）：①日付はサーバーの時刻（このページの応答の Date を `sync` で読む）、②回答時間の進み方は `performance.now`（端末の時計を変えても効かない）、③合計15秒より速い記録はルールで断る（`FAST`＝ルールの `t>=150`。5問で最低26回押す）。点検は `node tests/clock.js`
 - ブラウザで採点しているので、うその記録や、別のブラウザでの2回目は防ぎきれない
 
 ## 広告
@@ -52,5 +53,5 @@ node tools/build.js mt3d stations.json raw.json && node tools/pool.js raw.json &
 - 書体は全部 BIZ UDPGothic。駅名と時計のドット文字（DotGothic16）は「気持ち悪い」とのことでやめた（2026-12-30 本人の指示）。もどさない
 
 ## 確認
-- `node tests/engine.js`：計算。`node tests/play.js [保存先]`：5つの画面サイズで通し。`node tests/rank.js <模擬サーバーのjar> [保存先]`：ランキング。`node tests/og.js`：og.jpg
+- `node tests/engine.js`：計算。`node tests/play.js [保存先]`：5つの画面サイズで通し。`node tests/rank.js <模擬サーバーのjar> [保存先]`：ランキング。`node tests/clock.js`：時計のズル。`node tests/og.js`：og.jpg
 - `#test` を付けて開くと `window.TT` から中身を触れる
