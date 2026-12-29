@@ -1,0 +1,16 @@
+// 都市の切り替え：node nounai-rosenzu/tests/city.js [保存先]
+const{chromium}=require('playwright'),path=require('path'),out=process.argv[2];let ng=0;const ok=(c,m)=>{if(!c)ng++;console.log(c?'ok':'NG',m)};
+(async()=>{const b=await chromium.launch(),x=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true}),p=await x.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>ok(0,e.message));await x.route(/googlesyndication|firebasedatabase/,r=>r.abort());const U='file://'+path.join(__dirname,'../index.html');
+ await x.addInitScript(()=>{if(!localStorage.getItem('nounai-rosenzu-2'))localStorage.setItem('nounai-rosenzu-2',JSON.stringify({best:77.7,name:'前の人',mute:true,day:{}}))});
+ await p.goto(U+'#test');await p.waitForTimeout(300);ok(await p.evaluate(()=>TT.city)==='tokyo'&&/1分17\.7秒/.test(await p.textContent('#rec')),'はじめは東京。前の記録が残る');const names=new Set;
+ for(const[c,n,a]of[['osaka','大阪','大阪市'],['nagoya','名古屋','名古屋市'],['yokohama','横浜','横浜市'],['tokyo','東京','23区']]){await p.tap('#ct [data-c='+c+']');await p.waitForFunction(c=>TT.city===c,c);await p.waitForTimeout(150);
+  const o=await p.evaluate(()=>({p:document.querySelector('#ct [aria-pressed=true]').textContent,ar:document.getElementById('ar').textContent,n:TT.DATA.N.length,m:document.getElementById('mute2').textContent,rec:document.getElementById('rec').textContent,d:TT.daily(TT.today()).map(q=>q.map(k=>TT.DATA.N[k][0]+TT.DATA.N[k][4])).flat(),bad:TT.free().flat().some(k=>!TT.DATA.N[k][4]),src:[...document.querySelectorAll('#cr p')].filter(e=>e.offsetHeight).map(e=>e.textContent).join()}));
+  ok(o.p===n&&o.ar===a&&o.m==='音 切'&&o.d.length===10&&o.d.every(s=>/1$/.test(s))&&!o.bad,n+' 駅'+o.n+' '+o.d.slice(0,4).join());names.add(o.n);ok((c==='tokyo')===/自己ベスト/.test(o.rec),n+' 記録は都市ごと');ok(/Mini Tokyo 3D/.test(o.src)===(c==='tokyo'||c==='yokohama')&&/Transit/.test(o.src)===(c==='osaka'||c==='nagoya'),n+' 出典');
+  if(out)await p.screenshot({path:out+'/city-'+c+'.png'})}
+ ok(names.size===4,'データが入れかわる');
+ // 大阪でフリー走行を終える → 大阪の記録だけが変わり、開き直しても大阪のまま
+ await p.tap('#ct [data-c=osaka]');await p.waitForFunction(()=>TT.city==='osaka');await p.evaluate(()=>{TT.begin('free');TT.R.qs.forEach(([s,t])=>TT.R.log.push({s,t,df:10,mv:0,th:10,my:600,bs:600}));TT.finish(true)});await p.waitForFunction(()=>TT.SH.blob);
+ const g=await p.evaluate(()=>({t:TT.SH.text,a:JSON.parse(localStorage.getItem('nounai-rosenzu-2-osaka')).best,b:JSON.parse(localStorage.getItem('nounai-rosenzu-2')).best}));ok(/大阪/.test(g.t)&&/\?c=osaka$/.test(g.t)&&g.a===50&&g.b===77.7,'大阪の記録とシェア文 '+g.t.replace(/\n/g,' / '));
+ await p.goto(U+'#test');await p.waitForTimeout(300);ok(await p.evaluate(()=>TT.city)==='osaka','前に選んだ都市で開く');await p.goto(U+'?c=nagoya#test');await p.waitForTimeout(300);ok(await p.evaluate(()=>TT.city)==='nagoya','URLで選ぶ');await p.goto(U+'?c=toString#test');await p.waitForTimeout(300);ok(await p.evaluate(()=>TT.city)==='osaka','知らない都市は無視');
+ if(out)for(const c of['osaka','nagoya','yokohama']){await p.goto(U+'?c='+c+'#test');await p.waitForTimeout(400);const u=await p.evaluate(()=>TT.drawCard({day:true,s:123.4,mv:60,th:63.4,ok:4,d:TT.today(),l:TT.daily(TT.today()).map(()=>({df:24.7,my:600}))}).toDataURL());require('fs').writeFileSync(out+'/card-'+c+'.png',Buffer.from(u.split(',')[1],'base64'))}
+ await b.close();console.log(ng?'失敗 '+ng:'すべてOK');process.exit(ng?1:0)})();

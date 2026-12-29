@@ -1,18 +1,21 @@
 // 時刻表データから、昼12時台の乗車時間を計算して ../data.js を作る
-// 使い方: node build.js <mini-tokyo-3d のフォルダ> <open-data-jp-railway-stations の stations.json>
-const fs=require('fs'),path=require('path'),C=require('./config.js');
+// 使い方: node build.js <都市> <mini-tokyo-3d のフォルダ、または api.js で作ったフォルダ> <場所のデータ> <raw.json>
+// 都市は config-○○.js の○○。場所のデータは、東京だけ open-data-jp-railway-stations の stations.json、ほかの都市は市の形の GeoJSON
+const fs=require('fs'),path=require('path'),C=require('./config-'+process.argv[2]+'.js');process.argv.splice(2,1);
 const D=process.argv[2]+'/data/',rd=f=>JSON.parse(fs.readFileSync(f));
 const RW=rd(D+'railways.json'),ST=rd(D+'stations.json'),GR=rd(D+'station-groups.json'),TY=new Map(rd(D+'train-types.json').map(t=>[t.id,t.title.ja]));
 const sm=new Map(ST.map(s=>[s.id,s])),rw=new Map(RW.map(r=>[r.id,r]));
 /* ---- 23区の駅か ---- */
-const ek=[];for(const e of rd(process.argv[3]))for(const s of e.stations)ek.push([s.name_kanji,s.lat,s.lon,+s.prefecture]);
+const ek=[],PG=[];if(C.CITY)for(const f of rd(process.argv[3]).features){const q=f.properties,g=f.geometry;if(g&&(q.N03_003===C.CITY||q.N03_004===C.CITY))PG.push(...(g.type==='Polygon'?[g.coordinates[0]]:g.coordinates.map(x=>x[0])))}
+const inPG=([x,y])=>PG.some(R=>{let c=false;for(let i=0,j=R.length-1;i<R.length;j=i++)if((R[i][1]>y)!==(R[j][1]>y)&&x<(R[j][0]-R[i][0])*(y-R[i][1])/(R[j][1]-R[i][1])+R[i][0])c=!c;return c});
+if(!C.CITY)for(const e of rd(process.argv[3]))for(const s of e.stations)ek.push([s.name_kanji,s.lat,s.lon,+s.prefecture]);
 const pref=s=>{let b,bd=1e9;for(const e of ek){const d=((e[1]-s.coord[1])*111)**2+((e[2]-s.coord[0])*91)**2-(e[0]===s.title.ja?.81:0);if(d<bd){bd=d;b=e}}return b[3]};
-const clean=n=>n.normalize('NFKC').replace(/〈.*〉|\(.*\)|<.*>/g,'').replace('麴','麹').replace('モノレール','').replace('市ヶ谷','市ケ谷');
+const clean=n=>n.normalize('NFKC').replace(/〈.*〉|\(.*\)|<.*>/g,'').replace('麴','麹').replace('モノレール','').replace('市ヶ谷','市ケ谷');const BOX=C.BOX||[139.5,140,35.48,35.9];
 const lineOf=new Map;C.LINES.forEach((l,i)=>l.slice(5).forEach(r=>lineOf.set(r,i)));
 const use=new Map;
 for(const r of [...lineOf.keys()])for(const id of rw.get(r).stations){const s=sm.get(id);if(!s||!s.coord)continue;const n=clean(s.title.ja),c=s.coord;
- if(c[0]<139.5||c[0]>140||c[1]<35.48||c[1]>35.9)continue;
- const inn=pref(s)===13&&!C.OUTSIDE.has(n);if(inn||C.BEYOND.has(n))use.set(id,{n,inn,s})}
+ if(c[0]<BOX[0]||c[0]>BOX[1]||c[1]<BOX[2]||c[1]>BOX[3])continue;
+ const inn=(C.CITY?inPG(c)||(C.INSIDE||[]).includes(n):pref(s)===13)&&!C.OUTSIDE.has(n);if(inn||C.BEYOND.has(n))use.set(id,{n,inn,s})}
 /* ---- 駅のまとまり（node）と、その中の場所（cluster） ---- */
 const node=[],nOf=new Map,cOf=new Map;let cl=0;
 const add=(ids,g)=>{ids.forEach(c=>{c.forEach(i=>{cOf.set(i,cl)});cl++});const flat=ids.flat().filter(i=>use.has(i));if(!flat.length)return;const k=node.length;node.push({ids:flat});flat.forEach(i=>nOf.set(i,k))};
@@ -26,6 +29,7 @@ for(const m of node){const names=[...new Set(m.ids.map(i=>use.get(i).n))];m.name
  const e=use.get(m.ids[0]).s;m.en=e.title.en.replace(/ ?[(<〈].*$/,'');m.x=m.ids.reduce((a,i)=>a+use.get(i).s.coord[0],0)/m.ids.length;m.y=m.ids.reduce((a,i)=>a+use.get(i).s.coord[1],0)/m.ids.length;
  m.L=new Map;m.ids.forEach(i=>{const l=lineOf.get(i.split('.').slice(0,2).join('.'));if(!m.L.has(l))m.L.set(l,i)})}
 for(const m of node)if(node.filter(o=>o.n===m.n).length>1)console.log('同じ名前:',m.n,m.ids.join());
+for(const[id,n]of C.RENAME||[]){const m=node.find(m=>m.ids.includes(id));if(m)m.n=n;else console.log('!! 名前を変える駅がない',id)}
 {const a=node.find(m=>m.ids.includes('MIR.TsukubaExpress.Asakusa'));if(a)a.n='浅草(TX)';const w=node.find(m=>m.ids.includes('Toei.Arakawa.Waseda'));if(w)w.n='早稲田(都電)'}
 const byN=new Map(node.map((m,i)=>[m.n,i]));const find=n=>{let k=byN.get(n);if(k==null)k=node.findIndex(m=>m.names.includes(n));if(k<0)console.log('!! 駅がない',n);return k};
 /* ---- 列車 ---- */
@@ -52,7 +56,7 @@ function rides(set){const G=new Map;for(const w of runs){if(!w.some(x=>set.has(x
   for(const x of on?[0,1]:[1]){const m=E[x];if(!m.has(p))m.set(p,new Map);const o=m.get(p).get(q);if(!o||o[0]>e[0])m.get(p).set(q,e)}}return E}
 // from から乗って行ける場所までの時間。同じ路線の中の、快速と各停の乗りつぎ（1分）もふくむ。1分以上早くなるときだけ乗りつぐ
 function profile([first,any],from){const d=new Map,done=new Set([from]);for(const[q,[t,y]]of first.get(from)||[])d.set(q,[t,[y]]);
- for(;;){let u=-1;for(const[q,v]of d)if(!done.has(q)&&(u<0||v[0]<d.get(u)[0]))u=q;if(u<0)break;done.add(u);const[t0,ys]=d.get(u);if(ys.length<3)for(const[q,[t,y]]of any.get(u)||[]){const t1=t0+1+t,o=d.get(q);if(!done.has(q)&&(!o||o[0]>=t1+1))d.set(q,[t1,[...ys,y]])}}
+ for(;;){let u=-1;for(const[q,v]of d)if(!done.has(q)&&(u<0||v[0]<d.get(u)[0]))u=q;if(u<0)break;done.add(u);const[t0,ys]=d.get(u);if(ys.length<(C.CITY?4:3))for(const[q,[t,y]]of any.get(u)||[]){const t1=t0+1+t,o=d.get(q);if(!done.has(q)&&(!o||o[0]>=t1+1))d.set(q,[t1,[...ys,y]])}}
  return d}
 const c2n=new Map;for(const[id,k]of nOf)c2n.set(cOf.get(id),k);
 const lid=new Map(C.LINES.map((l,i)=>[l[0],i]));
@@ -85,7 +89,7 @@ for(const[k,m]of node.entries()){const ls=[...m.L.keys()];if(ls.length<2)continu
 for(const n in C.XFER)if(!node.some(m=>m.n===n||m.names[1]===n))console.log('!! 乗り換えの駅がない',n);
 O.W=C.WALK.map(([a,b,t,x])=>{const w=[find(a),find(b),t];if(x){const[l,m]=x.split(':');w.push(lid.get(l),+m)}return w});
 // 路線によって呼び名がちがう駅（例：高輪ゲートウェイのまとまりの中の、泉岳寺）
-O.A={};node.forEach((m,k)=>{for(const[l,id]of m.L){const n=use.get(id).n;if(n!==m.names[0])O.A[l*1000+k]=n}});
+O.A={};node.forEach((m,k)=>{for(const[l,id]of m.L){const n=use.get(id).n;if(C.CITY?n!==m.n&&!m.n.startsWith(n+'('):n!==m.names[0])O.A[l*1000+k]=n}});
 // 地図の線：路線ごとの、となりあう駅
 const inOrder=(li)=>{const e=[];for(const r of C.LINES[li].slice(5)){const s=rw.get(r).stations;let p=null;for(const id of s){const k=nOf.get(id);if(k!=null){if(p!=null&&p!==k&&!e.some(x=>(x[0]===p&&x[1]===k)||(x[0]===k&&x[1]===p)))e.push([p,k]);p=k}}
   if(r==='JR-East.Yamanote')e.push([nOf.get(s[0]),nOf.get(s[s.length-2])],[nOf.get(s[0]),nOf.get('JR-East.Yamanote.Shinagawa')])}return e.filter((x,i)=>x[0]!==x[1]&&e.findIndex(y=>(y[0]===x[0]&&y[1]===x[1])||(y[0]===x[1]&&y[1]===x[0]))===i)};
