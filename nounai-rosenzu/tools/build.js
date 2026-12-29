@@ -1,4 +1,4 @@
-// 時刻表データから、区間ごとの平均所要時間を計算して ../data.js を作る
+// 時刻表データから、昼12時台の乗車時間を計算して ../data.js を作る
 // 使い方: node build.js <mini-tokyo-3d のフォルダ> <open-data-jp-railway-stations の stations.json>
 const fs=require('fs'),path=require('path'),C=require('./config.js');
 const D=process.argv[2]+'/data/',rd=f=>JSON.parse(fs.readFileSync(f));
@@ -44,32 +44,30 @@ for(const ch of chain){const v=[];for(const id of ch){const t=trips.get(id),l=li
  // 終点と始発で同じ駅が続くときは1つにまとめる
  const w=[];for(const x of v){const p=w[w.length-1];if(p&&(p.s===x.s||(p.k!=null&&p.k===x.k&&p.c===x.c))){if(x.d!=null){p.d=x.d;p.l2=x.l;p.y=x.y;p.s2=x.s}}else w.push({...x})}
  if(w.some(x=>x.a!=null&&x.a>=600&&x.a<1130)&&w.some(x=>x.l!=null||x.l2!=null))runs.push(w)}
-const conns=set=>{const out=[];runs.forEach((w,ti)=>{if(!w.some(x=>set.has(x.l)||set.has(x.l2)))return;for(let i=0;i+1<w.length;i++){const p=w[i],q=w[i+1];if(p.d==null||q.a==null||q.a<p.d||p.d<598||q.a>1200)continue;out.push([p.d,q.a,p.c==null?-1:p.c,q.c==null?-1:q.c,ti,p.l2!=null?p.l2:p.l,p.y,q.k])}});
- return out.sort((a,b)=>a[0]-b[0]||a[1]-b[1])};
 const nc=cl;
-// 出発する場所 from（cluster）から、10時から16時まで1分ごとに出たときの、いちばん早い到着の平均
-const arr=new Float64Array(nc),first=new Array(nc),on=new Int32Array(runs.length),ony=new Array(runs.length);let stamp=0;
-function profile(cs,set,from){const sum=new Map,typ=new Map;let N=0,lo=0;
- for(let t=600;t<960;t++){N++;stamp++;arr.fill(1e9);const hit=[];arr[from]=t+.5-1; // 乗り継ぎの1分は、最初の駅ではかからない
-  while(lo<cs.length&&cs[lo][0]<t)lo++;
-  for(let i=lo;i<cs.length;i++){const x=cs[i],c0=x[0];if(c0>=t+100)break;const c1=x[1],p=x[2],q=x[3],ti=x[4];let ty;if(on[ti]===stamp)ty=ony[ti];else{if(p<0||arr[p]+1>c0||(p===from&&!set.has(x[5])))continue;ty=p===from?x[6]:first[p];on[ti]=stamp;ony[ti]=ty}
-   if(q>=0&&c1<arr[q]&&q!==from){if(arr[q]===1e9)hit.push(q);arr[q]=c1;first[q]=ty}}
-  for(const c of hit){sum.set(c,(sum.get(c)||0)+arr[c]-t-.5);let h=typ.get(c);if(!h)typ.set(c,h={n:0});h.n++;h[first[c]]=(h[first[c]]||0)+1}}
- const out=new Map;for(const[c,v]of sum){const h=typ.get(c);if(h.n<N*.98)continue;let b='',bn=0;for(const k in h)if(k!=='n'&&h[k]>bn){bn=h[k];b=k}out.set(c,[v/h.n,b])}return out}
+// 12時台に出る列車で、駅と駅のあいだに乗っている時間。止まり方が同じ列車をまとめて平均し、1時間に2本以上あるもののうち、いちばん早いものを使う
+function rides(set){const G=new Map;for(const w of runs){if(!w.some(x=>set.has(x.l)||set.has(x.l2)))continue;for(let i=0;i<w.length;i++){const p=w[i];if(p.c==null||p.d==null||p.d<720||p.d>=780)continue;const on=set.has(p.l2!=null?p.l2:p.l);
+  for(let j=i+1;j<w.length;j++){const q=w[j];if(q.c===p.c)break;if(q.a==null||q.c==null||q.k==null)continue;const t=q.a-p.d;if(t<0||t>120)break;const k=(on?1:0)+','+p.c+','+q.c;if(!G.has(k))G.set(k,new Map);const g=G.get(k),y=(j-i)+'|'+w[i+1].s;if(!g.has(y))g.set(y,[0,0,{}]);const h=g.get(y);h[0]+=t;h[1]++;h[2][p.y]=(h[2][p.y]||0)+1}}}
+ const E=[new Map,new Map];for(const[k,g]of G){const[on,p,q]=k.split(',').map(Number);let v=[...g.values()];const two=v.filter(h=>h[1]>1);if(two.length)v=two;const h=v.reduce((a,b)=>b[0]/b[1]<a[0]/a[1]?b:a),e=[Math.max(.5,h[0]/h[1]),Object.entries(h[2]).sort((a,b)=>b[1]-a[1])[0][0]];
+  for(const x of on?[0,1]:[1]){const m=E[x];if(!m.has(p))m.set(p,new Map);const o=m.get(p).get(q);if(!o||o[0]>e[0])m.get(p).set(q,e)}}return E}
+// from から乗って行ける場所までの時間。同じ路線の中の、快速と各停の乗りつぎ（1分）もふくむ。1分以上早くなるときだけ乗りつぐ
+function profile([first,any],from){const d=new Map,done=new Set([from]);for(const[q,[t,y]]of first.get(from)||[])d.set(q,[t,[y]]);
+ for(;;){let u=-1;for(const[q,v]of d)if(!done.has(q)&&(u<0||v[0]<d.get(u)[0]))u=q;if(u<0)break;done.add(u);const[t0,ys]=d.get(u);if(ys.length<3)for(const[q,[t,y]]of any.get(u)||[]){const t1=t0+1+t,o=d.get(q);if(!done.has(q)&&(!o||o[0]>=t1+1))d.set(q,[t1,[...ys,y]])}}
+ return d}
 const c2n=new Map;for(const[id,k]of nOf)c2n.set(cOf.get(id),k);
 const lid=new Map(C.LINES.map((l,i)=>[l[0],i]));
 const legs=[]; // legs[line] = Map(node -> Map(node -> [分, 種別]))
-C.LINES.forEach((L,li)=>{const set=new Set([li]),cs=conns(set),M=new Map;for(const[k,m]of node.entries()){if(!m.L.has(li))continue;const out=new Map,froms=new Set(m.ids.filter(i=>lineOf.get(i.split('.').slice(0,2).join('.'))===li).map(i=>cOf.get(i)));
-  for(const f of froms)for(const[c,v]of profile(cs,set,f)){const q=c2n.get(c);if(q==null||q===k)continue;if(!out.has(q)||out.get(q)[0]>v[0])out.set(q,v)}M.set(k,out)}legs[li]=M});
-for(const[ls,names]of C.SHARE){const ids=ls.map(x=>lid.get(x)),set=new Set(ids),cs=conns(set),ks=names.split(' ').map(find);
- for(const li of ids)for(const k of ks){if(!node[k].L.has(li))continue;const p=profile(cs,set,cOf.get(node[k].L.get(li)));for(const[c,v]of p){const q=c2n.get(c);if(q==null||q===k||!ks.includes(q))continue;const o=legs[li].get(k),cur=o.get(q);if(cur&&cur[0]>v[0]+.01)o.set(q,v)}}}
-// 他の路線へは、乗りかえなしの列車が6時間に6本以上あるときだけ「直通」とみなす
-const dir=C.LINES.map(()=>new Map);for(const w of runs)for(let i=0;i<w.length;i++){const p=w[i],l=p.l2!=null?p.l2:p.l;if(l==null||p.k==null||p.d==null||p.d<600||p.d>=960)continue;const h=new Set;for(let j=i+1;j<w.length;j++)if(w[j].k!=null)h.add(w[j].k);for(const q of h)dir[l].set(p.k*1000+q,(dir[l].get(p.k*1000+q)||0)+1)}
-legs.forEach((M,li)=>{const share=new Set(C.SHARE.filter(x=>x[0].includes(C.LINES[li][0])).flatMap(x=>x[0].map(y=>lid.get(y))));for(const[k,o]of M)for(const q of [...o.keys()])if(!node[q].L.has(li)&&(dir[li].get(k*1000+q)||0)<6&&![...share].some(l=>l!==li&&node[k].L.has(l)&&(dir[l].get(k*1000+q)||0)>=6))o.delete(q)});
+C.LINES.forEach((L,li)=>{const cs=rides(new Set([li])),M=new Map;for(const[k,m]of node.entries()){if(!m.L.has(li))continue;const out=new Map,froms=new Set(m.ids.filter(i=>lineOf.get(i.split('.').slice(0,2).join('.'))===li).map(i=>cOf.get(i)));
+  for(const f of froms)for(const[c,v]of profile(cs,f)){const q=c2n.get(c);if(q==null||q===k)continue;if(!out.has(q)||out.get(q)[0]>v[0])out.set(q,v)}M.set(k,out)}legs[li]=M});
+for(const[ls,names]of C.SHARE){const ids=ls.map(x=>lid.get(x)),cs=rides(new Set(ids)),ks=names.split(' ').map(find);
+ for(const li of ids)for(const k of ks){if(!node[k].L.has(li))continue;const p=profile(cs,cOf.get(node[k].L.get(li)));for(const[c,v]of p){const q=c2n.get(c);if(q==null||q===k||!ks.includes(q))continue;const o=legs[li].get(k),cur=o.get(q);if(cur&&cur[0]>v[0]+.01)o.set(q,v)}}}
+// 他の路線へは、乗りかえなしの列車が12時台に2本以上あるときだけ「直通」とみなす
+const dir=C.LINES.map(()=>new Map);for(const w of runs)for(let i=0;i<w.length;i++){const p=w[i],l=p.l2!=null?p.l2:p.l;if(l==null||p.k==null||p.d==null||p.d<720||p.d>=780)continue;const h=new Set;for(let j=i+1;j<w.length;j++)if(w[j].k!=null)h.add(w[j].k);for(const q of h)dir[l].set(p.k*1000+q,(dir[l].get(p.k*1000+q)||0)+1)}
+legs.forEach((M,li)=>{const share=new Set(C.SHARE.filter(x=>x[0].includes(C.LINES[li][0])).flatMap(x=>x[0].map(y=>lid.get(y))));for(const[k,o]of M)for(const q of [...o.keys()])if(!node[q].L.has(li)&&(dir[li].get(k*1000+q)||0)<2&&![...share].some(l=>l!==li&&node[k].L.has(l)&&(dir[l].get(k*1000+q)||0)>=2))o.delete(q)});
 /* ---- 書き出し ---- */
 // 直通で行ける他の路線の駅は、平均が長すぎるもの（本数がとても少ないもの）を外す
 const B='!#$%&()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz{|}~',enc=n=>B[n/90|0]+B[n%90];
-const kinds=[''],kk=t=>{const n=(TY.get(t)||'').replace(/^(普通|各駅停車|Fライナー)$/,'');let i=kinds.indexOf(n);if(i<0){i=kinds.length;kinds.push(n)}return i};
+const kinds=[''],kk=ys=>{const a=ys.map(t=>(TY.get(t)||'').replace(/^(普通|各駅停車)$/,'各停').replace('エアポート快特','快特').replace('快速特急','快特')).filter((x,i,v)=>x!==v[i-1]),n=a.length===1&&a[0]==='各停'?'':a.join('→');let i=kinds.indexOf(n);if(i<0){i=kinds.length;kinds.push(n)}return i};
 const order=li=>{const seen=[];for(const r of C.LINES[li].slice(5))for(const id of rw.get(r).stations){const k=nOf.get(id);if(k!=null&&!seen.includes(k))seen.push(k)}return seen};
 const pat=[];
 const O={B,kinds,L:C.LINES.map((l,i)=>({k:l[0],n:l[1],s:l[2],c:l[4],y:l[3]})),N:[],T:[],W:[],X:{}};
@@ -77,9 +75,9 @@ O.N=node.map(m=>[m.n,m.en,+m.x.toFixed(4),+m.y.toFixed(4),m.inn?1:0,m.names.leng
 C.LINES.forEach((L,li)=>{const ord=order(li);const same=ord.filter(k=>legs[li].has(k)),ext=new Set;for(const k of same)for(const q of legs[li].get(k).keys())if(!node[q].L.has(li))ext.add(q);
  // 直通先：どの路線の駅として見せるか
  const thr={};for(const q of ext){let best=-1,bn=-1;for(const l of node[q].L.keys()){const n=runs.reduce((a,w)=>a+(w.some(x=>x.l===li||x.l2===li)&&w.some(x=>x.k===q&&(x.l===l||x.l2===l))?1:0),0);if(n>bn){bn=n;best=l}}(thr[best]=thr[best]||[]).push(q)}
- const cols=[...same,...Object.values(thr).flat()];let s='';for(const k of same)for(const q of cols){const v=legs[li].get(k).get(q);s+=v&&v[0]<120&&k!==q?enc(Math.max(1,Math.round(v[0]*6)))+B[kk(v[1])]:'!!!'}
+ const cols=[...same,...Object.values(thr).flat()];let s='';for(const k of same)for(const q of cols){const v=legs[li].get(k).get(q);s+=v&&v[0]<120&&k!==q?enc(Math.max(1,Math.round(v[0]))*6)+enc(kk(v[1])):'!!!!'}
  O.T.push({a:same,t:Object.entries(thr).map(([l,a])=>{const o=order(+l);return[+l,a.sort((x,y)=>o.indexOf(x)-o.indexOf(y))]}),s:''});
- const T=O.T[li],c2=[...same,...T.t.flatMap(x=>x[1])];let z='';for(const k of same)for(const q of c2){const v=legs[li].get(k).get(q);z+=v&&v[0]<120&&k!==q?enc(Math.max(1,Math.round(v[0]*6)))+B[kk(v[1])]:'!!!'}T.s=z});
+ const T=O.T[li],c2=[...same,...T.t.flatMap(x=>x[1])];let z='';for(const k of same)for(const q of c2){const v=legs[li].get(k).get(q);z+=v&&v[0]<120&&k!==q?enc(Math.max(1,Math.round(v[0]))*6)+enc(kk(v[1])):'!!!!'}T.s=z});
 for(const m of node)m.clOf=l=>cOf.get(m.L.get(l));
 for(const[k,m]of node.entries()){const ls=[...m.L.keys()];if(ls.length<2)continue;const ov={};for(const t of(C.XFER[m.n]||C.XFER[m.names[1]]||'').split(/(?<=\d) /)){const x=t.trim().match(/^(\w+)-(\w+) (\d+)$/);if(x)ov[[x[1],x[2]].sort()]=+x[3]}
  const seen=new Set;const o=[];for(let i=0;i<ls.length;i++)for(let j=i+1;j<ls.length;j++){const key=[C.LINES[ls[i]][0],C.LINES[ls[j]][0]].sort();const v=ov[key]!=null?ov[key]:m.clOf(ls[i])===m.clOf(ls[j])?2:4;seen.add(''+key);if(v!==4)o.push(ls[i]*100+ls[j],v)}
@@ -92,6 +90,6 @@ O.A={};node.forEach((m,k)=>{for(const[l,id]of m.L){const n=use.get(id).n;if(n!==
 const inOrder=(li)=>{const e=[];for(const r of C.LINES[li].slice(5)){const s=rw.get(r).stations;let p=null;for(const id of s){const k=nOf.get(id);if(k!=null){if(p!=null&&p!==k&&!e.some(x=>(x[0]===p&&x[1]===k)||(x[0]===k&&x[1]===p)))e.push([p,k]);p=k}}
   if(r==='JR-East.Yamanote')e.push([nOf.get(s[0]),nOf.get(s[s.length-2])],[nOf.get(s[0]),nOf.get('JR-East.Yamanote.Shinagawa')])}return e.filter((x,i)=>x[0]!==x[1]&&e.findIndex(y=>(y[0]===x[0]&&y[1]===x[1])||(y[0]===x[1]&&y[1]===x[0]))===i)};
 O.G=C.LINES.map((l,i)=>inOrder(i).flat());
-O.L.forEach((l,i)=>{l.o=0});
+O.T.forEach((T,i)=>{const n=T.a.length*(T.a.length+T.t.reduce((a,x)=>a+x[1].length,0))*4;if(T.s.length!==n||/undefined/.test(T.s))throw Error('データの長さがおかしい '+O.L[i].n)});
 fs.writeFileSync(process.argv[4],JSON.stringify(O));
 console.log('駅',node.length,'23区内',node.filter(m=>m.inn).length,'路線',C.LINES.length,'大きさ',JSON.stringify(O).length,'種別',kinds.join());
