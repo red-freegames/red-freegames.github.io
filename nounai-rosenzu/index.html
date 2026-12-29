@@ -102,6 +102,8 @@ table{width:100%;border-collapse:collapse;margin:14px 0 6px;font-size:14px}td{pa
 .note{font-size:12px;color:var(--dim);margin-top:8px}
 .ad{padding:64px 12px 48px;background:var(--map)}.ad>div{max-width:960px;margin:auto}
 .cr{background:var(--map);font-size:12px;color:#444a52;padding:0 16px 28px}.cr p{max-width:560px;margin:0 auto 8px}
+#toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translate(-50%,20px);width:max-content;max-width:calc(100% - 32px);background:#15171a;color:#fff;border-radius:10px;padding:12px 16px;font-size:14px;line-height:1.5;opacity:0;pointer-events:none;transition:.2s;z-index:10}#toast.on{opacity:1;transform:translate(-50%,0)}@media(pointer:coarse){#toast{bottom:104px}}
+#shn:empty{display:none}#shi{display:block;width:100%;margin:8px 0;border:1px solid var(--line);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 #dlg{position:fixed;inset:0;z-index:9;background:#0009;display:grid;place-items:center;padding:20px}#dlg>div{background:#fff;border-radius:14px;padding:18px;max-width:380px;width:100%}
 @media(max-width:374px){#clk{font-size:22px}#hud .r1{font-size:12px;gap:4px}}
 @media(min-width:820px){#app{grid-template:auto 1fr/minmax(0,1fr) 440px;grid-template-areas:"hud hud" "map pan"}#pan{max-height:none;padding:16px}#hud{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:10px 18px}#hud .r1{order:2;width:408px}#od{margin:0;flex:1;font-size:36px}#clk{font-size:36px}}
@@ -142,6 +144,7 @@ table{width:100%;border-collapse:collapse;margin:14px 0 6px;font-size:14px}td{pa
 <!-- AdSense Multiplex: 5区間の結果の画面の下。1区間ごとの結果と、プレイ中には出さない -->
 <div class="ad"><div><ins id="rfg-ad-ins2" class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-9601375144116186" data-ad-slot="9046688608"></ins></div></div></div>
 <div id="dep" role="status" hidden></div>
+<div id="toast" role="status"></div>
 <div id="dlg" hidden><div role="dialog"></div></div>
 <script src="data.js"></script>
 <script src="engine.js"></script>
@@ -268,8 +271,30 @@ function finish(fresh){mode='fin';document.body.className='';race=null;S={};cons
  if(fresh){track('nounai_finish',{kind:R.kind,total:s});if(!day&&(sv.best==null||s<sv.best)){nb=sv.best!=null;sv.best=s}if(!day){const W=wk();if(W.t==null||s<W.t)W.t=s}for(const k in sv.day)if(+k<R.d-14)delete sv.day[k];save();if(s<=480)snd.go()}
  const text='【脳内路線図】'+(day?'第'+no(R.d)+'回':'フリー走行')+'\n'+l.map(o=>mk(o)[1]).join('')+' 正解'+ok+'/5\n移動の差 +'+mn(mv)+'　回答 '+dur(th)+'\n「'+rankOf(s)+'」\n#脳内路線図';
  $('finp').innerHTML='<h2>'+(day?'第'+no(R.d)+'回　今日の5区間（'+md(R.d)+'）':'フリー走行')+'</h2><p class="sub" style="margin-top:12px">記録（移動の差＋回答時間）</p><p class="big">'+dur(s)+'</p><p class="sub">移動の差 '+mn(mv)+' ＋ 回答 '+dur(th)+'　正解 '+ok+'/5</p><p class="ttl">'+rankOf(s)+'</p>'+(nb?'<p class="sub"><b>自己ベスト</b></p>':!day&&sv.best!=null?'<p class="sub">自己ベスト '+dur(sv.best)+'</p>':'')
- +'<table>'+l.map(o=>'<tr><td><i class="mk" style="--c:'+mk(o)[2]+'"></i></td><td>'+N[o.s][0]+' → '+N[o.t][0]+'<br><span class="sub">'+(!o.my?'降参':(o.mv?'移動 +'+mn(o.mv):'正解')+'・回答 '+sc(o.th))+'</span></td><td>'+dur(o.df)+'</td></tr>').join('')+'</table><div id="rk"></div><a class="btn x" target="_blank" rel="noopener" id="sh" href="https://x.com/intent/post?text='+encodeURIComponent(text)+'&url='+encodeURIComponent(SITE)+'">結果をXでポスト</a><button class="btn" id="fr">'+(day?'フリー走行をする':'もう一度走る')+'</button><button class="btn" id="tp">HOME</button><a class="btn" href="https://red-freegames.github.io/">他のゲームを見る</a><a class="btn fx" href="https://x.com/red_freegames" target="_blank" rel="noopener">新作をXで受け取る</a>'+(day?'<p class="note">次の5区間は、日本時間の0時に出ます。</p>':'');
- $('sh').onclick=()=>track('nounai_share');$('fr').onclick=()=>begin('free');$('tp').onclick=title;finRank()}
+ +'<table>'+l.map(o=>'<tr><td><i class="mk" style="--c:'+mk(o)[2]+'"></i></td><td>'+N[o.s][0]+' → '+N[o.t][0]+'<br><span class="sub">'+(!o.my?'降参':(o.mv?'移動 +'+mn(o.mv):'正解')+'・回答 '+sc(o.th))+'</span></td><td>'+dur(o.df)+'</td></tr>').join('')+'</table><div id="rk"></div><button class="btn x" id="sh">画像つきでXにシェア</button><button class="btn" id="sv">画像を保存</button><p class="note" id="shn"></p><button class="btn" id="fr">'+(day?'フリー走行をする':'もう一度走る')+'</button><button class="btn" id="tp">HOME</button><a class="btn" href="https://red-freegames.github.io/">他のゲームを見る</a><a class="btn fx" href="https://x.com/red_freegames" target="_blank" rel="noopener">新作をXで受け取る</a>'+(day?'<p class="note">次の5区間は、日本時間の0時に出ます。</p>':'');
+ prepCard(text,{day,s,mv,th,ok,l,d:R.d});$('sh').onclick=shareX;$('sv').onclick=()=>{if(!SH.blob)return toast('画像を準備中です。もう一度押してください');if(touch())return sheet();saveCard();toast('画像を保存しました')};$('fr').onclick=()=>begin('free');$('tp').onclick=title;finRank()}
+/* ---- 画像つきシェア（『ダイイング・カリグラフィー』と同じ仕様）。スマホは画像つきの共有メニュー、PCはXの投稿画面を別タブで開いて画像を保存＋コピー。スマホで渡せないとき（Xのアプリ内ブラウザなど）は、画像を長押しで保存してもらう ---- */
+let SH={};const touch=()=>matchMedia('(pointer:coarse)').matches,toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),4200)};
+// 記録と称号の画像（1200×675）。称号を、駅名標の駅名にする。「今日の5区間」は、まだ解いていない人に問題が知られないよう、駅名を入れない
+function drawCard(o){const v=document.createElement('canvas');v.width=1200;v.height=675;const c=v.getContext('2d'),T=(t,x,y,s,f,a='left',w=9e9,b=700)=>{do{c.font=b+' '+s+'px '+FN}while(c.measureText(t).width>w&&--s>10);c.fillStyle=f;c.textAlign=a;c.textBaseline='middle';c.fillText(t,x,y)};
+ c.fillStyle='#eef0ec';c.fillRect(0,0,1200,675);c.lineCap='round';c.lineWidth=4;c.globalAlpha=.6;const z=36,px=k=>600+(X[k]+1)*z,py=k=>330+(Y[k]+1)*z;for(const[k,ls]of edge){const a=k/1000|0,b=k%1000,d=Math.hypot(px(b)-px(a),py(b)-py(a))||1;ls.forEach((l,i)=>{const f=(i-(ls.length-1)/2)*4,nx=-(py(b)-py(a))/d*f,ny=(px(b)-px(a))/d*f;c.strokeStyle=L[l].c;c.beginPath();c.moveTo(px(a)+nx,py(a)+ny);c.lineTo(px(b)+nx,py(b)+ny);c.stroke()})}c.globalAlpha=1;
+ const i=RANKS.findIndex(r=>o.s<=r[0]),x0=90,w=1020;c.fillStyle='#15171a22';c.fillRect(x0,50,w,374);c.fillStyle='#fff';c.fillRect(x0,38,w,374);c.strokeStyle='#15171a';c.lineWidth=4;c.strokeRect(x0,38,w,374);
+ T('脳内路線図　'+(o.day?'第'+no(o.d)+'回 今日の5区間（'+md(o.d)+'）':'フリー走行'),600,80,30,'#15171a','center',w-60);T('称号',600,128,24,'#5b6068','center');T(RANKS[i][1],600,214,136,'#15171a','center',w-70);
+ c.fillStyle='#0b7d4b';c.fillRect(x0+2,298,w-4,46);c.fillStyle='#ff8a00';c.fillRect(577,298,46,46);T('◀ '+(RANKS[i+1]?RANKS[i+1][1]:'始発'),x0+28,379,32,'#15171a');T((i?RANKS[i-1][1]:'終点')+' ▶',x0+w-28,379,32,'#15171a','right');
+ c.fillStyle='#15171a';c.fillRect(x0,440,w,170);T('記録',x0+30,470,24,'#cfd3d8');T(dur(o.s),x0+28,530,84,'#ffa21a','left',470);T('移動の差 '+mn(o.mv)+' ＋ 回答 '+dur(o.th),x0+30,587,22,'#cfd3d8','left',470);
+ T('正解 '+o.ok+'/5',x0+w-30,470,24,'#5fe08a','right');o.l.forEach((q,j)=>{const x=x0+570+j*98;c.beginPath();c.arc(x,524,25,0,7);c.fillStyle=mk(q)[2];c.fill();T(j+1+'',x,525,26,q.mv>0&&q.mv<=180?'#15171a':'#fff','center');T(!q.my?'降参':dur(q.df),x,577,20,'#fff','center',92)});
+ c.fillStyle='#ffffffe6';c.fillRect(0,626,1200,49);T('駅から駅へ、最速ルートを瞬時に答えろ',x0,651,24,'#15171a');T('red-freegames.github.io/nounai-rosenzu/',x0+w,651,24,'#15171a','right');return v}
+// 押した瞬間に渡せるよう、結果が出たときに作っておく（あとから作ると、共有メニューが開かない端末がある）
+async function prepCard(text,o){const h=SH={text:text+'\n'+SITE,name:'nounai-rosenzu.png',blob:null,cv:null};try{await Promise.race([Promise.all(['第回今日の区間（月日）フリー走行称号記録移差＋回答分秒正解降参駅から駅へ、最速ルートを瞬時に答えろ脳内路線図◀▶始発終点0123456789./abcdefghijklmnopqrstuvwxyz-',RANKS.map(r=>r[1]).join('')].map(t=>document.fonts.load('700 40px "BIZ UDPGothic"',t))),new Promise(r=>setTimeout(r,2500))])}catch(e){}
+ h.cv=drawCard(o);h.cv.toBlob(b=>{h.blob=b},'image/png')}
+function saveCard(){const a=document.createElement('a');a.download=SH.name;a.href=URL.createObjectURL(SH.blob);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+const intent=()=>'https://x.com/intent/post?text='+encodeURIComponent(SH.text);
+function shareX(){if(!SH.blob)return toast('画像を準備中です。もう一度押してください');track('nounai_share',{kind:R.kind});if(!touch())return openX();
+ const f=new File([SH.blob],SH.name,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],text:SH.text}).catch(e=>{if(e&&e.name!=='AbortError')sheet()});else sheet()}
+function openX(){let w=null,cp=false;try{w=window.open(intent(),'_blank');if(w)w.opener=null}catch(e){}
+ try{navigator.clipboard.write([new ClipboardItem({'image/png':SH.blob})]).then(()=>{cp=true;toast('画像をコピー＆保存しました。投稿画面で貼り付け（Ctrl/⌘+V）するか、添付してください')}).catch(()=>{})}catch(e){}
+ saveCard();setTimeout(()=>{if(!cp)toast('画像を保存しました。投稿画面で添付してください')},400);const n=$('shn');if(!n)return;n.textContent=w?'画像は保存されています。別タブで開いたXの投稿画面に、添付してください。':'投稿画面を自動で開けませんでした。';if(!w){const a=el('a','','こちらから開けます');a.href=intent();a.target='_blank';a.rel='noopener';n.append(a)}}
+function sheet(){dlg('<h3>画像をつけてXに投稿する</h3><img id="shi" alt="記録と称号の画像"><p>① 上の画像を<b>長押し</b>して保存<br>② Xを開いて、画像を添付</p><a class="btn x" id="shg" target="_blank" rel="noopener">Xを開いて投稿</a><button class="btn" id="dN">閉じる</button>');$('shi').src=SH.cv.toDataURL('image/png');$('shg').href=intent();$('dN').onclick=()=>{$('dlg').hidden=true;$('dlg').firstElementChild.innerHTML=''}}
 /* ---- 全国ランキング（Firebase）。ルールが貼られていないあいだは、読みこみが断られるので、何も出さない ---- */
 const RANK='https://red-free-games-default-rtdb.asia-southeast1.firebasedatabase.app';const FAST=15; // 5問で最低26回押すので、これより速いのは人には無理。Firebaseのルール（t>=150）とそろえる
 const rankOn={day:false,week:false};
@@ -300,7 +325,7 @@ function title(){mode='title';document.body.className='title';race=null;S={};$('
  $('bD').innerHTML='<span>'+(n>=5?'今日の結果を見る':n||o?'今日の5区間のつづき（'+(n+1)+'本目）':'今日の5区間')+'<small>第'+no(d)+'回・'+md(d)+'　全国同じ問題、1日1回</small></span>';$('rec').textContent=[n>=5?'今日 '+dur(total(o.log)):'',sv.best!=null?'フリー走行の自己ベスト '+dur(sv.best):''].filter(Boolean).join('　');$('rec').hidden=!$('rec').textContent;$('bR').hidden=!(rankOn.day||rankOn.week);size();fit(allK,true)}
 document.addEventListener('click',e=>{if(e.target.closest('.fx'))track('x_follow')});
 $('bD').onclick=()=>begin('day');$('bF').onclick=()=>begin('free');$('bR').onclick=()=>rankDlg(rankOn.day?'day':'week');
-function dlg(h){const b=$('dlg').firstElementChild;const old=$('rk');if(old&&!b.contains(old))old.removeAttribute('id');b.innerHTML=h;$('dlg').hidden=false;return b}
+function dlg(h){const b=$('dlg').firstElementChild;b.innerHTML=h;$('dlg').hidden=false;return b}
 function ask(t,s,y,f){dlg('<h3>'+t+'</h3><p>'+s+'</p><button class="btn p" id="dY">'+y+'</button><button class="btn" id="dN">つづける</button>');$('dN').onclick=()=>$('dlg').hidden=true;$('dY').onclick=()=>{$('dlg').hidden=true;f()}}
 $('quit').onclick=()=>{if(mode==='play'&&R.kind==='day')ask('HOMEにもどりますか？','この問題は、つぎに来たときに続けられます。回答時間は、もどっているあいだも進みます（5分まで）。','もどる',title);else if(mode==='play')ask('HOMEにもどりますか？','ここまでの記録は残りません。','もどる',title);else title()};
 /* ---- 動かす ---- */
@@ -310,7 +335,7 @@ let lt=0,lastC='';function loop(t){const dt=Math.min(.05,(t-lt)/1000||0);lt=t;if
  if(mode==='race'){race.t+=dt*race.sp;$('clk').textContent=hms(Math.min(race.t,race.end));if(!race.bd&&race.t>=race.b.end){race.bd=true;snd.best()}if(race.t>=race.end)raceEnd()}
  if($('fin').hidden)draw(dt);requestAnimationFrame(loop)}
 title();requestAnimationFrame(loop);
-if(location.hash==='#test')window.TT={now,today,E,DATA,get S(){return S},get R(){return R},get mode(){return mode},get race(){return race},begin,raceEnd,sv,daily,free,finish,V,fit,setQ(q){R.qs[curNo()]=q}};
+if(location.hash==='#test')window.TT={drawCard,get SH(){return SH},now,today,E,DATA,get S(){return S},get R(){return R},get mode(){return mode},get race(){return race},begin,raceEnd,sv,daily,free,finish,V,fit,setQ(q){R.qs[curNo()]=q}};
 </script>
 <script>
 // 広告は、その画面がはじめて出たときに1回だけ読みこむ（何度遊んでも、広告を更新しない）
