@@ -3765,6 +3765,26 @@ function battleCues(res, S) {
 const track = (n, p) => { try { if (window.gtag) gtag('event', n, p || {}); } catch (e) {} };
 const store = { get(k, d) { try { const v = localStorage.getItem('kaigan-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('kaigan-' + k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
 let found = store.get('zukan', {}), muted = store.get('mute', false);
+/* 図鑑の絵は IndexedDB に置く。localStorage は全ゲーム共用で約5MBしかなく、数百種であふれて絵が消えるため、名前などの軽い記録だけを残す。
+   inDb＝IndexedDB に入ったのを確かめた絵。確かめるまでは localStorage からも消さない。IndexedDB が使えない環境では、入るぶんだけ localStorage に残す */
+const inDb = new Set(); let picDb = null, picReady = null;
+const picTx = (mode, f) => new Promise((ok, ng) => { const t = picDb.transaction('pic', mode); f(t.objectStore('pic')); t.oncomplete = () => ok(); t.onerror = t.onabort = () => ng(t.error); });
+function saveZukan() {
+  const z = store.get('zukan', {}); for (const k in z) if (!found[k] && AB[k]) found[k] = z[k];   // 別のタブで見つけた分を、消さずに合わせる
+  const o = {}; for (const k in found) { o[k] = { ...found[k] }; if (inDb.has(k)) delete o[k].img; }
+  if (store.set('zukan', o)) return; const ks = Object.keys(o).filter(k => o[k].img);
+  while (ks.length) { for (const k of ks.splice(0, Math.max(8, ks.length >> 3))) delete o[k].img; if (store.set('zukan', o)) return; }
+}
+async function putPics(ks) { await picReady; if (!picDb) return; const m = ks.filter(k => found[k] && found[k].img).map(k => [k, found[k].img]); if (!m.length) return; try { await picTx('readwrite', s => m.forEach(([k, v]) => s.put(v, k))); m.forEach(e => inDb.add(e[0])); saveZukan(); } catch (e) {} }
+picReady = new Promise(done => {
+  try { const q = indexedDB.open('kaigan', 1); q.onupgradeneeded = () => q.result.createObjectStore('pic'); q.onerror = q.onblocked = () => done(); q.onsuccess = () => { picDb = q.result; picDb.onversionchange = () => picDb.close(); done(); }; } catch (e) { done(); }
+});
+async function loadPics() {
+  await picReady; if (!picDb) return; const old = Object.keys(found).filter(k => found[k].img); let ks, vs;
+  try { await picTx('readonly', s => { s.getAllKeys().onsuccess = e => { ks = e.target.result; }; s.getAll().onsuccess = e => { vs = e.target.result; }; }); } catch (e) { return; }
+  ks.forEach((k, i) => { if (!found[k]) return; if (!found[k].img) { found[k].img = vs[i]; inDb.add(k); } }); await putPics(old);
+  if (cur === 'sGal') { const y = scrollY; gallery2(); gallery3(); gallery4(); scrollTo(0, y); }
+}
 const nFound = () => ORDER.filter(k => found[k]).length;
 
 /* ---- 音（すべて合成） ---- */
@@ -3917,7 +3937,7 @@ async function start() {
   if (!D.ops.length) return; const nx = nextEye(); if (nx) { pickEye(nx); return $('eyes').scrollIntoView({ block: 'start' }); } stash(); if (EY.L && sigOf(EY.L.ops, EY.L.sh) === sigOf(EY.R.ops, EY.R.sh)) { pickEye('L'); return toast('左目が、右目とまったく同じです。色や紋様を変えてみてください', 4200); }
   const id = ++runId; audio(); $('go').disabled = true;
   readAll(); pickStage(); { const old = useShape(R.art.sh); GOT = progress(R, R.ops, D.t0 ? performance.now() - D.t0 : 0, D.act); useShape(old); } setAc(R.color); track('kaigan_awaken', { ability: R.main, stage: R.stage, eyes: 1 + R.subs.length, odd: R.odd, third: R.tri });
-  for (const e of team()) { e.fin = finisher(e); e.isNew = !found[e.main]; found[e.main] = { img: thumb(e.art, e.x), name: nameOf(e).name, stage: e.stage }; if (!store.set('zukan', found)) { found[e.main].img = null; store.set('zukan', found); } }
+  for (const e of team()) { e.fin = finisher(e); e.isNew = !found[e.main]; found[e.main] = { img: thumb(e.art, e.x), name: nameOf(e).name, stage: e.stage }; inDb.delete(e.main); } saveZukan(); putPics(team().map(e => e.main));
   prepareCard();
   btns(); show('sAna'); $('aList').innerHTML = ''; $('aGuess').textContent = ''; const g = $('aCv').getContext('2d'), sc = $('aScan'), n = R.subs.length, many = R.all.length > 1;
   const scan = (e, s) => { $('aTtl').textContent = `${many ? SLOT()[e.slot] : '眼'}を読み取っています`; document.documentElement.style.setProperty('--ac', CR[e.color][2]); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.translate(W / 2, H / 2); poseEye(g, 1, e); g.translate(-W / 2, -H / 2); drawEye(g, e.art); sc.style.transition = 'none'; sc.style.top = '-26%'; sc.offsetHeight; sc.style.transition = `top ${s}s linear`; sc.style.top = '100%'; tone(300, 900, s, .06, 'triangle'); };
@@ -4138,6 +4158,7 @@ let typed = ''; const fxS = $('sFx'); fxS.addEventListener('pointerdown', e => {
 window.addEventListener('keydown', e => { if (e.key === 'Escape') { $('gMore').classList.add('hidden'); $('sheet').classList.add('hidden'); } if (e.key.length === 1) { typed = (typed + e.key.toLowerCase()).slice(-6); if (typed === 'kaigan') deed('type'); } if (mode && ['hold', 'wake'].includes(mode.k) && !(e.repeat && mode.k !== 'hold') && (e.key === ' ' || e.key === 'Enter') && document.activeElement !== $('skip')) { e.preventDefault(); press(true); } if (cur === 'sDraw' && (e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); $('undo').click(); } }); window.addEventListener('keyup', () => press(false));
 /* 確認用（tests/ から使う） */
 window.__kg = { MEL, MET, MELD, MKN, MCOL, meRows, melOf, faceOf, meHit, EXT, EW, candOf, XB, mainOf, extOf, recOf, withOgi, recText, whyOf, D, EY, XODD, XTRI, xOf, applyMode, modeUI, sigOf, pickEye, readAll, volleys, team, resetAll, get ART() { return ART; }, features, infer, read, judge, TYPES, COLS, SPECIAL, PUPIL, EYE, SCL, MARK, RHY, DEN, SIZ, OGI, ogiOf, mixOf, ogiHit, ogiHint, analyze, render, mk, makeArt, drawOpen, drawHold, drawCard, drawPair, AB, ORDER, CR, nameOf, pen, circ, fil, poly2, lashes, circlePts, EC, get LID() { return LID; }, get SH() { return SH; }, SHAPES, makeShape, useShape, bz, W, H, DEMO, SECRETS, LEGS, ODDS, LEGALL, finisher, WT, WE, WR, WS, WP, FX, ENDS, HITS, plan, drawBattle, battleCues, FINT, legOf, OGIK, DEEDS, UNLOCKS, FOES, PLACES, VOICE, voiceN, OGIEND, findSecret, progress, drawWake, drawStage, deed, checkOpen, pickStage, titleUI, saveP, buildTools, shapeUI, unlocked, has, gallery, tab, sideOf, get P() { return P; }, set P(v) { P = v; }, get P0() { return JSON.parse(JSON.stringify(P0)); }, get Q() { return Q; }, setNow(f) { nowF = f; }, setFoe(f, p) { FOE = f; if (p) PLACE = p; }, D2: LY2, setR(r, a) { R = r; ART = a; V = r; setAc(r.color); }, get R() { return R; }, get mode() { return mode; }, result, show, btns, redraw };
+loadPics();
 /* ============================================================
    動画のシェア：描く早回し → 開眼 → 発動 → 名乗り を、その場でMP4にする（送信はしない。すべて端末の中）
    WebCodecs で1コマずつ符号化して、自前で MP4 に詰める。H.264 を書き出せない端末ではボタンを出さず、画像のシェアだけにする
