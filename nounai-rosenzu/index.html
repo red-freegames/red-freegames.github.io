@@ -98,6 +98,7 @@ table{width:100%;border-collapse:collapse;margin:14px 0 6px;font-size:14px}td{pa
 .mk{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:-2px;background:var(--c)}
 .nm{display:flex;gap:8px;margin-top:8px}.nm input{flex:1;min-height:50px;border:2px solid var(--ink);border-radius:10px;padding:0 12px;font-size:16px}.nm button{flex:none;width:auto;margin:0}
 #rk ol{list-style:none;margin-top:8px}#rk li{display:grid;grid-template-columns:40px 1fr auto;gap:8px;padding:7px 6px;border-top:1px solid var(--line)}#rk li.me{background:#fff2cf;font-weight:700}#rk li span:last-child{font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:6px;margin:8px 0}.tabs button{flex:1;min-height:44px;border:2px solid var(--ink);border-radius:10px;font-size:14px;font-weight:700}.tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
 .note{font-size:12px;color:var(--dim);margin-top:8px}
 .ad{padding:64px 12px 48px;background:var(--map)}.ad>div{max-width:960px;margin:auto}
 .cr{background:var(--map);font-size:12px;color:#444a52;padding:0 16px 28px}.cr p{max-width:560px;margin:0 auto 8px}
@@ -130,7 +131,7 @@ table{width:100%;border-collapse:collapse;margin:14px 0 6px;font-size:14px}td{pa
   <div class="tb"><a href="https://red-freegames.github.io/">他のゲームを見る</a><button id="mute2"></button></div>
   <div class="eki"><p class="kn">のうないろせんず</p><h1>脳内路線図</h1><p class="en">Nounai-Rosenzu</p><div class="bd"></div><div class="nx"><span>◀ うろおぼえ</span><span>最速 ▶</span></div></div>
   <div class="crd"><ol><li>23区の駅が2つ出る。<b>乗る路線</b>と<b>降りる駅</b>を選んで、目的地へ。</li><li>正解は<b>乗車時間＋徒歩</b>がいちばん短い行き方（昼12時発）。待ち時間は数えない。</li><li>記録は<b>移動の差＋回答時間</b>。5区間の合計で競う。</li></ol>
-    <button class="btn p" id="bD"></button><button class="btn" id="bF"><span>フリー走行<small>ランダムな5区間を、何度でも</small></span></button><button class="btn" id="bR" hidden>今日の全国ランキング</button><a class="btn fx" href="https://x.com/red_freegames" target="_blank" rel="noopener">新作をXで受け取る</a><p class="rec" id="rec"></p></div>
+    <button class="btn p" id="bD"></button><button class="btn" id="bF"><span>フリー走行<small>ランダムな5区間を、何度でも</small></span></button><button class="btn" id="bR" hidden>全国ランキング</button><a class="btn fx" href="https://x.com/red_freegames" target="_blank" rel="noopener">新作をXで受け取る</a><p class="rec" id="rec"></p></div>
 </div>
 <!-- AdSense Multiplex: 題名の画面の下（スクロールすると出る）。プレイ中には出さない -->
 <div class="ad"><div><ins id="rfg-ad-ins" class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-9601375144116186" data-ad-slot="9046688608"></ins></div></div>
@@ -258,29 +259,40 @@ function raceEnd(){const r=race;if(!r||mode!=='race')return;r.t=r.end;mode='res'
 $('skip').onclick=raceEnd;
 /* ---- まとめ ---- */
 const total=l=>l.reduce((a,o)=>a+o.df,0);
-function finish(fresh){mode='fin';document.body.className='';race=null;S={};const l=R.log,s=total(l),mv=l.reduce((a,o)=>a+o.mv,0),th=l.reduce((a,o)=>a+o.th,0),ok=l.filter(o=>!o.mv).length,day=R.kind==='day',D=sv.day[R.d];$('title').hidden=true;$('fin').hidden=false;$('fin').scrollTop=0;let nb=false;
- if(fresh){track('nounai_finish',{kind:R.kind,total:s});if(!day&&(sv.best==null||s<sv.best)){nb=sv.best!=null;sv.best=s}for(const k in sv.day)if(+k<R.d-14)delete sv.day[k];save();if(s<=480)snd.go()}
+function finish(fresh){mode='fin';document.body.className='';race=null;S={};const l=R.log,s=total(l),mv=l.reduce((a,o)=>a+o.mv,0),th=l.reduce((a,o)=>a+o.th,0),ok=l.filter(o=>!o.mv).length,day=R.kind==='day';$('title').hidden=true;$('fin').hidden=false;$('fin').scrollTop=0;let nb=false;
+ if(fresh){track('nounai_finish',{kind:R.kind,total:s});if(!day&&(sv.best==null||s<sv.best)){nb=sv.best!=null;sv.best=s}if(!day){const W=wk();if(W.t==null||s<W.t)W.t=s}for(const k in sv.day)if(+k<R.d-14)delete sv.day[k];save();if(s<=480)snd.go()}
  const text='【脳内路線図】'+(day?'第'+no(R.d)+'回':'フリー走行')+'\n'+l.map(o=>mk(o)[1]).join('')+' 正解'+ok+'/5\n移動の差 +'+mn(mv)+'　回答 '+dur(th)+'\n「'+rankOf(s)+'」\n#脳内路線図';
  $('finp').innerHTML='<h2>'+(day?'第'+no(R.d)+'回　今日の5区間（'+md(R.d)+'）':'フリー走行')+'</h2><p class="sub" style="margin-top:12px">記録（移動の差＋回答時間）</p><p class="big">'+dur(s)+'</p><p class="sub">移動の差 '+mn(mv)+' ＋ 回答 '+dur(th)+'　正解 '+ok+'/5</p><p class="ttl">'+rankOf(s)+'</p>'+(nb?'<p class="sub"><b>自己ベスト</b></p>':!day&&sv.best!=null?'<p class="sub">自己ベスト '+dur(sv.best)+'</p>':'')
  +'<table>'+l.map(o=>'<tr><td><i class="mk" style="--c:'+mk(o)[2]+'"></i></td><td>'+N[o.s][0]+' → '+N[o.t][0]+'<br><span class="sub">'+(!o.my?'降参':(o.mv?'移動 +'+mn(o.mv):'正解')+'・回答 '+sc(o.th))+'</span></td><td>'+dur(o.df)+'</td></tr>').join('')+'</table><div id="rk"></div><a class="btn x" target="_blank" rel="noopener" id="sh" href="https://x.com/intent/post?text='+encodeURIComponent(text)+'&url='+encodeURIComponent(SITE)+'">結果をXでポスト</a><button class="btn" id="fr">'+(day?'フリー走行をする':'もう一度走る')+'</button><button class="btn" id="tp">HOME</button><a class="btn" href="https://red-freegames.github.io/">他のゲームを見る</a><a class="btn fx" href="https://x.com/red_freegames" target="_blank" rel="noopener">新作をXで受け取る</a>'+(day?'<p class="note">次の5区間は、日本時間の0時に出ます。</p>':'');
- $('sh').onclick=()=>track('nounai_share');$('fr').onclick=()=>begin('free');$('tp').onclick=title;if(day&&rankOn)rankBox(R.d,s,D)}
+ $('sh').onclick=()=>track('nounai_share');$('fr').onclick=()=>begin('free');$('tp').onclick=title;finRank()}
 /* ---- 全国ランキング（Firebase）。ルールが貼られていないあいだは、読みこみが断られるので、何も出さない ---- */
-const RANK='https://red-free-games-default-rtdb.asia-southeast1.firebasedatabase.app';let rankOn=false;
+const RANK='https://red-free-games-default-rtdb.asia-southeast1.firebasedatabase.app';const rankOn={day:false,week:false};
+// day＝今日の5区間（日ごと、1日1回）、week＝フリー走行（月曜はじまりの1週間、1人1行で、いい記録が出たら書きかえ）
+const weekOf=d=>Math.floor((d+3)/7),wmd=w=>md(w*7-3)+'〜'+md(w*7+3),box0={day:d=>'/nounai/d'+d,week:w=>'/nounaiF/w'+w},cur={day:today,week:()=>weekOf(today())};
+const wk=()=>{const w=cur.week();return sv.wk&&sv.wk.w===w?sv.wk:sv.wk={w}},mineOf=k=>k==='day'?(sv.day[today()]||{}).id:wk().id;
 const NG=/死ね|殺す|ちんこ|ちんぽ|まんこ|セックス|レイプ|fuck|shit|nigg|cunt|rape|https?:|www\.|\.com|@/i,cleanN=s=>(''+(s||'')).normalize('NFKC').replace(/[\p{C}\u2028\u2029]/gu,'').replace(/\s+/g,' ').trim().slice(0,16);
 const rq=async(u,o={})=>{const c=new AbortController,t=setTimeout(()=>c.abort(),9000);try{const r=await fetch((window.RANK_URL||RANK)+u,{...o,signal:c.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}};
-const rget=d=>rq('/nounai/d'+d+'.json?orderBy=%22t%22&limitToFirst=100');
-rget(today()).then(()=>{rankOn=true;if(mode==='title')title();else if(mode==='fin'&&R.kind==='day')rankBox(R.d,total(R.log),sv.day[R.d])}).catch(()=>{});
-async function rankList(box,d,mine){box.innerHTML='<p class="sub">よみこみ中…</p>';try{const a=Object.entries(await rget(d)||{}).sort((x,y)=>x[1].t-y[1].t||(x[0]<y[0]?-1:1)),k=a.findIndex(x=>x[0]===mine);box.innerHTML=(mine?'<p class="ttl">'+(k<0?'登録しました（100位の外）':'全国 '+(k+1)+'位')+'</p>':'')+(a.length?'<ol></ol>':'<p class="sub">まだだれもいません。</p>');
+const rget=(k,d)=>rq(box0[k](d)+'.json?orderBy=%22t%22&limitToFirst=100');
+for(const k of['day','week'])rget(k,cur[k]()).then(()=>{rankOn[k]=true;if(mode==='title')$('bR').hidden=false;else if(mode==='fin')finRank()}).catch(()=>{});
+async function rankList(box,k0,d,mine){const my=box.dataset.q=''+Math.random();box.innerHTML='<p class="sub">よみこみ中…</p>';try{const a=Object.entries(await rget(k0,d)||{}).sort((x,y)=>x[1].t-y[1].t||(x[0]<y[0]?-1:1)),k=a.findIndex(x=>x[0]===mine);if(box.dataset.q!==my)return;box.innerHTML=(k0==='week'?'<p class="sub">今週（'+wmd(d)+'）</p>':'')+(mine?'<p class="ttl">'+(k<0?'登録しました（100位の外）':'全国 '+(k+1)+'位')+'</p>':'')+(a.length?'<ol></ol>':'<p class="sub">まだだれもいません。</p>');
   a.forEach(([id,v],i)=>{const li=el('li',id===mine?'me':'');[i+1,NG.test(v.n)?'名なし':cleanN(v.n)||'名なし',dur((+v.t||0)/10)].forEach(t=>{const s=el('span');s.textContent=t;li.append(s)});box.querySelector('ol').append(li)})}
- catch(e){box.innerHTML='<p class="sub">ランキングを読みこめませんでした。</p>'}}
-function rankBox(d,s,D){const box=$('rk');if(!box)return;if(D.id)return rankList(box,d,D.id);if(d!==today()){box.innerHTML='';return}
- box.innerHTML='<div class="nm"><input id="nm" maxlength="16" placeholder="名前（16文字まで）" autocomplete="off" aria-label="ランキングの名前"><button class="btn p" id="rg">登録</button></div><p class="note" id="rn">今日の全国ランキングに、名前と記録がのります。だれでも見られるので、本名は入れないでください。</p>';$('nm').value=sv.name||'';
- $('rg').onclick=async()=>{const n=cleanN($('nm').value);if(NG.test(n)){$('rn').textContent='その名前は使えません。';return}$('rg').disabled=true;$('rg').textContent='送信中';try{const r=await rq('/nounai/d'+d+'.json',{method:'POST',body:JSON.stringify({n:n||'名なし',t:Math.round(s*10),d,at:{'.sv':'timestamp'}})});sv.name=n;D.id=r.name;save();track('nounai_rank');rankList(box,d,D.id)}catch(e){$('rg').disabled=false;$('rg').textContent='登録';$('rn').textContent='登録できませんでした。電波のよいところで、もう一度押してください。'}}}
+ catch(e){if(box.dataset.q===my)box.innerHTML='<p class="sub">ランキングを読みこめませんでした。</p>'}}
+// 結果の画面の下。登録の欄か、登録ずみなら順位
+function finRank(){const box=$('rk');if(!box)return;const day=R.kind==='day',k=R.kind==='day'?'day':'week';if(!rankOn[k]){box.innerHTML='';return}
+ const d=day?R.d:cur.week(),D=day?sv.day[d]:wk(),s=day?total(R.log):D.t;if(day?D.id:D.id&&s>=D.up)return rankList(box,k,d,D.id);if(s==null||d!==cur[k]()){box.innerHTML='';return}
+ const up=!!D.id,lb=up?'ランキングの記録を '+dur(s)+' に更新':'登録';
+ box.innerHTML='<p class="ttl" style="margin-top:14px">'+(day?'今日の5区間':'今週のフリー走行')+' ランキング</p>'+(day?'':'<p class="sub">'+wmd(d)+'　今週の自分の最高 '+dur(s)+'</p>')+(up?'<button class="btn p" id="rg">'+lb+'</button><p class="note" id="rn"></p>':'<div class="nm"><input id="nm" maxlength="16" placeholder="名前（16文字まで）" autocomplete="off" aria-label="ランキングの名前"><button class="btn p" id="rg">登録</button></div><p class="note" id="rn">全国ランキングに、名前と'+(day?'':'今週の最高')+'記録がのります。'+(day?'':'名前は、今週のあいだ変えられません。')+'だれでも見られるので、本名は入れないでください。</p>');if(!up)$('nm').value=sv.name||'';
+ $('rg').onclick=async()=>{const n=up?D.n:cleanN($('nm').value)||'名なし';if(NG.test(n)){$('rn').textContent='その名前は使えません。';return}$('rg').disabled=true;$('rg').textContent='送信中';
+  try{const r=await rq(box0[k](d)+(up?'/'+D.id:'')+'.json',{method:up?'PUT':'POST',body:JSON.stringify({n,t:Math.round(s*10),[day?'d':'w']:d,at:{'.sv':'timestamp'}})});if(!up){sv.name=n==='名なし'?'':n;D.id=r.name;D.n=n}D.up=s;save();track('nounai_rank',{kind:k});if(box.isConnected)rankList(box,k,d,D.id)}
+  catch(e){if(!box.isConnected||!$('rg'))return;$('rg').disabled=false;$('rg').textContent=lb;$('rn').textContent='登録できませんでした。電波のよいところで、もう一度押してください。'}}}
+// 題名から開く順位表。上のボタンで切りかえ
+function rankDlg(k){const b=dlg('<h3>全国ランキング</h3><div class="tabs">'+[['day','今日の5区間'],['week','今週のフリー走行']].filter(x=>rankOn[x[0]]).map(x=>'<button data-k="'+x[0]+'" aria-pressed="'+(x[0]===k)+'">'+x[1]+'</button>').join('')+'</div><div id="rk" style="height:52dvh;overflow-y:auto"></div><button class="btn" id="dN">閉じる</button>');
+ $('dN').onclick=()=>{$('dlg').hidden=true;b.innerHTML=''};b.querySelectorAll('.tabs button').forEach(e=>e.onclick=()=>{snd.tap();rankDlg(e.dataset.k)});rankList(b.querySelector('#rk'),k,cur[k](),mineOf(k))}
 /* ---- 題名 ---- */
 function title(){mode='title';document.body.className='title';race=null;S={};$('fin').hidden=true;$('title').hidden=false;$('skip').hidden=true;$('dlg').hidden=true;const d=today(),o=sv.day[d],n=o?o.log.length:0;
- $('bD').innerHTML='<span>'+(n>=5?'今日の結果を見る':n||o?'今日の5区間のつづき（'+(n+1)+'本目）':'今日の5区間')+'<small>第'+no(d)+'回・'+md(d)+'　全国同じ問題、1日1回</small></span>';$('rec').textContent=[n>=5?'今日 '+dur(total(o.log)):'',sv.best!=null?'フリー走行の自己ベスト '+dur(sv.best):''].filter(Boolean).join('　');$('rec').hidden=!$('rec').textContent;$('bR').hidden=!rankOn;size();fit(allK,true)}
+ $('bD').innerHTML='<span>'+(n>=5?'今日の結果を見る':n||o?'今日の5区間のつづき（'+(n+1)+'本目）':'今日の5区間')+'<small>第'+no(d)+'回・'+md(d)+'　全国同じ問題、1日1回</small></span>';$('rec').textContent=[n>=5?'今日 '+dur(total(o.log)):'',sv.best!=null?'フリー走行の自己ベスト '+dur(sv.best):''].filter(Boolean).join('　');$('rec').hidden=!$('rec').textContent;$('bR').hidden=!(rankOn.day||rankOn.week);size();fit(allK,true)}
 document.addEventListener('click',e=>{if(e.target.closest('.fx'))track('x_follow')});
-$('bD').onclick=()=>begin('day');$('bF').onclick=()=>begin('free');$('bR').onclick=()=>{const b=dlg('<h3>今日の全国ランキング</h3><div id="rk" style="max-height:60dvh;overflow-y:auto"></div><button class="btn" id="dN">閉じる</button>');$('dN').onclick=()=>$('dlg').hidden=true;const o=sv.day[today()];rankList(b.querySelector('#rk'),today(),o&&o.id)};
+$('bD').onclick=()=>begin('day');$('bF').onclick=()=>begin('free');$('bR').onclick=()=>rankDlg(rankOn.day?'day':'week');
 function dlg(h){const b=$('dlg').firstElementChild;const old=$('rk');if(old&&!b.contains(old))old.removeAttribute('id');b.innerHTML=h;$('dlg').hidden=false;return b}
 function ask(t,s,y,f){dlg('<h3>'+t+'</h3><p>'+s+'</p><button class="btn p" id="dY">'+y+'</button><button class="btn" id="dN">つづける</button>');$('dN').onclick=()=>$('dlg').hidden=true;$('dY').onclick=()=>{$('dlg').hidden=true;f()}}
 $('quit').onclick=()=>{if(mode==='play'&&R.kind==='day')ask('HOMEにもどりますか？','この区間の回答時間は、もどっても止まりません。','もどる',title);else if(mode==='play')ask('HOMEにもどりますか？','ここまでの記録は残りません。','もどる',title);else title()};
