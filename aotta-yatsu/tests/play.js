@@ -59,8 +59,17 @@ const over = (p, n, scroll) => p.evaluate(scroll => {
     await p.keyboard.press('Space'); await p.evaluate(() => T_.step(.8)); ok(await p.evaluate(() => T_.J.hp) < h, 'スペースで攻撃しない');
     await p.keyboard.press('2'); ok(await p.evaluate(() => T_.G.hd) === 1, '数字キーで持ちかえられない'); await p.keyboard.press('ArrowLeft'); ok(await p.evaluate(() => !!T_.HS.aim), '矢印キーで照準が動かない');
   };
+  // 相手を選ぶ：一覧を押すと一覧が閉じて、その相手とすぐ戦える（10人とも、本物のクリックで）
+  const pick = async () => {
+    const p = await open(b, 390, 844);
+    for (let i = 0; i < 10; i++) {
+      await p.evaluate(() => { T_.DB.c = 9; T_.DB.w = 8; T_.home(); }); await p.click('#pickb'); await p.locator('.jk').nth(i).click();
+      const v = await p.evaluate(() => [T_.G.mode, T_.G.st, document.elementFromPoint(195, 420).closest('#stage') !== null]); ok(v.join() === `intro,${i},true`, `一覧から選んだ相手${i + 1} ${v}`);
+      await p.click('#skip', { timeout: 3000 }).catch(() => ok(0, `相手${i + 1} でスキップが押せない`)); await p.evaluate(() => T_.step(1.5)); const h = await p.evaluate(() => T_.J.hp); await p.mouse.click(215, 420); await p.evaluate(() => T_.step(.8)); ok(await p.evaluate(() => T_.J.hp) < h, `一覧から選んだ相手${i + 1} を攻撃できない`);
+    }
+  };
   // 4つずつ同時に
-  const jobs = [() => full([0, 1, 2]), () => full([3, 4, 5]), () => full([6, 7]), () => full([8, 9]), hands, keys, ...[[320, 568], [390, 844], [844, 390], [768, 1024], [1280, 720], [1920, 1080]].map(s => () => size(...s))].filter((_, i) => !process.env.ONLY || (i < 4) === (process.env.ONLY === 'stage')), got = [];
+  const jobs = [() => full([0, 1, 2]), () => full([3, 4, 5]), () => full([6, 7]), () => full([8, 9]), hands, keys, pick, ...[[320, 568], [390, 844], [844, 390], [768, 1024], [1280, 720], [1920, 1080]].map(s => () => size(...s))].filter((_, i) => !process.env.ONLY || (i < 4) === (process.env.ONLY === 'stage')), got = [];
   await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) { const j = jobs.shift(), t0 = Date.now(); got.push(await j()); if (process.env.TIME) console.log(((Date.now() - t0) / 1000).toFixed(1)); } }));
   const res = got.filter(Array.isArray).flat();
   res.sort((a, b) => a.i - b.i).forEach(x => console.log(`ステージ${x.i + 1} ${x.t}秒 武器をもらった時刻 ${x.at || '-'}秒`)); ok(!res.length || res[9].t > res[0].t * 1.5, '後のステージほど長く、になっていない');
