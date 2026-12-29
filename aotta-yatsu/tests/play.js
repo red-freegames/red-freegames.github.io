@@ -1,5 +1,5 @@
 // 確認：node aotta-yatsu/tests/play.js [スクショの保存先]（ONLY=stage で通しプレイだけ、ONLY=ui で画面だけ）
-// 1) 全10ステージを自動で最後まで遊ぶ（警察が必ず来る・武器が1つずつ増える・かかる時間が延びていく）。自分で狙う武器7種類、勝手に発動する武器2種類
+// 1) 全10ステージを自動で最後まで遊ぶ（警察が必ず来る・武器が1つずつ増える・かかる時間が延びていく）。自分で狙う武器7種類、押すだけの武器2種類
 // 2) 6つの画面サイズで、はみ出しと文字切れがないか  3) 保存・つづきから・共有画像・キーボード
 const { chromium } = require('playwright'), path = require('path'), out = process.argv[2], bad = [];
 const ok = (c, m) => { if (!c) { bad.push(m); console.log('NG', m); } };
@@ -11,7 +11,7 @@ const open = async (b, w, h) => {
 // 見えている部品が画面からはみ出していないか・文字が箱からあふれていないか
 const over = (p, n, scroll) => p.evaluate(scroll => {
   document.getAnimations().forEach(a => { try { a.finish(); } catch (e) { } }); // 飛び出す動きの途中で測らない
-  const r = []; for (const e of document.querySelectorAll('button,a,h1,.au,#line,#ts,#tw,#rs,#ry,#rt,#rk b,#yen,#jn,#bar,#camw,#items,#talk,#res,#sht')) {
+  const r = []; for (const e of document.querySelectorAll('button,a,h1,.au,#line,#ts,#tw,#rs,#ry,#rt,#rk b,#yen,#jn,#bar,#camw,#items,#talk,#tn,#res,#sht')) {
     const b = e.getBoundingClientRect(), id = e.id || e.className || e.tagName; if (!b.width || !b.height || getComputedStyle(e).visibility === 'hidden') continue;
     const m = id === 'camw' ? 24 : 1; /* 車内カメラは殴ると揺れる */ if (b.left < -m || b.right > innerWidth + m) r.push(id + ' 横'); if (!scroll && !e.closest('#res,#title') && (b.top < -1 || b.bottom > innerHeight + 1)) r.push(id + ' 縦');
     if (/^(BUTTON|A|B|DIV)$/.test(e.tagName) && e.matches('button,a,b,.au') && e.scrollWidth > e.clientWidth + 1 && e.clientWidth) r.push(id + ' 文字');
@@ -24,18 +24,19 @@ const over = (p, n, scroll) => p.evaluate(scroll => {
     const p = await open(b, 390, 844), o = [];
     for (const i of ids) { const x = await p.evaluate(i => {
       const T = T_, G = T.G; T.DB.w = Math.min(8, i); T.begin(i); T.startPlay(); let t = 0, tp = 0, n = 0, pol = 0, at = 0, au = 0; const n0 = G.nw;
-      while (G.mode !== 'result' && t < 300) { T.tick(1 / 30); t += 1 / 30; tp += 1 / 30; if (!at && G.nw > n0) at = Math.round(t); if (T.A.length) au = 1; if (G.mode === 'police') { pol = 1; if (n++ % 40 === 0) T.polNext(); continue; } if (tp > .25) { tp = 0; T.press(innerWidth * (.4 + Math.random() * .3), innerHeight * (.4 + Math.random() * .15)); } }
+      while (G.mode !== 'result' && t < 300) { T.tick(1 / 30); t += 1 / 30; tp += 1 / 30; if (!at && G.nw > n0) at = Math.round(t); if (G.mode === 'play' && !T.A.length) for (let k = T.autoN(); k--;) if (G.cd[k] <= 0) { T.fire(k); if (T.A.length) { au = 1; break; } } if (G.mode === 'police') { pol = 1; if (n++ % 40 === 0) T.polNext(); continue; } if (tp > .25) { tp = 0; T.press(innerWidth * (.4 + Math.random() * .3), innerHeight * (.4 + Math.random() * .15)); } }
       return { i, t: Math.round(t), pol, at, au, w: T.DB.w, want: Math.min(8, i + 1), m: G.mode, yen: G.yen };
     }, i); o.push(x);
-      ok(x.m === 'result', `ステージ${x.i + 1} が終わらない`); ok(x.pol, `ステージ${x.i + 1} で警察が来ない`); ok(x.w === x.want, `ステージ${x.i + 1} の武器の数 ${x.w}/${x.want}`); ok(x.i < 6 || x.au, `ステージ${x.i + 1} で自動の武器が出ない`); ok(x.yen > 0, '修理費が0'); }
+      ok(x.m === 'result', `ステージ${x.i + 1} が終わらない`); ok(x.pol, `ステージ${x.i + 1} で警察が来ない`); ok(x.w === x.want, `ステージ${x.i + 1} の武器の数 ${x.w}/${x.want}`); ok(x.i < 6 || x.au, `ステージ${x.i + 1} で押すだけの武器が出ない`); ok(x.yen > 0, '修理費が0'); }
     await p.waitForTimeout(100); await p.reload(); await p.waitForFunction(() => window.T_, null, { timeout: 60000, polling: 200 }); ok(await p.evaluate(() => T_.DB.w) === o[o.length - 1].want, '保存が残っていない');
     await p.close(); return o;
   };
-  // 自分で狙う武器：7種類とも、狙った所に当たる・長押しで続く・持ちかえられる。自動の武器：何もしなくても出る
+  // 自分で狙う武器：7種類とも、狙った所に当たる・長押しで続く・持ちかえられる。押すだけの武器：狙わなくても当たる・勝手には出ない
   const hands = async () => {
     const p = await open(b, 390, 844); const r = await p.evaluate(() => { const o = []; T_.DB.w = 8; for (let i = 0; i < T_.HAND.length; i++) { T_.begin(4); T_.startPlay(); T_.equip(i, 1); T_.G.gift = 1; T_.G.cd = [99, 99]; T_.J.max = T_.J.hp = 9e5; T_.step(1.5); const at = dx => { const v = T_.J.p.clone(); v.x += dx; v.y += 1; v.z -= T_.J.car.s.L / 2; v.project(T_.cam); return { x: (v.x * .5 + .5) * innerWidth, y: (-v.y * .5 + .5) * innerHeight }; }, h = T_.J.hp, L = []; for (const dx of [-.6, .6]) { T_.HS.aim = at(dx); T_.press(T_.HS.aim.x, T_.HS.aim.y); T_.step(.7); L.push(T_.J.lp[0]); } const a = (h - T_.J.hp) / 2; T_.HS.hold = { id: 1 }; T_.HS.ht = 1; const h2 = T_.J.hp; T_.step(2); T_.HS.hold = null; o.push([T_.HAND[i].k, a, h2 - T_.J.hp, L]); } return o; });
     ok(r.map(x => x[0]).join() === 'egg,bat,pistol,mg,hyaku,rocket,cannon', '武器の順番'); r.forEach(([k, a, c, L], i) => { ok(a > 0, k + ' が当たらない'); ok(c > a * 1.8, `${k} の長押しが続かない ${a} ${c}`); ok(L[1] - L[0] > .4, `${k} が狙った所に当たらない ${L}`); if (i) ok(c > r[i - 1][2], `${k} が前の武器より弱い ${c} ${r[i - 1][2]}`); });
-    const au = await p.evaluate(() => [0, 1].map(i => { T_.begin(8); T_.startPlay(); T_.G.gift = 1; T_.G.cd = [99, 99]; T_.G.cd[i] = 1; T_.J.max = T_.J.hp = 9e5; T_.step(6); return 9e5 - T_.J.hp; })); ok(au[0] > 0 && au[1] > au[0], '自動の武器が出ない ' + au);
+    const au = []; for (const i of [0, 1]) { au.push(await p.evaluate(() => { T_.begin(8); T_.startPlay(); T_.G.gift = 1; T_.HS.aim = { x: 5, y: 5 }; T_.J.max = T_.J.hp = 9e5; T_.step(6); return 9e5 - T_.J.hp; })); await p.locator('.au').nth(i).click(); await p.locator('.au').nth(i).click(); au.push(await p.evaluate(() => { T_.step(5); return 9e5 - T_.J.hp; })); }
+    ok(!au[0] && !au[2], '押していないのに出た ' + au); ok(au[1] > 1300 && au[1] < 1500 && au[3] > 2200 && au[3] < 2600, '押すだけの武器の威力 ' + au);
     await p.evaluate(() => { T_.begin(8); T_.startPlay(); T_.step(.2); }); ok(await p.locator('.hd').count() === 7 && await p.locator('.au').count() === 2, '武器のボタンの数'); await p.locator('.hd').nth(3).click(); ok(await p.evaluate(() => T_.G.hd) === 3, '持ちかえられない');
     await p.mouse.move(195, 420); await p.mouse.down(); await p.evaluate(() => T_.step(1)); ok(await p.evaluate(() => !!T_.HS.hold), '長押しにならない'); await p.mouse.move(230, 400); ok(await p.evaluate(() => T_.HS.aim.x) === 230, '照準が動かない'); await p.mouse.up(); ok(await p.evaluate(() => !T_.HS.hold), '長押しが止まらない');
   };
@@ -47,7 +48,7 @@ const over = (p, n, scroll) => p.evaluate(scroll => {
     for (let i = 0; i < 10; i++) { const v = await p.evaluate(i => { T_.begin(i); T_.startPlay(); T_.step(3); const q = o => { const a = o.clone(); a.y += .8; a.project(T_.cam); return a; }, h = q(T_.HERO.p), j = q(T_.J.p); return [T_.cam.position.z < T_.HERO.p.z && T_.HERO.p.z < T_.J.p.z, Math.abs(h.x) < .85 && h.y > -1.05 && h.y < .6, Math.abs(j.x) < .6 && Math.abs(j.y) < .7]; }, i); ok(v.every(Boolean), `${n} 視点 ステージ${i + 1} ${v}`); }
     await p.evaluate(() => { T_.DB.w = 7; T_.begin(7); T_.startPlay(); });
     await p.evaluate(() => { for (let i = 0; i < 60; i++) T_.tick(1 / 30); T_.J.hp = T_.J.max * .55; T_.A.forEach(a => a.t = 99); T_.step(2.2); });
-    for (let i = 0; i < 9 && await p.evaluate(() => T_.G.mode === 'police'); i++) { await p.evaluate(() => T_.step(.6)); await over(p, `${n} 警察${i}`); if (i === 6) await shot('2police'); await p.evaluate(() => T_.polNext()); }
+    for (let i = 0; i < 9 && await p.evaluate(() => T_.G.mode === 'police'); i++) { await p.evaluate(() => T_.step(.6)); await over(p, `${n} 警察${i}`); ok(await p.evaluate(() => document.getElementById('talk').hidden || document.getElementById('line').hidden), `${n} 警察${i} セリフが重なる`); if (i === 1) await shot('2police'); await p.evaluate(() => T_.polNext()); }
     ok(await p.evaluate(() => T_.DB.w === 8 && T_.G.nw === 9), n + ' 武器がもらえない');
     await p.evaluate(() => { T_.J.hp = 0; T_.startTodome(); for (let i = 0; i < 10; i++) { T_.press(innerWidth / 2, innerHeight / 2); T_.step(.1); } T_.startKO(); T_.step(6); }); await p.waitForTimeout(500); await over(p, n + ' 結果'); await shot('3result');
     ok(await p.evaluate(() => { const r = document.getElementById('res'); return r.scrollHeight - r.clientHeight < 260; }), n + ' 結果が長すぎる');
@@ -57,7 +58,7 @@ const over = (p, n, scroll) => p.evaluate(scroll => {
   const keys = async () => {
     const p = await open(b, 1280, 800); await p.evaluate(() => { T_.DB.w = 3; T_.begin(3); T_.startPlay(); T_.step(1.5); }); const h = await p.evaluate(() => T_.J.hp);
     await p.keyboard.press('Space'); await p.evaluate(() => T_.step(.8)); ok(await p.evaluate(() => T_.J.hp) < h, 'スペースで攻撃しない');
-    await p.keyboard.press('2'); ok(await p.evaluate(() => T_.G.hd) === 1, '数字キーで持ちかえられない'); await p.keyboard.press('ArrowLeft'); ok(await p.evaluate(() => !!T_.HS.aim), '矢印キーで照準が動かない');
+    await p.keyboard.press('2'); ok(await p.evaluate(() => T_.G.hd) === 1, '数字キーで持ちかえられない'); await p.keyboard.press('ArrowLeft'); ok(await p.evaluate(() => !!T_.HS.aim), '矢印キーで照準が動かない'); await p.evaluate(() => { T_.DB.w = 8; T_.begin(8); T_.startPlay(); T_.step(1.5); }); await p.keyboard.press('9'); ok(await p.evaluate(() => T_.G.cd[1] > 0), '数字キーで隕石が出ない');
   };
   // 相手を選ぶ：一覧を押すと一覧が閉じて、その相手とすぐ戦える（10人とも、本物のクリックで）
   const pick = async () => {
