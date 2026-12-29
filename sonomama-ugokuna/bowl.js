@@ -26,7 +26,7 @@
   const scene = new T.Scene(); scene.background = A.lin('#8fcdec'); const cam = new T.PerspectiveCamera(34, 1, .1, 120);
   scene.add(new T.HemisphereLight(0xf3f8ff, 0x9a7a60, .62)); const sun = new T.DirectionalLight(0xfff0cf, .74); sun.position.set(-3.5, 11, 3.5); sun.target.position.set(0, 0, -2.5); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 24 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(sun, sun.target);
   let hero, horde, fx, aimL, shotL, hitR, selR, tapR, W = 1, H = 1, fit = {}, near = {}, low = false;
-  const KEY = 'sonomama-bowl50'; // ステージ番号 → [星, 倒した人数, 殴った数]
+  const KEY = 'sonomama-bowl50b'; // ステージ番号 → [星, 倒した人数, 殴った数]
   const G = { mode: 'load', t: 0, st: B.stage(8), n: 1, hero: { x: 0, z: B.HERO.z }, time: B.LIMIT, shots: [], cmds: [], cur: null, sel: null, drag: null, best: {}, open: 1, dt: 0, stop: 0 };
   try { G.best = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { }
 
@@ -54,6 +54,17 @@
     widen = rx => { for (const s of [-1, 1]) side[s].position.x = s * (rx - B.RX); fl.scale.x = (rx * 2 + .5) / (B.RX * 2 + .5); ar.scale.setScalar(rx / B.RX); };
   }
 
+  /* ---- 置き物：屋台と花火の箱 ---- */
+  const carts = [], fires = [];
+  function props() {
+    const { mesh, grp, toon, box, cyl, canvas, thaw } = A.kit, sign = (t, c1) => canvas(256, 96, (c, w, h) => { c.fillStyle = c1; c.fillRect(0, 0, w, h); c.fillStyle = '#fff6e4'; c.font = '64px "Reggae One",serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, w / 2, h / 2 + 4); });
+    [['たこ焼', '#c0392b'], ['お面', '#2b6cb0'], ['金魚', '#2f8f5f'], ['りんご飴', '#a8322a'], ['焼そば', '#d08a1e']].forEach(([t, col]) => { const g = grp(scene, 0, 0, 0); mesh(box(1.4, .75, .95), toon('#8a5a34'), g, 0, .52, 0); mesh(box(1.5, .08, 1.05), toon('#e0c08a'), g, 0, .93, 0); for (const x of [-.64, .64]) { mesh(cyl(.04, .04, 1.2, 6), toon('#6b4426'), g, x, 1.45, -.4); mesh(cyl(.04, .04, 1.2, 6), toon('#6b4426'), g, x, 1.45, .4); const w = mesh(cyl(.2, .2, .08, 14), toon('#3a2a20'), g, x * 1.14, .2, 0); w.rotation.z = PI / 2; } for (let k = 0; k < 5; k++) mesh(box(.33, .07, 1.3), toon(k % 2 ? '#fff6e4' : col), g, (k - 2) * .33, 2.05, 0); for (const s of [-1, 1]) { const f = new T.Mesh(new T.PlaneGeometry(1.36, .5), thaw(new T.MeshBasicMaterial({ map: sign(t, col) }))); f.position.set(0, .54, s * .49); if (s < 0) f.rotation.y = PI; g.add(f); } g.visible = false; carts.push({ g, t: 9 }); });
+    const lab = sign('花火', '#b3231a'); for (let i = 0; i < 5; i++) { const g = grp(scene, 0, 0, 0); mesh(box(.78, .5, .78), toon('#c8955a'), g, 0, .26, 0); for (const s of [-1, 1]) { const f = new T.Mesh(new T.PlaneGeometry(.74, .4), thaw(new T.MeshBasicMaterial({ map: lab }))); f.position.set(0, .27, s * .4); if (s < 0) f.rotation.y = PI; g.add(f); } [['#e0392b', -.2, -.18, .5], ['#f6b322', .2, -.14, .62], ['#2b8fd0', -.08, .2, .42], ['#3dae5a', .22, .2, .5]].forEach(([c, x, z, h]) => mesh(cyl(.11, .11, h, 10), toon(c), g, x, .5 + h / 2, z)); const r = A.ring(scene, B.BLAST, '#ff7a2a', .13); g.visible = r.visible = false; fires.push({ g, r }); }
+  }
+  const things = f => { let c = 0, k = 0; for (const o of G.st.obj) f(o, o.type === 'cart' ? carts[c++] : fires[k++]); };
+  function setProps() { for (const q of carts.concat(fires)) q.g.visible = false; for (const q of fires) q.r.visible = false; things((o, q) => { q.g.visible = true; q.t = 9; q.g.position.set(o.x, 0, o.z); q.g.rotation.set(0, (B.noise(o.i, 11) - .5) * .5, 0); }); }
+  function propsTick(dt) { const on = G.mode === 'plan' || G.mode === 'act'; things((o, q) => { if (q.r) { q.r.visible = on; q.r.position.set(o.x, .035, o.z); } else if (q.t < 1) { q.t += dt; q.g.rotation.z = Math.sin(q.t * 26) * .16 * Math.exp(-q.t * 5); } }); }
+
   function wreck(x, z) { const q = shops.filter(o => o.t < 0 && o.s === Math.sign(x) && Math.abs(o.z - z) < 1.5)[0]; if (!q) return false; q.t = 0; return true; }
   function shopsTick(dt) { for (const o of shops) { if (o.t < 0) continue; o.t += dt; const t = o.t, k = Math.min(1, t * 3.2); o.aw.rotation.z = o.s * (1.35 * k + Math.sin(t * 16) * .22 * Math.exp(-t * 3)); o.sb.position.y = Math.max(.35, 2.95 + 1.2 * t - 7 * t * t); o.sb.position.x = -o.s * (.08 + Math.min(t, .62) * 1.1); if (o.sb.position.y > .36) o.sb.rotation.set(t * 5, 0, t * 7 * o.s); else { o.sb.rotation.x += (-PI / 2 - o.sb.rotation.x) * .3; o.sb.position.y = .08; } } }
   const shopsReset = () => shops.forEach(o => { o.t = -1; o.aw.rotation.z = 0; o.sb.position.set(-o.s * .08, 2.95, .95); o.sb.rotation.set(0, 0, 0); });
@@ -71,15 +82,17 @@
         c.put(i, o.mood, o.k); } for (const k in C) { C[k].count(at[k]); C[k].flush(); } },
     };
   }
-  const phase = id => B.noise(id, 7) * 6.28, toHero = e => Math.atan2(B.HERO.z - e.z, B.HERO.x - e.x);
+  const phase = id => B.noise(id, 7) * 6.28, toHero = e => Math.atan2(G.st.hero.z - e.z, G.st.hero.x - e.x);
   let V = []; const newV = () => { V = G.st.E.map(e => ({ ang: 0, k: 0 })); };
   // 止まっている間の群れ。back = 停止の何秒前か（襲ってくる場面用）
+  // 飛びかかってくる人（宙に浮いて止まる）の姿勢
+  const JUMP = [{ torso: [-.25, .3, 0], head: [.2, 0, 0], armL: [-.6, 0, 1.1], armR: [-.4, 0, -1.2], foreL: [-.8, 0, 0], foreR: [-.7, 0, 0], legL: [.5, 0, .1], shinL: [1.7, 0, 0], legR: [-1.5, 0, -.05], shinR: [.1, 0, 0] }, { torso: [.35, .4, 0], head: [-.3, -.2, 0], armL: [-2.7, 0, .3], armR: [-2.9, 0, -.2], foreL: [-.5, 0, 0], foreR: [-.4, 0, 0], legL: [-.9, 0, .15], shinL: [1.6, 0, 0], legR: [.4, 0, -.15], shinR: [1.3, 0, 0] }, { torso: [.1, 0, 0], head: [0, 0, 0], armL: [-.9, 0, 1.5], armR: [-.9, 0, -1.5], foreL: [-.3, 0, 0], foreR: [-.3, 0, 0], legL: [-1.2, 0, .5], shinL: [1.5, 0, 0], legR: [-1.2, 0, -.5], shinR: [1.5, 0, 0] }], jump = e => JUMP[Math.floor(B.noise(e.id, 9) * 3)];
   function drawFrozen(back = 0, keepAll = 0) {
     const cur = G.cur && G.cur.at !== undefined ? G.cur : null, busy = new Set(G.shots.map(s => s.id)), sel = G.sel && G.sel.id, pre = G.drag && G.drag.o;
-    const list = back ? G.st.E.map(e => { const a = toHero(e); return { ...e, x: e.x - Math.cos(a) * back * 3.4, z: e.z - Math.sin(a) * back * 3.4 }; }) : G.st.E;
+    const list = back ? G.st.E.map(e => { const a = toHero(e), d = back * (e.y ? 1.4 : 2.2 + 2.6 * B.noise(e.id, 8)); return G.st.side && !e.y ? { ...e, x: e.x + Math.sign(e.x) * d } : { ...e, x: e.x - Math.cos(a) * d, z: e.z - Math.sin(a) * d, y: e.y ? e.y + back * 2.2 : 0 }; }) : G.st.E; // 走る速さは人ごとにちがう
     horde.draw(list, V, (e, v) => {
       const shot = G.shots.find(s => s.id === e.id) || (cur && cur.id === e.id ? cur : null); if (shot) { const j = cur === shot ? Math.sin(G.t * 47) * .16 : 0; return { pose: 'beaten', face: shot.a + PI + j, mood: 'ko', k: 1, s: 1 + .28 * (shot.p || 0) + (cur === shot ? .05 * Math.sin(G.t * 60) : 0) }; }
-      const lit = keepAll || e.id === sel || (pre && pre.id === e.id) || G.cmds.some(c => c.id === e.id); return { pose: A.runPose(phase(e.id) - back * 11), face: toHero(e), mood: 'angry', k: lit ? 1 : 0 };
+      const lit = keepAll || e.id === sel || (pre && pre.id === e.id) || G.cmds.some(c => c.id === e.id); return { pose: e.y ? jump(e) : A.runPose(phase(e.id) - back * 11), face: toHero(e), mood: 'angry', k: lit ? 1 : 0 };
     });
   }
   function drawSim(sim, dt, real) {
@@ -89,28 +102,30 @@
       if (e.st === 'held') return { pose: 'beaten', face: e.a + PI + (Math.random() - .5) * .5, mood: 'ko', k: 1, s: 1 + .28 * e.p };
       if (e.st === 'ball') { v.ang += Math.hypot(e.vx, e.vz) / .42 * dt * .7; return { pose: 'ball', face: e.dir, mood: 'ko', k: col, ang: v.ang, h: .62 * (1 + .5 * e.p), s: 1 + .5 * e.p }; }
       if (e.st === 'fling' || e.st === 'down') { const air = e.y > .02, tgt = Math.round((v.ang - PI / 2) / (2 * PI)) * 2 * PI + PI / 2; if (air) v.ang += (7 + Math.abs(e.spin)) * dt; else v.ang += (tgt - v.ang) * (1 - Math.exp(-14 * dt)); v.h = mix(v.h ?? .72, air ? .72 : .24, 1 - Math.exp(-(air ? 6 : 16) * dt)); return { pose: air || e.st === 'fling' ? 'fly' : 'lie', face: e.dir + PI, mood: 'ko', k: col, ang: v.ang, h: v.h }; }
-      if (e.st === 'stop') return flee ? (e.z -= Math.min(flee, 1) * 5.5 * dt, { pose: A.runPose(G.t * 16 + phase(e.id)), face: -PI / 2, mood: 'shock', k: col }) : { pose: 'guardHit', face: toHero(e), mood: 'shock', k: col };
+      if (e.y > .02 && (e.st === 'run' || e.st === 'stop')) return { pose: jump(e), face: toHero(e), mood: 'shock', k: col };
+      const way = e.z > G.st.hero.z && G.st.hero.z < 3 ? 1 : -1; // 逃げる向き
+      if (e.st === 'stop') return flee ? (e.z += way * Math.min(flee, 1) * 5.5 * dt, { pose: A.runPose(G.t * 16 + phase(e.id)), face: way * PI / 2, mood: 'shock', k: col }) : { pose: 'guardHit', face: toHero(e), mood: 'shock', k: col };
       return { pose: A.runPose(phase(e.id) + sim.t * 9), face: toHero(e), mood: 'angry', k: col };
     });
   }
-  const heroAt = (x, z, a) => { hero.J.root.position.set(x, 0, z); hero.J.root.rotation.y = PI / 2 - a; };
+  const heroAt = (x, z, a, y = 0) => { hero.J.root.position.set(x, y, z); hero.J.root.rotation.y = PI / 2 - a; };
 
   /* ---- カメラ ---- */
   const cs = { p: new T.Vector3(), l: new T.Vector3(), fov: 40 };
   const vfov = hd => clamp(2 * Math.atan(Math.tan(hd * PI / 360) / cam.aspect) * 180 / PI, 34, 82);
   function resize() {
-    W = innerWidth; H = innerHeight; ren.setPixelRatio(Math.min(devicePixelRatio || 1, low ? 1.25 : 2)); ren.setSize(W, H, false); cam.aspect = W / H; const tall = W < H, E = G.st.E, hz = B.HERO.z, me = [[-.8, 0, hz + .5], [.8, 0, hz + .5]], zs = E.map(e => e.z);
+    W = innerWidth; H = innerHeight; ren.setPixelRatio(Math.min(devicePixelRatio || 1, low ? 1.25 : 2)); ren.setSize(W, H, false); cam.aspect = W / H; const tall = W < H, E = G.st.E, { x: hx, z: hz } = G.st.hero, me = [[hx - .8, 0, hz + .5], [hx + .8, 0, hz + .5], [hx, 1.8, hz]], zs = E.map(e => e.z), za = Math.max(hz, ...zs), zb = Math.min(hz, ...zs);
     // 狙うとき：主人公と敵全員が収まるまで寄って、そこから15%引く（ぴったりだと「近すぎてわかりづらい」と言われた）。見下ろす角度は、群れのあたりの床の広さ×人の高さがいちばん大きく映るもの（＝指で狙いやすい）を選ぶ。真上に近づけると人が頭だけになるので上限あり
-    const cx = E.reduce((a, e) => a + e.x, 0) / E.length, cz = zs.reduce((a, b) => a + b, 0) / zs.length, P = me.concat([[-3, 0, 1], [3, 0, 1]], ...E.map(e => [-1, 1].flatMap(s => [[e.x + s * (e.r + .12), 0, e.z], [e.x + s * (e.r + .12), e.big ? 2.3 : 1.5, e.z]]))); let bestA = 0;
-    for (let a = tall ? .54 : .46; a < (tall ? .75 : .6); a += .04) { const f = frame(a, tall ? 60 : 46, tall ? 82 : 50, tall ? 94 : 56, Math.min(...zs), P, 1.15), s = area(f, cx, cz) * (toS(cx, 0, cz).y - toS(cx, 1.5, cz).y); if (s > bestA) { bestA = s; near = f; } }
+    const cx = E.reduce((a, e) => a + e.x, 0) / E.length, cz = zs.reduce((a, b) => a + b, 0) / zs.length, P = me.concat([[-3, 0, 1], [3, 0, 1]], ...E.map(e => [-1, 1].flatMap(s => [[e.x + s * (e.r + .12), 0, e.z], [e.x + s * (e.r + .12), e.y + (e.big ? 2.3 : 1.5), e.z]]))); let bestA = 0;
+    for (let a = tall ? .54 : .46; a < (tall ? .75 : .6); a += .04) { const f = frame(a, tall ? 60 : 46, tall ? 82 : 50, tall ? 94 : 56, zb, za, P, 1.15), s = area(f, cx, cz) * (toS(cx, 0, cz).y - toS(cx, 1.5, cz).y); if (s > bestA) { bestA = s; near = f; } }
     // 動き出したあと：通りの幅と、いちばん高く飛んだ人（B.TOP）までが収まるまで引く
-    const z0 = Math.min(-7, ...zs) - .5, z1 = Math.max(...zs) + .4, X = G.st.rx + .35; fit = frame(tall ? .46 : .34, tall ? 68 : 56, tall ? 14 : 8, tall ? 128 : 62, z0, me.concat([[0, B.TOP + .6, zs.reduce((a, b) => a + b, 0) / zs.length - 1.5]], ...[-X, X].map(x => [[x, 0, z1], [x, 1.7, z1], [x, 0, z0], [x, 1.7, z0]])));
+    const z0 = Math.min(-7, zb) - .5, z1 = Math.max(...zs) + .4, X = G.st.rx + .35; fit = frame(tall ? .46 : .34, tall ? 68 : 56, tall ? 14 : 8, tall ? 128 : 62, z0, za, me.concat([[0, B.TOP + .6 + (E.some(e => e.y > 0) ? 1 : 0), zs.reduce((a, b) => a + b, 0) / zs.length - 1.5]], ...[-X, X].map(x => [[x, 0, z1], [x, 1.7, z1], [x, 0, z0], [x, 1.7, z0]])));
   }
   // その場所の床1m四方が、画面で何ピクセル四方分に映るか
   function area(f, x, z) { cam.fov = f.fov; cam.position.copy(f.p); cam.lookAt(f.l); cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); const a = toS(x - .5, 0, z), b = toS(x + .5, 0, z), c = toS(x, 0, z - .5), d = toS(x, 0, z + .5); return Math.abs((b.x - a.x) * (d.y - c.y)); }
   // 点が全部、画面の上下の余白（top・bot）の内側に入る、いちばん近いカメラ
-  function frame(pitch, fov, top, bot, z0, P, back = 1) {
-    const mid = (z0 + B.HERO.z) / 2, pts = P.map(q => new T.Vector3(...q)), v = new T.Vector3(); let lo = 4, hi = 70, r; cam.fov = fov; cam.clearViewOffset(); cam.updateProjectionMatrix();
+  function frame(pitch, fov, top, bot, z0, za, P, back = 1) {
+    const mid = (z0 + za) / 2, pts = P.map(q => new T.Vector3(...q)), v = new T.Vector3(); let lo = 4, hi = 70, r; cam.fov = fov; cam.clearViewOffset(); cam.updateProjectionMatrix();
     const probe = d => { cam.position.set(0, Math.sin(pitch) * d, mid + Math.cos(pitch) * d); cam.lookAt(0, .5, mid); cam.updateMatrixWorld(); let x = 0, a = 9, b = -9; for (const p of pts) { v.copy(p).project(cam); x = Math.max(x, Math.abs(v.x)); a = Math.min(a, v.y); b = Math.max(b, v.y); if (v.z > 1) x = 9; } return { x, a, b }; };
     for (let i = 0; i < 24; i++) { const d = (lo + hi) / 2; r = probe(d); if (r.x < .97 && (r.b - r.a) / 2 * H < H - top - bot) hi = d; else lo = d; } hi *= back; r = probe(hi); return { p: new T.Vector3(0, Math.sin(pitch) * hi, mid + Math.cos(pitch) * hi), l: new T.Vector3(0, .5, mid), fov, dy: (1 - r.a) / 2 * H - (H - bot) }; // 主人公を画面の下に置く
   }
@@ -143,9 +158,9 @@
 
   /* ---- 進行 ---- */
   function mode(m) { G.mode = m; G.at = 0; }
-  function load(n) { G.n = n; G.st = B.stage(n); newV(); widen(G.st.rx); resize(); }
+  function load(n) { G.n = n; G.st = B.stage(n); newV(); widen(G.st.rx); setProps(); resize(); }
   function begin(n, skip) {
-    snd.init(); load(n); Object.assign(G, { hero: { x: 0, z: B.HERO.z }, time: B.LIMIT, shots: [], cmds: [], cur: null, sel: null, drag: null, sim: null, flee: 0, stopped: false, stop: 0, last: 10, auto: 0 }); shopsReset(); for (const i of ['title', 'stages', 'res', 'count', 'foot', 'act', 'skip']) show(i, false); hideLines(); show('hud', false); $('go').classList.remove('call'); $('left').textContent = G.st.E.length;
+    snd.init(); load(n); Object.assign(G, { hero: { ...G.st.hero, y: 0 }, time: B.LIMIT, shots: [], cmds: [], cur: null, sel: null, drag: null, sim: null, flee: 0, stopped: false, stop: 0, last: 10, auto: 0 }); shopsReset(); for (const i of ['title', 'stages', 'res', 'count', 'foot', 'act', 'skip']) show(i, false); hideLines(); show('hud', false); $('go').classList.remove('call'); $('left').textContent = G.st.E.length;
     if (skip) { G.stopped = true; U.uStop.value = 1; U.uR.value = 90; G.wave = 0; plan(); } else { U.uStop.value = 0; U.uR.value = 90; G.wave = 0; mode('intro'); cap(G.st.say, 1.3); snd.amb(.06, 0); }
   }
   const rule = st => `${st.par}発${st.par > 1 ? '以内' : ''}で${st.three === st.E.length ? '全員' : st.three + '人'}`; // 三ツ星の条件
@@ -160,19 +175,19 @@
   function punch(e, a) { if (a === undefined) return; const c = cost(e, a); G.sel = null; if (c > room()) return warn('もう殴る時間が足りない'); if (G.mode === 'plan') mode('act'); G.noT = 0; G.cmds.push({ id: e.id, a }); snd.play('pick'); ask(); }
   function act(dt) {
     if (!G.cur && G.cmds.length) { G.cur = G.cmds.shift(); G.cur.to = B.beatStand(G.st.E[G.cur.id], G.cur.a); ask(); }
-    const c = G.cur, h = G.hero; if (!c) { A.pose(hero, 'guard', .15); return; } G.time = Math.max(0, G.time - dt);
-    if (c.at === undefined) { const dx = c.to.x - h.x, dz = c.to.z - h.z, d = Math.hypot(dx, dz), s = B.SPEED * dt; if (d <= s) { h.x = c.to.x; h.z = c.to.z; c.at = 0; c.ph = 0; c.k = 0; } else { h.x += dx / d * s; h.z += dz / d * s; heroAt(h.x, h.z, Math.atan2(dz, dx)); A.pose(hero, A.runPose(G.t * 17), .5); } return; }
-    const e = G.st.E[c.id], all = B.beatTime(e), was = c.ph; c.at += dt; const k = clamp(c.at / all, 0, 1); c.p = .25 + (B.POW - .25) * k; c.ph += dt * (22 + 34 * c.p); heroAt(h.x, h.z, c.a); A.pose(hero, A.rushPose(c.ph), .7);
+    const c = G.cur, h = G.hero; h.y = (h.y || 0) + ((c ? G.st.E[c.id].y : 0) - (h.y || 0)) * (1 - Math.exp(-14 * dt)); if (!c) { heroAt(h.x, h.z, -PI / 2, h.y); A.pose(hero, 'guard', .15); return; } G.time = Math.max(0, G.time - dt);
+    if (c.at === undefined) { const dx = c.to.x - h.x, dz = c.to.z - h.z, d = Math.hypot(dx, dz), s = B.SPEED * dt; if (d <= s) { h.x = c.to.x; h.z = c.to.z; c.at = 0; c.ph = 0; c.k = 0; } else { h.x += dx / d * s; h.z += dz / d * s; heroAt(h.x, h.z, Math.atan2(dz, dx), h.y); A.pose(hero, A.runPose(G.t * 17), .5); } return; }
+    const e = G.st.E[c.id], all = B.beatTime(e), was = c.ph; c.at += dt; const k = clamp(c.at / all, 0, 1); c.p = .25 + (B.POW - .25) * k; c.ph += dt * (22 + 34 * c.p); heroAt(h.x, h.z, c.a, h.y); A.pose(hero, A.rushPose(c.ph), .7);
     if (Math.floor(c.ph / PI) !== Math.floor(was / PI)) jab(c, e);
-    if (k >= 1) { G.shots.push({ id: c.id, a: c.a, p: B.POW }); G.cur = null; snd.play('hit'); buzz(40); G.shake = 1.1; G.stop = .1; fx.burst(e.x, 1, e.z, 24, ['#fff', '#ffcf3f', '#ff5a48'], 6, .1); pop('ドゴッ', e.x, e.z, 'r', 1.7); ask(); }
+    if (k >= 1) { G.shots.push({ id: c.id, a: c.a, p: B.POW }); G.cur = null; snd.play('hit'); buzz(40); G.shake = 1.1; G.stop = .1; fx.burst(e.x, 1 + e.y, e.z, 24, ['#fff', '#ffcf3f', '#ff5a48'], 6, .1); pop('ドゴッ', e.x, e.z, 'r', 1.7 + e.y); ask(); }
   }
-  function jab(c, e) { c.k++; const p = c.p; snd.play('rush', p); buzz(8); G.shake = Math.max(G.shake || 0, .3 + p * .6); fx.burst(e.x - Math.cos(c.a) * .25, .6 + (c.k % 4) * .28, e.z - Math.sin(c.a) * .25, 4 + Math.round(p * 5), p > .6 ? ['#ff7a2a', '#ffcf3f', '#fff'] : ['#fff', '#ffcf3f'], 2.6 + p * 3, .06 + p * .04); if (c.k % 3 === 1) pop(['ドカ', 'バキ', 'ボコ', 'ベシ'][(c.k / 3 | 0) % 4], e.x + (c.k % 2 ? -.7 : .7), e.z, p > .6 ? 'r' : '', 1 + (c.k % 5) * .3); }
+  function jab(c, e) { c.k++; const p = c.p; snd.play('rush', p); buzz(8); G.shake = Math.max(G.shake || 0, .3 + p * .6); fx.burst(e.x - Math.cos(c.a) * .25, .6 + e.y + (c.k % 4) * .28, e.z - Math.sin(c.a) * .25, 4 + Math.round(p * 5), p > .6 ? ['#ff7a2a', '#ffcf3f', '#fff'] : ['#fff', '#ffcf3f'], 2.6 + p * 3, .06 + p * .04); if (c.k % 3 === 1) pop(['ドカ', 'バキ', 'ボコ', 'ベシ'][(c.k / 3 | 0) % 4], e.x + (c.k % 2 ? -.7 : .7), e.z, p > .6 ? 'r' : '', 1 + e.y + (c.k % 5) * .3); }
   function release() {
     if (G.mode !== 'act' || !G.shots.length && (G.cur || G.cmds.length)) return; G.cmds = []; G.cur = G.sel = G.drag = null; const f = new B.Sim(G.st, G.shots); let most = 0; G.peak = 0; while (!f.done) { f.step(); let a = 0; for (const e of f.E) if (e.st === 'fling' && e.y > 1.1) a++; if (a > most) { most = a; G.peak = f.t; } } if (most < 4) G.peak = 99; G.out = { n: f.n, all: G.st.E.length, shots: G.shots.length, t: f.t };
-    document.querySelectorAll('.pop').forEach(p => p.remove()); show('foot', false); show('hud', false); hideLines(); start('resolve'); G.pre = PRE; G.tk = 0; G.hero = { x: 0, z: B.HERO.z + .4 }; snd.amb(0, .12); cap('動いていいぞ。', .95, 'za go');
+    document.querySelectorAll('.pop').forEach(p => p.remove()); show('foot', false); show('hud', false); hideLines(); start('resolve'); G.pre = PRE; G.tk = 0; G.hero = { x: G.st.hero.x, z: G.st.hero.z + .4, y: 0 }; snd.amb(0, .12); cap('動いていいぞ。', .95, 'za go');
   }
   const PRE = 1.0; // 動き出す前のため
-  function start(m) { G.pre = 0; G.sim = new B.Sim(G.st, G.shots); G.popT = 0; G.first = 0; G.bt = 0; shopsReset(); G.evi = 0; G.acc = 0; G.stop = 0; G.flee = 0; newV(); mode(m); show('count', false); }
+  function start(m) { G.pre = 0; setProps(); G.sim = new B.Sim(G.st, G.shots); G.popT = 0; G.first = 0; G.bt = 0; shopsReset(); G.evi = 0; G.acc = 0; G.stop = 0; G.flee = 0; newV(); mode(m); show('count', false); }
   // 追うのは、いま飛んでいる人たちのまん中（玉は重め）
 
   const boom = (s, x, z, c, y) => { if (G.t < G.popT) return; G.popT = G.t + .34; pop(s, x, z, c, y); }; // 文字は続けて出しすぎない
@@ -184,6 +199,9 @@
       if (e.type === 'ko') { kos++; b(5, ['#fff', '#ffcf3f'], 6, .09, 1.1); G.shake = Math.max(G.shake || 0, .8); if (kos < 4) snd.play('pin', e.n); if (e.n % 4 === 0) snd.play('scream'); if (e.n % 6 === 0 && loud) boom(['スコーン', 'パカーン', 'ドサドサッ'][(e.n / 6) % 3], e.x, e.z, '', 2.2); num(e.n); }
       if (e.type === 'wall') { const br = e.v > 4 && wreck(e.x, e.z); snd.play(br ? 'smash' : 'thud'); b(br ? 26 : 6, ['#9fb0b8', '#fff', '#d96b2f', '#7fae3c', '#e0b23a'], br ? 6 : 4, br ? .16 : .09, .6 + e.y); if (br) { boom('ガシャーン', e.x, e.z, 'd', 2); G.shake = Math.max(G.shake, 1); } }
       if (e.type === 'land') { const hv = e.v > 9; b(hv ? 12 : 3, '#e4cfa9', hv ? 4 : 2, hv ? .14 : .08, .1); if (hv) { snd.play('fall'); G.shake = Math.max(G.shake || 0, .7); boom('ドサッ', e.x, e.z, '', .6); } else if (e.who % 3 === 0) snd.play('thud'); }
+      if (e.type === 'hop' && e.v > 3) { b(e.v > 5 ? 8 : 3, '#e4cfa9', 3, .1, .1); if (G.st.E[e.who].big) { snd.play('fall'); G.shake = Math.max(G.shake || 0, 1.2); boom('ズシン', e.x, e.z, 'r', .8); } }
+      if (e.type === 'clank') { snd.play('thud'); b(8, ['#fff', '#c8955a'], 4, .1, .8); boom('ガコン', e.x, e.z, 'd', 2.2); things((o, q) => { if (o.i === e.who) q.t = 0; }); G.shake = Math.max(G.shake || 0, .7); }
+      if (e.type === 'blast') { things((o, q) => { if (o.i === e.who) q.g.visible = false; }); snd.play('boom'); snd.play('smash'); buzz([50, 20, 90]); G.shake = 2; G.stop = Math.max(G.stop, .06); b(60, ['#ff5a48', '#ffcf3f', '#fff'], 8, .2); b(70, ['#2b9fe0', '#3dbb5a', '#ff5aa8', '#ffb400'], 12, .18, 2.2); G.popT = 0; boom('ドカーン', e.x, e.z, 'r', 2.8); }
       if (e.type === 'boing') { snd.play('boing'); boom('ボヨーン', e.x, e.z, 'd', 2.4); }
     }
     if (kos) { G.stop = Math.max(G.stop, Math.min(.045, .012 * kos)); buzz(12); }
@@ -204,8 +222,8 @@
   function drawLines() {
     const d = G.drag && G.drag.o ? G.drag : G.hov && G.sel ? G.hov : null, taken = new Set(G.shots.map(s => s.id)); let n = 0; hitR.forEach(r => { r.visible = false; });
     const done = G.shots.concat(G.cur || [], G.cmds); shotL.forEach((l, i) => { const s = done[i]; if (!s) return l.hide(); const e = G.st.E[s.id]; l.set(cut(B.aim(G.st, s.id, s.a, taken).seg, 5), '#ff7a2a', .8, .3); });
-    if (d && d.a !== undefined) { const r = B.aim(G.st, d.o.id, d.a, taken); aimL.set(r.seg, '#ffd84a', 1, .42, .05); for (const id of r.hits) { const q = hitR[n++]; if (!q) break; const e = G.st.E[id]; q.visible = true; q.position.set(e.x, .045, e.z); q.scale.setScalar(e.r / .36); } } else aimL.hide();
-    const o = d ? d.o : G.sel ? G.st.E[G.sel.id] : null; selR.visible = !!o; if (o) { selR.position.set(o.x, .05, o.z); selR.scale.setScalar(o.r / .36 * (1 + .06 * Math.sin(G.t * 7))); }
+    if (d && d.a !== undefined) { const r = B.aim(G.st, d.o.id, d.a, taken); aimL.set(r.seg, '#ffd84a', 1, .42, .05); for (const id of r.hits) { const q = hitR[n++]; if (!q) break; const e = G.st.E[id]; q.visible = true; q.position.set(e.x, .045 + e.y, e.z); q.scale.setScalar(e.r / .36); } } else aimL.hide();
+    const o = d ? d.o : G.sel ? G.st.E[G.sel.id] : null; selR.visible = !!o; if (o) { selR.position.set(o.x, .05 + o.y, o.z); selR.scale.setScalar(o.r / .36 * (1 + .06 * Math.sin(G.t * 7))); }
   }
   const cut = (seg, len) => { const o = [seg[0]]; for (let i = 1; i < seg.length; i++) { const [a, b] = seg[i - 1], [c, d] = seg[i], l = Math.hypot(c - a, d - b); if (l >= len) { o.push([a + (c - a) * len / l, b + (d - b) * len / l]); break; } o.push(seg[i]); len -= l; } return o; };
   function ui() {
@@ -218,40 +236,42 @@
   function step(dt) {
     G.t += dt; G.at = (G.at || 0) + dt; if (G.noT > 0 && (G.noT -= dt) <= 0 && (G.mode === 'plan' || G.mode === 'act')) ask();
     warpTick(dt); if (G.wave) { G.waveT += dt; U.uR.value = G.waveT * (G.mode === 'resolve' ? 60 : 22); if (U.uR.value > 26) { U.uR.value = 90; G.wave = 0; } }
-    if (G.mode === 'title') { heroAt(0, B.HERO.z, -PI / 2); A.pose(hero, 'guard', .2); drawFrozen(0, 0); U.uStop.value = 1; U.uR.value = 90; }
+    if (G.mode === 'title') { heroAt(G.st.hero.x, G.st.hero.z, -PI / 2); A.pose(hero, 'guard', .2); drawFrozen(0, 0); U.uStop.value = 1; U.uR.value = 90; }
     if (G.mode === 'intro') {
-      const T0 = 1.5, b = Math.max(0, T0 - G.at), n = [.3, .7, 1.1].filter(v => G.at >= v).length; if (n > (G.tk || 0)) { G.tk = n; snd.play('clock', 1); } heroAt(0, B.HERO.z, -PI / 2); A.pose(hero, G.stopped ? HALT : 'guard', G.stopped ? .5 : .3); hero.mood(G.stopped ? 'calm' : 'shock'); drawFrozen(b);
+      const T0 = 1.5, b = Math.max(0, T0 - G.at), n = [.3, .7, 1.1].filter(v => G.at >= v).length; if (n > (G.tk || 0)) { G.tk = n; snd.play('clock', 1); } heroAt(G.st.hero.x, G.st.hero.z, -PI / 2); A.pose(hero, G.stopped ? HALT : 'guard', G.stopped ? .5 : .3); hero.mood(G.stopped ? 'calm' : 'shock'); drawFrozen(b);
       if (!G.stopped && G.at >= T0) { G.stopped = true; G.tk = 0; snd.play('halt'); snd.amb(0, .09); buzz([30, 40, 120]); G.shake = 1.4; warp('stop'); cap('動くな。', 1.25, 'za'); } if (G.at > T0 + 1.05) plan();
     }
     if (G.mode === 'plan') { heroAt(G.hero.x, G.hero.z, -PI / 2); A.pose(hero, 'guard', .1); hero.mood('calm'); }
     if (G.mode === 'act') { act(dt); if (G.shots.length && !G.cur && !G.cmds.length && !G.sel && !G.drag && spent()) { G.auto += dt; if (G.auto > .55) release(); } else if (G.time <= 0 && G.shots.length) release(); }
-    if (G.mode === 'plan' || G.mode === 'act') { G.shots.forEach(q => { if (Math.random() < .25 + q.p * .5) { const e = G.st.E[q.id]; fx.burst(e.x, .5 + Math.random(), e.z, 1, ['#ff7a2a', '#ffcf3f'], 1, .07 + .05 * q.p); } }); drawFrozen(); drawLines(); $('time').textContent = G.time.toFixed(1); $('time').classList.toggle('low', G.time < 1.2); }
+    if (G.mode === 'plan' || G.mode === 'act') { G.shots.forEach(q => { if (Math.random() < .25 + q.p * .5) { const e = G.st.E[q.id]; fx.burst(e.x, e.y + .5 + Math.random(), e.z, 1, ['#ff7a2a', '#ffcf3f'], 1, .07 + .05 * q.p); } }); drawFrozen(); drawLines(); $('time').textContent = G.time.toFixed(1); $('time').classList.toggle('low', G.time < 1.2); }
     if (G.mode === 'resolve' || G.mode === 'replay') {
       const sim = G.sim, re = G.mode === 'replay';
-      if (G.pre > 0) { G.pre -= dt; const n = [0, .3, .6].filter(v => PRE - G.pre >= v).length; if (n > G.tk) { G.tk = n; snd.play('clock', .8 + n * .12); G.shake = .3 + n * .2; buzz(10); } G.at = 0; drawSim(sim, 0, 0); heroAt(0, B.HERO.z + .4, PI / 2); A.pose(hero, 'tidy', .3); hero.mood('calm'); for (const q of G.shots) { const e = G.st.E[q.id]; fx.burst(e.x, .3 + Math.random() * 1.2, e.z, 2, ['#ff7a2a', '#ffcf3f', '#fff'], 2.2, .1); } if (G.pre <= 0) { G.pre = 0; snd.play('unhalt'); snd.amb(0, 0); buzz(90); warp('go'); wave(0, 0, B.HERO.z); G.shake = 1.6; } fx.tick(dt); ui(); return; } const pk = !calmMotion && sim.t > G.peak - .04 && sim.t < G.peak + .12; if (pk && !G.bt) { G.bt = 1; snd.play('slow'); document.querySelectorAll('.pop').forEach(p => p.remove()); } if (!pk && G.bt === 1) { G.bt = 0; G.peak = 99; G.slam = .28; } if (G.slam > 0 && (G.slam -= dt * 1.1) <= 0) { snd.play('boom'); buzz([60, 30, 90]); G.shake = 1.8; for (const e of sim.E) if (e.st === 'fling' || e.st === 'down') fx.burst(e.x, .1, e.z, 2, '#e4cfa9', 3, .13); } let r = G.at < .3 ? .4 : pk ? .16 : re ? .7 : .95; if (G.stop > 0) { G.stop -= dt; r = .02; } G.acc += dt * r; let k = 0; while (G.acc >= B.DT && !sim.done) { sim.step(); G.acc -= B.DT; k++; } if (sim.done) G.end = (G.end || 0) + dt; else G.end = 0;
-      if (sim.done && sim.n < sim.E.length && G.out.n >= G.st.goal) G.flee += dt * 2; events(!re); if (k) for (const e of sim.E) if (e.st === 'ball') fx.burst(e.x, e.big ? .5 : .3, e.z, e.big ? 4 : 2, ['#ff7a2a', '#ffcf3f', '#fff'], 1.4, e.big ? .2 : .13); drawSim(sim, dt * r, dt); heroAt(0, B.HERO.z + .4, re ? PI / 2 : PI / 2); A.pose(hero, 'tidy', .2); hero.mood('calm');
+      if (G.pre > 0) { G.pre -= dt; const n = [0, .3, .6].filter(v => PRE - G.pre >= v).length; if (n > G.tk) { G.tk = n; snd.play('clock', .8 + n * .12); G.shake = .3 + n * .2; buzz(10); } G.at = 0; drawSim(sim, 0, 0); heroAt(G.hero.x, G.hero.z, PI / 2); A.pose(hero, 'tidy', .3); hero.mood('calm'); for (const q of G.shots) { const e = G.st.E[q.id]; fx.burst(e.x, e.y + .3 + Math.random() * 1.2, e.z, 2, ['#ff7a2a', '#ffcf3f', '#fff'], 2.2, .1); } if (G.pre <= 0) { G.pre = 0; snd.play('unhalt'); snd.amb(0, 0); buzz(90); warp('go'); wave(0, G.st.hero.x, G.st.hero.z); G.shake = 1.6; } fx.tick(dt); ui(); return; } const pk = !calmMotion && sim.t > G.peak - .04 && sim.t < G.peak + .12; if (pk && !G.bt) { G.bt = 1; snd.play('slow'); document.querySelectorAll('.pop').forEach(p => p.remove()); } if (!pk && G.bt === 1) { G.bt = 0; G.peak = 99; G.slam = .28; } if (G.slam > 0 && (G.slam -= dt * 1.1) <= 0) { snd.play('boom'); buzz([60, 30, 90]); G.shake = 1.8; for (const e of sim.E) if (e.st === 'fling' || e.st === 'down') fx.burst(e.x, .1, e.z, 2, '#e4cfa9', 3, .13); } let r = G.at < .3 ? .4 : pk ? .16 : re ? .7 : .95; if (G.stop > 0) { G.stop -= dt; r = .02; } G.acc += dt * r; let k = 0; while (G.acc >= B.DT && !sim.done) { sim.step(); G.acc -= B.DT; k++; } if (sim.done) G.end = (G.end || 0) + dt; else G.end = 0;
+      if (sim.done && sim.n < sim.E.length && G.out.n >= G.st.goal) G.flee += dt * 2; events(!re); if (k) for (const e of sim.E) if (e.st === 'ball') fx.burst(e.x, e.y + (e.big ? .5 : .3), e.z, e.big ? 4 : 2, ['#ff7a2a', '#ffcf3f', '#fff'], 1.4, e.big ? .2 : .13); drawSim(sim, dt * r, dt); heroAt(G.hero.x, G.hero.z, PI / 2); A.pose(hero, 'tidy', .2); hero.mood('calm');
       if (G.end && !G.said && sim.n === sim.E.length && !re) { G.said = 1; cap('ストライク！', 1.3, 'st'); flash(); }
       if (G.end > (sim.n === sim.E.length ? 1.3 : .9)) { G.said = 0; result(); }
     }
     if (G.mode === 'result' && G.sim) { if (G.flee) G.flee += dt * 2; drawSim(G.sim, dt, dt); A.pose(hero, 'tidy', .1); }
-    shopsTick(dt * (G.bt ? .15 : 1)); fx.tick(dt * (G.bt ? .15 : 1)); ui();
+    propsTick(dt); shopsTick(dt * (G.bt ? .15 : 1)); fx.tick(dt * (G.bt ? .15 : 1)); ui();
   }
   function render() { camera(G.dt); ren.render(scene, cam); }
 
   /* ---- 操作：人をつかんで、飛ばしたい方へスワイプ。タップで選んで、方向をタップでも同じ ---- */
-  function pick(x, y) { let b = null, bd = 44; for (const e of G.st.E) { const q = toS(e.x, e.big ? 1 : .75, e.z), d = Math.hypot(q.x - x, q.y - y) * (e.big ? .7 : 1); if (d < bd) { bd = d; b = e; } } return b; }
-  const toward = (e, x, y) => { const w = toW(x, y, .7); return w && Math.hypot(w.x - e.x, w.z - e.z) > .15 ? Math.atan2(w.z - e.z, w.x - e.x) : undefined; };
+  function pick(x, y) { let b = null, bd = 44; for (const e of G.st.E) { const q = toS(e.x, e.y + (e.big ? 1 : .75), e.z), d = Math.hypot(q.x - x, q.y - y) * (e.big ? .7 : 1); if (d < bd) { bd = d; b = e; } } return b; }
+  const toward = (e, x, y) => { const w = toW(x, y, .7 + e.y); return w && Math.hypot(w.x - e.x, w.z - e.z) > .15 ? Math.atan2(w.z - e.z, w.x - e.x) : undefined; };
   cv.addEventListener('pointerdown', ev => { if (G.mode !== 'plan' && G.mode !== 'act' || G.drag) return; G.auto = 0; const x = ev.clientX, y = ev.clientY, d = { id: ev.pointerId, x, y }; if (G.sel) { d.o = G.st.E[G.sel.id]; d.sel = true; d.a = toward(d.o, x, y); } else { const e = pick(x, y); if (!e) return; if (isShot(e) || cost(e) > room()) { select(e); return; } d.o = e; snd.play('touch'); } G.hov = null; G.drag = d; try { cv.setPointerCapture(ev.pointerId); } catch (e) { } });
   cv.addEventListener('pointermove', ev => { const x = ev.clientX, y = ev.clientY, d = G.drag; if (!d) { if (G.sel && ev.pointerType === 'mouse') { const o = G.st.E[G.sel.id]; G.hov = { o, a: toward(o, x, y) }; } return; } if (d.id !== ev.pointerId) return; d.a = d.sel || Math.hypot(x - d.x, y - d.y) > 18 ? toward(d.o, x, y) : undefined; });
-  cv.addEventListener('pointerup', ev => { const d = G.drag; if (!d || d.id !== ev.pointerId) return; G.drag = null; const q = toS(d.o.x, .75, d.o.z), on = Math.hypot(q.x - ev.clientX, q.y - ev.clientY) < 20; if (d.sel) { if (on) { G.sel = null; ask(); } else punch(d.o, d.a); } else if (d.a !== undefined && !on) punch(d.o, d.a); else select(d.o); });
+  cv.addEventListener('pointerup', ev => { const d = G.drag; if (!d || d.id !== ev.pointerId) return; G.drag = null; const q = toS(d.o.x, .75 + d.o.y, d.o.z), on = Math.hypot(q.x - ev.clientX, q.y - ev.clientY) < 20; if (d.sel) { if (on) { G.sel = null; ask(); } else punch(d.o, d.a); } else if (d.a !== undefined && !on) punch(d.o, d.a); else select(d.o); });
   cv.addEventListener('pointercancel', () => { G.drag = null; });
   $('mNo').onclick = () => { G.sel = null; ask(); }; $('go').onclick = release; $('redo').onclick = $('again').onclick = () => begin(G.n, true); $('next').onclick = () => begin(G.n + 1); $('start').onclick = () => begin(G.next);
   /* ---- 題名とステージ一覧 ---- */
+  const KEYSVG = '<svg viewBox="0 0 16 16" width="14" height="14"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="2.5" y="7" width="11" height="8" rx="1.5" fill="currentColor"/></svg>';
   const TITLE = 8; // 題名の後ろに立っている群れ
   const star = s => '★★★'.slice(0, s) + '<s>' + '★★★'.slice(s) + '</s>', cells = [];
   for (let i = 1; i <= B.STAGES; i++) { const b = document.createElement('button'); b.onclick = () => begin(i); $('pick').append(b); cells.push([b, B.stage(i)]); }
-  function picks() { let sum = 0, got = 0, nx = 0; cells.forEach(([b, st], i) => { const s = (G.best[i + 1] || [0])[0]; sum += s; got += s > 0; if (!s && !nx) nx = i + 1; b.className = 's' + s; b.innerHTML = `<b>${i + 1}</b><span class="st">${star(s)}</span><span class="nm">${s ? B.name(st, s) : 'まだない'}</span>`; b.setAttribute('aria-label', `ステージ${i + 1} 星${s}つ${s ? ' ' + B.name(st, s) : ''}`); }); G.next = nx || 1; $('sum').textContent = `★ ${sum}／${B.STAGES * 3}　称号 ${got}／${B.STAGES}`; $('start').textContent = G.next > 1 ? `ステージ${G.next}へ` : 'はじめる'; }
-  function home(id) { show('res', false); show('hud', false); show('foot', false); Object.assign(G, { sim: null, shots: [], cmds: [], cur: null, sel: null, drag: null, flee: 0, stopped: false, warp: null }); hideLines(); const n = G.n; load(TITLE); shopsReset(); G.hero = { x: 0, z: B.HERO.z }; mode('title'); step(0); camera(0, true); picks(); show('title', id === 'title'); show('stages', id === 'stages'); if (id === 'stages') cells[n - 1][0].scrollIntoView({ block: 'center' }); }
+  const starOf = n => (G.best[n] || [0])[0], open = n => n === 1 || starOf(n - 1) > 0 || starOf(n) > 0; // 前の面で一ツ星を取ると開く
+  function picks() { let sum = 0, got = 0, nx = 0; cells.forEach(([b, st], i) => { const s = starOf(i + 1), ok = open(i + 1); sum += s; got += s > 0; if (!s && !nx) nx = i + 1; b.className = 's' + s + (ok ? '' : ' lock'); b.disabled = !ok; b.innerHTML = `<b>${i + 1}</b><span class="st">${ok ? star(s) : KEYSVG}</span><span class="nm">${s ? B.name(st, s) : 'まだない'}</span>`; b.setAttribute('aria-label', `ステージ${i + 1} ${ok ? `星${s}つ${s ? ' ' + B.name(st, s) : ''}` : '前のステージで一ツ星を取ると開く'}`); }); G.next = nx || 1; $('sum').textContent = `★ ${sum}／${B.STAGES * 3}　称号 ${got}／${B.STAGES}`; $('start').textContent = G.next > 1 ? `ステージ${G.next}へ` : 'はじめる'; }
+  function home(id) { show('res', false); show('hud', false); show('foot', false); Object.assign(G, { sim: null, shots: [], cmds: [], cur: null, sel: null, drag: null, flee: 0, stopped: false, warp: null }); hideLines(); const n = G.n; load(TITLE); shopsReset(); G.hero = { ...G.st.hero, y: 0 }; mode('title'); step(0); camera(0, true); picks(); show('title', id === 'title'); show('stages', id === 'stages'); if (id === 'stages') cells[n - 1][0].scrollIntoView({ block: 'center' }); }
   $('list').onclick = () => home('stages'); $('all').onclick = () => { show('title', false); show('stages', true); cells[G.next - 1][0].scrollIntoView({ block: 'center' }); }; $('back').onclick = () => { show('stages', false); show('title', true); };
   $('names').onclick = () => { const on = $('pick').classList.toggle('names'); $('names').textContent = on ? '番号で見る' : '称号を見る'; $('pick').scrollTop = 0; };
   $('cam').onclick = () => { show('res', false); start('replay'); show('skip', true); snd.play('go'); }; $('skip').onclick = () => { if (G.mode === 'replay') result(); };
@@ -259,7 +279,7 @@
 
   async function boot() {
     const wait = ms => new Promise(r => setTimeout(r, ms)); try { await Promise.race([document.fonts.load('40px "Reggae One"', '夕やけ商店街魚まさ八百源'), wait(2500)]); } catch (e) { }
-    street(); hero = A.person('hero'); scene.add(hero.J.root); hero.J.root.scale.setScalar(SCALE * 1.04); horde = makeHorde(); fx = A.sparks(scene, 900); aimL = A.ribbon(scene); shotL = [0, 1, 2, 3, 4].map(() => A.ribbon(scene)); hitR = [...Array(26)].map(() => A.ring(scene, .5, '#ffd84a', .09)); selR = A.ring(scene, .56, '#ff7a2a', .13); tapR = A.ring(scene, .5, '#fff', .1);
+    street(); props(); hero = A.person('hero'); scene.add(hero.J.root); hero.J.root.scale.setScalar(SCALE * 1.04); horde = makeHorde(); fx = A.sparks(scene, 900); aimL = A.ribbon(scene); shotL = [0, 1, 2, 3, 4].map(() => A.ribbon(scene)); hitR = [...Array(26)].map(() => A.ring(scene, .5, '#ffd84a', .09)); selR = A.ring(scene, .56, '#ff7a2a', .13); tapR = A.ring(scene, .5, '#fff', .1);
     load(TITLE); hideLines(); mode('title'); step(0); camera(0, true); show('load', false); picks(); show('title', true);
     let last = performance.now(), slow = 0, cnt = 0; (function loop(n) { requestAnimationFrame(loop); if (G.hold) return; const raw = n - last; G.dt = clamp(raw / 1000, 0, .05); last = n; step(G.dt); render(); if (!low && raw < 200 && cnt++ > 20) { slow = slow * .95 + (raw > 27 ? .05 : 0); if (slow > .6) { low = true; ren.shadowMap.enabled = false; sun.castShadow = false; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); resize(); } } /* 重い端末では影と解像度を落とす */ })(last);
   }

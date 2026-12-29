@@ -1,14 +1,14 @@
-// 使い方: node sonomama-ugokuna/tests/stars.js [ステージ番号…]  … 並びや勢いを変えたら回す。CPUの数だけ並列（全50面で約1分）
+// 使い方: node sonomama-ugokuna/tests/stars.js [ステージ番号…]  … 並びや勢いを変えたら回す。CPUの数だけ並列（全50面で約1分半）
 // 「手前の人を、だいたい奥へ」殴る人が何度も遊んだつもりで成績の分布を取り、星の条件を決めて bowl-stages.js の STAR に書く。
 // 三ツ星が本当に取れる手順（答え）も探して tests/stars-answer.json に残す（tests/bowl.js が確かめる）
 const { fork } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'); require('../bowl-sim.js'); require('../bowl-stages.js'); const B = globalThis.BOWL, P = Math.PI;
 function solve(n) {
   const st = B.stage(n), N = st.E.length; let k = n * 7919 + 11; const rnd = () => (k = k * 16807 % 2147483647) / 2147483647, shotOf = o => ({ id: o[0], a: o[1] * P / 180 }), run = s => new B.Sim(st, s.map(shotOf)).run().n;
-  const cost = s => { let p = B.HERO, t = 0; for (const [id, d] of s) { const e = st.E[id], w = B.beatStand(e, d * P / 180); t += B.beatTime(e) + Math.hypot(w.x - p.x, w.z - p.z) / B.SPEED; p = w; } return t; }, fits = s => cost(s) <= B.LIMIT && new Set(s.map(o => o[0])).size === s.length;
+  const cost = s => { let p = st.hero, t = 0; for (const [id, d] of s) { const e = st.E[id], w = B.beatStand(e, d * P / 180); t += B.beatTime(e) + Math.hypot(w.x - p.x, w.z - p.z) / B.SPEED; p = w; } return t; }, fits = s => cost(s) <= B.LIMIT && new Set(s.map(o => o[0])).size === s.length;
   // ふつうの人の成績
-  const F = [...st.E].sort((a, b) => b.z - a.z).map(e => e.id), shot = () => [F[Math.floor(Math.pow(rnd(), 1.6) * N)], -90 + (rnd() + rnd() - 1) * 85], play = [1, 2, 3].map(m => { const h = []; for (let c = 0; h.length < 420 && c < 2500; c++) { const s = Array.from({ length: m }, shot); if (fits(s)) h.push(run(s)); } return h.sort((a, b) => a - b); }), q = (h, p) => h[Math.min(h.length - 1, Math.floor(h.length * p))], rate = (h, v) => h.length ? h.filter(x => x >= v).length / h.length : 0;
-  let par = [1, 2, 3].find(m => rate(play[m - 1], N) >= .025), three = N; if (!par) { par = play[2].length ? (rate(play[2], N * .95) > rate(play[1], N * .95) * 1.3 ? 3 : 2) : 2; while (three > N * .9 && rate(play[par - 1], three) < .025) three--; }
-  const lim = (v, a, b) => Math.round(Math.max(a, Math.min(b, v))); let two = Math.min(three - 1, lim(q(play[1], .8), N * .82, N * .92)), goal = Math.min(two - 1, lim(q(play[1], .5), N * .6, N * .8));
+  const F = [...st.E].sort((a, b) => b.z - a.z).map(e => e.id), shot = () => [F[Math.floor(Math.pow(rnd(), 1.6) * N)], -90 + (rnd() + rnd() - 1) * 85], play = [1, 2, 3].map(m => { const h = []; for (let c = 0; h.length < 300 && c < 1500; c++) { const s = Array.from({ length: m }, shot); if (fits(s)) h.push(run(s)); } return h.sort((a, b) => a - b); }), q = (h, p) => h[Math.min(h.length - 1, Math.floor(h.length * p))], rate = (h, v) => h.length ? h.filter(x => x >= v).length / h.length : 0;
+  let par = [1, 2].find(m => rate(play[m - 1], N) >= .02), three = N; if (!par) { par = rate(play[1], N * .92) >= .025 || !play[2].length ? 2 : 3; while (three > N * .8 && rate(play[par - 1], three) < .025) three--; }
+  const lim = (v, a, b) => Math.round(Math.max(a, Math.min(b, v))); let two = Math.min(three - 1, lim(q(play[1], .8), N * .7, N * .92)), goal = Math.min(two - 1, lim(q(play[1], .45), N * .4, N * .78));
   // 答え：少ない発数から探す
   let ans = null, c = [], best = 0; const R = d => Math.round(d * 10) / 10, add = s => { if (!fits(s)) return; const o = { s, n: run(s) }; best = Math.max(best, o.n); c.push(o); }, sort = () => { c.sort((a, b) => b.n - a.n); c.length = Math.min(c.length, 14); };
   for (let m = 1; m <= par && !ans; m++) { const base = c.map(o => o.s); c = []; if (m === 1) { const step = Math.max(1, N / 36); for (let i = 0; i < N; i += step) for (let d = -180; d < 180; d += 20) add([[Math.floor(i), d]]); } else for (let i = 0; i < 260; i++) add([...base[i % base.length], [F[Math.floor(rnd() * N)], R(rnd() * 360 - 180)]]); sort();
