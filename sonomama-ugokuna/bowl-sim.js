@@ -8,6 +8,26 @@
   const beatTime = e => e.big ? BEAT * 2 : BEAT;
   const beatStand = (e, a) => ({ x: e.x - Math.cos(a) * (e.r + .5), z: e.z - Math.sin(a) * (e.r + .5) });
 
+  /* ---- 止まった時の中の動き。時計が進んでいる間だけ進むので、殴る手順が同じなら必ず同じ結果になる ----
+     e.mv = {k:'pat', P:[[x,z]…], v} 道筋を行ったり来たり｜{k:'spin', cx, cz, q, w} だ円に回る（q は縦横の比）｜{k:'hunt', v} 主人公を追う。捕まると、その場で時間が動き出す */
+  function where(e, u) { // 動き始めて u 秒後の居場所（追う人は別）
+    const m = e.mv; if (m.k === 'spin') { const X = e.x0 - m.cx, Y = (e.z0 - m.cz) / m.q, c = Math.cos(m.w * u), s = Math.sin(m.w * u); return [m.cx + X * c - Y * s, m.cz + (X * s + Y * c) * m.q]; }
+    const P = m.P; let L = 0; const seg = P.slice(1).map((p, i) => { const l = Math.hypot(p[0] - P[i][0], p[1] - P[i][1]); L += l; return l; }); let d = (m.v * u) % (2 * L); if (d > L) d = 2 * L - d; for (let i = 0; i < seg.length; i++) { if (d <= seg[i] || i === seg.length - 1) { const k = Math.min(1, d / seg[i]); return [P[i][0] + (P[i + 1][0] - P[i][0]) * k, P[i][1] + (P[i + 1][1] - P[i][1]) * k]; } d -= seg[i]; }
+  }
+  // w = {st, hero, time, shots, cmds, cur}（ゲームの状態そのもの）を 1/120 秒だけ進める。起きたこと：'hit' 殴り終えた／'caught' 捕まった
+  function tick(w) {
+    if (!w.cur) { if (!w.cmds.length) return ''; w.cur = w.cmds.shift(); } const c = w.cur, h = w.hero, e = w.st.E[c.id]; let r = ''; w.time = Math.max(0, w.time - DT); c.to = beatStand(e, c.a);
+    if (c.at === undefined) { const dx = c.to.x - h.x, dz = c.to.z - h.z, d = Math.hypot(dx, dz), s = SPEED * DT; c.dir = Math.atan2(dz, dx); if (d <= s) { h.x = c.to.x; h.z = c.to.z; c.at = 0; } else { h.x += dx / d * s; h.z += dz / d * s; } }
+    else { c.at += DT; if (c.at >= beatTime(e) - 1e-6) { w.shots.push({ id: c.id, a: c.a, p: POW }); w.cur = null; r = 'hit'; } }
+    for (const o of w.st.E) { if (!o.mv || o === e && (c.at !== undefined) || w.shots.some(s => s.id === o.id)) continue; let x, z; if (o.mv.k === 'hunt') { const dx = h.x - o.x, dz = h.z - o.z, d = Math.hypot(dx, dz) || 1; if (d < .75 + o.r) { if (o !== e && r !== 'caught') { r = 'caught'; w.by = o.id; } continue; } x = o.x + dx / d * o.mv.v * DT; z = o.z + dz / d * o.mv.v * DT; } else { o.u += DT; [x, z] = where(o, o.u); } if (x !== o.x || z !== o.z) o.fc = Math.atan2(z - o.z, x - o.x); o.x = x; o.z = z; }
+    return r;
+  }
+  // 殴る手順 [{id, a}] を最初から最後まで通す（計算用）。捕まったり時間が切れたりしたら、そこまで
+  function play(st, list) {
+    const w = { st, hero: { ...(st.hero || HERO) }, time: LIMIT, shots: [], cmds: [], cur: null }; if (!st.E.some(e => e.mv)) { w.shots = list.map(s => ({ ...s, p: POW })); return Object.assign(w, { sim: new Sim(st, w.shots).run() }); }
+    w.st = { ...st, E: st.E.map(e => ({ ...e })) }; for (const s of list) { const e = w.st.E[s.id], q = beatStand(e, s.a); if (beatTime(e) + Math.hypot(q.x - w.hero.x, q.z - w.hero.z) / SPEED > w.time) break; w.cmds.push({ ...s }); let r = ''; while ((w.cur || w.cmds.length) && r !== 'caught' && w.time > 0) r = tick(w); if (r === 'caught') { w.caught = true; break; } } return Object.assign(w, { sim: new Sim(w.st, w.shots).run() });
+  }
+
   // st.hero 主人公の立つ所（なければ HERO）、st.obj 置き物 [{type:'cart' 屋台（跳ね返る）|'fire' 花火の箱（当たると爆発）, x, z, r, h}]、E の y は宙に浮いている高さ
   // shots: [{id, a, p}] を、殴った順に。p は勢い（0〜1。ふだんは POW）。a は飛ぶ向き（cos a, sin a）=（x, z）
   class Sim {
@@ -65,5 +85,5 @@
     while (go < far && z > ZF && z < ZN) { x += cx * .06; z += cz * .06; go += .06; if (Math.abs(x) > rx - e.r * .5 && x * cx > 0) { seg.push([x, z]); cx = -cx; if (++b > 1) break; } let stop = 0; for (const o of st.obj || []) { const dx = x - o.x, dz = z - o.z, d = Math.hypot(dx, dz); if (d > e.r * .8 + o.r) continue; if (o.type === 'fire') { stop = 1; break; } const k = (cx * dx + cz * dz) / d; if (k < 0) { seg.push([x, z]); cx -= 2 * k * dx / d; cz -= 2 * k * dz / d; if (++b > 1) stop = 1; } } if (stop) break; for (const o of st.E) if (o !== e && !hits.includes(o.id) && !(taken && taken.has(o.id)) && Math.hypot(o.x - x, o.z - z) < e.r + o.r + .16 && Math.abs((o.y || 0) - Math.max(0, (e.y || 0) - go * .35)) < 1.25) hits.push(o.id); }
     seg.push([x, z]); return { seg, hits };
   }
-  root.BOWL = { DT, POW, TOP: VTOP * VTOP / 26, RX, ZN, ZF, HERO, BEAT, LIMIT, SPEED, ORDER, BLAST, beatTime, beatStand, Sim, aim, noise };
+  root.BOWL = { DT, POW, TOP: VTOP * VTOP / 26, RX, ZN, ZF, HERO, BEAT, LIMIT, SPEED, ORDER, BLAST, beatTime, beatStand, where, tick, play, Sim, aim, noise };
 })(typeof window === 'undefined' ? globalThis : window);

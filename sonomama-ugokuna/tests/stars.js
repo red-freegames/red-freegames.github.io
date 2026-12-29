@@ -3,7 +3,7 @@
 // 三ツ星が本当に取れる手順（答え）も探して tests/stars-answer.json に残す（tests/bowl.js が確かめる）
 const { fork } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'); require('../bowl-sim.js'); require('../bowl-stages.js'); const B = globalThis.BOWL, P = Math.PI;
 function solve(n) {
-  const st = B.stage(n), N = st.E.length; let k = n * 7919 + 11; const rnd = () => (k = k * 16807 % 2147483647) / 2147483647, shotOf = o => ({ id: o[0], a: o[1] * P / 180 }), run = s => new B.Sim(st, s.map(shotOf)).run().n;
+  const st = B.stage(n), N = st.E.length; let k = n * 7919 + 11; const rnd = () => (k = k * 16807 % 2147483647) / 2147483647, shotOf = o => ({ id: o[0], a: o[1] * P / 180 }), run = s => B.play(st, s.map(shotOf)).sim.n;
   const cost = s => { let p = st.hero, t = 0; for (const [id, d] of s) { const e = st.E[id], w = B.beatStand(e, d * P / 180); t += B.beatTime(e) + Math.hypot(w.x - p.x, w.z - p.z) / B.SPEED; p = w; } return t; }, fits = s => cost(s) <= B.LIMIT && new Set(s.map(o => o[0])).size === s.length;
   // ふつうの人の成績
   const F = [...st.E].sort((a, b) => b.z - a.z).map(e => e.id), shot = () => [F[Math.floor(Math.pow(rnd(), 1.6) * N)], -90 + (rnd() + rnd() - 1) * 85], play = [1, 2, 3].map(m => { const h = []; for (let c = 0; h.length < 300 && c < 1500; c++) { const s = Array.from({ length: m }, shot); if (fits(s)) h.push(run(s)); } return h.sort((a, b) => a - b); }), q = (h, p) => h[Math.min(h.length - 1, Math.floor(h.length * p))], rate = (h, v) => h.length ? h.filter(x => x >= v).length / h.length : 0;
