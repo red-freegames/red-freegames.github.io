@@ -240,7 +240,7 @@ kotoba: [
 [2,'韓国の曲から広まった「RUDE!」のミーム。どこをまねする？',['早口の英語でまくしたてるところ','くつを投げるところ','だまってにらむところ','深くおじぎするところ'],'Hearts2Heartsのステラさんのパート。言えたら気持ちいい。意味は、あとで調べる。'],
 [2,'「コラショ速報」。どんなことを速報する？',['どうでもいい日常のできごと','株の値段','地震の大きさ','テストの答え'],'コラショの神妙な顔といっしょに出す。中身は、だいたい、どうでもいい。'],
 [2,'早口のしゃべりで人気の都（みやこ）さん。口ぐせは？',['オワリです','はじまりです','つづきます','保留です'],'チャンネル名も「都のオワリですチャンネル」。まだ、ぜんぜん終わらない。'],
-[2,'髪かきあげミームの、もう1つの名前は「〇〇〇〇スラッシュ」。入るのは？',['ドブカス','キラキラ','ヘアサロ','シャンプー'],'髪型のわりに、名前がひどい。'],
+[2,'髪かきあげミームの、もう1つの名前は「〇〇〇〇ラッシュ」。入るのは？',['ドブカス','キラキラ','サラサラ','シャンプー'],'髪をかきあげながら、連続でなぐる。見た目のわりに、名前がひどい。'],
 [2,'「あかり、信じてるからな」。長谷川あかりさん本人は？',['一度も言っていない','毎回言っている','寝言で言った','CMで言った'],'信じているのは、作っている人だけ。本人は、たぶん、ふつうに料理をしている。'],
 [2,'「テキサスニキ」は、どんな人？',['ごく普通のお父さん','肉の会社の社長','元プロレスラー','AIで作られた人'],'返信ひとつで、海の向こうの人気者になった。いちばんびっくりしているのは、たぶん家族。'],
 [2,'「ホビ垢」。なにをする垢？',['趣味をのせる','ホビットを集める','お風呂で落とす','上司をほめる'],'ホビーのアカウント。お風呂で落ちるほうの垢では、ない。'],
@@ -625,10 +625,13 @@ function loop(n){requestAnimationFrame(loop);if(document.hidden)return;const dt=
 function show(m){mode=m;const vet=DB.n+DB.on>0;document.body.className=m+(vet?' vet':'');if(m==='title'){$('vt').hidden=!vet;$('dxT').textContent=`ネタ図鑑 ${dexN()} / ${ALLQ.length}`}for(const i of['title','play','res'])$(i).hidden=i!==(m==='result'?'res':m);$('home').hidden=m==='title';$('hud').hidden=m!=='play';size()}
 const h=(s)=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let G=null;
-/* ネタ図鑑。DB.dex＝{問題文から作った印: 1=出会った 2=正解したことがある}。番号でなく問題文で覚えるので、問題を足しても並べかえてもずれない（問題文を直すと、そのネタは「まだ」にもどる） */
+/* ネタ図鑑。DB.dex＝{問題文から作った印: 1=出会った 2=正解したことがある}。番号でなく問題文で覚えるので、問題を足しても並べかえてもずれない（問題文を直すときは、下の MOVED に足す） */
 const idOf=t=>{let x=2166136261;for(let i=0;i<t.length;i++)x=Math.imul(x^t.charCodeAt(i),16777619);return(x>>>0).toString(36)};
 const ALLQ=GEN.flatMap(x=>QUIZ[x.k].map((q,i)=>({g:x.k,i,lv:q[0],id:idOf(q[1])})));
 if(!DB.dex){DB.dex={};for(const a of ALLQ)if((DB.seen[a.g]||[]).includes(a.i))DB.dex[a.id]=1}// 図鑑ができる前に遊んだ人の分
+// 問題文を直したとき、出会った記録を新しい文に引き継ぐ：{前の印: 新しい問題文}
+const MOVED={'1ab89m1':'髪かきあげミームの、もう1つの名前は「〇〇〇〇ラッシュ」。入るのは？'};
+for(const o in MOVED)if(DB.dex[o]){const n=idOf(MOVED[o]);DB.dex[n]=Math.max(DB.dex[n]||0,DB.dex[o]);delete DB.dex[o]}
 const dexN=k=>ALLQ.filter(a=>(!k||a.g===k)&&DB.dex[a.id]).length;
 let NEW=new Set();// 最後に遊んだ回で、はじめて出会ったネタ
 function reg(q,ok){const id=idOf(q.q);if(!DB.dex[id])NEW.add(id);DB.dex[id]=ok?2:DB.dex[id]||1;save()}
