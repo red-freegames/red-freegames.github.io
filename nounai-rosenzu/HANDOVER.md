@@ -49,6 +49,7 @@ node tools/build.js mt3d stations.json raw.json && node tools/pool.js raw.json &
 ## 出発の演出とボタン（2026-12-30 本人の指示）
 - 「発車する」を押すと「○○駅から○○駅に向かえ！」が2.6秒出て（`DEP`）、消えた瞬間に計測がはじまる
 - HOME（プレイ中・結果）、「他のゲームを見る」「新作をXで受け取る」（題名・結果）。Xはプロフィールを開く。押された数はGAの `x_follow`
+- 書体は全部 BIZ UDPGothic。駅名と時計のドット文字（DotGothic16）は「気持ち悪い」とのことでやめた（2026-12-30 本人の指示）。もどさない
 
 ## 確認
 - `node tests/engine.js`：計算。`node tests/play.js [保存先]`：5つの画面サイズで通し。`node tests/rank.js <模擬サーバーのjar> [保存先]`：ランキング。`node tests/og.js`：og.jpg
