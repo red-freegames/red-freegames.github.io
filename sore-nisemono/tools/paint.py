@@ -46,7 +46,7 @@ def add(id,n,by,lv,t,fakes,**o):
     if not os.path.exists(p):print('絵がない',id);return
     im=cv2.imread(p);h,w=im.shape[:2]
     def out(k,i):cv2.imwrite(os.path.join(OUT,f'{id}-{k}.webp'),i,[cv2.IMWRITE_WEBP_QUALITY,82]);return f'{id}-{k}.webp'
-    it=dict(id=id,g='art',n=n,by=by,lv=lv,ar=round(w/h,4),r=out(0,im),f=[],t=t,**o)
+    it={**dict(id=id,g='art',n=n,by=by,lv=lv,ar=round(w/h,4),r=out(0,im),f=[],t=t),**o}
     for k,(d,l,fn)in enumerate(fakes(im) if callable(fakes) else fakes):
         r=fn(im);i,b=r if isinstance(r,tuple)else(r,None);assert i.shape==im.shape;f=dict(s=out(k+1,i),d=d,lv=l)
         if b:f['b']=b
@@ -87,7 +87,7 @@ def blue_sky(im):
     def f(h):h[...,0]=(h[...,0]+98)%180;h[...,1]*=.85;return h
     return recol(im,m,f,18)
 add('scream','叫び','エドヴァルド・ムンク',2,'叫んでいるのは、この人ではありません。自然をつらぬく叫びを聞いて、耳をふさいでいる絵です。',[
- ('左の奥にいる、2人の人かげがありません。',3,two_men),('空が、青くなっています。本当は、赤い夕焼けです。',1,blue_sky),(MIR+'本当は、橋が左の奥へのびています。',2,flip)])
+ ('空が、青くなっています。本当は、赤い夕焼けです。',1,blue_sky),(MIR+'本当は、橋が左の奥へのびています。',2,flip)])
 def dog(im):
     m=cv2.dilate(poly(im,[(415,600),(425,555),(452,515),(520,498),(548,470),(590,470),(590,492),(548,497),(530,520),(532,604),(505,604),(496,560),(474,556),(470,622),(420,625)]),np.ones((9,9)));return fill(im,m,120,2),box(im,418,468,588,622,2)
 def white_girl(im):
@@ -95,7 +95,7 @@ def white_girl(im):
 def monkey(im):
     m=cv2.dilate(poly(im,[(770,585),(800,566),(858,566),(858,600),(846,640),(828,650),(808,640),(800,655),(778,655),(772,620)]),np.ones((11,11)));return copy(im,m,-196,4,3),box(im,768,566,858,655,0)
 add('jatte','グランド・ジャット島の日曜日の午後','ジョルジュ・スーラ',3,'小さな点だけで描いた、大きな絵です。横幅は約3メートル。完成まで、2年ほどかかりました。',[
- ('手前にいる、黒い犬がいません。',2,dog),('まん中にいる、白い服の女の子がいません。',3,white_girl),('右の女の人が連れている、サルがいません。',3,monkey)])
+ ('手前にいる、黒い犬がいません。',2,dog),('右の女の人が連れている、サルがいません。',3,monkey)])
 def blue_kimono(im):
     m=poly(im,[(20,440),(200,440),(280,450),(400,560),(400,1080),(20,1080)]);h=cv2.cvtColor(im,cv2.COLOR_BGR2HSV);r=(((h[...,0]<7)|(h[...,0]>172))&(h[...,1]>120)&(m>0)).astype(np.uint8)*255
     def f(h):h[...,0]=(h[...,0]+108)%180;return h
