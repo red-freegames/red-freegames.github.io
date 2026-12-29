@@ -1,6 +1,6 @@
 # 『開眼』引き継ぎ資料（Claude Code 向け）
 
-最終更新: 2026-12-26
+最終更新: 2026-12-29
 
 ## 1. 状態
 - URL（main に入ると表示される）: https://red-freegames.github.io/kaigan/
@@ -14,6 +14,16 @@ kaigan/
   og.png       ← tests/og.js で作る
   tests/       ← accuracy.js（読み取りの正解率）, combi.js（組み合わせ）, legend.js（伝承・変わり眼）, progress.js（育ちと隠し要素）, ui.js（通しプレイ）, og.js, samples.js（描き方の見本）
 ```
+
+## 2.5 英語版・韓国語版（`en/` `ko/`）
+- **`en/index.html` `ko/index.html` は直接なおさない。** `i18n/build.js` が、日本語版 `index.html` の中の文字を対訳に置きかえて書き出す。判定・演出のコードは3言語で同じ
+- 日本語版を直したら必ず：`npm i acorn acorn-walk`（好きな場所に）→ `NODE_PATH=<その node_modules> node i18n/build.js`。訳のない日本語があれば、行番号つきで一覧が出て終了コード1になる
+- 訳の置き場：`ui.json`（画面・演出 `{日本語:[英,韓]}`）、`abilities.json`（能力）、`html.txt`（HTML の文字）、`build.js` の `T`（色・冠名・系統など短い語）と `patches`（1か所だけ書きかえる所）、`en.css` `ko.css`（見た目の調整）、`ja.json`（日本語の能力の控え。能力を足したら `node build.js --ja` で作りなおす。playwright がいる）、`keep.json`（日本語のままでよい文字列）
+- 差しこみ：`{0}`、`{^0}`＝先頭を大文字、`{_0}`＝小文字、`{0:을}`＝韓国語の助詞を自動で選ぶ
+- 能力名は直訳ではなく、その言語でかっこよい名前。名前の重複は0。元ネタの作品名・公式の技名は使わない。印の漢字一文字と、名前の上に小さく出る元の漢字名は残す
+- 言語の切りかえ：タイトル左上のリンク。選ぶと `localStorage 'kaigan-lang'` に残る。日本語ページだけ、端末の言語が日本語でない人を `en/` か `ko/` へ自動で移す（ボットと file:// は移さない）。記録（図鑑など）は同じ場所に保存されるので、言語を変えても引きつがれる
+- シェア用カードも言語別（`en/r/` `ko/r/`）。`LANG_=en node tests/cards.js`、`LANG_=ko …`。OG画像は `LANG_=en node tests/og.js`
+- 確認：`node tests/lang.js`。訳はネイティブの確認を受けていない
 
 ## 3. 流れ
 描く（まぶたの線2本だけの用紙）→ 読み取り（特徴を順に表示）→ 長押しで開眼 → 両目のカットイン → 1人称の戦闘 → 結果・共有 → 図鑑（表の298種＋色と形668種＋伝承と変わり80種＋目元203種＝1249種。ほかに秘眼19種）
@@ -67,6 +77,11 @@ kaigan/
 
 - `TABLE` の決まり：同じ紋様の行にも、同じ色の列にも、**同じ演出（fx）を二度使わない**。名前も重複させない。`tests/combi.js` が確かめる
 - 能力を書きかえるとき: `TABLE` の1行（名|よみ|演出|言葉|説明）。技名はオリジナルにする（既存作品の名前を使わない）
+
+### ぐるぐるまゆ・ギザギザの帯の見分け（2026-12-29 直し）
+- `curlEnd`（face）：線の**端だけ**が小さく巻き、残りがなめらかな一本のときだけ `me.guru`。前は曲がった角度の合計だけを見ていて、短い線を往復してまゆをぬると 98% が「巻き」、55% が渦眉眼になっていた
+- `me.zig`：行ったり来たりの線や、すき間のないぬりつぶしは数えない
+- 確認：`node tests/guru.js`（15種の描き方。`HTML=古い版.html` で前とくらべられる）
 
 ## 5. 演出
 - `drawBattle(ctx,w,h,t,結果,絵)` 1人称の戦闘（7〜10秒）。敵が迫る→時が止まる→能力を放つ→命中の止め絵→（奥義は三連撃）→とどめ。これも時刻だけで絵が決まる。`plan(結果)` が場面わりの時刻、`HITS` が演出ごとの［命中する p、とどめの種類 blow/burst/run/hold、とどめへ移る p］、`battleCues` と ui.js の `BS` が音と文字。`FX` を足したら `HITS` にも足す（tests/battle.js が確かめる）
@@ -154,3 +169,49 @@ node og.js
 ## ユーハバッハ風（全視全能眼）
 - `n-zenshi`：ひとつの眼の中に、赤い瞳が左・中央・右とならぶ。`irisOf`（face.js）が、白目でへだてられた赤いかたまりを数えて `M.san` を立てる。二つだけなら今までどおり写巴眼など。
 - 演出 `zenchi`（未来の枝わかれを見わたし、一本だけ残して折る）は `fx4.js`。
+
+## 輪廻眼（六界眼）を取られないように
+- `isRin`（ext.js）：紫＋輪2本以上なら、眼の形・白目や肌までのぬりつぶし・下まぶたの線があっても `l-rokkai` にする。聖遺（文字の見まちがい）・洗脳・伊達（外側の輪を眼鏡と見まちがい）・白毫より先。勾玉があれば今までどおり輪巴眼など。頬の傷など、ほかの強い目元があればそちらが先。
+
+## 玉壺（壺芸眼）とディオの前髪
+- `n-tsubo`：眼の中に、瞳のかわりに口。`irisOf` が、横にひらたい色のかたまりで、左・中・右とも口の線か歯で切れているものを `M.kuchi` にする。演出 `kingyo`（壺・金魚・水の鉢）。
+- `M.hair`：紙の上のはしから、横に広くたれた色（前髪）。金の前髪＋赤・橙・茶・黄の瞳は `n-shihaisha`（夜帝眼＝ディオ）。前は `M.zig` で漫画家眼になっていた。金の太いまゆ（`M.brow`）は爆轟眼のまま。
+
+## 鬼滅の刃の残り（12＋オッドアイ1）
+- MELD の「鬼滅の刃」の節：kiso 無惨／hakoiri 禰豆子／enshin 煉獄／hekireki 善逸／chototsu 伊之助／nagimizu 義勇／choudoku しのぶ／fuushou 実弥／ganrui 悲鳴嶼／kouhyou 童磨（瞳が五色。輪にしないなら四色でも。六色以上は「万象」のまま）／obibana 堕姫／minsha 魘夢。伊黒は `x-shirohebi`（オッドアイ）。半天狗・獪岳・鳴女は後から追加（下の節）。
+- 多くは「前髪の色＋瞳の色」（`M.hair`）。黒髪も見るようにした。瞳に紋様があるときは取らない（`plainT`）。黄色い瞳＋金髪は、毛先が赤い（`M.tip`）と煉獄、なければ善逸。夜帝眼（ディオ）は赤・橙・茶の瞳だけ。
+- 演出：ikazuchi enko nagi chou hasu kishi。
+
+## 8作品＋黒執事・プライベートキングダム・ウルトラマン
+- MELD：hiashi 森羅／kishiou アーサー／shirodouke アレン／hyakuoku 千空／hama アスタ／taishou デス・ザ・キッド／nanatsu ケンシロウ／gouken ラオウ／bakusou オカルン／kaijuu カフカ／keiyakuin シエル（並びのいちばん上）／kodoku 22番／akaikyojin セブン／wakakyojin ゼロ／yamikyojin ベリアル／hikarikyojin 初代。オッドアイ：x-katama（アスタ）、x-shitsuji（シエル）。
+- **kodoku（孤独眼）は仮のもの**。作中の「孤独の目」の見た目を確かめられなかったので、エニアグラムの九つの点にした。絵が手に入ったら条件を直す。
+- `irisOf` に足したもの：`M.wp` 白い瞳孔（赤い瞳だけ）、`M.hibi` ひたいのひびの本数、`M.kiba` ほおの牙、`M.penta` 瞳の中の五芒星（線の色。同じ向きに曲がり、閉じ、辺がそろう。ゆるめるとなぐり書きを拾って出すぎる）、`M.zen` 瞳をかかずに眼ぜんぶを一色でぬった色。`M.hair` は灰色も見る。
+- 演出：kakato douke kagaku hamaken nichou hyakuretsu turbo kaijuken keiyaku ennea specium slugger（specium と slugger は、だれの能力かで色と刃の数が変わる）。
+- 見本の線は `poly2` で細かくすること。点が少ない線は、読み取りで消えたものとみなされる。
+
+## チェンソーマン・ワンピースの残り
+- チェンソーマン：kusarinoko デンジ／kettsui パワー／bakka レゼ／kokei アキ／ikusagami ヨル（マキマは前からある 飼主）。
+- ワンピース：kaihou ルフィ（ギア5）／uzumayu サンジ／takame ミホーク／jotei ハンコック（名前は蛇姫。「女帝」は表にある）／hanasaki ロビン／doroneko ナミ／ryuusou サボ／kaihei コビー／seni チョッパー／chouki フランキー／gaigaku ブルック。
+- `irisOf` に足したもの：`M.guru` 端がうずをまくまゆ（閉じた輪は数えない）、`M.hana` 瞳の中の小さな輪が四つ以上、`M.kizu` 眼の外のななめの直線の数。`M.zen` は黒も見る。
+- 演出：chainsaw chitsui kon kokutou akumaashi kaihou。
+- 黄色い瞳に黒い輪だけなら飼主眼（マキマ）。鷹目眼（ミホーク）は、黒いまゆか黒い前髪がいる。
+
+## 鬼3人（半天狗・獪岳・鳴女）
+- MELD：kyoukaku 半天狗（赤い眼＋ひたいのこぶ、または角2本）／kokurai 獪岳（黒い白目＋水色・緑・青の瞳＋ほおの黒い線か、たて長の瞳孔か、黒髪）／biwa 鳴女（桃色の瞳＋赤い血管3本以上、または大きな瞳＋黒髪。ふつうの大きさなら禰豆子）。
+- `M.tsuno`：眼の上の、上にとがった線の数（赤・桃は数えない。赤い角はパワー）。
+- 演出：kidoairaku kurorai biwa。
+
+- 千筆（h-senpitsu）は、線だけを数えて300本より多く（塗りつぶし・消しゴムは数えない）。100だと、描きこむ人がほぼ必ず届いた。
+- 氷炎（h-hyouen）は一度きり、ほかの紋様がない絵だけ。虹氷（童磨）は、輪なら五色。前は四色の輪まで拾って、機械の測定でいちばん多かった（2.1%）。
+
+## ブルーロック（16＋オッドアイ1）
+- MELD の「ブルーロック」の節（前髪の線がギザギザの帯にも見えるので、漫画家より前）：fukan メタ・ビジョン（青か水色＋輪3重以上、または輪＋十字、または輪2重＋黒か青の前髪。白い輪は青守のまま。ひびは死線のまま）／houyou 蜂楽／taisai 凪／banki 玲王／sekihyou 千切／shiou 馬狼（眼の形が ikari。ほかの形なら鬼祖）／hekikai 凛／shihou 冴／bakushuu 士道／seibara カイザー（毛先の青か、目もとの赤。なければ騎士王）／masou ネス／karasume 烏／hyoushi 氷織／gokuten ノア／kinshi ロレンツォ／riko 絵心。愛空は `x-hebikabe`（緑＋紫）
+- 紫の前髪＋紫の瞳は、しのぶ（蝶毒）から玲王（万器）に移した。しのぶは黒い前髪だけ
+- `M.tip`：黒髪の毛先の黄色、金髪の毛先の青・水色も見る
+- 演出（fx4.js、系統「蹴技」）：fukan kaibutsu pitatto akahyou shiou aobara bakushuu magekyuu。部品は skBall skField skShot skLeg skRose
+- 能力を足したら：`node i18n/build.js --ja`（ja.json を作りなおす）→ abilities.json と ui.json に訳 → `node i18n/build.js` → 3言語の cards.js
+
+## 原神（10＋オッドアイ1）
+- MELD の「原神」の節：meichou 胡桃／kusagami ナヒーダ／iwagami 鍾離／yasha 魈／raijin 雷電将軍（紫髪＋ほくろ。ほくろが無ければ、しのぶ）／suirou タルタリヤ／meshitsukai アルレッキーノ／tousei ガイア／kazegami ウェンティ／negaiishi 神の目。フリーナは `x-kageki`（水色＋青）。
+- `M.hana` は一筆がきの花（まるい花びら4〜6枚）も見る。`M.waku` 瞳をかこむ太い金の輪。`M.kuro` 眼の中で黒が赤より多い（黒い瞳に赤いばつは、色としては「赤い瞳」と読まれるため）。`M.tip` は黒髪の毛先の水色・緑も見る。
+- 演出：meichou tensei musou tanka nanagenso。
