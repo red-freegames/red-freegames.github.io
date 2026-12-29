@@ -99,19 +99,19 @@
   const vfov = hd => clamp(2 * Math.atan(Math.tan(hd * PI / 360) / cam.aspect) * 180 / PI, 34, 82);
   function resize() {
     W = innerWidth; H = innerHeight; ren.setPixelRatio(Math.min(devicePixelRatio || 1, low ? 1.25 : 2)); ren.setSize(W, H, false); cam.aspect = W / H; const tall = W < H, E = G.st.E, hz = B.HERO.z, me = [[-.8, 0, hz + .5], [.8, 0, hz + .5]], zs = E.map(e => e.z);
-    // 狙うとき：主人公と敵全員がちょうど収まるまで寄る。見下ろす角度は、群れのあたりの床の広さ×人の高さがいちばん大きく映るもの（＝指で狙いやすい）を選ぶ。真上に近づけると人が頭だけになるので上限あり
-    const cx = E.reduce((a, e) => a + e.x, 0) / E.length, cz = zs.reduce((a, b) => a + b, 0) / zs.length, P = me.concat([[-2.3, 0, 1], [2.3, 0, 1]], ...E.map(e => [-1, 1].flatMap(s => [[e.x + s * (e.r + .12), 0, e.z], [e.x + s * (e.r + .12), e.big ? 2.3 : 1.5, e.z]]))); let bestA = 0;
-    for (let a = tall ? .54 : .46; a < (tall ? .75 : .6); a += .04) { const f = frame(a, tall ? 60 : 46, tall ? 82 : 50, tall ? 94 : 56, Math.min(...zs), P), s = area(f, cx, cz) * (toS(cx, 0, cz).y - toS(cx, 1.5, cz).y); if (s > bestA) { bestA = s; near = f; } }
+    // 狙うとき：主人公と敵全員が収まるまで寄って、そこから15%引く（ぴったりだと「近すぎてわかりづらい」と言われた）。見下ろす角度は、群れのあたりの床の広さ×人の高さがいちばん大きく映るもの（＝指で狙いやすい）を選ぶ。真上に近づけると人が頭だけになるので上限あり
+    const cx = E.reduce((a, e) => a + e.x, 0) / E.length, cz = zs.reduce((a, b) => a + b, 0) / zs.length, P = me.concat([[-3, 0, 1], [3, 0, 1]], ...E.map(e => [-1, 1].flatMap(s => [[e.x + s * (e.r + .12), 0, e.z], [e.x + s * (e.r + .12), e.big ? 2.3 : 1.5, e.z]]))); let bestA = 0;
+    for (let a = tall ? .54 : .46; a < (tall ? .75 : .6); a += .04) { const f = frame(a, tall ? 60 : 46, tall ? 82 : 50, tall ? 94 : 56, Math.min(...zs), P, 1.15), s = area(f, cx, cz) * (toS(cx, 0, cz).y - toS(cx, 1.5, cz).y); if (s > bestA) { bestA = s; near = f; } }
     // 動き出したあと：通りの幅と、いちばん高く飛んだ人（B.TOP）までが収まるまで引く
     const z0 = Math.min(-7, ...zs) - .5, z1 = Math.max(...zs) + .4, X = G.st.rx + .35; fit = frame(tall ? .46 : .34, tall ? 68 : 56, tall ? 14 : 8, tall ? 128 : 62, z0, me.concat([[0, B.TOP + .6, zs.reduce((a, b) => a + b, 0) / zs.length - 1.5]], ...[-X, X].map(x => [[x, 0, z1], [x, 1.7, z1], [x, 0, z0], [x, 1.7, z0]])));
   }
   // その場所の床1m四方が、画面で何ピクセル四方分に映るか
   function area(f, x, z) { cam.fov = f.fov; cam.position.copy(f.p); cam.lookAt(f.l); cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); const a = toS(x - .5, 0, z), b = toS(x + .5, 0, z), c = toS(x, 0, z - .5), d = toS(x, 0, z + .5); return Math.abs((b.x - a.x) * (d.y - c.y)); }
   // 点が全部、画面の上下の余白（top・bot）の内側に入る、いちばん近いカメラ
-  function frame(pitch, fov, top, bot, z0, P) {
+  function frame(pitch, fov, top, bot, z0, P, back = 1) {
     const mid = (z0 + B.HERO.z) / 2, pts = P.map(q => new T.Vector3(...q)), v = new T.Vector3(); let lo = 4, hi = 70, r; cam.fov = fov; cam.clearViewOffset(); cam.updateProjectionMatrix();
     const probe = d => { cam.position.set(0, Math.sin(pitch) * d, mid + Math.cos(pitch) * d); cam.lookAt(0, .5, mid); cam.updateMatrixWorld(); let x = 0, a = 9, b = -9; for (const p of pts) { v.copy(p).project(cam); x = Math.max(x, Math.abs(v.x)); a = Math.min(a, v.y); b = Math.max(b, v.y); if (v.z > 1) x = 9; } return { x, a, b }; };
-    for (let i = 0; i < 24; i++) { const d = (lo + hi) / 2; r = probe(d); if (r.x < .97 && (r.b - r.a) / 2 * H < H - top - bot) hi = d; else lo = d; } r = probe(hi); return { p: new T.Vector3(0, Math.sin(pitch) * hi, mid + Math.cos(pitch) * hi), l: new T.Vector3(0, .5, mid), fov, dy: (1 - r.a) / 2 * H - (H - bot) }; // 主人公を画面の下に置く
+    for (let i = 0; i < 24; i++) { const d = (lo + hi) / 2; r = probe(d); if (r.x < .97 && (r.b - r.a) / 2 * H < H - top - bot) hi = d; else lo = d; } hi *= back; r = probe(hi); return { p: new T.Vector3(0, Math.sin(pitch) * hi, mid + Math.cos(pitch) * hi), l: new T.Vector3(0, .5, mid), fov, dy: (1 - r.a) / 2 * H - (H - bot) }; // 主人公を画面の下に置く
   }
   function camera(dt, snap) {
     const p = new T.Vector3(), l = new T.Vector3(); let fov = 34, dy = 0, k = 4;
