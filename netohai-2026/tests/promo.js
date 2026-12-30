@@ -1,12 +1,12 @@
 // Xに投稿する画像（960×1200 の2倍）を作る：node tests/promo.js 保存先.png [king|shake]
 const{chromium}=require('playwright'),path=require('path'),fs=require('fs');
-// find：出す問題（問題文の一部）、order：選択肢のならび（0が正解）、px：ジジイの横の位置
+// find：出す問題（問題文の一部）、order：選択肢のならび（0が正解）、px：老人の横の位置
 const SET={king:{find:'〇〇KING',hook:'わかる？',sub:'2026年に大流行した「〇〇KING」',order:[2,0,3,1],px:.385},shake:{find:'シェイクスピアはなぜ',hook:'わかる？',sub:'シェイクスピアが、作らなかったもの',order:[1,3,0,2],px:.31}};
 const NAME=SET[process.argv[3]]?process.argv[3]:'king',{find:FIND,hook:HOOK,sub:SUB,order:ORDER,px:PX}=SET[NAME];
 (async()=>{const b=await chromium.launch(),p=await b.newPage();await p.route(/^https?:/,r=>r.abort());await p.goto('file://'+path.join(__dirname,'../index.html')+'#test');await p.waitForTimeout(300);
 const d=await p.evaluate(({FIND,HOOK,SUB,ORDER,PX,NAME})=>{const K=2,W=960,H=1200,S=746,INK='#1b1d2a',F='"Noto Sans CJK JP","Noto Sans JP",sans-serif',c=document.createElement('canvas');c.width=W*K;c.height=H*K;const g=c.getContext('2d');g.scale(K,K);
   let a;for(const k in TT.QUIZ)for(const q of TT.QUIZ[k])if(q[1].includes(FIND))a={k,q};
-  // 景色とジジイ
+  // 景色と老人
   TT.setT(2.2);const px=PX,z=1.02;g.save();g.beginPath();g.rect(0,0,W,S);g.clip();TT.paint(g,W,S,{w:0,d:.56,h:1,px,z,nomoon:1,real:[],pop:[]});
   const u=z*Math.min(W/380,S/225),L=Math.max(100*u,S*.36),py=S-L+L*.4-L*.1+L*.2;
   const el=(x,y,r,f,ry=r)=>{g.fillStyle=f;g.beginPath();g.ellipse(x,y,r,ry,0,0,7);g.fill()},ln=(pts,w,f)=>{g.strokeStyle=f;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();pts.forEach((q,i)=>q.length>2?g.quadraticCurveTo(...q):i?g.lineTo(...q):g.moveTo(...q));g.stroke()},po=(pts,f)=>{g.fillStyle=f;g.beginPath();pts.forEach((q,i)=>q.length>4?g.bezierCurveTo(...q):q.length>2?g.quadraticCurveTo(...q):i?g.lineTo(...q):g.moveTo(...q));g.closePath();g.fill()};

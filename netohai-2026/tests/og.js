@@ -4,5 +4,5 @@ const{chromium}=require('playwright'),path=require('path'),fs=require('fs');
 const d=await p.evaluate(()=>{const c=document.createElement('canvas');c.width=1200;c.height=630;const g=c.getContext('2d');TT.setT(2.2);TT.key(g,1200,630,1.25);
   const t=(s,y,z,col,lw)=>{g.font=`900 ${z}px "Noto Sans JP",sans-serif`;g.textAlign='center';g.textBaseline='alphabetic';g.lineJoin='round';g.lineWidth=lw;g.strokeStyle='#1b1d2a';g.strokeText(s,600,y);g.fillStyle=col;g.fillText(s,600,y)};
   t('ネト廃検定',168,142,'#fff',30);t('2026',272,92,'#ffd84a',24);
-  g.fillStyle='#fbfaf5';g.beginPath();g.roundRect(190,520,820,84,42);g.fill();g.font='900 38px "Noto Sans JP",sans-serif';g.fillStyle='#1b1d2a';g.fillText('知っているほど、ジジイ・ババア。',600,576);return c.toDataURL('image/jpeg',.88)});
+  g.fillStyle='#fbfaf5';g.beginPath();g.roundRect(190,520,820,84,42);g.fill();g.font='900 38px "Noto Sans JP",sans-serif';g.fillStyle='#1b1d2a';g.fillText('知っているほど、ネト廃老人。',600,576);return c.toDataURL('image/jpeg',.88)});
 fs.writeFileSync(path.join(__dirname,'../og.jpg'),Buffer.from(d.split(',')[1],'base64'));await b.close()})();
