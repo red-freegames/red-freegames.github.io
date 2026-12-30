@@ -116,7 +116,15 @@ a:focus-visible{outline:2px solid #3b5bdb;outline-offset:2px}
       if (n.matches('button,a') || (n.querySelector('button,a') && n.querySelectorAll('button,a').length <= 6)) at = n; else break;
     }
     at.after(host);
-    requestAnimationFrame(() => { if (clipped(host)) host.remove(); });
+    requestAnimationFrame(() => {
+      if (clipped(host)) { host.remove(); return; }
+      /* 結果画面の「他のゲームを見る」は、中の「すべてのゲーム」と役目がかぶるので隠す。タイトル画面のものは残す */
+      const box = host.parentElement;
+      [...box.querySelectorAll('a')].filter(a => !seen.has(a) && vis(a) && OTHER.test(a.textContent) && /^https:\/\/red-freegames\.github\.io\/?(#.*)?$/.test(a.href)).forEach(a => {
+        const w = a.parentElement, solo = w && w !== box && w.querySelectorAll('a,button').length === 1 && w.textContent.trim() === a.textContent.trim();
+        (solo ? w : a).style.setProperty('display', 'none', 'important');
+      });
+    });
   };
   const start = () => { if (!firstTouch) { firstTouch = Date.now(); if (id) mark(id); setTimeout(getGames, 4000); } };
   for (const t of ['pointerdown', 'keydown', 'touchstart']) addEventListener(t, start, { capture: true, passive: true });
