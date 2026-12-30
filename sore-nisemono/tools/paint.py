@@ -40,6 +40,7 @@ def grain(im,m,s):return mix(im,im+rng.normal(0,s,im.shape[:2])[...,None],soft(m
 def box(im,x0,y0,x1,y1,p=12):
     h,w=im.shape[:2];return[round(v,1)for v in((x0-p)/w*100,(y0-p)/h*100,(x1-x0+2*p)/w*100,(y1-y0+2*p)/h*100)]
 exec(open(os.path.join(HERE,'dye.py')).read())
+exec(open(os.path.join(HERE,'gone.py')).read())
 ITEMS=[]
 def add(id,n,by,lv,t,fakes,**o):
     global rng
@@ -90,7 +91,7 @@ def blue_sky(im):
     def f(h):h[...,0]=(h[...,0]+98)%180;h[...,1]*=.85;return h
     return recol(im,m,f,18)
 add('scream','叫び','エドヴァルド・ムンク',2,'叫んでいるのは、この人ではありません。自然をつらぬく叫びを聞いて、耳をふさいでいる絵です。',[
- ('空が、青くなっています。本当は、赤い夕焼けです。',1,blue_sky),(MIR+'本当は、橋が左の奥へのびています。',2,flip)])
+ ('空が、青くなっています。本当は、赤い夕焼けです。',1,blue_sky),('橋の奥にいた、ふたりの人がいません。',2,two_men)])
 def dog(im):
     m=cv2.dilate(poly(im,[(415,600),(425,555),(452,515),(520,498),(548,470),(590,470),(590,492),(548,497),(530,520),(532,604),(505,604),(496,560),(474,556),(470,622),(420,625)]),np.ones((9,9)));return fill(im,m,120,2),box(im,418,468,588,622,2)
 def white_girl(im):
@@ -112,7 +113,7 @@ def red_parasol(im):
     def f(h):h[...,0]=(177+(h[...,0]-60)*.12)%180;h[...,1]=h[...,1]*1.1+20;h[...,2]*=1.25;return h
     return recol(im,m,f),box(im,245,10,622,255,0)
 add('parasol','散歩、日傘をさす女性','クロード・モネ',2,'モデルは、モネの妻カミーユと、息子のジャン。日傘は、緑です。',[
- ('左にいた男の子が、いません。',2,boy),('日傘が、赤くなっています。本当は、緑です。',2,red_parasol),(MIR+'本当は、男の子が左にいます。',3,flip)])
+ ('左にいた男の子が、いません。',2,boy),('日傘が、赤くなっています。本当は、緑です。',2,red_parasol)])
 def nofuji(im):
     m=poly(im,[(636,526),(660,510),(690,476),(708,474),(724,488),(745,512),(775,532),(785,538),(772,540),(740,539),(690,541),(672,535),(650,528)]);o=im.astype(np.float32)
     for y in range(470,545):

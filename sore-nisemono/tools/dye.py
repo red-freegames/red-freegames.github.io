@@ -137,6 +137,7 @@ DYE={
 'dokuritsu-1':dict(ref='velvet',c=.8,band=3,out=4),
 'takauji-1':dict(ref=AI,c=1,lw=.45,veto=lambda h,s,v:(v>105)|((s>110)&(v>60)&((h<14)|(h>168))),hole=60,gc=16,e=10,band=3,out=4),'masamune-1':dict(veto=lambda h,s,v:(s>120)&(v>90)&((h<12)|(h>168)),ref=AI,c=1,lw=.45,gc=10,e=5,band=3,out=4),
 'yoshimune-1':dict(veto=lambda h,s,v:(s>120)&(v>110)&((h<14)|(h>168)),d='着物が、えんじ色です。本当は、黒です。',ref=SUOU,c=1,lw=.45,gc=12,e=8,band=3,out=4),
+'shingen-1':dict(ref=SUOU,c=.75,lw=.1,d='着物が、赤茶色です。本当は、黒っぽい紺色です。',veto=lambda h,s,v:(v>128)&(s>105)&(h<35),band=3,out=3),
 'rikyu-1':dict(ref=SUOU,c=.8,lw=.1,d='着物が、赤茶色です。本当は、黒っぽい色です。',gc=12,e=8,band=3,out=4),
 'godaigo-1':dict(veto=lambda h,s,v:((h>38)&(h<100)&(s>50))|((s<70)&(v>140)),ref=AI,c=1,gc=40,e=10,band=3,out=4),'yoshitsune-1':dict(ref=AI,c=1.1,gc=24,e=7,band=3,out=4),
 'mitsuhide-1':dict(ref=KOKE,c=1,d='後ろの色が、緑です。本当は、赤です。',gc=12,e=8,band=3,out=4),

@@ -174,7 +174,7 @@ h2{margin:24px 0 8px;font-size:17px;font-weight:900}
 <div id="zv" class="ov" hidden><div class="big"><img alt=""></div><button id="zx" class="b">拡大をとじる</button></div>
 <div id="inf" class="ov" hidden></div>
 
-<script src="data.js?v=9"></script>
+<script src="data.js?v=10"></script>
 <script>
 'use strict';
 /* data.js の ITEMS：1点ごとに {id, g ジャンル, n 名前, by 作者や補足, lv むずかしさ1〜3, ar 横÷縦, r 本物の画像, f ニセモノ[{s 画像, d どこがちがうか, b 印の場所[左,上,幅,高さ]%, lv}], t ひと言, src 出典[文, リンク]} */
@@ -201,13 +201,16 @@ const load=s=>new Promise(r=>{const i=new Image();i.onload=i.onerror=()=>r(i);i.
 let R=null,flip=0,busy=false;
 /* 最近出ていないものを先に。本物とニセモノの数は、10問で4:6〜6:4のあいだで毎回変わる */
 function pool(g){return shuf(ITEMS.filter(i=>!g||i.g===g)).sort((a,b)=>(S.seen[a.id]||0)-(S.seen[b.id]||0))}
-function pickFake(it,cap){const c=it.f.filter(f=>!cap||(f.lv||it.lv)<=cap);const a=c.length?c:it.f;const k=S.seen['f:'+it.id];const b=a.length>1?a.filter(f=>f.s!==k):a;const f=b[rnd(b.length)];S.seen['f:'+it.id]=f.s;return f}
+/* 左右逆（f.m）のニセモノは、10問に1問まで。nm なら、左右逆いがいから選ぶ */
+const mirOnly=it=>it.f.every(f=>f.m);
+function pickFake(it,cap,nm){const e=nm&&!mirOnly(it)?it.f.filter(f=>!f.m):it.f,c=e.filter(f=>!cap||(f.lv||it.lv)<=cap);const a=c.length?c:e;const k=S.seen['f:'+it.id];const b=a.length>1?a.filter(f=>f.s!==k):a;const f=b[rnd(b.length)];S.seen['f:'+it.id]=f.s;return f}
 function begin(mode,g){
   R={mode,g,i:-1,q:[],log:[]};
   if(mode==='ten'){let p=pool(g),c=[];
     if(g)c=p.slice(0,10);else{const x=shuf(Object.keys(GEN))[0];for(const k in GEN)c.push(...p.filter(i=>i.g===k).slice(0,k===x?4:3))}
     shuf(c);
-    const nf=4+rnd(3),fk=shuf(c.map((_,i)=>i<nf));R.q=c.map((it,i)=>({it,fake:fk[i],f:pickFake(it)}));
+    let nf=4+rnd(3),m=0;R.q=c.map(it=>{const fake=nf>0&&!(m&&mirOnly(it)),f=pickFake(it,0,m);if(fake){nf--;if(f.m)m=1}return{it,fake,f}});for(const q of R.q)if(nf>0&&!q.fake){q.fake=true;nf--}
+    shuf(R.q);
     R.q.sort((a,b)=>lvOf(a)-lvOf(b));
   }
   document.body.classList.add('inplay');$('title').hidden=$('res').hidden=true;$('play').hidden=false;stopDemo();
@@ -215,7 +218,7 @@ function begin(mode,g){
 const lvOf=q=>q.fake?(q.f.lv||q.it.lv):q.it.lv;
 function draw1(){const last=R.q.slice(-1)[0],used=new Set(R.q.slice(-Math.floor(ITEMS.length*.6)).map(l=>l.it.id)),cap=R.log.length<4?1:R.log.length<9?2:3;
   let p=ITEMS.filter(i=>!used.has(i.id)&&i.lv<=cap);if(p.length<4)p=ITEMS.filter(i=>!used.has(i.id));
-  const o=p.filter(i=>!last||i.g!==last.it.g);if(o.length)p=o;const it=p[rnd(p.length)];return{it,fake:Math.random()<.5,f:pickFake(it,cap)}}
+  const o=p.filter(i=>!last||i.g!==last.it.g);if(o.length)p=o;const it=p[rnd(p.length)],nm=R.q.slice(-10).some(q=>q.fake&&q.f.m);return{it,fake:Math.random()<.5&&!(nm&&mirOnly(it)),f:pickFake(it,cap,nm)}}
 async function next(){if(busy)return;busy=true;clearInterval(flip);
   if(R.i+1>=R.q.length){if(R.mode==='ten'){busy=false;return result()}R.q.push(draw1())}
   R.i++;const q=R.q[R.i];if(R.mode==='sd'&&!R.q[R.i+1])R.q.push(draw1());
