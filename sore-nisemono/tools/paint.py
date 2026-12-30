@@ -39,16 +39,19 @@ def warp(im,*ps):
 def grain(im,m,s):return mix(im,im+rng.normal(0,s,im.shape[:2])[...,None],soft(m,1.5))
 def box(im,x0,y0,x1,y1,p=12):
     h,w=im.shape[:2];return[round(v,1)for v in((x0-p)/w*100,(y0-p)/h*100,(x1-x0+2*p)/w*100,(y1-y0+2*p)/h*100)]
+exec(open(os.path.join(HERE,'dye.py')).read())
 ITEMS=[]
 def add(id,n,by,lv,t,fakes,**o):
+    global rng
     if ONLY and id not in ONLY:return
+    rng=np.random.default_rng(7) # 1点だけ作り直しても、全部作り直しても、同じ絵になる
     p=os.path.join(SRC,id+'.png')
     if not os.path.exists(p):print('絵がない',id);return
     im=cv2.imread(p);h,w=im.shape[:2]
     def out(k,i):cv2.imwrite(os.path.join(OUT,f'{id}-{k}.webp'),i,[cv2.IMWRITE_WEBP_QUALITY,82]);return f'{id}-{k}.webp'
     it={**dict(id=id,g='art',n=n,by=by,lv=lv,ar=round(w/h,4),r=out(0,im),f=[],t=t),**o}
     for k,(d,l,fn)in enumerate(fakes(im) if callable(fakes) else fakes):
-        r=fn(im);i,b=r if isinstance(r,tuple)else(r,None);assert i.shape==im.shape;f=dict(s=out(k+1,i),d=d,lv=l)
+        CUR[0]=f'{id}-{k+1}';d=DYE.get(CUR[0],{}).get('d',d);r=fn(im);i,b=r if isinstance(r,tuple)else(r,None);assert i.shape==im.shape;f=dict(s=out(k+1,i),d=d,lv=l)
         if b:f['b']=b
         it['f'].append(f)
     ITEMS.append(it);print(id)
@@ -69,7 +72,7 @@ add('mona','モナ・リザ','レオナルド・ダ・ヴィンチ',1,'本物の
 def pearl(im):
     m=ell(im,641,650,33,38);cv2.fillPoly(m,[np.array([(560,730),(600,700),(640,686),(700,676),(700,760),(560,760)])],0);o=grain(cv2.inpaint(im,m,6,cv2.INPAINT_TELEA),m,2.5);return o,box(im,618,624,670,690)
 def turban(im):
-    m=hue(im,poly(im,[(300,190),(560,120),(720,230),(720,620),(560,480),(420,370),(330,360)]),92,125);m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((7,7)))
+    m=hue(im,poly(im,[(300,190),(560,120),(760,230),(800,330),(880,480),(880,800),(800,800),(740,600),(620,540),(420,370),(330,360)]),92,125);m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((7,7)))
     def f(h):h[...,0]=(h[...,0]+76)%180;h[...,1]*=.95;return h
     return recol(im,m,f),box(im,325,170,690,480,0)
 add('pearl','真珠の耳飾りの少女','ヨハネス・フェルメール',1,'耳飾りは、白い絵の具を2か所のせただけで描かれています。耳につなぐ金具は、見つかっていません。',[
@@ -124,5 +127,8 @@ def noboat(im):
 add('wave','神奈川沖浪裏','葛飾北斎',2,'大波の向こうに、小さく富士山。題名は「富嶽三十六景」の1枚で、主役は波ではなく富士山です。',[
  ('奥にあるはずの、富士山がありません。',2,nofuji),(MIR+'本当は、波が左から右へくずれます。',2,flip)],demo=1)
 for _f in('paint2.py','paint3.py','paint4.py'):exec(open(os.path.join(HERE,_f)).read())
-P=os.path.join(HERE,'paint.json');old={}if not ONLY or not os.path.exists(P)else{i['id']:i for i in json.load(open(P))}
-old.update({i['id']:i for i in ITEMS});json.dump(list(old.values()),open(P,'w'),ensure_ascii=False);print(len(old),'点')
+# いくつも同時に動かしてよい（鍵をかけて、順番に書きこむ）
+import fcntl
+with open(os.path.join(HERE,'.paint.lock'),'w')as _k:
+    fcntl.flock(_k,fcntl.LOCK_EX);P=os.path.join(HERE,'paint.json');old={}if not ONLY or not os.path.exists(P)else{i['id']:i for i in json.load(open(P))}
+    old.update({i['id']:i for i in ITEMS});json.dump(list(old.values()),open(P,'w'),ensure_ascii=False);print(len(old),'点')
