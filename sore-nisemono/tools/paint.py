@@ -127,7 +127,7 @@ def noboat(im):
     m=poly(im,[(880,470),(960,395),(1012,380),(1016,395),(985,440),(930,480),(890,500),(880,500)]);return fill(im,m,120,2),box(im,880,385,1014,500,4)
 add('wave','神奈川沖浪裏','葛飾北斎',2,'大波の向こうに、小さく富士山。題名は「富嶽三十六景」の1枚で、主役は波ではなく富士山です。',[
  ('奥にあるはずの、富士山がありません。',2,nofuji),(MIR+'本当は、波が左から右へくずれます。',2,flip)],demo=1)
-for _f in('paint2.py','paint3.py','paint4.py'):exec(open(os.path.join(HERE,_f)).read())
+for _f in('paint2.py','paint3.py','paint4.py','paint5.py'):exec(open(os.path.join(HERE,_f)).read())
 # いくつも同時に動かしてよい（鍵をかけて、順番に書きこむ）
 import fcntl
 with open(os.path.join(HERE,'.paint.lock'),'w')as _k:
