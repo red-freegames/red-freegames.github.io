@@ -1,0 +1,7 @@
+// og.jpg（1200×630）を作る：node 100nichigo/tests/og.js（書体をネットから読む）
+const{chromium}=require('playwright'),path=require('path'),fs=require('fs');(async()=>{const b=await chromium.launch(),p=await b.newPage();await p.route(/googlesyndication/,r=>r.abort());await p.goto('file://'+path.join(__dirname,'../index.html')+'#test');await p.evaluate(()=>Promise.all([document.fonts.load('900 40px "Zen Kaku Gothic New"','100日後に世界はこうなった株価を1本描くと、未来が決まる'),document.fonts.load('400 20px DotGothic16','きょう日目万円0126')]));await p.waitForTimeout(500);
+const d=await p.evaluate(()=>{const c=document.createElement('canvas');c.width=1200;c.height=630;const x=c.getContext('2d');planet(x,1200,630,{z:1,rot:22,v:.8,t:2.5,sky:'#ffa94d',props:ringOf('neko'),face:'laugh',joy:1.5,cx:.745,cy:.55,r:.27});
+ x.textAlign='left';x.textBaseline='alphabetic';const ln=(s,z,X,Y)=>{x.font=`900 ${z}px "Zen Kaku Gothic New"`;const w=x.measureText(s).width;x.fillStyle=INK;x.fillRect(X,Y,w+40,z*1.24);x.fillStyle='#fff';x.fillText(s,X+20,Y+z*.98)};ln('100日後に',88,48,56);ln('世界はこうなった',68,48,176);
+ x.save();x.translate(48,292);x.beginPath();x.rect(0,0,584,216);x.clip();chart(x,584,216,[...Array(101)].map((_,i)=>i<25?.5+i*.016:i<48?.9-(i-25)*.015:i<74?.555+(i-48)*.013:.893-(i-74)*.0165),{lw:8,fs:20,p:{l:26,r:20,t:14,b:32}});x.restore();
+ x.fillStyle=INK;x.font='900 33px "Zen Kaku Gothic New"';x.fillText('株価を1本描くと、世界の未来が決まる',48,568);return c.toDataURL('image/jpeg',.88)});
+fs.writeFileSync(path.join(__dirname,'../og.jpg'),Buffer.from(d.split(',')[1],'base64'));await b.close()})();

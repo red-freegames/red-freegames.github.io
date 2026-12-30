@@ -1,0 +1,21 @@
+// 遊びとおしの検査：node 100nichigo/tests/play.js（1分以内）
+const{chromium}=require('playwright'),path=require('path'),{make}=require('./judge.js');let ng=0;const ok=(c,m)=>{if(!c){ng++;console.log('NG',m)}};
+const URL='file://'+path.join(__dirname,'../index.html');
+(async()=>{const b=await chromium.launch();const open=async(w,h,touch)=>{const p=await b.newPage({viewport:{width:w,height:h},hasTouch:!!touch,isMobile:!!touch});p.on('pageerror',e=>{ng++;console.log('ERR',e.message)});await p.route(/googlesyndication/,r=>r.abort());await p.goto(URL+'#test');await p.waitForTimeout(400);return p};
+const box=async p=>{const r=await p.locator('#ch').boundingBox();return[i=>r.x+24+i/100*(r.width-46),u=>r.y+12+(1-u)*(r.height-34)]};
+await Promise.all([
+// 1. 描いて、早送りで結末まで。もう一度描くと、線は消えている
+(async()=>{const p=await open(375,667);await p.click('#go');ok(await p.isDisabled('#run'),'描く前は始められない');let[X,Y]=await box(p);
+ await p.waitForTimeout(100);await p.mouse.move(X(0),Y(.5));await p.mouse.down();await p.mouse.move(X(50),Y(.1),{steps:8});await p.mouse.up();ok(await p.isDisabled('#run'),'途中では始められない');
+ await p.mouse.move(X(52),Y(.12));await p.mouse.down();await p.mouse.move(X(103),Y(.54),{steps:8});await p.mouse.up();ok(await p.isEnabled('#run'),'100日目まで描けば始められる');
+ await p.click('#run');await p.click('#ff');await p.waitForFunction(()=>TT.mode==='res',null,{timeout:45000});ok(await p.textContent('#hl')===await p.evaluate(()=>END.peace.hd.join('')),'V字で世界平和');ok(await p.locator('#tl li').count()===8,'ニュースは8本');ok((await p.evaluate(()=>TT.shareText())).includes('V字回復'),'シェア文');
+ ok(await p.evaluate(()=>TT.DB.seen.peace.length===101&&JSON.parse(localStorage['100nichigo']).n===1),'記録が残る');await p.click('#ag');ok(await p.evaluate(()=>TT.mode==='draw'&&TT.V[50]===null),'描き直し');
+ await p.reload();await p.waitForTimeout(300);ok((await p.textContent('#dx')).includes('1 / 40'),'図鑑の数が残る');await p.click('#dx');await p.click('#dg button');ok(await p.evaluate(()=>TT.mode==='res'),'図鑑から号外');await p.click('#ag');ok(await p.isVisible('#dex'),'図鑑にもどる');await p.click('#dq');ok(await p.evaluate(()=>TT.mode==='title'),'題名にもどる')})(),
+// 2. 左右を逆に描く、キーボードだけ、とちゅうでHOME、飛ばす
+(async()=>{const p=await open(1000,700);await p.click('#go');const[X,Y]=await box(p);await p.waitForTimeout(100);await p.mouse.move(X(100),Y(.9));await p.mouse.down();await p.mouse.move(X(-3),Y(.5),{steps:9});await p.mouse.up();ok(await p.isEnabled('#run'),'右から左でも描ける');ok(await p.evaluate(()=>TT.V[0]===.5),'はじまりは6万円のまま');
+ await p.click('#clr');ok(await p.isDisabled('#run'),'消す');await p.focus('#ch');for(let i=0;i<50;i++)await p.keyboard.press('ArrowRight');for(let i=0;i<3;i++)await p.keyboard.press('ArrowUp');ok(await p.isEnabled('#run'),'キーボードで描ける');await p.click('#run');await p.waitForTimeout(300);await p.click('#home');ok(await p.evaluate(()=>TT.mode==='title'),'HOME');
+ await p.click('#go');await p.focus('#ch');for(let i=0;i<50;i++)await p.keyboard.press('ArrowRight');await p.click('#run');await p.click('#skip');await p.waitForTimeout(3300);await p.mouse.click(500,400);ok(await p.evaluate(()=>TT.mode==='res'&&!!TT.DB.seen.flat),'飛ばして無風');await p.click('#hm2');ok(await p.evaluate(()=>TT.mode==='title'),'結果からHOME')})(),
+// 3. 40種類の号外が、せまい画面でもはみ出さない。シェア画像も作れる
+...[[320,568],[390,844]].map(async([w,h])=>{const p=await open(w,h,1),ids=await p.evaluate(()=>IDS);for(const id of ids){const r=await p.evaluate(([id,v])=>{TT.result(id,v,TT.plan(v,id),true);const o=[];for(const e of document.querySelectorAll('#res *'))if(e.scrollWidth>e.clientWidth+1&&e.clientWidth&&getComputedStyle(e).display!=='inline')o.push(e.id||e.className||e.tagName);for(const d of hl.children){const g=document.createRange();g.selectNodeContents(d);const q=g.getBoundingClientRect();if(q.width>hl.offsetWidth-8)o.push('見出し')}return{o,sw:document.documentElement.scrollWidth>innerWidth,j:TT.judge(v),c:w=>0}},[id,make(id)]);ok(!r.o.length&&!r.sw,`${w} ${id} はみ出し ${r.o}`);ok(r.j===id,id+' 判定 '+r.j)}
+ ok(await p.evaluate(()=>IDS.every(id=>TT.card(id,Array(101).fill(.5)).toDataURL('image/jpeg',.5).length>20000)),'シェア画像');await p.evaluate(()=>{TT.show('title')});ok(await p.evaluate(()=>title.scrollWidth<=innerWidth),'題名の横はみ出し')})
+]);await b.close();console.log(ng?ng+'件NG':'すべてOK');process.exit(ng?1:0)})();
