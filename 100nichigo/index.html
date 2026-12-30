@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>100日後に世界はこうなった｜株価を1本描くと、世界の未来が決まるゲーム｜RED FREE GAMES</title>
-<meta name="description" content="株価のチャートを、指でひと筆描くだけ。描いたとおりに株価が動き、おにぎりが8万円になったり、世界がネコに治められたり。100日後の世界を号外でお届けする無料ブラウザゲーム。結末は全40種類。">
+<title>100日後に世界はこうなった｜株価を1本描く経済シミュレーション｜RED FREE GAMES</title>
+<meta name="description" content="日本の株価を、指でひと筆描く無料の経済シミュレーション。株高や暴落が、円、金利、米国株、上海株へどう広がるか。100日後の世界・日本・アメリカ・中国を号外で伝えます。全30種類の筋書きと、似た歴史つき。">
 <meta property="og:title" content="100日後に世界はこうなった">
-<meta property="og:description" content="株価を指でひと筆描くと、そのとおりに株価が動いて世界が変わる。100日後の世界は、あなたの線しだい。結末は全40種類。">
+<meta property="og:description" content="日本の株価を指で描くと、世界・日本・アメリカ・中国はどうなるか。円、金利、海外の株への広がりを追う経済シミュレーション。筋書きは全30種類。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://red-freegames.github.io/100nichigo/">
 <meta property="og:site_name" content="RED FREE GAMES">
@@ -22,8 +22,8 @@
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-:root{color-scheme:light;--ink:#2b2233;--led:#17131f;--red:#ff5a47;--grn:#35d39a;--dim:#6a6274;--line:#d9d5dc;--b:max(12px,env(safe-area-inset-bottom));--t:max(8px,env(safe-area-inset-top))}
-html,body{height:100%;overflow:hidden;background:#ffd66b}
+:root{color-scheme:light;--ink:#2b2233;--led:#17131f;--red:#ff5a47;--grn:#35d39a;--dim:#6a6274;--line:#d9d5dc;--min:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;--b:max(12px,env(safe-area-inset-bottom));--t:max(8px,env(safe-area-inset-top))}
+html,body{height:100%;overflow:hidden;background:#17131f}
 body{font:500 16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;color:var(--ink);word-break:auto-phrase;overflow-wrap:anywhere;touch-action:manipulation}
 button{font:inherit;color:inherit;cursor:pointer}
 [hidden]{display:none!important}
@@ -35,10 +35,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .btn.x{background:#0f0f0f;color:#fff}
 .btn:active{transform:translateY(2px)}.btn:disabled{opacity:.38;cursor:default;transform:none}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-/* 遊ぶ画面：上に地球、下に電光板 */
-#play{position:fixed;inset:0;display:flex;flex-direction:column}
+/* 遊ぶ画面：上に世界地図、下に株価 */
+#play{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--led)}#play .top,.top{box-shadow:inset 0 0 0 1px #6d6580}
 #sky{position:relative;flex:1}#pl{position:absolute;inset:0;width:100%;height:100%;display:block}
-#board{flex:none;background:var(--led);color:#fff;padding:10px 0 var(--b)}
+#board{flex:none;background:#211b2c;color:#fff;padding:10px 0 var(--b);border-top:1px solid #4a4259}
 #board>div{width:min(1000px,100%);margin:auto;padding:0 12px}
 .tick{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 12px;font-size:13px;font-weight:700;color:#c9c3d6}
 .tick b{font:400 30px/1.15 DotGothic16,monospace;color:var(--red);font-variant-numeric:tabular-nums}
@@ -50,22 +50,26 @@ button{font:inherit;color:inherit;cursor:pointer}
 #board .btn{background:none;box-shadow:inset 0 0 0 2px #6d6580;color:#fff}
 #board .btn.pri{min-height:54px;background:var(--red);box-shadow:none;color:#1d0f14;font-size:19px}
 #play.run .ctl{grid-template-columns:1fr 1fr}
-#ask{position:absolute;left:0;right:0;top:calc(var(--t) + 50px);text-align:center;padding:0 16px;pointer-events:none}
-#ask b{display:inline-block;padding:7px 16px;background:#fff;border-radius:10px;font-weight:900;font-size:clamp(18px,5.2vw,26px);line-height:1.35}
-#nw{position:absolute;left:50%;bottom:10px;width:min(560px,calc(100% - 20px));transform:translateX(-50%);padding:8px 14px 9px;background:#fff;border-radius:12px;box-shadow:0 3px 0 rgba(43,34,51,.3)}
-#nw.in{animation:pop .32s cubic-bezier(.2,1.5,.5,1)}
-#nw p{font-size:13px;font-weight:700;color:var(--dim);line-height:1.4}#nw p b{margin-right:8px;color:#d3283c}
+#ask{position:absolute;left:0;right:0;top:calc(var(--t) + 52px);text-align:center;padding:0 16px;pointer-events:none;color:#fff;font-weight:900;font-size:clamp(18px,5.2vw,26px);line-height:1.35}
+#low{position:absolute;left:50%;bottom:10px;width:min(640px,calc(100% - 20px));transform:translateX(-50%);display:grid;gap:8px}
+#ind{display:grid;grid-template-columns:repeat(4,1fr);color:#fff;text-align:center;background:#2d2639;border-radius:6px}
+#ind div{padding:5px 2px 6px}#ind div+div{border-left:1px solid #4a4259}#ind small{display:block;font-size:13px;line-height:1.3;color:#c9c3d6;font-weight:700}#ind b{display:block;font:400 17px/1.25 DotGothic16,monospace;white-space:nowrap}#ind .u{color:#ff7a68}#ind .d{color:var(--grn)}
+#nw{min-height:98px;padding:8px 14px 9px;background:#fff;border-radius:6px;border-left:8px solid var(--c,#2b2233)}
+#nw.in{animation:pop .3s ease-out}
+#nw p{font-size:13px;font-weight:700;color:var(--dim);line-height:1.45}#nw p b{color:var(--c)}#nw #nc{color:var(--ink);font-size:14px;margin-top:2px}
 #nw h2{font-weight:900;font-size:clamp(17px,4.7vw,22px);line-height:1.35}
-@keyframes pop{from{transform:translateX(-50%) translateY(30px) scale(.94);opacity:0}}
-#fin{position:absolute;left:0;right:0;top:calc(var(--t) + 54px);text-align:center;font-weight:900;font-size:clamp(34px,10vw,64px);line-height:1.1;color:#fff;-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;pointer-events:none;animation:up .5s}
-@keyframes up{from{transform:translateY(24px);opacity:0}}
+@keyframes pop{from{transform:translateY(16px);opacity:0}}
+#fin{position:absolute;inset:calc(var(--t) + 56px) 0 auto;text-align:center;font:800 clamp(38px,11vw,66px)/1.15 var(--min);color:#fff;pointer-events:none;animation:pop .5s}
+#f4{position:absolute;left:50%;bottom:max(24px,7dvh);width:min(620px,calc(100% - 28px));transform:translateX(-50%);display:grid;gap:8px;list-style:none;border:0;margin:0;pointer-events:none}
+#f4 li{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:12px;padding:9px 12px;background:#fff;border:0;border-radius:6px;font-weight:900;font-size:clamp(16px,4.5vw,20px);line-height:1.35;opacity:0}#f4 li.on{opacity:1;animation:pop .35s}
+#f4 b{padding:2px 0;background:var(--c);color:#fff;text-align:center;font-size:15px;border-radius:4px}
 /* 題名 */
 #title{position:fixed;inset:0;overflow-y:auto;background:#fff;z-index:5}
 #fv{min-height:100%;display:flex;flex-direction:column}
 #art{position:relative;flex:1 0 auto;min-height:max(300px,100dvh - 392px)}
 #tc{position:absolute;inset:0;width:100%;height:100%;display:block}
-h1{position:absolute;left:0;right:0;top:calc(var(--t) + 4px);text-align:center;font-weight:900;font-size:clamp(27px,min(8.2vw,6.6dvh),62px);line-height:1.16;letter-spacing:-.01em}
-h1 span{display:table;margin:0 auto 4px;padding:.04em .28em .08em;background:var(--ink);color:#fff}
+h1{position:absolute;left:0;right:0;top:calc(var(--t) + 6px);text-align:center;font:800 clamp(36px,min(11.4vw,8.4dvh),84px)/1.2 var(--min);letter-spacing:-.02em}
+h1 span{display:block}
 #demo{flex:none;background:var(--led);color:#fff}
 #demo>div{width:min(620px,100%);margin:auto;padding:8px 16px 9px;display:grid;grid-template-columns:42% 1fr;gap:14px;align-items:center}
 #dc{width:100%;height:66px;display:block}#dt{font:400 clamp(15px,4.3vw,20px)/1.4 DotGothic16,monospace;color:#ffd66b;min-height:2.8em;display:flex;flex-direction:column;justify-content:center}
@@ -73,28 +77,39 @@ h1 span{display:table;margin:0 auto 4px;padding:.04em .28em .08em;background:var
 .lead{font-weight:900;font-size:17px;line-height:1.5;text-align:center}
 .foot{font-size:13px;line-height:1.55;color:var(--dim);text-align:center}
 /* 号外 */
-#res{position:fixed;inset:0;overflow-y:auto;z-index:5;padding:calc(var(--t) + 50px) 10px 0}
-#np{position:relative;width:min(640px,100%);margin:0 auto;background:#fff;box-shadow:0 6px 0 rgba(43,34,51,.28)}
-#np.spin{animation:spin .75s cubic-bezier(.2,.8,.3,1)}
-@keyframes spin{from{transform:rotate(-540deg) scale(.05)}}
-.mast{display:flex;align-items:flex-end;gap:10px;padding:10px 14px 7px;border-bottom:3px double var(--ink);font:600 13px/1.4 "Shippori Mincho",serif}
-.mast b{font-weight:800;font-size:27px;line-height:1.1;letter-spacing:.06em}.mast em{font-style:normal;font-weight:800;background:#d3283c;color:#fff;padding:1px 8px;font-size:16px}.mast span{margin-left:auto;text-align:right}
-.hl{background:var(--ink);color:#fff;padding:9px 12px 11px;text-align:center;font-weight:900;font-size:clamp(20px,7.3vw,49px);line-height:1.22;letter-spacing:-.01em;white-space:nowrap}
-#ph{display:block;width:calc(100% - 20px);margin:10px 10px 0;height:clamp(270px,78vw,420px)}
-.art{padding:14px 16px 18px}
-.ld{word-break:normal;text-align:justify;font:600 16px/1.85 "Shippori Mincho","Hiragino Mincho ProN",serif}
-.st{display:grid;grid-template-columns:repeat(3,1fr);margin:14px 0;border-block:2px solid var(--ink)}
-.st div{padding:8px 6px 9px;text-align:center}.st div+div{border-left:1px solid var(--line)}
-.st small{display:block;font-size:13px;line-height:1.35;color:var(--dim);font-weight:700}.st b{display:block;margin-top:2px;font-weight:900;font-size:clamp(15px,4.5vw,21px);line-height:1.3}
-.vo{font-weight:700;font-size:16px;line-height:1.6}.vo small{display:block;font-size:13px;color:var(--dim)}
-.art h3{margin:20px 0 6px;font-weight:900;font-size:19px;line-height:1.4}
+#res{position:fixed;inset:0;overflow-y:auto;z-index:5;padding:calc(var(--t) + 50px) 10px 0;background:#4a4259}
+#np{position:relative;width:min(680px,100%);margin:0 auto;background:#fff}
+#np.spin{animation:rise .55s cubic-bezier(.2,.8,.3,1)}
+@keyframes rise{from{transform:translateY(90vh)}}
+.mast{display:flex;align-items:flex-end;gap:10px;padding:10px 14px 7px;border-bottom:3px double var(--ink);font:600 13px/1.4 var(--min)}
+.mast>*{white-space:nowrap}.mast b{font-weight:800;font-size:clamp(20px,6.6vw,25px);line-height:1.1;letter-spacing:.02em}.mast em{font-style:normal;font-weight:800;background:#c8202f;color:#fff;padding:1px 8px;font-size:16px}.mast span{margin-left:auto;text-align:right}
+.hl{background:var(--ink);color:#fff;padding:9px 12px 11px;text-align:center;font-weight:900;font-size:clamp(20px,7.3vw,51px);line-height:1.22;letter-spacing:-.01em;white-space:nowrap}
+#s4{display:grid;gap:0;padding:4px 14px 0}
+#s4 button{display:grid;grid-template-columns:136px 1fr;gap:10px;align-items:center;min-height:46px;padding:5px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font-weight:900;font-size:16px;line-height:1.35}
+#s4 span,#f4 span{text-wrap:balance}
+#s4 b{padding:3px 4px;background:var(--c);color:#fff;font-size:14px;text-align:center;border-radius:3px;white-space:nowrap}
+#ph{display:block;width:100%;height:clamp(196px,54vw,300px);margin-top:12px;background:var(--led)}
+.art{padding:14px 16px 20px}
+.ld,.bd{word-break:normal;text-align:justify;font:600 16px/1.85 var(--min)}
+.art h3{margin:22px 0 6px;font-weight:900;font-size:19px;line-height:1.4}
 #rc{display:block;width:100%;height:170px;background:var(--led)}
 .why{margin-top:8px;font-weight:700}
 .why small{display:block;font-weight:500;font-size:14px;color:var(--dim)}
+.rg{margin-top:30px;border-top:6px solid var(--c);scroll-margin-top:0}
+.rg>b{display:inline-block;padding:3px 12px 5px;background:var(--c);color:#fff;font-weight:900;font-size:17px}
+.rg h3{margin:8px 0 10px;font-size:clamp(21px,6.2vw,28px);line-height:1.3}
+.rg canvas{display:block;width:100%;height:clamp(104px,30vw,150px)}
+.rg .bd{margin-top:10px}
+table{width:100%;margin-top:12px;border-collapse:collapse;border-top:2px solid var(--ink);font-size:15px;line-height:1.35;font-variant-numeric:tabular-nums}
+th,td{padding:7px 0;border-bottom:1px solid var(--line);text-align:right;font-weight:700;vertical-align:baseline}
+th:first-child{text-align:left;padding-right:6px}thead th{font-size:13px;color:var(--dim);padding:4px 0}td{padding-left:8px;white-space:nowrap}td:nth-child(2){color:var(--dim);font-weight:500}td i{display:block;font-style:normal;font-size:13px}.u{color:#c8202f}.d{color:#08794c}
+.life{margin-top:14px;padding:10px 12px 4px;background:#f1eff3}.life h4{font-weight:900;font-size:16px}.life table{margin-top:4px;border-top-width:1px}.life p{padding:7px 0 6px;font-size:13px;line-height:1.5;color:var(--dim)}
+.hs{margin-top:30px;padding:12px 16px 14px;border:2px solid var(--ink)}.hs small{font-weight:900;font-size:14px;color:var(--dim)}.hs h3{margin:0 0 4px}
+.nt{margin-top:22px;font-size:13px;line-height:1.6;color:var(--dim)}
 ol{list-style:none;margin-top:10px;border-top:1px solid var(--line)}
-li{display:grid;grid-template-columns:58px 1fr;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px;font-weight:700;line-height:1.45}
-li b{color:#d3283c;font-variant-numeric:tabular-nums}li small{display:block;font-weight:500;font-size:13px;color:var(--dim)}
-#nxh{width:min(640px,100%);margin:16px auto 20px;padding:12px 16px;background:var(--ink);color:#fff;border-radius:12px;font-size:14px}
+#tl li{display:grid;grid-template-columns:58px 1fr;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px;font-weight:700;line-height:1.45}
+#tl b{color:#c8202f;font-variant-numeric:tabular-nums}#tl small{display:block;font-weight:500;font-size:13px;color:var(--dim)}
+#nxh{width:min(680px,100%);margin:16px auto 20px;padding:12px 16px;background:var(--ink);color:#fff;border-radius:12px;font-size:14px}
 #nxh b{display:block;font-weight:900;font-size:18px;line-height:1.45}
 .bar{position:sticky;bottom:0;margin:0 -10px;padding:8px 10px var(--b);background:var(--ink)}
 .bar>div{width:min(640px,100%);margin:auto}.bar .btn{min-height:52px;font-weight:900;font-size:16px;box-shadow:none}.tri{display:grid;grid-template-columns:68px 1.35fr 1fr;gap:8px}.tri .btn{padding:6px 4px}.bar #hm2{background:none;color:#fff;font-size:14px}.bar .x{background:#0f0f0f;box-shadow:inset 0 0 0 2px #8d859b}
@@ -104,15 +119,16 @@ li b{color:#d3283c;font-variant-numeric:tabular-nums}li small{display:block;font
 #dex header b{margin-left:auto;font:400 22px DotGothic16,monospace;color:#ffd66b}#dex header button{height:44px;padding:0 14px;border:0;border-radius:22px;background:#fff;color:var(--ink);font-size:14px;font-weight:700}
 #dg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(158px,46%),1fr));gap:10px;width:min(1000px,100%);margin:auto;padding:14px 14px 40px}
 #dg>*{border:0;padding:0;text-align:left;background:none;font-weight:700;font-size:15px;line-height:1.4;border-radius:12px;overflow:hidden}
-#dg canvas{display:block;width:100%;aspect-ratio:4/3;border-radius:12px}#dg button span{display:block;padding:5px 2px}
-#dg .no{display:flex;flex-direction:column;justify-content:center;aspect-ratio:4/3;padding:12px;background:#ece9ef;font-size:14px}#dg .no small{font-size:13px;color:var(--dim)}
+#dg canvas{display:block;width:100%;aspect-ratio:16/10;border-radius:6px}#dg button span{display:block;padding:5px 2px}
+#dg .no{display:flex;flex-direction:column;justify-content:center;aspect-ratio:16/10;padding:12px;background:#ece9ef;font-size:14px;border-radius:6px}#dg .no small{font-size:13px;color:var(--dim)}
 #sh{position:fixed;inset:0;z-index:9;overflow-y:auto;display:grid;place-items:center;padding:16px;background:rgba(43,34,51,.8)}
 #sh>div{width:min(560px,100%);padding:16px;background:#fff;border-radius:14px;display:grid;gap:9px}#sh img{width:100%;display:block}#sh p{font-size:14px}
 #toast{position:fixed;left:50%;bottom:calc(var(--b) + 74px);z-index:10;width:min(480px,calc(100% - 24px));transform:translateX(-50%);padding:11px 16px;border-radius:12px;background:#fff;box-shadow:0 0 0 2px var(--ink);font-weight:700;font-size:14px}
 .ad{background:#fff;padding:64px 12px 48px}.ad>div{width:100%;max-width:960px;margin:0 auto}
 .adph{display:grid;place-items:center;min-height:250px;border:2px dashed currentColor;border-radius:8px;font-size:14px;font-weight:700}
-@media(min-width:900px){h1{left:7vw;right:auto;top:50%;transform:translateY(-50%);font-size:clamp(40px,min(5.4vw,11dvh),76px)}h1 span{margin:0 0 8px}}
-@media(min-width:760px){.ld{font-size:17px}.mast b{font-size:34px}}
+@media(min-width:900px){#low{left:auto;right:3vw;bottom:auto;top:54%;width:37vw;transform:translateY(-50%)}h1{left:5vw;right:auto;text-align:left;top:50%;transform:translateY(-50%);font-size:clamp(40px,min(4.9vw,11dvh),82px)}}
+@media(min-width:760px){.ld{font-size:17px}.mast b{font-size:32px}}
+@media(max-width:359px){#s4 button{grid-template-columns:122px 1fr;gap:8px;font-size:15px}#s4 b{font-size:13px;padding:3px 0}#s4{padding:4px 10px 0}}
 @media(max-height:560px){#ask{top:var(--t)}#ch{height:38dvh}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -135,12 +151,12 @@ li b{color:#d3283c;font-variant-numeric:tabular-nums}li small{display:block;font
 <button class="top" id="mute" type="button">音 ON</button>
 <main id="play">
   <div id="sky"><canvas id="pl" aria-hidden="true"></canvas>
-    <div id="ask"><b id="askb"></b></div>
-    <div id="nw" aria-live="polite" hidden><p><b id="nd"></b><span id="nc"></span></p><h2 id="nh"></h2></div>
-    <div id="fin" hidden>100日後</div>
+    <div id="ask"></div>
+    <div id="low" hidden><div id="ind"></div><div id="nw" aria-live="polite"><p><b id="nd"></b></p><h2 id="nh"></h2><p id="nc"></p></div></div>
+    <div id="fin" hidden>100日後</div><ol id="f4" hidden></ol>
   </div>
   <div id="board"><div>
-    <div class="tick"><span>ニッポン平均株価</span><b id="pr">60,000</b><i id="pd"></i><span id="dd"></span></div>
+    <div class="tick"><span>ニッポン平均</span><b id="pr">60,000</b><i id="pd"></i><span id="dd"></span></div>
     <canvas id="ch" tabindex="0" role="application" aria-label="株価を描くグラフ。左右の矢印キーで日を進め、上下で株価を変えます"></canvas>
     <div class="ctl" id="cd"><button class="btn" id="clr" type="button">消す</button><button class="btn pri" id="run" type="button" disabled>100日目まで描こう</button></div>
     <div class="ctl" id="cr" hidden><button class="btn" id="ff" type="button" aria-pressed="false">3倍速</button><button class="btn" id="skip" type="button">100日後へ飛ぶ</button></div>
@@ -150,11 +166,11 @@ li b{color:#d3283c;font-variant-numeric:tabular-nums}li small{display:block;font
   <div id="art"><canvas id="tc" aria-hidden="true"></canvas><h1><span>100日後に</span><span>世界はこうなった</span></h1></div>
   <div id="demo"><div><canvas id="dc" aria-hidden="true"></canvas><div id="dt"></div></div></div>
   <div class="in">
-    <p class="lead">株価を、指でひと筆描いてください。<br>そのとおりに動いて、世界が変わります。</p>
+    <p class="lead">日本の株価を、100日分ひと筆で描く。<br>世界・日本・アメリカ・中国はどうなる？</p>
     <button class="btn pri" id="go" type="button">株価を描く</button>
-    <div class="two"><button class="btn" id="dx" type="button">結末図鑑 0 / 40</button><a class="btn" href="https://red-freegames.github.io/">他のゲームを見る</a></div>
+    <div class="two"><button class="btn" id="dx" type="button">筋書き図鑑 0 / 30</button><a class="btn" href="https://red-freegames.github.io/">他のゲームを見る</a></div>
     <a class="btn" id="fx" href="https://x.com/red_freegames" target="_blank" rel="noopener">新作をXで受け取る</a>
-    <p class="foot">実況・配信・動画投稿・収益化OK<br>株価・人物・出来事はすべて架空です。投資の参考にはなりません。</p>
+    <p class="foot">実況・配信・動画投稿・収益化OK<br>架空の株価を使った、単純な計算です。予測ではないので、投資の参考にはなりません。</p>
   </div></div>
 <!--AD--><div class="ad"><div><ins id="rfg-ad-ins" class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-9601375144116186" data-ad-slot="9046688608"></ins></div></div>
 <script>
@@ -164,21 +180,26 @@ if(location.hash==='#ad')document.getElementById('rfg-ad-ins').outerHTML='<div c
 </section>
 <section id="res" hidden>
   <article id="np">
-    <div class="mast"><b>世界新聞</b><em>号外</em><span id="mn"></span></div>
+    <div class="mast"><b>世界経済新報</b><em>号外</em><span id="mn"></span></div>
     <h2 class="hl" id="hl"></h2>
-    <canvas id="ph" role="img" aria-label="100日後の地球"></canvas>
+    <div id="s4"></div>
+    <canvas id="ph" role="img" aria-label="100日後の世界地図。国ごとの株価の変化"></canvas>
     <div class="art">
-      <p class="ld" id="ld"></p><div class="st" id="st"></div><p class="vo" id="vo"></p>
+      <p class="ld" id="ld"></p>
       <h3>あなたが描いた100日</h3><canvas id="rc" role="img" aria-label="あなたが描いた株価"></canvas>
-      <p class="why" id="why"></p><ol id="tl"></ol>
+      <p class="why" id="why"></p>
+      <div id="sec"></div>
+      <div class="hs" id="hs"></div>
+      <h3 id="tlh">100日のできごと</h3><ol id="tl"></ol>
+      <p class="nt"><b>数字の出し方</b><br>はじまりの数字は、2026年末ごろの実際の水準を参考にしています。その後の動きは、株価と為替、金利、海外の株の過去の関係を単純な式にした目安で、予測ではありません。「似た歴史」の数字は、実際の記録です。投資の判断には使わないでください。</p>
     </div>
   </article>
   <div id="nxh"></div>
   <div class="bar"><div class="tri"><button class="btn" id="hm2" type="button">HOME</button><button class="btn x" id="sx" type="button">𝕏 画像つきで投稿</button><button class="btn" id="ag" type="button">もう一度描く</button></div></div>
 </section>
-<section id="dex" hidden><header>結末図鑑<b id="dn"></b><button id="dq" type="button">とじる</button></header><div id="dg"></div></section>
+<section id="dex" hidden><header>筋書き図鑑<b id="dn"></b><button id="dq" type="button">とじる</button></header><div id="dg"></div></section>
 <section id="sh" hidden><div role="dialog" aria-label="画像つきで投稿"><img id="si" alt="結果の画像"><p id="sp"></p><a class="btn x" id="sl" target="_blank" rel="noopener">𝕏 の投稿画面を開く</a><button class="btn" id="sq" type="button">とじる</button></div></section>
-<script src="story.js?v=1"></script><script src="judge.js?v=1"></script><script src="planet.js?v=1"></script>
+<script src="map.js?v=1"></script><script src="story.js?v=1"></script><script src="judge.js?v=1"></script><script src="econ.js?v=1"></script><script src="atlas.js?v=1"></script>
 <script>
 'use strict';
 const $=i=>document.getElementById(i),SITE='https://red-freegames.github.io/100nichigo/',TAG='#100日後に世界はこうなった',KEY='100nichigo';
@@ -193,7 +214,7 @@ let AC=null,MG;
 const wake=()=>{if(DB.mute)return;try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=.5;const c=AC.createDynamicsCompressor();MG.connect(c);c.connect(AC.destination)}if(AC.state!=='running')AC.resume()}catch(e){}};
 function tone(f,d=.2,v=.2,ty='triangle',at=0,to){if(!AC||DB.mute||AC.state!=='running')return;const t=AC.currentTime+at,o=AC.createOscillator(),a=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(v,t+.008);a.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(a);a.connect(MG);o.start(t);o.stop(t+d+.03)}
 const PEN=[0,2,4,7,9],note=x=>{const k=Math.round(clamp(x)*19);return 131*Math.pow(2,(k/5|0)+PEN[k%5]/12)};
-const sfx={ui:()=>tone(520,.09,.15),draw:x=>tone(note(x),.12,.1),step:(x,d)=>{tone(note(x),.34,.2);if(d%8===0)tone(note(x*.4)/2,.5,.22,'sine');if(d%4===2)tone(5200,.03,.025,'square')},news:()=>{tone(784,.14,.16);tone(1047,.26,.16,'triangle',.11)},pop:i=>tone(330*Math.pow(2,PEN[i%5]/12+(i/5|0)),.2,.2,'triangle',0,440*Math.pow(2,PEN[i%5]/12+(i/5|0))),end:()=>{[262,330,392,523,659].forEach((f,i)=>tone(f,1.1,.15,'triangle',i*.05));tone(65,.9,.4,'sine')},whoosh:()=>tone(220,.7,.16,'sine',0,880)};
+const sfx={ui:()=>tone(520,.09,.15),draw:x=>tone(note(x),.12,.1),step:(x,d)=>{tone(note(x),.34,.2);if(d%8===0)tone(note(x*.4)/2,.5,.22,'sine');if(d%4===2)tone(5200,.03,.025,'square')},news:()=>{tone(784,.14,.16);tone(1047,.26,.16,'triangle',.11)},line:i=>tone(262*Math.pow(2,PEN[i]/12),.5,.2,'triangle'),end:()=>{[262,330,392,523,659].forEach((f,i)=>tone(f,1.1,.15,'triangle',i*.05));tone(65,.9,.4,'sine')},whoosh:()=>tone(220,.7,.16,'sine',0,880)};
 
 /* ==== キャンバス ==== */
 function fit(c){const cw=c.offsetWidth,ch=c.offsetHeight,d=Math.min(devicePixelRatio||1,2),w=Math.round(cw*d),h=Math.round(ch*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return[x,cw,ch]}
@@ -210,17 +231,17 @@ function chart(x,W,H,v,o={}){const p=o.p||PAD,w=W-p.l-p.r,h=H-p.t-p.b,X=i=>p.l+i
   return{X,Y,p,w,h}}
 
 /* ==== 進み方 ====
- mode：title → draw（線を描く）→ run（100日）→ fin（地球が変わる）→ res（号外） */
-let mode='title',V,LV=.5,G=null,geo,T0=performance.now(),lastC=null,rot=0,skyc='#ffd66b';
+ mode：title → draw（線を描く）→ run（100日）→ fin（4つの国・地域の結論）→ res（号外） */
+let mode='title',V,LV=.5,G=null,geo,T0=performance.now(),lastC=null,rings=[];
 const DAYSEC=.27,ND=[5,17,29,41,53,65,77,89];
 const blank=()=>{V=Array(101).fill(null);V[0]=.5;lastC=null};blank();
 const full=()=>V[100]!=null;
 /* 抜けている所は、両どなりをまっすぐ結ぶ */
 function filled(){const v=[...V];let a=0;for(let i=1;i<=100;i++)if(v[i]!=null){for(let k=a+1;k<i;k++)v[k]=lerp(v[a],v[i],(k-a)/(i-a));a=i}return v}
 function tick(x,day){const n=yen(x),d=n-60000;$('pr').textContent=fmt(n);$('pd').textContent=(d>0?'▲':d<0?'▼':'±')+fmt(Math.abs(d));$('pr').className=$('pd').className=d<0?'g':'';$('dd').textContent=day}
-function show(m){mode=m;$('title').hidden=m!=='title';$('res').hidden=m!=='res';$('home').hidden=m==='title'||m==='res';$('mute').hidden=false;$('board').hidden=m==='fin'||m==='res';$('play').classList.toggle('run',m==='run');$('cd').hidden=m!=='draw';$('cr').hidden=m!=='run';$('ask').hidden=m!=='draw';$('nw').hidden=true;$('fin').hidden=m!=='fin'}
-function toDraw(){G=null;blank();rot=0;show('draw');upd();tick(.5,'きょう');track('hyaku_draw')}
-function upd(){const f=full();$('run').disabled=!f;$('run').textContent=f?'この100日をはじめる':'100日目まで描こう';$('askb').textContent=f?'なぞると、描き直せます':V.some((x,i)=>i&&x!=null)?'右はしの100日目まで':'光る点から、100日分の株価を描く'}
+function show(m){mode=m;$('title').hidden=m!=='title';$('res').hidden=m!=='res';$('home').hidden=m==='title'||m==='res';$('mute').hidden=false;$('board').hidden=m==='fin'||m==='res';$('play').classList.toggle('run',m==='run');$('cd').hidden=m!=='draw';$('cr').hidden=m!=='run';$('ask').hidden=m!=='draw';$('low').hidden=m!=='run';$('fin').hidden=$('f4').hidden=m!=='fin'}
+function toDraw(){G=null;blank();rings=[];show('draw');upd();tick(.5,'きょう');track('hyaku_draw')}
+function upd(){const f=full();$('run').disabled=!f;$('run').textContent=f?'この100日をはじめる':'100日目まで描こう';$('ask').textContent=f?'なぞると、描き直せます':V.some((x,i)=>i&&x!=null)?'右はしの100日目まで':'光る点から、100日分の株価を描く'}
 
 /* 線を描く。左右どちらに動かしても、通った所が書きかわる */
 let pen=null;
@@ -234,67 +255,86 @@ $('ch').addEventListener('pointermove',e=>{if(!pen||e.pointerId!==pen.id)return;
 const lift=e=>{if(pen&&e.pointerId===pen.id){pen=null;upd()}};$('ch').addEventListener('pointerup',lift);$('ch').addEventListener('pointercancel',lift);
 $('ch').addEventListener('keydown',e=>{if(mode!=='draw')return;const k=e.key;let c=lastC||0;if(!/^Arrow/.test(k))return;e.preventDefault();wake();const cur=V[c]??.5;if(k==='ArrowRight'){for(let i=1;i<=2&&c<100;i++){c++;V[c]=cur}}else if(k==='ArrowLeft')c=Math.max(0,c-2);else if(c)V[c]=clamp(cur+(k==='ArrowUp'?.04:-.04));lastC=c;sfx.draw(V[c]??cur);tick(V[c]??cur,c?c+'日目':'きょう');upd()});
 
-/* 途中のニュースを選ぶ。最近見たものは避ける */
-function plan(v,id){const used=new Set,out=ND.map((d,i)=>{let n;if(i>=6)n=END[id].news[i-6];else{const pool=NEWS[mood(v,d)][d<36?'a':'b'];let a=pool.filter(x=>!used.has(x[0])&&!DB.nw.includes(x[0]));if(!a.length)a=pool.filter(x=>!used.has(x[0]));if(!a.length)a=pool;n=pick(a);DB.nw.push(n[0])}used.add(n[0]);return{d,h:n[0],c:n[1],loc:n[2],p:n[3]}});DB.nw=DB.nw.slice(-30);return out}
-function start(v,id=judge(v)){wake();G={v,id,day:0,sp:1,ni:-1,news:plan(v,id),props:[],cnt:{},f:0};LV=.5;rot=0;$('ff').setAttribute('aria-pressed',false);$('ff').textContent='3倍速';show('run');track('hyaku_start')}
-function newsAt(i){const n=G.news[i],k=G.cnt[n.loc]=(G.cnt[n.loc]||0)+1,a=n.loc*45+[13.5,-13.5,22.5,-22.5][(k-1)%4];G.props=G.props.filter(p=>p.a!==a);G.props.push({a,p:n.p,s:0});G.rt=n.loc*45+(a-n.loc*45)*.45;
-  $('nw').hidden=false;$('nd').textContent=n.d+'日目 '+LOC[n.loc];$('nc').textContent=n.c;$('nh').textContent=n.h;$('nw').classList.remove('in');void $('nw').offsetWidth;$('nw').classList.add('in');sfx.news()}
-function toFin(){if(mode!=='run')return;G.day=100;G.f=0;G.r0=rot;show('fin');sfx.whoosh()}
+/* 途中のニュースを選ぶ。国の順番は決まっていて、中身はその日の株価の動きから。最近見たものは避ける */
+const NR='JUCWJUCW';
+function plan(v,id){const used=new Set,out=ND.map((d,i)=>{const r=NR[i],pool=NEWS[mood(v,d)][r];let a=pool.filter(x=>!used.has(x[0])&&!DB.nw.includes(x[0]));if(!a.length)a=pool.filter(x=>!used.has(x[0]));if(!a.length)a=pool;const n=pick(a);used.add(n[0]);DB.nw.push(n[0]);return{d,r,h:n[0],c:n[1]}});DB.nw=DB.nw.slice(-24);return out}
+const vals=(e,v,i)=>({J:pct(.5,v[i]),U:pct(e.us[0],e.us[i]),C:pct(e.sh[0],e.sh[i]),W:pct(e.ws[0],e.ws[i])});
+const INDK=[['yen','1ドル'],['jgb','日本の金利'],['oil','原油'],['vix','恐怖指数']];
+function inds(i){const e=G.e;$('ind').innerHTML=INDK.map(([k,n])=>{const a=e[k][0],b=e[k][i],t=k==='jgb'?.05:a*.01;return`<div><small>${n}</small><b class="${b>a+t?'u':b<a-t?'d':''}">${fmtE(k,b)}</b></div>`}).join('')}
+function start(v,id=judge(v)){wake();G={v,id,e:econ(v),day:0,sp:1,news:plan(v,id),arcs:[],f:0,ln:0};rings=[];$('ff').setAttribute('aria-pressed',false);$('ff').textContent='3倍速';show('run');inds(0);$('nw').style.setProperty('--c',RCOL.J);$('nd').textContent='きょう';$('nh').textContent='東京市場、取引はじまる';$('nc').textContent='描いたとおりに株価が動き、影響が世界へ広がります';track('hyaku_start')}
+function newsAt(i){const n=G.news[i];G.arcs.push({k:n.r,t:0});G.arcs=G.arcs.slice(-3);if(n.r==='J')rings.push({r:0});
+  $('nw').style.setProperty('--c',RCOL[n.r]);$('nd').textContent=n.d+'日目 '+RN[n.r];$('nc').textContent=n.c;$('nh').textContent=n.h;$('nw').classList.remove('in');void $('nw').offsetWidth;$('nw').classList.add('in');sfx.news()}
+function toFin(){if(mode!=='run')return;G.day=100;G.f=0;G.arcs=[];rings=[{r:0}];$('f4').innerHTML=[...'WJUC'].map(r=>`<li style="--c:${RCOL[r]}"><b>${RN[r]}</b><span>${END[G.id][r][0]}</span></li>`).join('');show('fin');sfx.whoosh()}
 function toRes(){if(mode!=='fin')return;DB.n++;const nw=!DB.seen[G.id];DB.seen[G.id]=G.v.map(x=>+x.toFixed(3));save();sfx.end();track('hyaku_end',{id:G.id,isnew:nw?1:0});result(G.id,G.v,G.news,nw)}
 
+/* 号外の表。率で比べるものと、幅で比べるものがある */
+const row=(n,a,b,df)=>`<tr><th scope="row">${n}</th><td>${a}</td><td>${b}<i class="${df[0]>0?'u':df[0]<0?'d':''}">${df[1]}</i></td></tr>`;
+const ar=(d,s)=>[d,d>0?'▲'+s:d<0?'▼'+s:'変わらず'];
+const chg=(k,a,b)=>{const m=KEY_[k],d=b-a;if(/jgb|boj|ust/.test(k)){const q=+Math.abs(d).toFixed(2);return ar(q?d:0,q.toFixed(2)+'ポイント')}if(k==='vix'){const q=+Math.abs(d).toFixed(1);return ar(q?d:0,q.toFixed(1))}const p=Math.abs(b/a-1)*100;return ar(p<.05?0:d,p.toFixed(1)+'%')};
+const tbl=r=>`<table><thead><tr><th scope="col">${r==='W'?'市場の数字':RN[r]+'の数字'}</th><th scope="col">はじめ</th><th scope="col">100日後</th></tr></thead><tbody>`;
+/* 毎月の返済（元利均等） */
+const loan=(r,P=3e7,n=420)=>{const m=r/1200;return Math.round(P*m/(1-Math.pow(1+m,-n))/100)*100};
+function life(e,v){const y0=e.yen[0]*1000,y1=e.yen[100]*1000,b=Math.max(.3,1.5+e.boj[100]-e.boj[0]),L0=loan(1.5),L1=loan(b),s=Math.round(v[100]/.5*100),man=n=>fmt(Math.round(n/100)*100)+'円';
+  return`<div class="life"><h4>くらしの数字</h4><table><thead><tr><th scope="col">たとえば</th><th scope="col">はじめ</th><th scope="col">100日後</th></tr></thead><tbody>${row('1,000ドルの海外旅行',man(y0),man(y1),ar(Math.abs(y1-y0)<50?0:y1-y0,man(Math.abs(y1-y0))))}${row('住宅ローンの毎月の返済',man(L0),man(L1),ar(L1-L0,man(Math.abs(L1-L0))))}${row('日本株の投信100万円分','100万円',fmt(s)+'万円',ar(s-100,fmt(Math.abs(s-100))+'万円'))}</tbody></table><p>住宅ローンは、変動型で3,000万円を35年で返す場合。はじめの金利を1.5%とし、日銀の政策金利と同じ幅だけ動くとしました。実際の返済額には、あとから反映されます。</p></div>`}
+function drawRes(){const v=RES.v;let[x,W,H]=fit($('rc'));chart(x,W,H,v,{mk:RES.news?ND:[]});document.querySelectorAll('#sec canvas').forEach(c=>{const[x,W,H]=fit(c),r=c.dataset.r;city(x,W,H,r,RES.pw[r])})}
+
 let RES=null,from=null;
-function result(id,v,news,nw,back){const e=END[id];from=back||null;RES={id,v};show('res');$('res').style.background=e.sky;$('res').scrollTop=0;
+function result(id,v,news,nw,back){const e=END[id],q=econ(v);from=back||null;RES={id,v,news,e:q,pw:power(q,v,100),val:vals(q,v,100),t:0};show('res');$('res').scrollTop=0;
   const left=IDS.filter(k=>!DB.seen[k]);
-  $('mn').textContent=(nw?'NEW ':'')+'結末 '+Object.keys(DB.seen).length+' / '+IDS.length;$('hl').innerHTML=e.hd.map(s=>`<div>${s}</div>`).join('');$('ld').textContent=e.ld;$('st').innerHTML=e.st.map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join('');$('vo').innerHTML=`「${e.vo[0]}」<small>${e.vo[1]}</small>`;
-  const f=facts(v);$('why').innerHTML=`結末「${e.n}」 決め手は、${e.w}こと。<small>終値 ${fmt(yen(v[100]))}円、最高 ${fmt(yen(v[f.hi]))}円（${f.hi}日目）、最安 ${fmt(yen(v[f.lo]))}円（${f.lo}日目）</small>`;
-  RES.news=news;$('tl').hidden=!news;$('tl').innerHTML=(news||[]).map(n=>`<li><b>${n.d}日目</b><span>${n.h}<small>${LOC[n.loc]}。${n.c}</small></span></li>`).join('');
+  $('mn').textContent=(nw?'NEW ':'筋書き ')+Object.keys(DB.seen).length+' / '+IDS.length;$('hl').innerHTML=e.hd.map(s=>`<div>${s}</div>`).join('');$('ld').textContent=e.ld;
+  $('s4').innerHTML=[...'WJUC'].map(r=>`<button type="button" data-r="${r}" style="--c:${RCOL[r]}"><b>${RN[r]}はこうなる</b><span>${e[r][0]}</span></button>`).join('');$('s4').querySelectorAll('button').forEach(b=>b.onclick=()=>$('r-'+b.dataset.r).scrollIntoView({behavior:still?'auto':'smooth'}));
+  $('sec').innerHTML=[...'WJUC'].map(r=>`<section class="rg" id="r-${r}" style="--c:${RCOL[r]}"><b>${RN[r]}はこうなる</b><h3>${e[r][0]}</h3><canvas data-r="${r}" aria-hidden="true"></canvas><p class="bd">${e[r][1]}</p>${tbl(r)}${r==='J'?row('ニッポン平均株価',fmt(60000)+'円',fmt(yen(v[100]))+'円',chg('ws',.5,v[100])):''}${EKEY[r].map(k=>row(KEY_[k][0],fmtE(k,q[k][0]),fmtE(k,q[k][100]),chg(k,q[k][0],q[k][100]))).join('')}</tbody></table>${r==='J'?life(q,v):''}</section>`).join('');
+  $('hs').innerHTML=`<small>似た歴史</small><h3>${e.hs[0]}</h3><p class="bd">${e.hs[1]}</p>`;
+  const f=facts(v);$('why').innerHTML=`筋書き「${e.n}」<br>決め手は、${e.w}こと。<small>終値 ${fmt(yen(v[100]))}円、最高 ${fmt(yen(v[f.hi]))}円（${f.hi}日目）、最安 ${fmt(yen(v[f.lo]))}円（${f.lo}日目）</small>`;
+  $('tl').hidden=$('tlh').hidden=!news;$('tl').innerHTML=(news||[]).map(n=>`<li><b>${n.d}日目</b><span>${n.h}<small>${RN[n.r]}。${n.c}</small></span></li>`).join('');
   $('ag').textContent=back?'図鑑にもどる':'もう一度描く';
-  $('nxh').innerHTML=left.length?`まだ見ていない結末のヒント<b>${END[pick(left)].h}</b>`:'<b>40種類の結末を、すべて見とどけました。</b>世界を40回も変えたのは、あなたです。';
+  $('nxh').innerHTML=left.length?`まだ見ていない筋書きのヒント<b>${END[pick(left)].h}</b>`:'<b>30種類の筋書きを、すべて見ました。</b>';
   $('np').classList.toggle('spin',!back);$('np').onanimationend=()=>$('np').classList.remove('spin');
-  const[x,W,H]=fit($('rc'));chart(x,W,H,v,{mk:news?ND:[]});RES.blob=null;setTimeout(()=>{if(RES&&RES.id===id)blobOf()},1100)}
+  drawRes();setTimeout(()=>{if(RES&&RES.id===id)blobOf()},1100)}
 
 /* ==== 毎コマ ==== */
 let pt=performance.now();
 function frame(n){requestAnimationFrame(frame);const dt=Math.min(.05,(n-pt)/1000);pt=n;const t=Math.max(0,(n-T0)/1000);if(!$('dex').hidden)return;
-  if(mode==='title')return titleFrame(t);
-  if(mode==='res'){if($('res').scrollTop<($('ph').offsetTop+$('ph').offsetHeight+80)){const[x,W,H]=fit($('ph')),id=RES.id;planet(x,W,H,{z:1,rot:still?20:20-t*5,v:RES.v[100],t,sky:END[id].sky,props:ringOf(id),face:FACE[id],joy:joy(id)})}return}
-  let day=0,big='',z=0,props=[],sky,f=null,jy=1;
+  if(mode==='title')return titleFrame(t,dt);
+  if(!still)for(const w of rings)w.r+=dt*46;rings=rings.filter(w=>w.r<95);
+  if(mode==='res'){if($('res').scrollTop<$('ph').offsetTop+$('ph').offsetHeight+80){RES.t+=dt;if(!rings.length&&!still)rings.push({r:0});const[x,W,H]=fit($('ph'));x.fillStyle='#17131f';x.fillRect(0,0,W,H);worldMap(x,W,H,{pw:RES.pw,val:RES.val,rings,top:8,bottom:6})}return}
+  const[x,W,H]=fit($('pl')),top=$('mute').offsetTop+52;let o;
   if(mode==='draw'){const v=lastC!=null&&V[lastC]!=null?V[lastC]:.5;LV+=(v-LV)*Math.min(1,dt*9);const[x,W,H]=fit($('ch'));let end=0;for(let i=0;i<=100;i++)if(V[i]!=null)end=i;geo=chart(x,W,H,V,{dot:pen&&pen.c!=null?pen.c:full()?null:end,lw:4});
-    if(!lastC&&!pen){const k=(t*.55)%1.35;if(k<1){x.globalAlpha=Math.sin(k*Math.PI)*.8;x.strokeStyle='#fff';x.lineWidth=3;x.setLineDash([2,9]);x.beginPath();for(let i=0;i<=k*60;i++){const u=.5+Math.sin(i/11)*.2;i?x.lineTo(geo.X(i),geo.Y(u)):x.moveTo(geo.X(i),geo.Y(u))}x.stroke();x.setLineDash([]);x.globalAlpha=1}}}
-  if(mode==='run'){const d0=G.day;G.day=Math.min(100,G.day+dt/DAYSEC*G.sp);day=G.day;for(let i=Math.floor(d0)+1;i<=Math.floor(day);i++){if(i%2===0)sfx.step(G.v[i],i);const q=ND.indexOf(i);if(q>=0)newsAt(q)}
-    const i=Math.floor(day),v=i>=100?G.v[100]:lerp(G.v[i],G.v[i+1],day-i);LV+=(v-LV)*Math.min(1,dt*10);tick(v,i+'日目');const[x,W,H]=fit($('ch'));chart(x,W,H,G.v,{day,dot:day,mk:ND.filter(d=>d<=day)});big=String(i);
-    if(G.rt!=null){const q=((G.rt-rot)%360+540)%360-180;rot+=q*Math.min(1,dt*(4+G.sp))}for(const p of G.props)p.s=Math.min(1,p.s+dt*1.8);props=G.props;if(day>=100){G.w=(G.w||0)+dt;if(G.w>.7)toFin()}}
-  sky=skyOf(LV);
-  if(mode==='fin'){G.f+=dt;z=clamp(G.f/1.7);const e=END[G.id];LV+=(G.v[100]-LV)*dt*4;sky=mix(skyOf(LV),e.sky,clamp(G.f/1.5));rot=G.r0+z*40+G.f*4;const ap=i=>clamp((G.f-1.5-i*.17)*2.2);for(let i=0;i<8;i++)if(G.f-dt<1.5+i*.17&&G.f>=1.5+i*.17)sfx.pop(i);
-    props=[...G.props.map(p=>({...p,s:1-clamp((G.f-.8)*1.6)})),...ringOf(G.id,ap)];f=G.f>1.9?FACE[G.id]:'blank';jy=joy(G.id);if(G.f>4.6)toRes();if(mode!=='fin')return}
-  const[x,W,H]=fit($('pl'));planet(x,W,H,{z,rot,v:LV,t,sky,props,big,face:f||'smile',joy:jy,cy:.6,r:.22})}
-const joy=id=>/cry|sleep|blank|dizzy/.test(FACE[id])?.25:1.5;
+    if(!lastC&&!pen){const k=(t*.55)%1.35;if(k<1){x.globalAlpha=Math.sin(k*Math.PI)*.8;x.strokeStyle='#fff';x.lineWidth=3;x.setLineDash([2,9]);x.beginPath();for(let i=0;i<=k*60;i++){const u=.5+Math.sin(i/11)*.2;i?x.lineTo(geo.X(i),geo.Y(u)):x.moveTo(geo.X(i),geo.Y(u))}x.stroke();x.setLineDash([]);x.globalAlpha=1}}
+    o={pw:{J:clamp((LV-.5)*2.2,-1,1),U:0,C:0,W:0},only:'J',val:{J:pct(.5,LV)},top:top+36,bottom:8}}
+  if(mode==='run'){const d0=G.day;G.day=Math.min(100,G.day+dt/DAYSEC*G.sp);const day=G.day;for(let i=Math.floor(d0)+1;i<=Math.floor(day);i++){inds(i);if(i%2===0){sfx.step(G.v[i],i);const d=G.v[i]-G.v[i-2];if(Math.abs(d)>.05&&!(rings.length&&rings[rings.length-1].r<14))rings.push({r:0,c:d>0?'#ff8a78':'#8ff0cb'})}const q=ND.indexOf(i);if(q>=0)newsAt(q)}
+    const i=Math.floor(day),v=i>=100?G.v[100]:lerp(G.v[i],G.v[i+1],day-i);tick(v,i+'日目');chart(...fit($('ch')),G.v,{day,dot:day,mk:ND.filter(d=>d<=day)});
+    for(const a of G.arcs)a.t+=dt*(G.sp>1?1.7:1);if(day>=100){G.w=(G.w||0)+dt;if(G.w>.7)return toFin()}
+    o={pw:power(G.e,G.v,i),val:vals(G.e,G.v,i),arcs:G.arcs,rings,...(W>=900?{top:24,bottom:16,x:W*.02,w:W*.56}:{top:top-8,bottom:$('low').offsetHeight+18})}}
+  if(mode==='fin'){G.f+=dt;const li=$('f4').children;while(G.ln<4&&G.f>1.1+G.ln*.75){li[G.ln].classList.add('on');sfx.line(G.ln++)}if(G.f>5.6)return toRes();
+    o={pw:power(G.e,G.v,100),val:vals(G.e,G.v,100),rings,top:$('fin').offsetTop+$('fin').offsetHeight+6,bottom:H-$('f4').offsetTop+10}}
+  x.fillStyle='#17131f';x.fillRect(0,0,W,H);worldMap(x,W,H,o)}
 
-/* 題名の画面：見本の線を描いて、結末を見せる */
-const DEMO=[['neko',[[0,.5],[24,.88],[48,.56],[74,.87],[100,.44]]],['niboshi',[[0,.5],[14,.58],[44,.02],[100,.01]]],['peace',[[0,.5],[50,.08],[100,.52]]],['oku',[[0,.5],[100,.96]]],['fuji',[[0,.45],[44,.9],[54,.9],[100,.42]]],['tub',[[0,.5],[12,.22],[30,.12],[66,.12],[88,.22],[100,.52]]]].map(([id,p])=>[id,[...Array(101)].map((_,i)=>{for(let k=1;k<p.length;k++)if(i<=p[k][0])return lerp(p[k-1][1],p[k][1],(i-p[k-1][0])/(p[k][0]-p[k-1][0]))})]);
-let dk=-1,h1b=0;const hm=()=>{const h=document.querySelector('h1');h1b=h.offsetTop+h.offsetHeight};
-function titleFrame(t){if($('title').scrollTop>innerHeight*.9)return;const P=5.4,k=Math.floor(t/P)%DEMO.length,u=t%P,[id,v]=DEMO[k],[pid]=DEMO[(k+DEMO.length-1)%DEMO.length],day=clamp((u-.3)/1.5)*100,z=clamp((u-1.9)/.6),first=t<P;
-  if(dk!==k){dk=k;$('dt').textContent='この線だと……';dk2=0}if(!dk2&&u>2){dk2=1;$('dt').innerHTML=END[id].hd.map(s=>`<span>${s}</span>`).join('')}
-  const lv=v[Math.floor(day)],[x,W,H]=fit($('tc'));const wd=W>=900,hb=wd?0:h1b,ps=z>0?ringOf(id,i=>clamp((u-1.9-i*.07)*2.6)):first?[]:ringOf(pid,()=>1-clamp(u*3));
-  planet(x,W,H,{z:1,rot:still?0:-t*7,v:lerp(.5,lv,.9),t,sky:mix(mix(first?'#ffd66b':END[pid].sky,skyOf(lv),clamp(u*2)),END[id].sky,z),props:ps,face:z>.3?FACE[id]:'blank',cx:wd?.73:.5,cy:(hb+(H-hb)*.51)/H,r:Math.min((H-hb)*.315,W*.27)/Math.min(W,H)});
+/* 題名の画面：見本の線を描いて、世界への広がりと結論を見せる */
+const DEMO=[['shock',[[0,.5],[46,.52],[52,.2],[100,.19]]],['boom',[[0,.5],[100,.94]]],['vshape',[[0,.5],[50,.1],[100,.52]]],['burst',[[0,.5],[44,.94],[100,.18]]],['virtuous',[[0,.5],[100,.68]]],['zero',[[0,.5],[14,.56],[46,.02],[100,.01]]]].map(([id,p])=>{const v=[...Array(101)].map((_,i)=>{for(let k=1;k<p.length;k++)if(i<=p[k][0])return lerp(p[k-1][1],p[k][1],(i-p[k-1][0])/(p[k][0]-p[k-1][0]))});return[id,v,econ(v)]});
+let dk=-1,dk2=0,h1b=0;const hm=()=>{const h=document.querySelector('h1');h1b=h.offsetTop+h.offsetHeight};
+function titleFrame(t,dt){if($('title').scrollTop>innerHeight*.9)return;const P=6,k=Math.floor(t/P)%DEMO.length,u=t%P,[id,v,e]=DEMO[k],day=clamp((u-.3)/2.6)*100,i=Math.floor(day);
+  if(dk!==k){dk=k;dk2=0;rings=[{r:0}];$('dt').textContent='この線だと……'}if(!dk2&&u>3.1){dk2=1;$('dt').innerHTML=END[id].hd.map(s=>`<span>${s}</span>`).join('')}
+  if(!still)for(const w of rings)w.r+=dt*34;
+  const[x,W,H]=fit($('tc')),wd=W>=900;x.fillStyle='#fff';x.fillRect(0,0,W,H);worldMap(x,W,H,{pal:'paper',pw:power(e,v,i),val:vals(e,v,i),rings,top:wd?14:h1b+4,bottom:8,x:wd?W*.45:0,w:wd?W*.54:W});
   const[y,w,h]=fit($('dc'));chart(y,w,h,v,{day,dot:day<100?day:null,bare:1,p:{l:6,r:6,t:6,b:6},lw:3})}
-let dk2=0;
 
 /* ==== 図鑑 ==== */
 function dex(){const n=Object.keys(DB.seen).length;$('dn').textContent=n+' / '+IDS.length;$('dex').hidden=false;$('dex').scrollTop=0;
   $('dg').innerHTML=IDS.map((id,i)=>DB.seen[id]?`<button type="button" data-id="${id}"><canvas></canvas><span>${END[id].n}</span></button>`:`<div class="no"><small>まだ見ていない</small>${END[id].h}</div>`).join('');
-  $('dg').querySelectorAll('button').forEach((b,i)=>{const id=b.dataset.id,v=DB.seen[id];setTimeout(()=>{if(!b.isConnected)return;const[x,W,H]=fit(b.firstChild);planet(x,W,H,{z:1,rot:20,v:v[100],t:2.5,sky:END[id].sky,props:ringOf(id),face:FACE[id],r:.255,cy:.52});x.lineWidth=5;x.lineJoin='round';for(const[c,w]of[[INK,6],['#fff',2.6]]){x.strokeStyle=c;x.lineWidth=w;x.beginPath();v.forEach((u,q)=>{const X=8+q/100*(W-16),Y=H-6-u*H*.24;q?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke()}},i*16);b.onclick=()=>{sfx.ui();const m=mode;$('dex').hidden=true;result(id,v,null,false,m==='res'&&!from?'title':m)}})}
+  $('dg').querySelectorAll('button').forEach(b=>{const id=b.dataset.id,v=DB.seen[id],[x,W,H]=fit(b.firstChild);chart(x,W,H,v,{bare:1,p:{l:10,r:10,t:10,b:10},lw:3});b.onclick=()=>{sfx.ui();const m=mode;$('dex').hidden=true;result(id,v,null,false,m==='res'&&!from?'title':m)}})}
 
 /* ==== 共有 ==== 画像は1200×675 */
-function card(id,v,W=1200,H=675){const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),e=END[id];planet(x,W,H,{z:1,rot:22,v:v[100],t:2.5,sky:e.sky,props:ringOf(id),face:FACE[id],joy:joy(id),cx:.27,cy:.54,r:.25});
-  const L=618,w=W-L-34,f=(z,s,ff='"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif')=>{x.font=`${s||900} ${z}px ${ff}`},tx=(s,X,Y,c,a='left')=>{x.fillStyle=c;x.textAlign=a;x.textBaseline='alphabetic';x.fillText(s,X,Y)};
-  x.fillStyle='rgba(43,34,51,.28)';x.fillRect(L,42,w,H-76);x.fillStyle='#fff';x.fillRect(L,34,w,H-76);
-  f(38,800,'"Shippori Mincho","Hiragino Mincho ProN",serif');tx('世界新聞',L+24,84,INK);x.fillStyle='#d3283c';x.fillRect(L+194,53,60,36);f(24);tx('号外',L+224,80,'#fff','center');f(22,700);tx('100日後の朝',L+w-24,82,INK,'right');
-  x.fillStyle=INK;x.fillRect(L+24,96,w-48,3);x.fillRect(L,112,w,166);let z=62;for(;z>30;z--){f(z);if(Math.max(...e.hd.map(s=>x.measureText(s).width))<=w-44)break}e.hd.forEach((s,i)=>tx(s,L+w/2,(z>50?181:178)+i*(z*1.22),'#fff','center'));
-  f(25,700);tx('わたしが描いた株価',L+24,322,INK);x.save();x.translate(L+24,336);x.beginPath();x.rect(0,0,w-48,196);x.clip();chart(x,w-48,196,v,{lw:6,fs:18,p:{l:26,r:20,t:14,b:30}});x.restore();
-  f(27);tx('100日後に世界はこうなった',L+24,580,INK);f(19,700);tx('株価を1本描くと、世界の未来が決まる',L+24,612,'#6a6274');return c}
+function card(id,v,W=1200,H=675){const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),e=END[id],q=econ(v);
+  const f=(z,s=900,ff='"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif')=>{x.font=`${s} ${z}px ${ff}`},tx=(s,X,Y,c,a='left')=>{x.fillStyle=c;x.textAlign=a;x.textBaseline='alphabetic';x.fillText(s,X,Y)};
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);f(34,800,'"Shippori Mincho","Hiragino Mincho ProN",serif');tx('100日後に世界はこうなった',30,50,INK);x.fillStyle='#c8202f';x.fillRect(W-100,18,70,40);f(27);tx('号外',W-65,48,'#fff','center');
+  const hd=e.hd.join('　');x.fillStyle=INK;x.fillRect(0,68,W,108);let z=78;for(;z>30;z--){f(z);if(x.measureText(hd).width<=W-56)break}tx(hd,W/2,122+z*.36,'#fff','center');
+  x.save();x.translate(30,196);x.beginPath();x.rect(0,0,520,196);x.clip();chart(x,520,196,v,{lw:6,fs:18,p:{l:26,r:20,t:14,b:30}});x.restore();
+  x.save();x.translate(30,402);x.beginPath();x.rect(0,0,520,222);x.clip();x.fillStyle='#17131f';x.fillRect(0,0,520,222);worldMap(x,520,222,{pw:power(q,v,100),val:vals(q,v,100),top:6,bottom:4,fs:19});x.restore();
+  [...'WJUC'].forEach((r,i)=>{const y=196+i*108;x.fillStyle=RCOL[r];x.fillRect(576,y,594,40);f(25);tx(RN[r]+'はこうなる',592,y+29,'#fff');let s=38;for(;s>20;s--){f(s);if(x.measureText(e[r][0]).width<=584)break}tx(e[r][0],578,y+84,INK)});
+  f(20,700);tx('日本の株価を1本描くと、100日後の世界が決まる経済シミュレーション',30,656,'#6a6274');return c}
 function blobOf(){const o=RES;if(!o.blob)try{const s=atob((o.url=card(o.id,o.v).toDataURL('image/png')).split(',')[1]),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);o.blob=new Blob([u],{type:'image/png'})}catch(e){}return o.blob}
-const shareText=()=>`株価を描いたら、100日後に世界はこうなった。\n\n【号外】${END[RES.id].hd.join(' ')}\n\n${TAG}\n${SITE}`;
+const shareText=()=>`日本の株価を描いたら、100日後に世界はこうなった。\n\n${[...'WJUC'].map(r=>RN[r]+'：'+END[RES.id][r][0]).join('\n')}\n\n${TAG}\n${SITE}`;
 function toast(s){const o=$('toast');if(o)o.remove();const d=document.createElement('div');d.id='toast';d.setAttribute('role','status');d.textContent=s;document.body.appendChild(d);setTimeout(()=>d.remove(),6000)}
 function sheet(url){$('si').src=RES.url||'';$('sp').textContent=matchMedia('(pointer:coarse)').matches?'画像を長押しして保存し、投稿画面で添付してください。':'画像を右クリックで保存し、投稿画面で添付してください。';$('sl').href=url;$('sh').hidden=false}
 /* スマホは共有シートに画像をつける。渡せないときは、画像を見せて長押しで保存してもらう。PCは画像をコピーと保存して、投稿画面を開く */
@@ -306,17 +346,17 @@ async function share(){const b=blobOf(),text=shareText(),url='https://x.com/inte
   const c=await Promise.race([cp,new Promise(r=>setTimeout(r,1500))]);toast(c?'画像を保存してコピーしました。投稿画面で貼り付け（Ctrl+V）てください':'画像を保存しました。投稿画面で添付してください')}
 
 /* ==== ボタン ==== */
-const dxl=()=>$('dx').textContent=`結末図鑑 ${Object.keys(DB.seen).length} / ${IDS.length}`;
+const dxl=()=>$('dx').textContent=`筋書き図鑑 ${Object.keys(DB.seen).length} / ${IDS.length}`;
 function goHome(){sfx.ui();G=null;RES=null;from=null;T0=performance.now();dk=-1;dxl();show('title');$('title').scrollTop=0}
 $('go').onclick=()=>{wake();sfx.ui();toDraw()};$('clr').onclick=()=>{sfx.ui();blank();tick(.5,'きょう');upd()};$('run').onclick=()=>{if(full())start(filled())};
 $('ff').onclick=()=>{G.sp=G.sp===1?3:1;$('ff').setAttribute('aria-pressed',G.sp===3);$('ff').textContent=G.sp===3?'ふつうの速さ':'3倍速'};$('skip').onclick=()=>{sfx.ui();toFin()};
-$('sky').onclick=()=>{if(mode==='fin'&&G.f>2.9)toRes()};$('ag').onclick=()=>{sfx.ui();if(from){const b=from;RES=null;from=null;if(b==='title')goHome();else if(b==='draw')toDraw();dex()}else toDraw()};
+$('sky').onclick=()=>{if(mode==='fin'&&G.f>1.2)toRes()};$('ag').onclick=()=>{sfx.ui();if(from){const b=from;RES=null;from=null;if(b==='title')goHome();else if(b==='draw')toDraw();dex()}else toDraw()};
 $('sx').onclick=share;$('sq').onclick=()=>$('sh').hidden=true;$('sh').onclick=e=>{if(e.target===$('sh'))$('sh').hidden=true};$('dx').onclick=()=>{wake();sfx.ui();dex()};$('dq').onclick=()=>{$('dex').hidden=true;pt=performance.now()};$('home').onclick=$('hm2').onclick=goHome;$('fx').onclick=()=>track('x_follow');
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('sh').hidden)$('sh').hidden=true;else if(!$('dex').hidden)$('dex').hidden=true}});
 const mp=()=>{$('mute').textContent=DB.mute?'音 OFF':'音 ON';$('mute').setAttribute('aria-pressed',!DB.mute)};mp();$('mute').onclick=()=>{DB.mute=!DB.mute;save();mp();if(DB.mute){if(AC)AC.suspend()}else{wake();setTimeout(sfx.ui,60)}};
 for(const k of['title','res'])$(k).addEventListener('scroll',()=>$('mute').hidden=$(k).scrollTop>14,{passive:true});
 document.addEventListener('visibilitychange',()=>{if(AC&&!DB.mute)document.hidden?AC.suspend():AC.resume()});
-addEventListener('resize',()=>{hm();if(mode==='res'&&RES){const[x,W,H]=fit($('rc'));chart(x,W,H,RES.v,{mk:RES.news?ND:[]})}});
+addEventListener('resize',()=>{hm();if(mode==='res'&&RES)drawRes()});
 dxl();show('title');hm();if(document.fonts)document.fonts.ready.then(hm);requestAnimationFrame(frame);
 if(document.fonts)document.fonts.load('400 16px DotGothic16','円日目').catch(()=>{});
 if(location.hash==='#test')window.TT={get G(){return G},get V(){return V},set V(x){V=x},get mode(){return mode},start,toFin,toRes,result,dex,card,DB,show,judge,plan,upd,shareText};

@@ -1,6 +1,6 @@
 // 公開前に試してもらうための版を作る（広告・計測・Xへの投稿なし）：node 100nichigo/tests/testplay.js 出力先フォルダ
 const fs=require('fs'),path=require('path'),src=path.join(__dirname,'..'),out=process.argv[2];fs.mkdirSync(out,{recursive:true});
 let h=fs.readFileSync(path.join(src,'index.html'),'utf8').replace(/<!--SITE-->[\s\S]*?<!--\/SITE-->/g,'').replace(/<!--AD-->[\s\S]*?<!--\/AD-->/g,'').replace(/<meta (property|name)="(og|twitter):[^>]*>\n/g,'').replace(/<link rel="canonical"[^>]*>\n/,'')
-.replace(/<title>[^<]*<\/title>/,'<title>100日後に世界はこうなった（テストプレイ）</title>\n<meta name="claude:search" content="株価のチャートを指でひと筆描くと、そのとおりに株価が動き、100日後の世界が号外で発表されるブラウザゲームのテストプレイ版。小さな地球の絵と電光板のグラフで遊ぶ。結末は40種類で、図鑑に集まる。">')
+.replace(/<title>[^<]*<\/title>/,'<title>100日後に世界はこうなった（テストプレイ）</title>\n<meta name="claude:search" content="日本の株価を指でひと筆描くと、円、金利、米国株、上海株へ影響が広がり、100日後の世界・日本・アメリカ・中国が号外で発表される経済シミュレーションのテストプレイ版。点の世界地図と電光板のグラフで遊ぶ。筋書きは30種類で、図鑑に集まる。">')
 .replace('<script>\n\'use strict\';\nconst $=','<script>window.TESTPLAY=1</script>\n<script>\n\'use strict\';\nconst $=').replace(/(const KEY|KEY='100nichigo')/,"KEY='100nichigo-test'").replace(/<\/script>\s*<\/body>/,"$('sx').textContent='シェア画像を見る';$('sl').hidden=true;\n</script>\n</body>");
-if(/googlesyndication|googletagmanager/.test(h)||!/TESTPLAY=1/.test(h))throw'作れませんでした';fs.writeFileSync(path.join(out,'index.html'),h);for(const f of['story.js','judge.js','planet.js'])fs.copyFileSync(path.join(src,f),path.join(out,f));console.log('ok',out);
+if(/googlesyndication|googletagmanager/.test(h)||!/TESTPLAY=1/.test(h))throw'作れませんでした';fs.writeFileSync(path.join(out,'index.html'),h);for(const f of['map.js','story.js','judge.js','econ.js','atlas.js'])fs.copyFileSync(path.join(src,f),path.join(out,f));console.log('ok',out);
