@@ -1,6 +1,0 @@
-// 公開前に試してもらうための版を作る（広告・計測・Xへの投稿なし）：node ningen-yamemasu/tests/testplay.js 出力先フォルダ
-const fs = require('fs'), path = require('path'), src = path.join(__dirname, '..'), out = process.argv[2]; fs.mkdirSync(out, { recursive: true });
-const h = fs.readFileSync(path.join(src, 'index.html'), 'utf8').replace(/<!--SITE-->[\s\S]*?<!--\/SITE-->/g, '').replace(/<!--AD-->[\s\S]*?<!--\/AD-->/g, '').replace(/<meta (property|name)="(og|twitter):[^>]*>\n/g, '').replace(/<link rel="canonical"[^>]*>\n/, '')
-  .replace(/<title>[^<]*<\/title>/, '<title>人間、やめます。（テストプレイ）</title>\n<meta name="claude:search" content="地域をえらび、こはくのガチャを割って、虫や生き物の能力に目覚める3Dゲームのテストプレイ版。スズメバチ、シャコ、クマムシなど13種類の力が、自分の腕で1人称のアニメーションとして発動する。">')
-  .replace('<script src="three.min.js">', '<script>window.TESTPLAY=1</script>\n<script src="three.min.js">').replace('type="button">Xでシェア', 'type="button">シェア画像を見る');
-if (/googlesyndication|googletagmanager|x\.com/.test(h) || !/TESTPLAY=1/.test(h) || !/シェア画像を見る/.test(h)) throw '作れませんでした'; fs.writeFileSync(path.join(out, 'index.html'), h); for (const f of ['three.min.js', 'mesh.js', 'life.js', 'earth.js', 'stage.js', 'wake.js', 'sound.js', 'main.js']) fs.copyFileSync(path.join(src, f), path.join(out, f)); console.log('ok', out);

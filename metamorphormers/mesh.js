@@ -67,11 +67,13 @@ function tube(pts, r0, r1, c, { n = 7, seg = 0, w = 0, bend = 0 } = {}) {
 const flipX = g => ({ pos: Array.from(g.pos, (v, i) => i % 3 ? v : -v), nor: Array.from(g.nor, (v, i) => i % 3 ? v : -v), col: Array.from(g.col), wv: Array.from(g.wv), idx: g.idx.map((v, i, a) => a[i - i % 3 + [0, 2, 1][i % 3]]) });
 const both = l => l.concat(l.map(flipX));
 /* いくつかの網目を1つにして、GPUに渡す形にする */
-function geo(...gs) {
-  gs = gs.flat(); const N = gs.reduce((s, g) => s + g.pos.length / 3, 0), pos = new Float32Array(N * 3), nor = new Float32Array(N * 3), col = new Float32Array(N * 3), wv = new Float32Array(N), on = new Float32Array(N * 3), idx = []; let o = 0;
-  for (const g of gs) { pos.set(g.pos, o * 3); nor.set(g.nor, o * 3); col.set(g.col, o * 3); on.set(g.on || g.nor, o * 3); if (g.wv) wv.set(g.wv, o); for (const i of g.idx) idx.push(i + o); o += g.pos.length / 3; }
-  const G = new THREE.BufferGeometry(), at = (n, a, s) => G.setAttribute(n, new THREE.BufferAttribute(a, s)); at('position', pos, 3); at('normal', nor, 3); at('col', col, 3); at('on', on, 3); at('wv', wv, 1); G.setIndex(new THREE.BufferAttribute(N > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 1)); return G;
+function pack(...gs) {
+  gs = gs.flat(); const N = gs.reduce((s, g) => s + g.pos.length / 3, 0), pos = new Float32Array(N * 3), nor = new Float32Array(N * 3), col = new Float32Array(N * 3), wv = new Float32Array(N), on = new Float32Array(N * 3), idx = new (N > 65535 ? Uint32Array : Uint16Array)(gs.reduce((s, g) => s + g.idx.length, 0)); let o = 0, k = 0;
+  for (const g of gs) { pos.set(g.pos, o * 3); nor.set(g.nor, o * 3); col.set(g.col, o * 3); on.set(g.on || g.nor, o * 3); if (g.wv) wv.set(g.wv, o); for (const i of g.idx) idx[k++] = i + o; o += g.pos.length / 3; }
+  return { pos, nor, col, on, wv, idx };
 }
+function toGeo(p) { const G = new THREE.BufferGeometry(), at = (n, a, s) => G.setAttribute(n, new THREE.BufferAttribute(a, s)); at('position', p.pos, 3); at('normal', p.nor, 3); at('col', p.col, 3); at('on', p.on, 3); at('wv', p.wv, 1); G.setIndex(new THREE.BufferAttribute(p.idx, 1)); return G; }
+const geo = (...gs) => toGeo(pack(...gs));
 /* 角のある箱（機械用）。on は、ふちどりが角で切れないための向き */
 function brick(w, h, d, c, x = 0, y = 0, z = 0, tp = 1) {
   const pos = [], nor = [], col = [], on = [], idx = [], C = hex(c), F = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];

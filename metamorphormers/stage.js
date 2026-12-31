@@ -1,5 +1,5 @@
 'use strict';
-/* 舞台：描画、アニメ調の塗り、毎コマ置きなおす効果（粒・帯・けむり・岩・水玉・蝶）、敵のロボット、4つの地域、地球儀 */
+/* 舞台：描画、アニメ調の塗り、毎コマ置きなおす効果（粒・帯・けむり・岩・水玉・蝶）、敵のヌケガラ、全身、4つの地域、地球儀 */
 THREE.ColorManagement.enabled = false;
 const C3 = c => { const h = hex(c); return new THREE.Color(h[0], h[1], h[2]); }, v3 = c => V(...hex(c));
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -22,7 +22,11 @@ vec4 w=M*vec4(p,1.);vW=w.xyz;vP=position;vS=wv;vR=(uRoot*w).xyz;vN=normalize(mat
 vec3 q=mat3(projectionMatrix*viewMatrix)*(mat3(M)*on);c.xy+=normalize(q.xy+1e-5)*vec2(1./uAsp,1.)*uOut*min(c.w,16.);c.z+=.0004*c.w;
 #endif
 gl_Position=c;}`;
-const TF = `precision highp float;varying vec3 vC,vN,vW,vP,vR;varying float vS,vH;uniform vec3 uSun,uLit,uShade,uRim,uFog,uGlow;uniform vec2 uFogR;uniform vec4 uTint,uCut;uniform float uGloss,uWave,uSide,uAlpha,uInk,uT,uHeat;${NOI}
+const TF = `precision highp float;varying vec3 vC,vN,vW,vP,vR;varying float vS,vH;uniform vec3 uSun,uLit,uShade,uRim,uFog,uGlow;uniform vec2 uFogR;uniform vec4 uTint,uCut;uniform float uGloss,uWave,uSide,uAlpha,uInk,uT,uHeat;
+#ifdef FACE
+uniform sampler2D uMap;
+#endif
+${NOI}
 #ifdef USE_INSTANCING
 varying float vD;
 #endif
@@ -44,6 +48,9 @@ float d=dot(N,uSun),a=smoothstep(-.03,.05,d+(n3(vP*30.)-.5)*.04),b=smoothstep(.6
 a=1.;b=0.;
 #endif
 vec3 c=vC*mix(uShade,uLit,a)*(1.+b*.14);
+#ifdef FACE
+if(vP.z>.02){vec4 fm=texture2D(uMap,vec2(vP.x/.16+.5,(vP.y-.02)/.16));c=mix(c,fm.rgb*mix(uShade*.35+.65,uLit,a),fm.a);}
+#endif
 float nv=dot(N,Vd),s=smoothstep(.0,.03,pow(max(dot(N,normalize(uSun+Vd)),0.),46.)-.42);c=mix(c,vec3(1.08),s*uGloss*.85);
 float r=smoothstep(.6,.68,1.-nv)*smoothstep(-.35,.25,dot(N,normalize(vec3(-uSun.x,.55,-abs(uSun.z)))));c=mix(c,uRim*(.35+vC*.9),r*.72);
 #ifdef USE_INSTANCING
@@ -54,7 +61,7 @@ if(uSide!=0.){float g=exp(-abs(e-uWave)*26.);if(uSide<0.){float v=abs(n3(vP*vec3
 c=mix(c,uTint.rgb,uTint.a);float f=smoothstep(uFogR.x,uFogR.y,length(vW-cameraPosition));c=mix(c,uFog,f);c=mix(c,vec3(0.),uInk);gl_FragColor=vec4(c,uAlpha);}`;
 const mats = [];
 function toon(o = {}) {
-  const u = { ...U, uGlow: { value: v3(o.glow || '#ffffff') }, uTint: { value: new THREE.Vector4(0, 0, 0, 0) }, uCut: { value: new THREE.Vector4(0, 0, 0, 0) }, uRoot: { value: new THREE.Matrix4() }, uGloss: { value: o.gloss || 0 }, uWave: { value: 0 }, uSide: { value: o.side || 0 }, uAlpha: { value: o.alpha || 1 }, uHeat: { value: 1 } }, D = {}; if (o.line) D.LINE = 1; if (o.fly) D.FLY = 1; if (o.hot) D.HOT = 1;
+  const u = { ...U, uGlow: { value: v3(o.glow || '#ffffff') }, uTint: { value: new THREE.Vector4(0, 0, 0, 0) }, uCut: { value: new THREE.Vector4(0, 0, 0, 0) }, uRoot: { value: new THREE.Matrix4() }, uGloss: { value: o.gloss || 0 }, uWave: { value: 0 }, uSide: { value: o.side || 0 }, uAlpha: { value: o.alpha || 1 }, uHeat: { value: 1 } }, D = {}; if (o.face) { D.FACE = 1; u.uMap = { value: null }; } if (o.line) D.LINE = 1; if (o.fly) D.FLY = 1; if (o.hot) D.HOT = 1;
   if (o.share) for (const k of ['uGlow', 'uTint', 'uCut', 'uRoot', 'uWave', 'uSide', 'uHeat']) u[k] = o.share.uniforms[k];
   return new THREE.ShaderMaterial({ uniforms: u, vertexShader: TV, fragmentShader: TF, defines: D, side: o.line ? THREE.BackSide : o.two ? THREE.DoubleSide : THREE.FrontSide, transparent: !!o.alpha, depthWrite: !o.alpha });
 }
@@ -123,36 +130,45 @@ function bits(q, x, y, z, s, { n = 24, v = 7, up = 6, c = '#7d7466', seed = 0, l
 /* 足もとの土けむり */
 function dust(q, x, z, s, c = mixc(PAL[reg || 'af'].g[1], '#ffffff', .25), n = 16, life = 1.1) { if (q < 0 || q > life) return; const u = q / life; for (let i = 0; i < n; i++) { const a = i / n * TAU + rnd(i), r = s * (.3 + eo(u) * (1 + rnd(i + 5) * .5)), k = s * .16 * (.6 + rnd(i + 9)) * (1 - u * .5) * Math.min(1, u * 8); FX.puff.add(x + Math.cos(a) * r, k * .5 + u * s * .2, z + Math.sin(a) * r * .6 - s * .3, k, k * .8, k, i, u + i, 0, c, 0, u > .4 ? (u - .4) * 1.6 : 0); } }
 
-/* ---- 敵：鉄の巨人 ---- 高さ約5m。正面は +z */
+/* 形を裏で作る。できるまで待つ：await need(id)。古い端末や file: では、その場で作る */
+const FG = {}, need = (() => { const P = {}, W = {}; let wk = null; const ok = (id, r) => { FG[id] = r; if (r.arm) ARMG[id[0] === '#' ? 'h' + id.slice(1) : id] = toGeo(r.arm); r.arm = null; };
+  try { if (location.protocol !== 'file:') { wk = new Worker('worker.js'); wk.onmessage = e => { const { id, r, er } = e.data; if (er) { fall(); return; } ok(id, r); W[id](); delete W[id]; }; wk.onerror = e => { e.preventDefault && e.preventDefault(); fall(); }; } } catch (e) { wk = null; }
+  const QU = []; let bz = 0; const next = () => { const q = QU[0]; if (!q) { bz = 0; return; } bz = 1; const t = performance.now(); let r; do { r = (q.g || (q.g = forgeSteps(q.id))).next(); } while (!r.done && performance.now() - t < 9); if (r.done) { ok(q.id, r.value); QU.shift(); q.f(); } setTimeout(next, 12); }, here = (id, f) => { QU.push({ id, f }); if (!bz) { bz = 1; setTimeout(next, 0); } }, fall = () => { if (wk) wk.terminate(); wk = null; for (const id in W) { here(id, W[id]); delete W[id]; } };
+  const nd = id => P[id] || (P[id] = new Promise(f => { if (FG[id]) return f(); if (wk) { W[id] = f; wk.postMessage(id); } else here(id, f); })); nd.off = id => { delete P[id]; delete FG[id]; }; return nd; })();
+/* id の全身がすぐ使えるか／使うものをまとめて作る */
+const bodyOk = id => FG.man && FG['#' + BY[id].curl] && FG[id], bodies = id => Promise.all([need('man'), need('#' + BY[id].curl), need(id)]);
+
+/* ---- 敵：ヌケガラ ---- 人の形をした、からっぽの殻。高さ約5m。正面は +z */
+const GEO0 = new THREE.BufferGeometry();
 class Robo {
   constructor() {
-    const m = this.m = toon({ gloss: .5, two: 1, hot: 1 }), l = this.l = toon({ line: 1, share: m }); this.root = new THREE.Group(); this.P = []; const I = '#e4dfcf', D = '#343944', M = '#6d7480', Y = '#e0a020';
-    const part = (par, n, x, y, z, ...g) => { const o = new THREE.Group(); o.position.set(x, y, z); if (g.length) { const q = pair(geo(...g), m, l); o.add(q); this.P.push({ o: q, n, r: o }); } par.add(o); return this[n] = o; };
-    const r = this.root, pel = part(r, 'pel', 0, 2.25, 0, brick(1.05, .5, .75, D), brick(.5, .62, .8, M, 0, -.1, .06));
-    const tor = part(pel, 'tor', 0, .25, 0, brick(1.0, .4, .7, D, 0, .12), brick(2.1, 1.25, 1.25, I, 0, .92, 0, 1.1), brick(1.35, .16, .1, D, 0, .55, .66), brick(1.35, .16, .1, D, 0, .8, .69), brick(1.35, .16, .1, D, 0, 1.05, .71), brick(.36, .36, .12, Y, .78, 1.36, .7), brick(1.3, 1.0, .5, M, 0, 1.0, -.8), brick(.26, .9, .26, D, .42, 1.75, -.85), brick(.26, .9, .26, D, -.42, 1.75, -.85));
-    part(tor, 'head', 0, 1.6, .08, brick(.86, .62, .8, I, 0, .34, 0, .86), brick(.9, .2, .5, D, 0, .36, .2), brick(.12, .5, .12, Y, 0, .82, .1)); this.eye = new THREE.Mesh(geo(brick(.62, .1, .06, '#ff2a1a', 0, .37, .46)), this.em = toon()); this.em.uniforms.uTint.value.set(1.6, .22, .1, 1); this.head.add(this.eye);
-    for (const s of [1, -1]) { const k = s > 0 ? 'L' : 'R', a = part(tor, 'ua' + k, s * 1.38, 1.3, 0, brick(.85, .72, .95, I, s * .06, .05), brick(.36, 1.1, .4, D, 0, -.65), brick(.87, .1, .97, Y, s * .06, -.2)), f = part(a, 'fa' + k, 0, -1.2, 0, brick(.66, 1.2, .72, I, 0, -.58, 0, .82), brick(.68, .12, .74, D, 0, -.9)); part(f, 'fi' + k, 0, -1.28, 0, brick(.78, .66, .82, D, 0, -.26), brick(.82, .2, .2, M, 0, -.2, .42), brick(.2, .3, .3, M, -s * .4, -.18, .3)); const t = part(pel, 'th' + k, s * .46, -.12, 0, brick(.46, .95, .55, D, 0, -.48), brick(.6, .5, .7, I, 0, -.4)), h = part(t, 'sh' + k, 0, -.98, 0, brick(.72, .95, .8, I, 0, -.48, 0, .84), brick(.4, .3, .2, Y, 0, -.12, .42)); part(h, 'ft' + k, 0, -.98, .1, brick(.86, .28, 1.3, D, 0, -.03, .1)); }
+    const m = this.m = toon({ gloss: .55, two: 1, hot: 1 }), l = this.l = toon({ line: 1, share: m }); this.root = new THREE.Group(); this.P = [];
+    const part = (par, n, k, x, y, z, s = 1) => { const o = new THREE.Group(); o.position.set(x * FS, y * FS, z * FS); const q = pair(GEO0, m, l); q.scale.x = s; q.visible = false; q.k = k; q.s = s; o.add(q); this.P.push({ o: q, n, r: o }); par.add(o); return this[n] = o; };
+    const r = this.root, pel = part(r, 'pel', 'pel', ...JT.pel), tor = part(pel, 'tor', 'tor', ...JT.tor); part(tor, 'head', 'head', ...JT.head); this.eye = new THREE.Mesh(GEO0, this.em = toon()); this.eye.visible = false; this.em.uniforms.uTint.value.set(1.6, .4, .1, 1); this.head.add(this.eye);
+    for (const s of [1, -1]) { const k = s > 0 ? 'L' : 'R', at = j => [j[0] * s, j[1], j[2]], a = part(tor, 'ua' + k, 'ua', ...at(FJ.ua), s), f = part(a, 'fa' + k, 'fa', ...FJ.fa, s); part(f, 'fi' + k, 'fi', ...FJ.fi, s); const t = part(pel, 'th' + k, 'th', ...at(JT.th), s), h = part(t, 'sh' + k, 'sh', ...JT.sh, s); part(h, 'ft' + k, 'ft', ...JT.ft, s); }
     this.B = null; scene.add(r);
   }
+  /* 形ができたら、はめる */
+  fit() { if (this.ok || !FG.foe) return; this.ok = 1; for (const p of this.P) { const g = FOEG[p.o.k] || (FOEG[p.o.k] = toGeo(FG.foe[p.o.k])); p.o.children.forEach(c => c.geometry = g); p.o.g = g; p.o.visible = true; } this.eye.geometry = FOEG.eye || (FOEG.eye = toGeo(FG.foe.eye)); this.eye.visible = true; }
   /* 歩き w、右腕のふりかぶり up（1 で頭の上、-1 で前へ打ちおろし）、のけぞり back、ひざ kn */
   pose({ x = 0, y = 0, z = 0, ry = 0, w = 0, up = 0, upL = 0, back = 0, kn = 0, hd = 0, tw = 0, jit = 0 } = {}) {
-    const S = Math.sin(w), a = S * .5, j = i => jit ? (rnd(Math.floor(U.uT.value * 40) + i) - .5) * jit : 0; this.root.position.set(x + j(1), y - Math.abs(Math.cos(w)) * .0 - kn * .95, z); this.root.rotation.set(-back * .35, ry, S * .04 + j(2)); this.pel.rotation.set(kn * .1, S * .12, 0); this.tor.rotation.set(-back * .3 + kn * .25, -S * .16 + tw, j(3)); this.head.rotation.set(hd + j(4), S * .06, j(5));
+    const S = Math.sin(w), a = S * .5, j = i => jit ? (rnd(Math.floor(U.uT.value * 40) + i) - .5) * jit : 0; this.root.position.set(x + j(1), y - Math.abs(Math.cos(w)) * .0 - kn * 1.12, z); this.root.rotation.set(-back * .35, ry, S * .04 + j(2)); this.pel.rotation.set(kn * .1, S * .12, 0); this.tor.rotation.set(-back * .3 + kn * .25, -S * .16 + tw, j(3)); this.head.rotation.set(hd + j(4), S * .06, j(5));
     this.thL.rotation.x = -a - kn * 1.15; this.thR.rotation.x = a - kn * 1.15; this.shL.rotation.x = Math.max(0, S) * .5 + kn * 1.9; this.shR.rotation.x = Math.max(0, -S) * .5 + kn * 1.9; this.ftL.rotation.x = -kn * .7; this.ftR.rotation.x = -kn * .7;
-    const arm = (u, s, U, F) => { const q = u > 0 ? -2.75 * u : -1.5 * -u; U.rotation.set(q + s * .7 * (1 - Math.abs(u)) + j(6), 0, 0); F.rotation.set(u > 0 ? -.9 * u : -.25 - .3 * (1 - Math.abs(u)), 0, 0); }; arm(up, a, this.uaR, this.faR); arm(upL, -a, this.uaL, this.faL); this.uaL.rotation.z = .12; this.uaR.rotation.z = -.12;
+    const arm = (u, s, U, F) => { const q = u > 0 ? -2.75 * u : -1.5 * -u; U.rotation.set(q + s * .7 * (1 - Math.abs(u)) + j(6), 0, 0); F.rotation.set(u > 0 ? -.9 * u : -.25 - .3 * (1 - Math.abs(u)), 0, 0); }; arm(up, a, this.uaR, this.faR); arm(upL, -a, this.uaL, this.faL); this.uaL.rotation.z = .2 + Math.max(0, upL) * .25; this.uaR.rotation.z = -.2 - Math.max(0, up) * .25; for (const t of [this.thL, this.thR]) t.rotation.z = (t === this.thL ? 1 : -1) * (.09 + kn * .12);
     this.root.updateMatrixWorld(true); this.m.uniforms.uRoot.value.copy(this.root.matrixWorld).invert();
   }
   look(tint, a = 0, eye = 1) { this.m.uniforms.uTint.value.set(...hex(tint || '#000000'), a); this.eye.visible = eye > .02 && !this.B; this.em.uniforms.uTint.value.set(1.6 * eye, .22 * eye, .1 * eye, 1); }
   /* こわれる。q は秒。f(i, 中心)→{v:[速さ],w:[回転]}。部品ごとに飛んで、地面ではねる */
   part(q, f, key = 'a', g = 9.8, floor = 1) {
-    if (this.B !== key) { this.heal(); this.B = key; this.C = this.P.map((p, i) => { p.o.updateWorldMatrix(true, false); const m = p.o.matrixWorld.clone(), g = p.o.g; if (!g.boundingBox) g.computeBoundingBox(); const c = g.boundingBox.getCenter(V()), s = g.boundingBox.getSize(V()); return { m, c, w: c.clone().applyMatrix4(m), r: Math.min(s.x, s.y, s.z) * .5, q: new THREE.Quaternion().setFromRotationMatrix(m) }; }); this.P.forEach(p => { p.o.removeFromParent(); scene.add(p.o); }); this.eye.visible = false; }
-    this.P.forEach((p, i) => { const c = this.C[i], k = f(i, c.w, p.n) || HOLD, t = Math.max(0, q - (k.d || 0)); let y = c.w.y + k.v[1] * t - g / 2 * t * t, x = c.w.x + k.v[0] * t, z = c.w.z + k.v[2] * t, tt = t; if (floor && y < c.r) { const D = k.v[1] ** 2 + 2 * g * Math.max(0, c.w.y - c.r), t1 = (k.v[1] + Math.sqrt(D)) / g, vy = Math.sqrt(D) * .32, t2 = t - t1; y = c.r + Math.max(0, vy * t2 - g / 2 * t2 * t2); const sl = (1 - Math.exp(-t2 * 3)) / 3; x = c.w.x + k.v[0] * (t1 + sl); z = c.w.z + k.v[2] * (t1 + sl); tt = t1 + sl; } _q.setFromEuler(_e.set(k.w[0] * tt, k.w[1] * tt, k.w[2] * tt)).multiply(c.q); const s = k.s == null ? 1 : k.s(q); p.o.quaternion.copy(_q); p.o.scale.setScalar(Math.max(s, .0001)); p.o.position.copy(c.c).multiplyScalar(-s).applyQuaternion(_q).add(_v.set(x, y, z)); p.o.visible = s > .01; });
+    if (this.B !== key) { this.heal(); this.B = key; this.C = this.P.map((p, i) => { p.o.updateWorldMatrix(true, false); const m = p.o.matrixWorld.clone(), g = p.o.g; if (!g.boundingBox) g.computeBoundingBox(); const c = g.boundingBox.getCenter(V()), s = g.boundingBox.getSize(V()); c.x *= p.o.s; const w = c.clone().applyMatrix4(p.r.matrixWorld); return { m, c, w, r: Math.min(s.x, s.y, s.z) * .5, q: new THREE.Quaternion().setFromRotationMatrix(p.r.matrixWorld) }; }); this.P.forEach(p => { p.o.removeFromParent(); scene.add(p.o); }); this.eye.visible = false; }
+    this.P.forEach((p, i) => { const c = this.C[i], k = f(i, c.w, p.n) || HOLD, t = Math.max(0, q - (k.d || 0)); let y = c.w.y + k.v[1] * t - g / 2 * t * t, x = c.w.x + k.v[0] * t, z = c.w.z + k.v[2] * t, tt = t; if (floor && y < c.r) { const D = k.v[1] ** 2 + 2 * g * Math.max(0, c.w.y - c.r), t1 = (k.v[1] + Math.sqrt(D)) / g, vy = Math.sqrt(D) * .32, t2 = t - t1; y = c.r + Math.max(0, vy * t2 - g / 2 * t2 * t2); const sl = (1 - Math.exp(-t2 * 3)) / 3; x = c.w.x + k.v[0] * (t1 + sl); z = c.w.z + k.v[2] * (t1 + sl); tt = t1 + sl; } _q.setFromEuler(_e.set(k.w[0] * tt, k.w[1] * tt, k.w[2] * tt)).multiply(c.q); const e = K(t, .5 + rnd(i) * .35, 1.05 + rnd(i) * .5), s = k.s ? k.s(q) : 1 - e * e; /* からっぽの殻なので、くだけて砂になる */ if (!k.s && e > 0 && e < 1) for (let j = 0; j < 7; j++) { const d = sph(i * 7 + j), h = .13 * (1 - e) * (1 + rnd(j)); FX.rock.add(x + d[0] * (.25 + e * .9), Math.max(h * .5, y + d[1] * .4 * (1 - e)), z + d[2] * (.25 + e * .9), h, h * .6, h, j, i, 0, j % 3 ? '#ece4d0' : '#a99a7c', .1); } p.o.quaternion.copy(_q); const sc = Math.max(s, .0001); p.o.scale.set(sc * p.o.s, sc, sc); p.o.position.copy(c.c).multiplyScalar(-s).applyQuaternion(_q).add(_v.set(x, y, z)); p.o.visible = s > .01; });
   }
-  heal() { if (!this.B) return; this.P.forEach(p => { p.r.add(p.o); p.o.position.set(0, 0, 0); p.o.quaternion.identity(); p.o.scale.setScalar(1); p.o.visible = true; }); this.B = null; this.eye.visible = true; }
+  heal() { if (!this.B) return; this.P.forEach(p => { p.r.add(p.o); p.o.position.set(0, 0, 0); p.o.quaternion.identity(); p.o.scale.set(p.o.s, 1, 1); p.o.visible = true; }); this.B = null; this.eye.visible = true; }
   hide(l) { this.P.forEach(p => { if (!this.B) p.o.visible = !l || !l.includes(p.n); }); }
   cut(n, d) { this.m.uniforms.uCut.value.set(...(n || [0, 0, 0]), n ? d : 0); }
   show(v) { this.root.visible = v; if (!v) this.heal(); }
 }
-const HOLD = { v: [0, 0, 0], w: [0, 0, 0], d: 1e9 };
+const FOEG = {}, HOLD = { v: [0, 0, 0], w: [0, 0, 0], d: 1e9 };
 /* 吹き飛ぶ向き */
 const blow = (cx, cy, cz, pw, up = 3, bz = 0) => (i, c) => { const x = c.x - cx, y = c.y - cy, z = c.z - cz, l = Math.hypot(x, y, z) + .4; return { v: [x / l * pw * (.7 + rnd(i) * .7), y / l * pw * .6 + up * (.5 + rnd(i + 5)), z / l * pw * .6 + bz * (.6 + rnd(i + 8) * .8)], w: [(rnd(i + 1) - .5) * 12, (rnd(i + 2) - .5) * 10, (rnd(i + 3) - .5) * 12] }; };
 const drop = (sp = .8) => (i, c) => ({ v: [c.x * sp * .5 + (rnd(i) - .5) * sp, rnd(i + 4) * .5, (rnd(i + 2) - .5) * sp], w: [(rnd(i + 1) - .5) * 3, 0, (rnd(i + 3) - .5) * 3], d: (5.5 - c.y) * .09 });
@@ -207,6 +223,39 @@ class Arm {
   show(v) { this.o.visible = v; }
 }
 const ARMG = {}; let AX = 1; const armR = new Arm(1), armL = new Arm(-1);
+
+/* ---- 全身 ---- 人間の体と、覚醒後の体を重ねて持ち、波で入れかえる。正面は +z */
+const HG = {}, WS = { faR: [0, .2], uaR: [.14, .34], tor: [.28, .6], head: [.48, .74], face: [.48, .74], uaL: [.46, .64], faL: [.58, .8], pel: [.5, .7], thR: [.58, .8], thL: [.62, .84], shR: [.72, .92], shL: [.76, .96], ftR: [.86, 1], ftL: [.88, 1] };
+class Hero {
+  constructor() {
+    this.root = new THREE.Group(); this.j = {}; this.S = {}; const mk = (n, q, par, p, s = 1) => { const o = new THREE.Group(); o.position.set(p[0] * s, p[1], p[2]); par.add(o); const i = new THREE.Group(); i.scale.x = s; o.add(i); const fc = q === 'face', hm = toon({ gloss: fc ? 0 : .12, side: -1, face: fc }), cm = toon({ gloss: fc ? 0 : .6, side: 1, face: fc }), h = pair(GEO0, hm, toon({ line: 1, share: hm })), c = pair(GEO0, cm, toon({ line: 1, share: cm })); i.add(h, c); this.S[n] = { q, h, c, i }; return this.j[n] = o; };
+    const pel = mk('pel', 'pel', this.root, JT.pel), tor = mk('tor', 'tor', pel, JT.tor); mk('head', 'head', tor, JT.head); mk('face', 'face', this.j.head, [0, 0, 0]); for (const [k, s] of [['L', 1], ['R', -1]]) { mk('fa' + k, 'fa', mk('ua' + k, 'ua', tor, JT.ua, s), JT.fa, s); mk('ft' + k, 'ft', mk('sh' + k, 'sh', mk('th' + k, 'th', pel, JT.th, s), JT.sh, s), JT.ft, s); }
+    this.lm = toon(); this.line = new THREE.Mesh(GEO0, this.lm); this.S.tor.i.add(this.line); this.X = new THREE.Group(); this.S.tor.i.add(this.X); this.Y = new THREE.Group(); this.S.pel.i.add(this.Y); this.root.visible = false; scene.add(this.root);
+  }
+  /* id の体をはめる（need('man'), need('#…'), need(id) のあとで） */
+  load(id) {
+    if (this.id === id && HG[id]) { this.wave(0); return; }
+    /* 使わなくなった体を、古い順に片づける */ this.U = (this.U || []).filter(k => k !== id); this.U.push(id); while (this.U.length > 5) { const k = this.U.shift(); if (HG[k]) Object.values(HG[k]).flat().forEach(g => g.dispose()); delete HG[k]; need.off(k); }
+    const L = BY[id], S = SUIT[id], G = k => HG[k] || (HG[k] = Object.fromEntries(Object.entries(FG[k]).filter(e => e[1]).map(([q, g]) => [q, Array.isArray(g) ? g.map(toGeo) : toGeo(g)]))), h = G('man'), a = G('#' + L.curl), c = G(id); this.id = id; this.L = L; this.big = S.big || 1;
+    for (const n in this.S) { const p = this.S[n], hg = p.q === 'fa' ? a.fa : h[p.q], cg = c[p.q]; p.h.children.forEach(m => m.geometry = hg); p.c.children.forEach(m => m.geometry = cg); for (const m of [p.h.m, p.c.m]) m.uniforms.uGlow.value.set(...hex(L.co)); if (p.q === 'face') { p.h.m.uniforms.uMap.value = faceTex('man'); p.c.m.uniforms.uMap.value = faceTex(id); continue; } p.c.m.uniforms.uGloss.value = id === 'kuma' ? .15 : id === 'bee' || id === 'bat' ? .45 : .8; }
+    this.line.geometry = c.line || GEO0; this.lm.uniforms.uTint.value.set(1.6, 1.5, .4, 1); this.Y.clear(); if (c.coat) { const m = toon({ two: 1, alpha: id === 'kura' ? .8 : 0 }), q = new THREE.Mesh(c.coat, m); q.frustumCulled = false; this.Y.add(q); }
+    this.X.clear(); this.W = []; if (c.bead) { const m = toon({ gloss: 1 }); this.X.add(pair(c.bead, m, toon({ line: 1, share: m }))); }
+    if (c.wing) { const so = BODY[id].solid || id === 'mor' || id === 'bat', wm = toon({ two: 1, alpha: so ? 0 : id === 'kura' ? .42 : .62, gloss: .6 }); if (S.bell) { const g = new THREE.Group(); g.position.set(0, .5, 0); const m = new THREE.Mesh(c.wing[0], wm); m.renderOrder = 3; g.add(m); if (c.vein) g.add(new THREE.Mesh(c.vein, WM.m)); this.X.add(g); } else for (const s of [1, -1]) { const g = new THREE.Group(); g.position.set(S.wing.at[0] * s, S.wing.at[1], S.wing.at[2]); g.scale.x = s; for (const w of c.wing) { const m = new THREE.Mesh(w, wm); m.renderOrder = 3; m.frustumCulled = false; g.add(m); } if (c.vein) g.add(new THREE.Mesh(c.vein, WM.m)); g.s = s; g.w = S.wing; this.X.add(g); this.W.push(g); } }
+    this.root.scale.setScalar(this.big); this.j.head.scale.setScalar(1.13 / Math.sqrt(this.big)); this.wave(0);
+  }
+  /* 0 人間 → 1 覚醒。右手から、体じゅうへ */
+  wave(w) { this.w = w; for (const n in this.S) { const p = this.S[n], [a, b] = WS[n], k = lerp(-.25, 1.2, K(w, a, b)); p.h.m.uniforms.uWave.value = p.c.m.uniforms.uWave.value = k; p.h.visible = k < 1.12; p.c.visible = k > -.12; } this.line.visible = w > .6; const x = K(w, .62, 1), s = x <= 0 ? .001 : 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2; this.X.visible = x > 0; this.X.scale.setScalar(Math.max(.001, s)); this.Y.visible = w > .56; const y = eo(K(w, .56, .8)); this.Y.scale.set(.6 + y * .4, Math.max(.001, y), .6 + y * .4); }
+  /* 姿勢。{部位:[x,y,z]}。右の手足は、左と同じ書きかたで鏡にうつる。足の裏を地面に合わせる */
+  pose(P, { x = 0, z = 0, y = null, ry = 0, t = 0, fl = 1 } = {}) {
+    const br = Math.sin(t * 2.1) * .012; for (const n in this.j) { const v = P[n] || [0, 0, 0], r = n.endsWith('R') ? -1 : 1; this.j[n].rotation.set(v[0] + (n === 'tor' ? br : n === 'head' ? -br : 0), v[1] * r, v[2] * r + (n === 'uaL' ? br * 1.5 : n === 'uaR' ? -br * 1.5 : 0)); }
+    for (const g of this.W || []) { const f = this.id === 'bee' ? Math.sin(t * 70) * .16 : this.id === 'mor' ? Math.sin(t * 2) * .2 : Math.sin(t * 1.6) * .05; g.rotation.set(0, (g.w.ry + f * fl) * g.s, g.w.rz * g.s); }
+    this.Y.rotation.set(.06 + Math.sin(t * 1.7) * .035, 0, Math.sin(t * 1.3) * .03); this.root.position.set(x, 0, z); this.root.rotation.set(0, ry, 0); this.root.updateMatrixWorld(true); let mn = 9; for (const n of ['ftL', 'ftR']) for (const q of [[0, -.05, .12], [0, -.04, -.05]]) mn = Math.min(mn, V(...q).applyMatrix4(this.j[n].matrixWorld).y); this.root.position.y = y == null ? -mn : y; this.root.updateMatrixWorld(true);
+  }
+  at(n, p = [0, 0, 0]) { return V(...p).applyMatrix4(this.j[n].matrixWorld); }
+  tint(c, a) { for (const n in this.S) for (const m of [this.S[n].h.m, this.S[n].c.m]) m.uniforms.uTint.value.set(...hex(c), a); }
+  show(v) { this.root.visible = v; }
+}
+const hero = new Hero(), mixP = (A, B, k) => { const o = {}; for (const n in hero.j) { const a = A[n] || [0, 0, 0], b = B[n] || [0, 0, 0]; o[n] = a.map((v, i) => lerp(v, b[i], k)); } return o; };
 
 /* ---- 地球儀 ---- */
 let globe = null; function mkGlobe() {

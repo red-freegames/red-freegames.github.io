@@ -7,32 +7,32 @@ const REG = [
   { id: 'se', n: 'サンゴ礁の海', lo: 128, la: -12, d: 'インド洋と太平洋の浅い海', key: '#0f8fa8' }
 ];
 const LIFE = [
-  { id: 'bee', reg: 'jp', star: 3, n: 'オオスズメバチ', sci: 'Vespa mandarinia', ab: '千針', yo: 'せんばり', say: '一本では、足りない。', type: '空中戦', co: '#f08a12', dk: '#3a1a05', eye: ['hex', '#e8860e', '#3b1503'], curl: .75,
+  { id: 'bee', reg: 'jp', star: 3, n: 'オオスズメバチ', sci: 'Vespa mandarinia', say: '一本では、足りない。', type: '空中戦', co: '#f08a12', dk: '#3a1a05', eye: ['hex', '#e8860e', '#3b1503'], curl: .75,
     pow: '腕から毒針がのび、背中に翅が生える。目に見えない速さで飛びまわり、あらゆる方向から針の雨をふらせる。', real: '世界最大のスズメバチ。ミツバチとちがって針がぬけないので、何度でも刺せる。', st: [4, 5, 2, 3] },
-  { id: 'gomi', reg: 'jp', star: 4, n: 'ミイデラゴミムシ', sci: 'Pheropsophus jessoensis', ab: '百度砲', yo: 'ひゃくどほう', say: '混ぜるな。危険だから。', type: '爆発', co: '#f2b61c', dk: '#2b1a08', eye: ['hex', '#5a4a30', '#120d06'], curl: .08,
+  { id: 'gomi', reg: 'jp', star: 4, n: 'ミイデラゴミムシ', sci: 'Pheropsophus jessoensis', say: '混ぜるなよ？　……混ぜた。', type: '爆発', co: '#f2b61c', dk: '#2b1a08', eye: ['hex', '#5a4a30', '#120d06'], curl: .08,
     pow: '右手と左手から、別々の液を出す。ひとつに混ぜた瞬間、煮えたぎる爆発になって前へふき出す。', real: '体の中で2つの薬品をまぜ、約100℃のガスをふき出す。出す向きを変えて、ねらって撃てる。', st: [5, 2, 3, 3] },
-  { id: 'kuro', reg: 'jp', star: 5, n: 'クロカタゾウムシ', sci: 'Pachyrhynchus infernalis', ab: '黒鉄不壊', yo: 'くろがねふえ', say: 'で、終わり？', type: '防御', co: '#8a93a6', dk: '#14161c', eye: ['hex', '#3c4250', '#07080b'], curl: 1,
-    pow: '全身が黒い装甲になる。よけない。にげない。なぐったほうが、こわれる。', real: '八重山の島々にすむ。標本の針が曲がるほど体が硬い。そのかわり、羽が開かず飛べない。', st: [3, 1, 5, 5] },
-  { id: 'hera', reg: 'am', star: 5, n: 'ヘラクレスオオカブト', sci: 'Dynastes hercules', ab: '天地返し', yo: 'てんちがえし', say: '軽いな、おまえ。', type: '怪力', co: '#d3a92a', dk: '#1d1707', eye: ['hex', '#2f2a1a', '#0b0904'], curl: .8,
+  { id: 'kuro', reg: 'jp', star: 5, n: 'クロカタゾウムシ', sci: 'Pachyrhynchus infernalis', say: 'で、終わり？', type: '防御', co: '#8a93a6', dk: '#14161c', eye: ['hex', '#3c4250', '#07080b'], curl: 1,
+    pow: '全身が黒い装甲になる。よけない。にげない。なぐったほうが、くだける。', real: '八重山の島々にすむ。標本の針が曲がるほど体が硬い。そのかわり、羽が開かず飛べない。', st: [3, 1, 5, 5] },
+  { id: 'hera', reg: 'am', star: 5, n: 'ヘラクレスオオカブト', sci: 'Dynastes hercules', say: '軽いな、おまえ。', type: '怪力', co: '#d3a92a', dk: '#1d1707', eye: ['hex', '#2f2a1a', '#0b0904'], curl: .8,
     pow: '両腕が巨大な角になる。はさんで、持ち上げて、空のむこうまで投げとばす。', real: '世界最長のカブトムシ。角もふくめて18cmほどになる。しめりけで、羽の色が黄色から黒っぽく変わる。', st: [5, 2, 5, 3] },
-  { id: 'mor', reg: 'am', star: 4, n: 'モルフォチョウ', sci: 'Morpho', ab: '青は嘘', yo: 'あおはうそ', say: 'それ、もう私じゃない。', type: '幻惑', co: '#2f7bff', dk: '#071238', eye: ['hex', '#8a5a2c', '#2b1508'], curl: .15,
+  { id: 'mor', reg: 'am', star: 4, n: 'モルフォチョウ', sci: 'Morpho', say: 'それ、もう私じゃない。', type: '幻惑', co: '#2f7bff', dk: '#071238', eye: ['hex', '#8a5a2c', '#2b1508'], curl: .15,
     pow: '体がほどけて、青い蝶の群れになる。なぐられた場所に、もうあなたはいない。', real: '羽に青い色素はない。細かいみぞが光をはね返して、青く見えているだけ。飛ぶと、青が点滅する。', st: [2, 4, 1, 5] },
-  { id: 'eel', reg: 'am', star: 3, n: 'デンキウナギ', sci: 'Electrophorus', ab: '雷河', yo: 'らいが', say: '近づいたのは、そっちだ。', type: '電撃', co: '#ffe14a', dk: '#26301a', eye: ['fish', '#7f8f52', '#0c1006'], curl: .3,
+  { id: 'eel', reg: 'am', star: 3, n: 'デンキウナギ', sci: 'Electrophorus', say: '近づいたのは、そっちだ。', type: '電撃', co: '#ffe14a', dk: '#26301a', eye: ['fish', '#7f8f52', '#0c1006'], curl: .3,
     pow: '全身が発電する。地面をつたった電気が、相手の足もとからかけ上がる。', real: '最大860ボルトの電気を出す。体の約8割が、電気を作るための部分。ウナギの仲間ではない。', st: [5, 3, 2, 3] },
-  { id: 'bat', reg: 'af', star: 4, n: 'サバクトビバッタ', sci: 'Schistocerca gregaria', ab: '月蹴り', yo: 'つきげり', say: '空が、せまい。', type: '跳躍', co: '#f3cf2d', dk: '#33240a', eye: ['hex', '#b98a3a', '#2c1a06'], curl: .85,
+  { id: 'bat', reg: 'af', star: 4, n: 'サバクトビバッタ', sci: 'Schistocerca gregaria', say: '空が、せまい。', type: '跳躍', co: '#f3cf2d', dk: '#33240a', eye: ['hex', '#b98a3a', '#2c1a06'], curl: .85,
     pow: '脚の力を一気にとき放ち、月がとなりに見える高さまで跳ぶ。あとは、落ちるだけでいい。', real: '群れると体の色が黄色と黒に変わる。大群は1日に100km以上も移動し、作物を食べつくす。', st: [5, 4, 2, 2] },
-  { id: 'ari', reg: 'af', star: 5, n: 'サハラギンアリ', sci: 'Cataglyphis bombycina', ab: '銀の百八歩', yo: 'ぎんのひゃくはっぽ', say: 'もう、終わってる。', type: '神速', co: '#8fa9c9', dk: '#2c3440', eye: ['hex', '#4f5866', '#0c0e12'], curl: .5,
+  { id: 'ari', reg: 'af', star: 5, n: 'サハラギンアリ', sci: 'Cataglyphis bombycina', say: 'もう、終わってる。', type: '神速', co: '#8fa9c9', dk: '#2c3440', eye: ['hex', '#4f5866', '#0c0e12'], curl: .5,
     pow: '世界が止まって見える速さで走りぬける。相手が気づくのは、切られたあと。', real: '1秒で、体の長さの約108倍も走る。身長170cmの人なら、時速およそ660km。銀色の毛が日光をはね返す。', st: [4, 5, 1, 3] },
-  { id: 'kiri', reg: 'af', star: 3, n: 'キリアツメゴミムシダマシ', sci: 'Onymacris unguicularis', ab: '霧一滴', yo: 'きりいってき', say: '一滴あれば、切れる。', type: '水', co: '#7fd0e8', dk: '#141a22', eye: ['hex', '#33414c', '#080b0e'], curl: .12,
+  { id: 'kiri', reg: 'af', star: 3, n: 'キリアツメゴミムシダマシ', sci: 'Onymacris unguicularis', say: '一滴あれば、切れる。', type: '水', co: '#7fd0e8', dk: '#141a22', eye: ['hex', '#33414c', '#080b0e'], curl: .12,
     pow: '空気の中の霧を、指先の一滴に集める。糸より細くしぼった水は、鉄も切る。', real: 'ほとんど雨のふらないナミブ砂漠にすむ。霧の朝に逆立ちし、背中についた水を飲む。', st: [4, 3, 3, 4] },
-  { id: 'shako', reg: 'se', star: 5, n: 'モンハナシャコ', sci: 'Odontodactylus scyllarus', ab: '沸騰拳', yo: 'ふっとうけん', say: '見えた？　いまの。', type: '打撃', co: '#ff5a36', dk: '#0f3b2c', eye: ['shako', '#7fd6c2', '#1c3a4a'], curl: 1,
+  { id: 'shako', reg: 'se', star: 5, n: 'モンハナシャコ', sci: 'Odontodactylus scyllarus', say: '見えたか？　いまの一発。', type: '打撃', co: '#ff5a36', dk: '#0f3b2c', eye: ['shako', '#7fd6c2', '#1c3a4a'], curl: 1,
     pow: '速すぎる拳が、まわりの水を沸とうさせる。泡がつぶれる光と衝撃が、あとから届く。', real: '時速約80kmのパンチで貝をわる。水が泡になり、つぶれるときに光と熱が出る。', st: [5, 5, 3, 2] },
-  { id: 'tako', reg: 'se', star: 4, n: 'ヒョウモンダコ', sci: 'Hapalochlaena', ab: '青輪の宣告', yo: 'せいりんのせんこく', say: '光ったら、もう遅い。', type: '毒', co: '#2fa8ff', dk: '#4a2f0c', eye: ['slit', '#d9a441', '#2a1604'], curl: .2,
+  { id: 'tako', reg: 'se', star: 4, n: 'ヒョウモンダコ', sci: 'Hapalochlaena', say: 'あーあ、光っちゃった。', type: '毒', co: '#2fa8ff', dk: '#4a2f0c', eye: ['slit', '#d9a441', '#2a1604'], curl: .2,
     pow: '腕がタコの足になって巻きつく。青い輪がひとつずつ光り、ぜんぶ光ると、相手は動かなくなる。', real: '手のひらほどの小さなタコ。おこると青い輪がうかぶ。フグと同じ毒をもち、人の命もうばう。', st: [3, 3, 2, 4] },
-  { id: 'kura', reg: 'se', star: 3, n: 'ベニクラゲ', sci: 'Turritopsis', ab: '二度目の産声', yo: 'にどめのうぶごえ', say: 'じゃ、最初から。', type: '再生', co: '#ff6f8e', dk: '#4a1226', eye: ['jelly', '#ffb3c1', '#c21d43'], curl: .1,
-    pow: 'たおされた瞬間、時間が巻きもどる。あなたは生まれ直し、相手は、作られる前の部品にもどる。', real: '傷ついたり年をとったりすると、子どもの姿にもどって育ち直す。「不老不死のクラゲ」と呼ばれる。', st: [2, 2, 1, 5] },
-  { id: 'kuma', reg: '*', star: 6, n: 'クマムシ', sci: 'Tardigrada', ab: '眠り勝ち', yo: 'ねむりがち', say: '……終わった？', type: '不滅', co: '#d8b48a', dk: '#5b3b22', eye: ['dot', '#e6cfae', '#120a05'], curl: .5,
-    pow: '丸まって、寝る。火も氷も隕石も、ぜんぶ寝たままやりすごす。起きたころには、相手がさびている。', real: '山のコケから深い海まで、世界中にいる。かわくと丸まって「樽」になり、宇宙空間で10日間生きのびた。', st: [1, 1, 5, 5] }
+  { id: 'kura', reg: 'se', star: 3, n: 'ベニクラゲ', sci: 'Turritopsis', say: 'じゃ、最初から。', type: '再生', co: '#ff6f8e', dk: '#4a1226', eye: ['jelly', '#ffb3c1', '#c21d43'], curl: .1,
+    pow: 'たおされた瞬間、時間が巻きもどる。あなたは生まれ直し、相手は、からになる前の、小さなたまごにもどる。', real: '傷ついたり年をとったりすると、子どもの姿にもどって育ち直す。「不老不死のクラゲ」と呼ばれる。', st: [2, 2, 1, 5] },
+  { id: 'kuma', reg: '*', star: 6, n: 'クマムシ', sci: 'Tardigrada', say: '……終わった？', type: '不滅', co: '#d8b48a', dk: '#5b3b22', eye: ['dot', '#e6cfae', '#120a05'], curl: .5,
+    pow: '丸まって、寝る。火も氷も隕石も、ぜんぶ寝たままやりすごす。起きたころには、相手のほうが風化している。', real: '山のコケから深い海まで、世界中にいる。かわくと丸まって「樽」になり、宇宙空間で10日間生きのびた。', st: [1, 1, 5, 5] }
 ];
 const BY = Object.fromEntries(LIFE.map(l => [l.id, l]));
 const STAR = { 3: '★★★', 4: '★★★★', 5: '★★★★★', 6: '？？？' };
