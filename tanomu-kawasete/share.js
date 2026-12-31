@@ -6,7 +6,7 @@ let SH = null;
 const svgImg = (s, w, h) => new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ng; i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s.replace('<svg', `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"`)); });
 // Xの字数は280まで。日本語が2・URLが23で数える。入りきらないときは、前置き→説明の順に省く
 const xlen = s => [...s.replace(/https:\S+/, 'x'.repeat(23))].reduce((a, c) => a + (c.charCodeAt(0) < 0x1100 ? 1 : 2), 0);
-const postText = r => { const lead = '壊れた通販サイトで、買い物をした。\n', t = `ステージ${S.n}「${C.name}」\n${r.ok ? '○' : '×'} ${r.h}`, tag = '\n#たのむから買わせて\n' + SITE; return [lead + t + '\n' + r.d + tag, t + '\n' + r.d + tag, t + tag].find(x => xlen(x) <= 280); };
+const postText = r => { const lead = '壊れた通販サイトで、買い物をした。\n', t = `ステージ${S.n}「${C.name}」\n${r.ok ? '○' : '×'} ${r.h}`, tag = '\n#たのむから買わせて #REDFREEGAMES\n' + SITE; return [lead + t + '\n' + r.d + tag, t + '\n' + r.d + tag, t + tag].find(x => xlen(x) <= 280); };
 const wrap = (g, s, w) => { const o = ['']; for (const c of s) { const l = o.length - 1; if (g.measureText(o[l] + c).width > w && !/[、。」）！？ー]/.test(c)) o.push(c); else o[l] += c; } return o; };
 const drawCard = async r => { const W = 1200, H = 630, k = document.createElement('canvas'); k.width = W; k.height = H; const g = k.getContext('2d'), D = '"Dela Gothic One","Noto Sans JP",sans-serif', B = '"Noto Sans JP","Hiragino Kaku Gothic ProN",sans-serif';
   g.fillStyle = '#ffe14d'; g.fillRect(0, 0, W, H);
