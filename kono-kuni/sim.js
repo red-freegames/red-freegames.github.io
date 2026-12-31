@@ -2,12 +2,12 @@
 /* ==== 国の計算 ==== 画面とは切りはなしてある。1年＝ beginYear → 争点 → 予算 → runYear（出来事）→ closeYear
  はじまりの実際の数字（2026年末ごろ）：名目GDP 698.9兆円、出生数 67.1万人（2025年）、国債の残高 1,145兆円（2026年度末の見込み）、10年金利 2.8%、物価 +2.6%、エネルギー自給率 16.4%、食料自給率 37%
  動き方は、このゲームのための単純な式。予測ではない */
-if(typeof require!=='undefined'&&typeof window==='undefined')Object.assign(globalThis,require('./data.js'),require('./story.js'));
+if(typeof require!=='undefined'&&typeof window==='undefined')Object.assign(globalThis,require('./data.js'),require('./story.js'),require('./feats.js'));
 const cl=(x,a=0,b=100)=>x<a?a:x>b?b:x,YEARS={n:5,e:999},FALL=20,Y0=2027;
 /* ノーマルは毎年の変化がすぐ分かるように、動きを大きくする */
 const AMP={g:1.4,wage:1.05,birth:1.5,debt:1,sup:1.1},AMPE={g:.8,wage:1,birth:.6,debt:1,sup:1.7}; // AMPE＝エンドレスの4年目から。何十年も続くので、ふくらみすぎないように
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function newGame(seed,mode='n'){const G={seed,mode,years:YEARS[mode],k:0,y:0,s:{...S0},sup:50,gdp:698.9,real:100,birth:67.1,debt:1145,rate:2.8,infl:2.6,T:48,wor:0,liv:0,wage:0,extra:0,wg:3,R:{},used:{},lv:{},spent:{},hist:[],log:[],flag:{},plan:{},miss:0,due:[]};
+function newGame(seed,mode='n'){const G={seed,mode,years:YEARS[mode],k:0,y:0,s:{...S0},sup:50,gdp:698.9,real:100,birth:67.1,debt:1145,rate:2.8,infl:2.6,T:48,wor:0,liv:0,wage:0,extra:0,wg:3,R:{},used:{},lv:{},spent:{},hist:[],log:[],flag:{},plan:{},miss:0,due:[],put:{},ft:{}};
   for(const k in HOT)G.R[k]=HOT[k][3];G.debtR=G.debt/G.gdp*100;G.hist.push(snap(G));return G}
 const roll=G=>{const f=rng(G.seed*7919+G.k++*104729);return f()};
 const snap=G=>({y:Y0+G.y-1,s:{...G.s},sup:G.sup,gdp:G.gdp,real:G.real,birth:G.birth,debtR:G.debtR,rate:G.rate,infl:G.infl,wage:G.wage,T:G.T,wg:G.wg,liv:G.livI||100});
@@ -51,18 +51,18 @@ function foresee(G){const last=G.crisis?evOf(G.crisis).need:[],ok=BIG.filter(e=>
 function beginYear(G){G.y++;G.aid=0;if(G.mode==='e')G.flag={};G.shG=G.shI=G.shW=G.shT=0;G.ev=[];foresee(G);return G}
 function pickEv(G,list){const c=list.map(e=>[e,G.used[e.id]&&!(G.mode==='e'&&G.y-G.used[e.id]>4)?0:Math.max(0,e.w(G))]);let s=c.reduce((a,x)=>a+x[1],0);if(s<=0)return null;let r=roll(G)*s;for(const[e,w]of c){r-=w;if(w>0&&r<=0)return e}return c.find(x=>x[1]>0)[0]}
 /* 予算を実行し、その年の出来事を決める */
-function runYear(G,a){G.had=nFund(G);G.plan={a:{...a}};G.extra=0;G.inv=(G.inv||0)*TAX.keep+(a.eco||0)*mul(G,'eco');
+function runYear(G,a){G.had=nFund(G);G.plan={a:{...a}};G.extra=0;for(const k in a)G.put[k]=(G.put[k]||0)+a[k]*mul(G,k);G.inv=(G.inv||0)*TAX.keep+(a.eco||0)*mul(G,'eco');
   // 手をかけない分野は、少しずつ古くなる
   for(const k in G.s)if(k!=='ene'&&k!=='foo')G.s[k]=cl(G.s[k]-(k==='soc'||k==='fam'?1.6:2.5)*(1+old(G)*DIFF[3]),3);if(old(G)){G.s.ene-=Math.max(0,G.s.ene-12)*.05;G.s.foo-=Math.max(0,G.s.foo-32)*.05}G.s.foo=cl(G.s.foo-.35,5);
   for(const k in a)if(a[k])for(const{t,m,x}of mixOf(k,a[k],mul(G,k))){G.lv[t.id]=(G.lv[t.id]||0)+x;G.spent[t.id]=(G.spent[t.id]||0)+t.c*x;apply(G,t.fx,m)}
   // 火種：外交と対話で下がり、守りの弱さでも、備えすぎでも上がる
   for(const k in G.R){const base=HOT[k][3];let d=(roll(G)-.46)*13+(base-G.R[k])*.08-(G.s.dip-50)*.09;if(k==='tw'||k==='kr'){d-=(cl(G.s.def,0,70)-48)*.12;if(G.s.def>72&&G.s.dip<56)d+=5}if(k==='cy')d-=(G.s.cyb-40)*.1;G.R[k]=cl(G.R[k]+d,3,97)}
   // 予告した危機1つと、小さな出来事1つ。前に選んだ手が返ってくる年は、小さな出来事は半分に減る
-  const di=G.due.findIndex(d=>d.y<=G.y),af=di<0?null:G.due.splice(di,1)[0],big=evOf(G.hit),sm=af&&roll(G)<.5?null:pickEv(G,SMALL.concat(BIG.filter(e=>e.good)));G.used[big.id]=G.y;G.crisis=big.id;if(sm)G.used[sm.id]=G.y;
+  const di=G.due.findIndex(d=>d.y<=G.y),af=di<0?null:G.due.splice(di,1)[0],big=evOf(G.hit),ft=pickFeat(G),sm=(af||ft)&&roll(G)<.5?null:pickEv(G,SMALL.concat(BIG.filter(e=>e.good)));G.used[big.id]=G.y;G.crisis=big.id;if(sm)G.used[sm.id]=G.y;
   // 0＝4月。豪雨や猛暑は季節に合わせる
-  const mo=(e,[a,b])=>{const[x,y]=e&&e.mo||[a,b];return x+Math.floor(roll(G)*(y-x+1))};G.ev=[[mo(sm,[1,3]),sm],[mo(big,[2,8]),big]].filter(e=>e[1]).sort((p,q)=>p[0]-q[0]).map(([m,e])=>({m,id:e.id,big:e===big}));if(af)G.ev.unshift({m:Math.min(1,G.ev[0].m),id:evOf(af.k.slice(0,-1)).id,af});return G.ev}
+  const mo=(e,[a,b])=>{const[x,y]=e&&e.mo||[a,b];return x+Math.floor(roll(G)*(y-x+1))};G.ev=[[mo(sm,[1,3]),sm],[mo(big,[2,8]),big]].filter(e=>e[1]).sort((p,q)=>p[0]-q[0]).map(([m,e])=>({m,id:e.id,big:e===big}));if(af)G.ev.unshift({m:Math.min(1,G.ev[0].m),id:evOf(af.k.slice(0,-1)).id,af});if(ft)G.ev.push({m:9+Math.floor(roll(G)*2),id:'feat',ft});return G.ev}
 /* 支持率：1つの分野だけでは上がりきらないようにする。手取りの効きめは ±SUP.top で頭打ち。どの分野も、はじまりより良くなったぶんだけ効く */
-const SUP={wage:1.2,top:1.6,soc:.08,med:.13,edu:.14,saf:.13,dip:.12,def:.12,tec:.03,res:.11,c:-2.5,r:.2};
+const SUP={wage:1.2,top:1.6,soc:.08,med:.13,edu:.14,saf:.13,dip:.12,def:.12,tec:.03,res:.11,c:-4.3,r:.2};
 const popular=G=>[['wage',SUP.top*Math.tanh(G.wage*SUP.wage/SUP.top)],...[['soc',50],['med',56],['edu',50],['saf',45],['dip',50],['def',48],['tec',50],['res',38]].map(([k,b])=>[k,(powOf(G,k)-b)*SUP[k]])];
 const evOf=id=>BIG.find(e=>e.id===id)||SMALL.find(e=>e.id===id);
 /* 備えの点数と、打撃の倍率 */
@@ -75,6 +75,9 @@ const dmg=(e,m)=>e.yen?Math.max(e.yen>50?5:.1,e.yen*m/1.2):0;
 function strike(G,x){const e=evOf(x.id),im=impact(G,e),T=e.nt||e.t;apply(G,e.hit,im.m);if(im.lv===2&&im.r!=null)G.sup=cl(G.sup+3,4,92);if(e.nx)apply(G,e.nx);return logEv(G,e,x,{t:Array.isArray(T)?T[im.lv]:T,lv:im.lv,r:im.r,yen:dmg(e,im.m),help:helped(G,e).slice(0,2)})}
 /* 前に選んだ手が返ってくる。i＝選んだほう（0か1）。af＝{y:返ってくる年, k:鍵, f:選んだ年度, ch:選んだ手} */
 function follow(G,x,i){const A=AFTER[x.af.k],c=A[3+i];apply(G,lastFx(G,c[1]));return logEv(G,evOf(x.id),x,{n:A[1],ch:c[0],t:`${c[2]}「${c[3].replace(/「/g,'『').replace(/」/g,'』')}」`,who:c[2],say:c[3],af:x.af})}
+/* 今年成し遂げたこと。条件を満たした、まだ起きていないものから1つ。同じ分野は下の段から。今年お金を多く入れた分野ほど選ばれやすい */
+function pickFeat(G){const seen={},l=Object.keys(FEATS).filter(id=>{const f=FEATS[id];if(G.ft[id]||!f.ok(G))return false;if(f.tier<5){if(seen[f.k])return false;seen[f.k]=1}return true});if(!l.length)return null;const w=id=>1+(G.plan.a[FEATS[id].k]||0)+(FEATS[id].tier===5?4:0);let r=roll(G)*l.reduce((s,id)=>s+w(id),0);return l.find(id=>(r-=w(id))<=0)||l[0]}
+function feat(G,x){const f=FEATS[x.ft];G.ft[x.ft]=G.y;apply(G,lastFx(G,f.fx));const o={y:Y0+G.y-1,m:x.m,id:'feat',ft:x.ft,k:f.k,n:f.n,g:'成し遂げたこと',good:true,yen:0,t:f.t,who:f.who,say:f.say};G.log.push(o);return o}
 /* 今年の危機：i 番目の手を選ぶ。外れると失敗（G.miss）。2回目で退陣（G.fall） */
 function respond(G,x,i){const e=evOf(x.id),c=e.act[i],p=chance(G,e.id,G.plan.a,c),ok=roll(G)<p,lv=ok?(p>=CR.good?2:1):0,m=[1.2,.6,.3][lv];if(!ok){G.bad=G.y;if(++G.miss>1)G.fall=e.id}G.due.push({y:G.y+AFTER[e.id+i][0],k:e.id+i,f:Y0+G.y-1,ch:c[0]});apply(G,e.hit,m);apply(G,actFx(G,c));G.sup=cl(G.sup+CR.sup[lv],4,92);if(e.nx)apply(G,e.nx[lv]);return logEv(G,e,x,{ch:c[0],ok,p,lv,t:c[ok?4:5],who:VOICE[e.id][i][0],say:VOICE[e.id][i][ok?1:2],yen:dmg(e,m)})}
 /* 1年のまとめの声：いちばん多く回した分野と、1円も回さず力の弱い分野。同じ声は、ひと回りするまで出さない */
@@ -106,4 +109,4 @@ const IND=[['def','守りの力',26,1,'点'],['dip','外交の力',26,1,'点'],[
 // 分野の力（防災の力など）は1つまで。残りは暮らしや経済に出た変化にする
 function changes(a,b,n=3){const v=(h,k)=>k in h.s?h.s[k]:h[k];return IND.map(([k,name,w,d,u])=>{const cu=/real|liv|birth|debtR|ene|foo/.test(k)?Math.max(1,(b.y-a.y)/3):1,x=v(a,k),y=v(b,k),dec=/birth|ene|foo|infl/.test(k)?1:0;return{k,name,x,y,d:y-x,z:Math.abs(y-x)/w/cu,good:(y-x)*d>0,u,dec}}).filter(c=>c.x.toFixed(c.dec)!==c.y.toFixed(c.dec)).sort((p,q)=>q.z-p.z).filter((c,i,l)=>c.u!=='点'||c.k==='T'||c===l.find(o=>o.u==='点'&&o.k!=='T')).slice(0,n)}
 function titleOf(G){const c=changes(G.hist[0],G.hist[G.hist.length-1],1)[0]||{k:'real',d:1},i=c.d>0?0:1;return{id:c.k+i,pre:G.mode==='e'?RANK_E.find(r=>G.y>=r[0])[1]:RANK.find(r=>G.sup>=r[0])[1],n:TITLE[c.k][i],c}}
-if(typeof module!=='undefined')module.exports={stepUp,TAX,fundWhy,fundNext,follow,voices,lastFx,AFTER,VOICE,FVOICE,SUP,popular,newGame,candidates,appoint,winRate,canElect,elect,MIN,BOOST,SEAT,CR,chance,actFx,DIFF,FALL,changes,titleOf,CATK:CAT.map(c=>c[0]),nFund,nCost,beginYear,runYear,strike,respond,closeYear,ending,impact,evOf,RANK,TITLE,TOP,CAT,JP,WD,BIG,SMALL,YEARS,cl};
+if(typeof module!=='undefined')module.exports={feat,FEATS,stepUp,TAX,fundWhy,fundNext,follow,voices,lastFx,AFTER,VOICE,FVOICE,SUP,popular,newGame,candidates,appoint,winRate,canElect,elect,MIN,BOOST,SEAT,CR,chance,actFx,DIFF,FALL,changes,titleOf,CATK:CAT.map(c=>c[0]),nFund,nCost,beginYear,runYear,strike,respond,closeYear,ending,impact,evOf,RANK,TITLE,TOP,CAT,JP,WD,BIG,SMALL,YEARS,cl};
