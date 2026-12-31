@@ -42,3 +42,4 @@
 
 ## 確認
 HELL 版と同じ。`tests/bot.js`（全問解けること）、`tests/ui.js`、`tests/touch.js`、`tests/rank.js <jar>`、`tests/og.js`（画像を作り直す）
+- `tests/next.js`：結果に「次に遊ぶなら」（`rfg/next.js`）が出ても、紙がずれないこと。HELL 版もいっしょに確かめる

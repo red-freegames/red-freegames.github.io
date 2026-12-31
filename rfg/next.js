@@ -84,7 +84,7 @@ a:focus-visible{outline:2px solid #3b5bdb;outline-offset:2px}
   let firstTouch = 0;
   const vis = el => { if (!el.isConnected) return false; if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const cands = () => [...document.querySelectorAll('button,a')].filter(el => {
-    if (el.closest('rfg-next')) return false;
+    if (el.closest('rfg-next,[data-rfg-no-next]')) return false; /* data-rfg-no-next：結果画面ではない場所（HOME など）の目印 */
     const t = (el.textContent || '').trim(); if (!t || t.length > 40) return false;
     if (el.tagName === 'A' && OTHER.test(t) && /^https:\/\/red-freegames\.github\.io\/?(#.*)?$/.test(el.href)) return true;
     return RX.test(t) && /(X|𝕏|ｘ)/i.test(t) && !NG.test(t);
@@ -118,17 +118,19 @@ a:focus-visible{outline:2px solid #3b5bdb;outline-offset:2px}
   };
   const place = (el, host) => {
     for (const s of spots(el)) {
-      const inScroller = scrollable(s), ref = (inScroller ? s.firstElementChild : s) || el, pos = () => ref.getBoundingClientRect().top + (inScroller ? s.scrollTop : scrollY), before = pos(); /* 結果の書き出し位置がずれたら置かない */
+      const inScroller = scrollable(s), ref = (inScroller ? [...s.children].find(c => c.tagName !== 'STYLE' && c.getBoundingClientRect().width) : s) || el, pos = () => ref.getBoundingClientRect().top + (inScroller ? s.scrollTop : scrollY), before = pos(), x0 = ref.getBoundingClientRect(),
+        /* 結果の書き出し位置がずれたら置かない。横も見る（横並びの入れ物に入ると、結果の横に並んでしまう）。スクロールバーのぶんの小さなずれは許す */
+        kept = () => { const x = ref.getBoundingClientRect(); return Math.abs(pos() - before) < 2 && Math.abs(x.left - x0.left) < 20 && Math.abs(x.width - x0.width) < 20; };
       if (inScroller) s.appendChild(host); else s.after(host);
       const bottom = inScroller ? Math.min(innerHeight, s.getBoundingClientRect().bottom) : innerHeight;
       const r = host.getBoundingClientRect();
       if (r.width && r.top < bottom + 24) host.style.setProperty('margin-top', Math.round(18 + bottom - r.top + 64) + 'px', 'important');
-      if (r.width && Math.abs(pos() - before) < 2) return s;
+      if (r.width && kept()) return s;
       host.remove(); host.style.removeProperty('margin-top');
       /* 中身が中央寄せなどで動いてしまう入れ物：入れ物が位置の基準になれるなら、浮かせて置く */
       if (inScroller && getComputedStyle(s).position !== 'static') {
         floatIn(s, host);
-        if (host.getBoundingClientRect().width && Math.abs(pos() - before) < 2) return s;
+        if (host.getBoundingClientRect().width && kept()) return s;
         host.remove();
       }
     }
