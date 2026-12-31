@@ -184,7 +184,7 @@
     if (skip) { G.stopped = true; U.uStop.value = 1; U.uR.value = 90; G.wave = 0; plan(); } else { U.uStop.value = 0; U.uR.value = 90; G.wave = 0; mode('intro'); cap(G.st.say, 1.3); snd.amb(.06, 0); }
   }
   // Xへのシェア。画像は og.jpg がリンクのカードとして出る
-  const track = (n, p) => { try { if (window.gtag) gtag('event', n, p || {}); } catch (e) { } }, post = t => 'https://x.com/intent/post?text=' + encodeURIComponent(t + '\n#そのまま動くな') + '&url=' + encodeURIComponent('https://red-freegames.github.io/sonomama-ugokuna/');
+  const track = (n, p) => { try { if (window.gtag) gtag('event', n, p || {}); } catch (e) { } }, post = t => 'https://x.com/intent/post?text=' + encodeURIComponent(t + '\n#そのまま動くな #REDFREEGAMES') + '&url=' + encodeURIComponent('https://red-freegames.github.io/sonomama-ugokuna/');
   const rule = st => `${st.par}発${st.par > 1 ? '以内' : ''}で${st.three === st.E.length ? '全員' : st.three + '人'}`; // 三ツ星の条件
   function plan() { mode('plan'); show('hud', true); show('foot', true); show('go', false); show('redo', false); snd.amb(0, .07); ask(); }
   const queued = () => G.cmds.concat(G.cur || []).reduce((s, c) => s + B.beatTime(G.st.E[c.id]) - (c.at || 0), 0), room = () => G.time - queued();
