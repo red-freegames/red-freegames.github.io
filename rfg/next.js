@@ -14,29 +14,26 @@
 
   let games = null, asking = null;
   const getGames = () => asking || (asking = (async () => {
-    try { const c = sessionStorage.getItem('rfg-games2'); if (c) return games = JSON.parse(c); } catch (e) {}
+    try { const c = sessionStorage.getItem('rfg-games3'); if (c) return games = JSON.parse(c); } catch (e) {}
     const r = await fetch('/', { credentials: 'omit' }); const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+    let pop = []; try { pop = JSON.parse(doc.getElementById('rfg-popular')?.textContent || '[]'); } catch (e) {}
     games = [...doc.querySelectorAll('article.card[id^="g-"]')].map(c => {
       const a = c.querySelector('.card-link'), img = c.querySelector('img');
       return { id: c.id.slice(2), g: (c.dataset.g || '').split(' '), gc: (c.getAttribute('style') || '').match(/--gc:\s*(#[0-9a-f]{3,8})/i)?.[1] || '#3b5bdb',
         href: new URL(a.getAttribute('href'), HOME).href, img: img ? new URL(img.getAttribute('src'), HOME).href : '',
         title: c.querySelector('h3')?.textContent.trim() || '', sub: c.querySelector('.card-sub')?.textContent.trim() || '', genre: c.querySelector('.card-genre')?.textContent.trim() || '', isNew: !!c.querySelector('.badge') };
-    }).filter(g => g.title && g.href);
-    try { sessionStorage.setItem('rfg-games2', JSON.stringify(games)); } catch (e) {}
+    }).filter(g => g.title && g.href).map((g, i) => ({ ...g, pop: pop.includes(g.id) ? pop.indexOf(g.id) + 1 : 0, order: i }));
+    try { sessionStorage.setItem('rfg-games3', JSON.stringify(games)); } catch (e) {}
     return games;
   })().catch(() => (asking = null, null)));
 
+  /* 人気順（トップページの rfg-popular の順）で、まだ遊んでいないゲームを3本。足りなければ遊んだゲームも人気順で足す */
   const pick = () => {
-    const p = load(), cur = games.find(g => g.id === id), mine = cur ? cur.g : [];
-    const others = games.filter(g => g.id !== id), fresh = others.filter(g => !p[g.id]);
-    const pool = fresh.length >= 3 ? fresh : others;
-    const shuffle = a => a.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-    const same = shuffle(pool.filter(g => g.g.some(x => mine.includes(x))));
-    const out = same.slice(0, 2).map(g => [g, '同じジャンル']);
-    const rest = pool.filter(g => !out.some(o => o[0] === g));
-    const nw = rest.find(g => g.isNew); if (nw) out.push([nw, '新作']);
-    for (const g of shuffle(rest)) { if (out.length >= 3) break; if (!out.some(o => o[0] === g)) out.push([g, p[g.id] ? 'おすすめ' : 'まだ遊んでいない']); }
-    return { list: out.slice(0, 3), pool };
+    const p = load(), others = games.filter(g => g.id !== id);
+    const rank = a => a.slice().sort((x, y) => (x.pop || 999) - (y.pop || 999) || (y.isNew - x.isNew) || x.order - y.order);
+    const fresh = rank(others.filter(g => !p[g.id])), old = rank(others.filter(g => p[g.id]));
+    const list = [...fresh, ...old].slice(0, 3).map(g => [g, g.pop ? `人気 ${g.pop}位` : (p[g.id] ? 'おすすめ' : g.isNew ? '新作' : 'まだ遊んでいない')]);
+    return { list, pool: fresh.length ? fresh : others };
   };
 
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
