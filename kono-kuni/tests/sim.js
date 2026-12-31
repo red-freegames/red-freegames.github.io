@@ -1,0 +1,13 @@
+// 計算の検査：node kono-kuni/tests/sim.js  いろいろな方針で遊び、結末のかたより・こわれた数字・文章の長さを調べる
+const M=require('../sim.js'),{TOP,CAT,JP,WD}=M;let ng=0;const bad=m=>{ng++;console.log('NG',m)};
+const ids=k=>TOP.filter(t=>k.includes(t.k)).map(t=>t.id);
+function play(seed,st){const G=M.newGame(seed),r=()=>Math.random();for(let y=0;y<5;y++){M.beginYear(G);M.decide(G,r()*G.issue.ch.length|0);const p={lv:{},tax:st.tax||0,bond:st.bond||0,cut:st.cut||0};let left=M.total(G,p);if(!(left>=6))bad('予算 '+left);
+  const add=t=>{if((p.lv[t.id]||0)<2&&t.c<=left){p.lv[t.id]=(p.lv[t.id]||0)+1;left-=t.c;return 1}};const pr=(st.top||[]).map(i=>TOP.find(t=>t.id===i));for(let k=0;k<2;k++)pr.forEach(add);if(!st.only)for(let k=0;k<60;k++)add(TOP[r()*TOP.length|0]);
+  for(const x of M.runYear(G,p)){const o=M.strike(G,x);if(!o.t)bad('文なし '+x.id);const e=M.evOf(x.id);if(e.mo&&(x.m<e.mo[0]||x.m>e.mo[1]))bad('季節 '+x.id);if(x.m<0||x.m>9)bad('月 '+x.id);if(x.big){const c=M.evOf(x.id).ch;let i=r()*c.length|0;if(st.smart)i=c.map((q,j)=>[M.odds(G,q),j]).sort((a,b)=>b[0]-a[0])[0][1];if(!M.respond(G,x,i).t)bad('対応の文なし')}}M.closeYear(G)}
+  for(const k of['sup','gdp','real','birth','debt','rate','infl','T','wg'])if(!isFinite(G[k]))bad(k);for(const k in G.s)if(!isFinite(G.s[k]))bad(k);const e=M.ending(G);if(e.j==='tech'&&G.real<101||e.j==='rich'&&G.real<106)bad('結末と経済の食い違い '+e.j);let q=0;for(const l of G.log){const v=l.y*12+l.m;if(!l.issue&&v<q)bad('年表の順番 '+l.id);if(!l.issue)q=v}return[G,e]}
+const ST={'ばらばら':{},'防衛':{top:ids(['def'])},'外交':{top:ids(['dip']),smart:1},'教育':{top:ids(['edu'])},'医療':{top:ids(['med'])},'経済':{top:ids(['eco'])},'技術':{top:ids(['tec'])},'防災':{top:ids(['saf'])},'資源':{top:ids(['res'])},'国債':{bond:3},'増税':{tax:1},'減税':{tax:-1},'何もしない':{only:1},'集中（防衛）':{top:ids(['def']),only:1}};
+module.exports={play,ST};
+if(require.main===module){const all={},wd={};for(const n in ST){const c={},a={};for(let i=0;i<600;i++){const[G,e]=play(i*31+7,ST[n]);c[e.j]=(c[e.j]||0)+1;all[e.j]=1;wd[e.w]=(wd[e.w]||0)+1;for(const k of['sup','real','birth','debtR','rate','infl','T','livI'])a[k]=(a[k]||0)+G[k]/600;a.def=(a.def||0)+G.s.def/600;a.tec=(a.tec||0)+G.s.tec/600}
+  console.log(n.padEnd(7,'　'),Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+Math.round(v/6)).join(' '),'｜',Object.entries(a).map(([k,v])=>k+v.toFixed(k==='rate'||k==='infl'?1:0)).join(' '))}
+ for(const k in JP)if(!all[k])bad('出ない結末 '+k);for(const k in WD)if(!wd[k])bad('出ない世界 '+k);console.log('世界',Object.entries(wd).map(([k,v])=>k+(v/84).toFixed(1)).join(' '));
+ for(const t of TOP)if(t.d.length>24)bad('長い '+t.d);console.log(ng?ng+'件NG':'すべてOK');process.exit(ng?1:0)}
