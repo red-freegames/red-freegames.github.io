@@ -6,7 +6,7 @@ if(typeof require!=='undefined'&&typeof window==='undefined')Object.assign(globa
 const cl=(x,a=0,b=100)=>x<a?a:x>b?b:x,YEARS=5,Y0=2027;
 const TAX=[[-1,'8%に下げる',-6],[0,'10%のまま',0],[1,'12%に上げる',6]],BOND=[0,5,10,15];
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function newGame(seed){const G={seed,k:0,y:0,s:{...S0},sup:50,gdp:698.9,real:100,birth:67.1,debt:1145,rate:2.8,infl:2.6,T:48,wor:0,tal:0,liv:0,wage:0,tax:0,extra:0,bondSum:0,wg:3,R:{},pend:[],done:{},used:{},lv:{},spent:{},hist:[],log:[],flag:{},plan:{lv:{},tax:0,bond:0,cut:0}};
+function newGame(seed,mode='h'){const G={seed,mode,k:0,y:0,s:{...S0},sup:50,gdp:698.9,real:100,birth:67.1,debt:1145,rate:2.8,infl:2.6,T:48,wor:0,tal:0,liv:0,wage:0,tax:0,extra:0,bondSum:0,wg:3,R:{},pend:[],done:{},used:{},lv:{},spent:{},hist:[],log:[],flag:{},plan:{lv:{},tax:0,bond:0,cut:0}};
   for(const k in HOT)G.R[k]=HOT[k][3];G.debtR=G.debt/G.gdp*100;G.hist.push(snap(G));return G}
 const roll=G=>{const f=rng(G.seed*7919+G.k++*104729);return f()};
 const snap=G=>({y:Y0+G.y-1,s:{...G.s},sup:G.sup,gdp:G.gdp,real:G.real,birth:G.birth,debtR:G.debtR,rate:G.rate,infl:G.infl,wage:G.wage,T:G.T,wg:G.wg,liv:G.livI||100});
@@ -16,7 +16,11 @@ function apply(G,fx,m=1){for(const k in fx){const v=fx[k]*m;if(k in G.s){G.s[k]=
 /* 使えるお金：20兆円を基準に、成長による税収、金利、争点の結果で変わる */
 function baseFund(G){return Math.max(9,Math.round((20+(G.real/Math.pow(1.007,G.y>0?G.y-1:0)-100)*.9-(G.rate-2.8)*2.2-G.bondSum*.03+G.extra)*2)/2)}
 const cost=lv=>TOP.reduce((a,t)=>a+t.c*(lv[t.id]||0),0);
-const total=(G,p)=>Math.max(6,baseFund(G)+TAX[p.tax+1][2]+BOND[p.bond]+(p.cut?3:0));
+/* ノーマル：分野ごとの金額（兆円）だけを決める。中身は分野の政策に平均して回す。NC＝国の力が1段上がるのにかかるお金 */
+const NC={def:4.4,dip:4.4,edu:6,med:5,eco:5,tec:7.5,saf:5.5,res:7},STEP=2,NMAX=10;
+const mixOf=(k,a)=>{const l=TOP.filter(t=>t.k===k),c=l.reduce((s,t)=>s+t.c,0);return l.map(t=>({t,m:Math.pow(a/NC[k],.85),x:a/c}))};
+const nFund=G=>Math.max(10,Math.round(baseFund(G)/STEP)*STEP),nCost=a=>Object.values(a).reduce((s,x)=>s+x,0);
+const total=(G,p)=>G.mode==='n'?nFund(G):Math.max(6,baseFund(G)+TAX[p.tax+1][2]+BOND[p.bond]+(p.cut?3:0));
 
 function beginYear(G){G.y++;G.shG=G.shI=G.shW=G.shT=0;G.tal=0;G.ev=[];
   // 争点：年が決まっているものが先、なければまだ出ていないものから
@@ -30,20 +34,21 @@ function runYear(G,p){G.plan={lv:{...p.lv},tax:p.tax,bond:p.bond,cut:p.cut};cons
   const b=BOND[q.bond];G.bondSum+=b;G.shG+=b*.03;G.rate+=b*.05+(b?0:-.04);if(q.cut)apply(G,{med:-3,soc:-3,edu:-2,saf:-1});
   // 手をかけない分野は、少しずつ古くなる
   for(const k in G.s)if(k!=='ene'&&k!=='foo')G.s[k]=cl(G.s[k]-(k==='soc'||k==='fam'?1.6:2.5),3);G.s.foo=cl(G.s.foo-.35,5);
-  const sp={};for(const t of TOP){const l=q.lv[t.id]||0;if(!l)continue;sp[t.k]=(sp[t.k]||0)+t.c*l;G.lv[t.id]=(G.lv[t.id]||0)+l;G.spent[t.id]=(G.spent[t.id]||0)+t.c*l;const m=l===2?1.75:1;t.lag?G.pend.push({y:G.y+t.lag,id:t.id,m}):apply(G,t.fx,m)}
+  const sp={};if(G.mode==='n')for(const k in p.a){const a=p.a[k];if(!a)continue;G.plan.a={...p.a};sp[k]=a;for(const{t,m,x}of mixOf(k,a)){G.lv[t.id]=(G.lv[t.id]||0)+x;G.spent[t.id]=(G.spent[t.id]||0)+t.c*x;apply(G,t.fx,m)}}
+  else for(const t of TOP){const l=q.lv[t.id]||0;if(!l)continue;sp[t.k]=(sp[t.k]||0)+t.c*l;G.lv[t.id]=(G.lv[t.id]||0)+l;G.spent[t.id]=(G.spent[t.id]||0)+t.c*l;const m=l===2?1.75:1;t.lag?G.pend.push({y:G.y+t.lag,id:t.id,m}):apply(G,t.fx,m)}
   for(const e of G.pend.filter(e=>e.y===G.y))apply(G,TOP.find(t=>t.id===e.id).fx,e.m);G.pend=G.pend.filter(e=>e.y>G.y);G.sp=sp;
   // 火種：外交と対話で下がり、守りの弱さでも、備えすぎでも上がる
   for(const k in G.R){const base=HOT[k][3];let d=(roll(G)-.46)*13+(base-G.R[k])*.08-(G.s.dip-50)*.09;if(k==='tw'||k==='kr'){d-=G.tal*3+(cl(G.s.def,0,70)-48)*.12;if(G.s.def>72&&G.s.dip<56)d+=5}if(k==='tr')d-=G.tal*2;if(k==='cy')d-=(G.s.cyb-40)*.1;G.R[k]=cl(G.R[k]+d,3,97)}
   // その年の大きな出来事1つと、小さな出来事2つ。1年目は大災害を出さない
-  const big=pickEv(G,BIG);G.used[big.id]=1;const a=pickEv(G,SMALL);if(a)G.used[a.id]=1;const c=pickEv(G,SMALL);if(c)G.used[c.id]=1;
+  const big=pickEv(G,BIG);G.used[big.id]=1;const a=pickEv(G,SMALL);if(a)G.used[a.id]=1;const c=G.mode==='n'?null:pickEv(G,SMALL);if(c)G.used[c.id]=1;
   // 0＝4月。豪雨や猛暑は季節に合わせる
   const mo=(e,[a,b])=>{const[x,y]=e&&e.mo||[a,b];return x+Math.floor(roll(G)*(y-x+1))};G.ev=[[mo(a,[1,3]),a],[mo(big,[2,8]),big],[mo(c,[6,9]),c]].filter(e=>e[1]).sort((p,q)=>p[0]-q[0]).map(([m,e])=>({m,id:e.id,big:e===big}));return G.ev}
 const evOf=id=>BIG.find(e=>e.id===id)||SMALL.find(e=>e.id===id);
 /* 備えの点数と、打撃の倍率 */
 function impact(G,e){if(!e.r||e.good)return{r:null,m:1,lv:2};const r=cl(e.r(G));return{r,m:cl(1.28-r/72,.2,1.2),lv:r>=60?2:r>=43?1:0}}
 /* 効いた政策：これまでに入れたお金の多い順 */
-const helped=(G,e)=>(e.by||[]).filter(i=>G.spent[i]).sort((a,b)=>G.spent[b]-G.spent[a]).map(i=>({n:TOP.find(t=>t.id===i).n,c:G.spent[i]}));
-function strike(G,x){const e=evOf(x.id),im=impact(G,e);apply(G,e.hit,im.m);if(im.lv===2&&im.r!=null)G.sup=cl(G.sup+3,4,92);const t=Array.isArray(e.t)?e.t[im.lv]:e.t,o={y:Y0+G.y-1,m:x.m,id:e.id,n:e.n,g:e.g,t,lv:im.lv,r:im.r,yen:e.yen?Math.max(e.yen>50?5:.1,e.yen*im.m/1.2):0,good:!!e.good,big:x.big,help:helped(G,e).slice(0,2)};if(o.yen>=50)G.debt+=o.yen*.12;G.log.push(o);return o}
+const helped=(G,e)=>G.mode==='n'?[...new Set((e.by||[]).map(i=>TOP.find(t=>t.id===i).k))].map(k=>({n:CAT.find(c=>c[0]===k)[1],c:Math.round(TOP.filter(t=>t.k===k).reduce((a,t)=>a+(G.spent[t.id]||0),0))})).filter(h=>h.c):(e.by||[]).filter(i=>G.spent[i]).sort((a,b)=>G.spent[b]-G.spent[a]).map(i=>({n:TOP.find(t=>t.id===i).n,c:G.spent[i]}));
+function strike(G,x){const e=evOf(x.id),im=impact(G,e);apply(G,e.hit,im.m);if(im.lv===2&&im.r!=null)G.sup=cl(G.sup+3,4,92);const N=G.mode==='n'&&x.big;if(N){if(im.r!=null)G.sup=cl(G.sup+[-5,0,4][im.lv],4,92);if(e.nx)apply(G,Array.isArray(e.nx)?e.nx[im.lv]:e.nx)}const T=N?e.nt:e.t,t=Array.isArray(T)?T[im.lv]:T,o={y:Y0+G.y-1,m:x.m,id:e.id,n:e.n,g:e.g,t,lv:im.lv,r:im.r,yen:e.yen?Math.max(e.yen>50?5:.1,e.yen*im.m/1.2):0,good:!!e.good,big:x.big,help:helped(G,e).slice(0,2)};if(o.yen>=50)G.debt+=o.yen*.12;G.log.push(o);return o}
 const odds=(G,c)=>c[2]?cl(c[2](G),8,92)/100:1;
 function respond(G,x,i){const e=evOf(x.id),c=e.ch[i],p=odds(G,c),ok=roll(G)<p;apply(G,ok?c[4]:c[6]);const o=G.log[G.log.length-1];o.ch=c[0];o.ok=ok;o.res=ok?c[3]:c[5];return{ok,p,t:o.res}}
 function closeYear(G){const b=BOND[G.plan.bond],s=G.s;
@@ -54,7 +59,7 @@ function closeYear(G){const b=BOND[G.plan.bond],s=G.s;
   G.debt+=39.5+b*1.15-G.tax*4+Math.max(0,G.rate-2.8)*4-(g-.8)*2-12;G.debtR=G.debt/G.gdp*100;G.rate=Math.max(.5,G.rate+(G.infl-2.6)*.08+(G.debtR-164)*.012);
   G.birth*=1-.024+(s.fam-37)*.00125+cl(G.wage,-4,4)*.003-(G.flag.quake&&G.log.some(l=>l.y===Y0+G.y-1&&/nankai|shuto/.test(l.id))?.015:0);
   const R=G.R,av=(R.tw*1.5+R.kr+R.me+R.eu+R.tr*1.2+R.cy*.6)/6.3;G.T=cl(G.T*.35+(av+4)*.65+G.shT*.8-G.wor*.08+1,4,98);
-  const d=G.wage*2.1+(s.soc-50)*.07+(s.med-56)*.06-1.2+(46-G.sup)*.12;G.sup=cl(G.sup+d,4,92);
+  const d=G.wage*2.1+(s.soc-50)*.07+(s.med-56)*.06-1.2+(46-G.sup)*.12+(G.mode==='n'?-.3+(s.edu-50)*.04+(s.saf-45)*.02:0);G.sup=cl(G.sup+d,4,92);
   let el=null;if(G.y===3){el=G.sup>=52?'win':G.sup>=34?'keep':'lose';G.extra+=el==='win'?3:el==='lose'?-3:0;G.log.push({y:Y0+2,m:10,id:'elect',n:'衆議院の総選挙',g:'国内',lv:el==='win'?2:el==='keep'?1:0,t:el==='win'?'与党が大きく議席を増やした。来年度に動かせるお金が3兆円増える。':el==='keep'?'与党は過半数を保った。':'与党は過半数を割った。野党の要求で、来年度に動かせるお金が3兆円減る。'})}
   G.g=g;G.hist.push(snap(G));return{g,el}}
 
@@ -65,4 +70,9 @@ function ending(G){const s=G.s,h=G.hist[0],T=G.T,b=G.birth/67.1,big=G.log.find(l
   if(!j){const q=[['tech',G.real>=101&&li>=96?(s.tec-70)/8:-1],['baby',(b-.955)/.03],['peace',s.dip>70&&T<46?(s.dip-70)/8+(46-T)/14:-1],['fort',s.def>70&&c.def/tot>.2?(s.def-70)/7:-1],['self',(resi-27)/9],['care',(s.med-69)/8],['learn',(s.edu-70)/8],['rich',(G.real-106.5)/3]].sort((a,b)=>b[1]-a[1]);j=q[0][1]>0?q[0][0]:av>53.5&&mn>43?'even':G.real<101&&b<.905?'shrink':'same'}
   const w=G.flag.war||(T>70)?'fire':T>58?'bloc':T<38&&G.wor>11?'help':T<41?'talk':G.used.mine&&G.used.crop||G.used.hormuz&&G.used.crop||G.used.mine&&G.used.hormuz?'grab':G.wg<2.2?'slump':s.tec>66?'race':'edge';
   const top=Object.entries(c).sort((a,b)=>b[1]-a[1]);return{j,w,cat:c,top,tier:Object.fromEntries(CAT.map(([k])=>{const x=k==='res'?35+resi*1.05:s[k];return[k,x>=62?2:x>=44?1:0]})),life:li,birth:b}}
-if(typeof module!=='undefined')module.exports={newGame,beginYear,decide,runYear,strike,respond,closeYear,ending,baseFund,total,cost,impact,odds,evOf,TOP,CAT,JP,WD,BIG,SMALL,ISSUE,YEARS,BOND,TAX,cl};
+/* ==== 大きく変わった指標 ==== [鍵, 名前, 目安の幅, 上がるとよい？, 見せ方] */
+const IND=[['def','守りの力',26,1,'点'],['dip','外交の力',26,1,'点'],['edu','教育の力',26,1,'点'],['med','医療の力',26,1,'点'],['tec','技術の力',28,1,'点'],['saf','防災の力',26,1,'点'],['soc','社会のつながり',22,1,'点'],['real','経済の大きさ',7,1,'%'],['liv','家計の手取り',8,1,'%'],['birth','生まれる子ども',6,1,'万人'],['ene','エネルギー自給率',17,1,'%'],['foo','食料自給率',9,1,'%'],['debtR','国の借金（GDP比）',14,-1,'%'],['T','世界の緊張',18,-1,'点'],['infl','物価の上がり方',2.5,-1,'%']];
+// 分野の力（防災の力など）は1つまで。残りは暮らしや経済に出た変化にする
+function changes(a,b,n=3){const v=(h,k)=>k in h.s?h.s[k]:h[k];return IND.map(([k,name,w,d,u])=>{const x=v(a,k),y=v(b,k),dec=/birth|ene|foo|infl/.test(k)?1:0;return{k,name,x,y,d:y-x,z:Math.abs(y-x)/w,good:(y-x)*d>0,u,dec}}).filter(c=>c.x.toFixed(c.dec)!==c.y.toFixed(c.dec)).sort((p,q)=>q.z-p.z).filter((c,i,l)=>c.u!=='点'||c.k==='T'||c===l.find(o=>o.u==='点'&&o.k!=='T')).slice(0,n)}
+function titleOf(G){const c=changes(G.hist[0],G.hist[G.hist.length-1],1)[0]||{k:'real',d:1},i=c.d>0?0:1;return{id:c.k+i,pre:RANK.find(r=>G.sup>=r[0])[1],n:TITLE[c.k][i],c}}
+if(typeof module!=='undefined')module.exports={newGame,changes,titleOf,CATK:CAT.map(c=>c[0]),nFund,nCost,beginYear,decide,runYear,strike,respond,closeYear,ending,baseFund,total,cost,impact,odds,evOf,RANK,TITLE,TOP,CAT,JP,WD,BIG,SMALL,ISSUE,YEARS,BOND,TAX,cl};
