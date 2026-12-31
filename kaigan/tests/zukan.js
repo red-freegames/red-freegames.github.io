@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const HTML = process.env.HTML || path.join(__dirname, '../index.html'); let bad = 0; const ok = (v, t) => { console.log((v ? '✓ ' : '✗ ') + t); if (!v) bad++; };
 (async () => {
-  const s = http.createServer((q, r) => { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(q.url.startsWith('/kaigan/') ? fs.readFileSync(HTML) : '<p>'); }).listen(0), U = `http://localhost:${s.address().port}/`;
+  const s = http.createServer((q, r) => { if (q.url.endsWith('.js')) { r.setHeader('content-type', 'text/javascript'); return r.end(fs.readFileSync(path.join(__dirname, '../..', q.url))); } r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(q.url.startsWith('/kaigan/') ? fs.readFileSync(HTML) : '<p>'); }).listen(0), U = `http://localhost:${s.address().port}/`;
   const b = await chromium.launch(), open = async (c, init) => { const p = await c.newPage(); p.on('pageerror', e => ok(false, 'エラー ' + e.message)); await p.route('**/*', r => r.request().url().startsWith(U) ? r.continue() : r.abort()); if (init) await p.addInitScript(init); return p; };
   const go = p => p.goto(U + 'kaigan/', { waitUntil: 'load' }).then(() => p.waitForTimeout(700));
   /* 前の版で n 種を集めた人の保存を作る（1枚 kb KB） */

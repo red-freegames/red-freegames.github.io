@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>それ、ニセモノです。｜記憶と知識だけで、ニセモノを見抜くクイズ｜RED FREE GAMES</title>
+<meta name="description" content="モナ・リザに、眉毛はあるか。ザビエルの手は、どんな形か。名画、ロゴ、教科書で見た肖像や風刺画が1枚出る。本物か、どこかを変えたニセモノかを、記憶と知識だけで見抜く無料のブラウザゲーム。全162種類。">
+<meta property="og:title" content="それ、ニセモノです。">
+<meta property="og:description" content="習ったはず。見たことあるはず。でも、おぼえてる？　記憶と知識だけで、ニセモノを見抜くクイズ。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://red-freegames.github.io/sore-nisemono/">
+<meta property="og:site_name" content="RED FREE GAMES">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:image" content="https://red-freegames.github.io/sore-nisemono/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://red-freegames.github.io/sore-nisemono/og.jpg">
+<link rel="canonical" href="https://red-freegames.github.io/sore-nisemono/">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--wall:#ccd6d3;--ink:#14201f;--dim:#4a5957;--mat:#fff;--real:#0f5f8a;--fake:#c8281c;--sun:#ffd23c;--bot:max(12px,env(safe-area-inset-bottom));--topp:max(8px,env(safe-area-inset-top))}
+html,body{height:100%;overflow:hidden;background:var(--wall)}
+body{font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;color:var(--ink);line-height:1.6;word-break:auto-phrase;overflow-wrap:anywhere;touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+a{color:inherit}
+[hidden]{display:none!important}
+:focus{outline:none}:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+main{position:fixed;inset:0}
+/* 上の帯 */
+.hd{flex:none;display:flex;align-items:center;gap:10px;height:44px;font-weight:700;font-size:13px}
+.hd button{min-width:52px;height:44px;padding:0 6px;font-size:13px;font-weight:700}
+#dots{flex:1;display:flex;justify-content:center;gap:5px}
+#dots i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--ink);font-style:normal}
+#dots i.now{background:var(--ink)}#dots i.o{background:var(--real);box-shadow:none}#dots i.x{background:var(--fake);box-shadow:none}
+#dots b{font-size:17px;font-variant-numeric:tabular-nums}
+/* 出題 */
+#play{display:flex;flex-direction:column;padding:var(--topp) max(14px,env(safe-area-inset-right)) var(--bot) max(14px,env(safe-area-inset-left))}
+.cap{flex:none;text-align:center;padding:2px 0 8px;min-height:56px}
+.cap b{display:block;font-weight:900;font-size:20px;line-height:1.35}
+.cap span{font-size:13px;color:var(--dim)}
+.wall{flex:1;min-height:0;position:relative;container-type:size;display:grid;place-items:center}
+.card{position:relative;background:var(--mat);padding:10px;box-shadow:0 1px 0 #fff inset,0 14px 26px -10px rgba(20,32,31,.5),0 2px 5px rgba(20,32,31,.25);touch-action:pan-y;user-select:none;-webkit-user-select:none;will-change:transform}
+.pic{position:relative;width:min(100cqw - 20px,(100cqh - 20px)*var(--ar),760px);aspect-ratio:var(--ar);overflow:hidden}
+.pic.svg{width:min(100cqw - 20px,(100cqh - 20px)*var(--ar),520px)}
+.pic img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.ring{position:absolute;border:3px solid var(--fake);border-radius:50%;box-shadow:0 0 0 2px #fff,inset 0 0 0 1.5px #fff;pointer-events:none}
+.tag{position:absolute;left:0;top:0;z-index:3;padding:3px 12px;color:#fff;font-weight:900;font-size:14px}
+.tag.r{background:var(--real)}.tag.f{background:var(--fake)}
+.zoom{position:absolute;right:0;bottom:0;z-index:3;padding:8px 12px;background:rgba(20,32,31,.78);color:#fff;font-size:13px;font-weight:700}
+.lean{position:absolute;top:14%;z-index:4;padding:6px 16px;border:5px solid;border-radius:8px;background:#fff;font-weight:900;font-size:26px;opacity:0;pointer-events:none}
+.lean.r{left:8%;color:var(--real);transform:rotate(-10deg)}.lean.f{right:8%;color:var(--fake);transform:rotate(10deg)}
+/* はんこ */
+.stamp{position:absolute;left:50%;top:50%;z-index:5;width:148px;height:148px;margin:-74px;border-radius:50%;border:7px solid;display:grid;place-items:center;background:#fff;font-weight:900;font-size:27px;line-height:1.1;text-align:center;pointer-events:none;animation:st .9s cubic-bezier(.2,1.5,.4,1) both}
+.stamp.r{color:var(--real)}.stamp.f{color:var(--fake)}
+@keyframes st{0%{transform:scale(2.6) rotate(-24deg);opacity:0}28%{transform:scale(1) rotate(-12deg);opacity:1}82%{transform:scale(1) rotate(-12deg);opacity:1}100%{transform:scale(1) rotate(-12deg);opacity:0}}
+/* 答える・答えのあと */
+.act{flex:none;width:min(560px,100%);margin:12px auto 0;min-height:132px;display:flex;flex-direction:column;justify-content:flex-end}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.b{display:flex;align-items:center;justify-content:center;min-height:54px;width:100%;padding:6px 14px;border-radius:8px;font-weight:900;font-size:17px;line-height:1.3;text-align:center;text-decoration:none;background:#fff;color:var(--ink)}
+.b:active{transform:translateY(2px)}
+.b.fake,.b.real{min-height:76px;font-size:23px;color:#fff}.b.fake{background:var(--fake)}.b.real{background:var(--real)}
+.b.ink{background:var(--ink);color:#fff}
+.hint{margin-top:7px;text-align:center;font-size:12px;color:var(--dim)}
+.v{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.v b{font-weight:900;font-size:22px;line-height:1.3}.v b.o{color:var(--real)}.v b.x{color:var(--fake)}
+.v span{font-size:13px;font-weight:700}
+.df{margin-top:3px;font-weight:700;font-size:15px;line-height:1.5}
+.tr{margin:3px 0 10px;font-size:13px;line-height:1.55;color:#2c3b39}
+.tr:has(+.src){margin-bottom:0}.src{margin-bottom:4px;font-size:11px;line-height:1.4;color:var(--dim)}.src a{display:inline-block;padding:5px 0;text-decoration:underline}
+.tr.on{font-size:15px;line-height:1.65;color:var(--ink)}.nx.one{grid-template-columns:1fr!important}.nx.one .b{font-size:17px!important}.pic.svg{overflow:visible}.pic.svg .tag{left:-10px;top:-10px}
+#cmp .tr.on{color:#fff}
+.nx{display:grid;grid-template-columns:auto 1fr;gap:10px}.nx .b:first-child{min-width:112px;font-size:14px}
+/* 題名 */
+#title{overflow-y:auto}
+.fv{height:max(100dvh,600px);display:flex;flex-direction:column;padding:var(--topp) 18px var(--bot)}
+.show{flex:1;width:100%;min-height:150px;position:relative;container-type:size;display:grid;place-items:center;margin-bottom:16px}
+.show .card{transform:rotate(-1.5deg)}
+@media (orientation:portrait) and (max-width:859px){.show .pic,.show .pic.svg{width:min(100cqw - 120px,(100cqh - 20px)*var(--ar))}}
+.ti{flex:none;width:min(520px,100%);margin:0 auto}
+h1{font-weight:900;font-size:clamp(38px,min(13.4vw,8.4dvh),76px);line-height:1.08;letter-spacing:-.04em}h1 span{display:inline-block;white-space:nowrap}
+h1 em{font-style:normal;color:var(--fake)}
+.lead{margin:6px 0 14px;font-size:15px;font-weight:700;line-height:1.6}
+.ti .b{margin-top:9px}.start{min-height:62px!important;font-size:21px!important}
+.b small{display:block;font-size:12px;font-weight:700;opacity:.85}.b.st{flex-direction:column}
+.gl{margin-top:12px;font-size:12px;font-weight:700;color:var(--dim)}.gs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px}
+.ti .nv{margin-top:10px}.ti .nv .b{margin-top:0;min-height:44px}
+.gs button{min-height:44px;border-radius:8px;background:#fff;font-weight:900;font-size:13px;line-height:1.3;letter-spacing:-.02em;white-space:nowrap}
+.foot{margin-top:12px;font-size:12px;line-height:1.7;color:var(--dim);text-align:center}
+.foot button{text-decoration:underline;padding:6px;font-size:12px}
+#adT,#adR{background:#fff}
+#mute{position:fixed;right:max(8px,env(safe-area-inset-right));top:var(--topp);z-index:6;min-width:64px;height:44px;font-size:13px;font-weight:700}
+.scrolled #mute,body.inplay #mute{display:none}
+/* 結果 */
+#res{overflow-y:auto}
+.end .two:has(a[style*=none]){grid-template-columns:1fr} /* 共通の「次に遊ぶなら」が出ると「他のゲームを見る」は隠れる。HOMEを横いっぱいにする */
+/* 結果は、短くても1画面ぶんの高さをとる。広告はかならずその下。バーは #rs の終わりで止まるので広告に重ならない（fixed にしない） */
+.rv{min-height:100%;display:flex}
+#adR{padding:64px 12px 48px}#adR>*{width:min(960px,100%);margin:0 auto}#adR small{display:block;margin-bottom:4px;font-size:12px;color:var(--dim)}
+#adR:has(ins[data-ad-status=unfilled]){display:none}
+.rs{width:min(560px,100%);margin:auto;padding:var(--topp) 18px 0}
+.sc{display:flex;align-items:flex-end;gap:8px;margin-top:14px;font-weight:900}
+.sc b{font-size:96px;line-height:.86;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.sc span{font-size:20px;line-height:1.2}
+.rk{margin-top:14px;font-weight:900;font-size:clamp(25px,7.6vw,34px);line-height:1.25;letter-spacing:-.02em}
+.ds{margin-top:4px;font-size:15px}
+.ty{margin-top:18px;padding:14px 16px 16px;background:#fff;border-radius:8px}
+.ty p{font-size:14px}.ty b{font-size:18px;font-weight:900}
+.kd{margin-top:12px}.kd p{display:flex;align-items:center;gap:10px;margin-top:6px}.kd b{font-size:15px;min-width:46px}.kd i{flex:1;display:grid;grid-template-columns:repeat(var(--n),1fr);gap:3px}.kd u,.kd s{height:20px;background:var(--ink)}.kd s{background:#e3e8e7}.kd span{font-weight:900;font-size:15px;font-variant-numeric:tabular-nums}
+.bal{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-top:10px;font-size:13px;font-weight:700}
+.bal i{display:block;height:12px;background:#e3e8e7;position:relative;font-style:normal;margin-bottom:4px}
+.bal i u{position:absolute;top:0;bottom:0}.bal .l i u{right:0;background:var(--fake)}.bal .r i u{left:0;background:var(--real)}
+.bal .r{text-align:right}
+h2{margin:24px 0 8px;font-size:17px;font-weight:900}
+.ls{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.ls button{position:relative;aspect-ratio:1;background:#fff;padding:5px;overflow:hidden;border-radius:4px}
+.ls img{width:100%;height:100%;object-fit:contain;display:block}
+.ls i{position:absolute;right:0;bottom:0;padding:1px 7px;color:#fff;font-style:normal;font-size:12px;font-weight:900}
+.ls .o i{background:var(--real)}.ls .x i{background:var(--fake)}
+.bar{position:sticky;bottom:0;margin-top:18px;padding:10px 0 var(--bot);background:var(--wall);z-index:4}
+.bar .b.x{background:#0f0f0f;color:#fff}
+.nv .b{font-size:14px;min-height:46px}.end{padding:4px 0 26px}.end>.b{margin-top:10px}
+/* 重ねる画面 */
+.ov{position:fixed;inset:0;z-index:20;background:rgba(20,32,31,.96)}
+#zv{overflow:auto;overscroll-behavior:contain}
+#zv .big{position:relative;width:var(--zw);aspect-ratio:var(--ar)}#zv img{width:100%;height:100%;display:block}
+#zx{position:fixed;left:50%;bottom:calc(var(--bot) + 6px);transform:translateX(-50%);z-index:21;width:200px}
+#cmp{display:flex;flex-direction:column;padding:var(--topp) 16px var(--bot);color:#fff}
+#cmp .cap span{color:#ced8d6}#cmp .tr{color:#e3eae8}#cmp .src{color:#ced8d6;margin-bottom:10px}#cmp .act{min-height:0}
+#inf,#sht{overflow-y:auto;padding:26px 14px}
+#inf>div,#sht>div{width:min(520px,100%);margin:auto;background:#fff;border-radius:8px;padding:20px 18px;font-size:14px}
+#sht{display:flex}#sht img{display:block;width:100%;margin:12px 0;border-radius:4px}#sht .b{margin-top:10px}#sht .x{background:#0f0f0f;color:#fff}
+#toast{position:fixed;left:50%;bottom:calc(var(--bot) + 84px);transform:translateX(-50%);z-index:30;width:min(420px,calc(100% - 28px));padding:12px 16px;border-radius:8px;background:var(--ink);color:#fff;font-size:14px;font-weight:700;box-shadow:0 0 0 2px #fff}
+#sh small{display:block;font-size:11px;font-weight:700;line-height:1.2}
+#inf h3,#sht h3{font-size:18px;font-weight:900}#inf p{margin:8px 0}#inf ul{margin:4px 0 14px;padding-left:1.2em;font-size:12px;line-height:1.7}
+@media (max-height:640px){.b.fake,.b.real{min-height:60px}.act{min-height:112px;margin-top:8px}.cap{min-height:48px;padding-bottom:5px}.cap b{font-size:17px}.hint{display:none}.b{min-height:46px}.lead{margin-bottom:6px;font-size:14px}.start{min-height:52px!important}.show{min-height:104px;margin-bottom:10px}.ti .b{margin-top:7px}.gl{margin-top:7px}.foot{margin-top:2px}}
+/* 横に長い画面 */
+@media (min-width:860px),(orientation:landscape) and (max-height:520px){
+  .fv{height:auto;min-height:100dvh;display:grid;grid-template-columns:1.25fr 1fr;gap:36px;padding:20px 40px;align-items:center}
+  .show{height:calc(100dvh - 40px);margin:0}
+  h1{font-size:clamp(34px,min(6.2vw,13dvh),92px)}
+  #play,#cmp{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(270px,1fr);grid-template-rows:44px auto 1fr;column-gap:32px;padding-left:max(28px,env(safe-area-inset-left));padding-right:max(28px,env(safe-area-inset-right))}
+  .hd{grid-column:2;grid-row:1}.cap{grid-column:2;grid-row:2;text-align:left;padding-top:4vh}.wall{grid-column:1;grid-row:1/4}.act{grid-column:2;grid-row:3;justify-content:flex-start;margin-top:12px}
+}
+@media (min-width:860px) and (min-height:600px){.cap b{font-size:28px}.cap span,.tr{font-size:15px}.v b{font-size:28px}.df{font-size:18px}.act{margin-top:24px}#play,#cmp{grid-template-rows:44px minmax(auto,24vh) 1fr}#play .cap,#cmp .cap{align-self:end}.lead{font-size:18px}.b.fake,.b.real{min-height:96px;font-size:26px}}
+@media (orientation:landscape) and (max-height:520px){.fv{padding:10px 24px;gap:22px}.gs button{min-height:44px}.lead{display:none}.foot{margin-top:6px;line-height:1.5}.cap{padding-top:2px}.ti .b,.gl{margin-top:6px}.gs{margin-top:2px}}
+@media (orientation:landscape) and (max-height:400px){.v span{display:none}.nx .b{min-height:44px}.act{margin-top:2px}.cap{min-height:0;padding-bottom:0}.df{margin-top:0;line-height:1.4}.src a{padding:2px 0}}
+@media (prefers-reduced-motion:reduce){.stamp{animation-duration:.01s;animation-delay:.6s}}
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9601375144116186" crossorigin="anonymous"></script>
+<script data-ga="1">(function () { var GA_ID = 'G-FC7LD0DJTQ'; if (!/\.github\.io$/.test(location.hostname)) return; window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments); }; gtag('js', new Date()); gtag('config', GA_ID); var s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA_ID); document.head.appendChild(s); })();</script>
+</head>
+<body>
+<button id="mute" aria-pressed="false">音 ON</button>
+<main id="title">
+<div class="fv">
+  <div class="show" aria-hidden="true"><div class="card"><div class="pic" id="demo"></div></div></div>
+  <div class="ti">
+    <h1><span>それ、</span><span><em>ニセモノ</em>です。</span></h1>
+    <p class="lead">習ったはず。見たことあるはず。でも、おぼえてる？　記憶と知識だけで、ニセモノを見抜いてください。</p>
+    <button id="go" class="b ink start">10問で見抜く</button>
+    <button id="sd" class="b st">まちがえたら、そこで終わり<small id="sdb"></small></button>
+    <p class="gl">ジャンルをしぼって10問</p><div class="gs" id="gs"></div>
+    <div class="two nv"><a class="b" href="https://red-freegames.github.io/">他のゲームを見る</a><a class="b" id="fx" href="https://x.com/red_freegames" target="_blank" rel="noopener">新作をXで受け取る</a></div>
+    <p class="foot"><button id="abt">絵の出典</button>　実況・配信・動画投稿・収益化OK</p>
+  </div>
+</div>
+<!--AD-->
+<div id="adT"><div style="width:100%;max-width:960px;margin:0 auto;padding:64px 12px 48px;box-sizing:border-box"><ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="ca-pub-9601375144116186" data-ad-slot="9046688608"></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></div></div>
+<!--/AD-->
+</main>
+
+<main id="play" hidden>
+  <div class="hd"><button id="quit">やめる</button><div id="dots" role="status"></div><button id="mute2">音 ON</button></div>
+  <div class="cap" id="cap"></div>
+  <div class="wall"><div class="card" id="card"></div></div>
+  <div class="act" id="act" aria-live="polite"></div>
+</main>
+
+<main id="res" hidden><div class="rv"><div class="rs" id="rs"></div></div>
+<aside id="adR" aria-label="広告"><small>広告</small><div></div></aside></main>
+<div id="cmp" class="ov" hidden></div>
+<div id="zv" class="ov" hidden><div class="big"><img alt=""></div><button id="zx" class="b">拡大をとじる</button></div>
+<div id="inf" class="ov" hidden></div>
+<div id="sht" class="ov" role="dialog" aria-modal="true" aria-label="画像をつけてXに投稿する" hidden></div>
+<div id="toast" role="status" hidden></div>
+
+<script src="data.js?v=12"></script>
+<script>
+'use strict';
+/* data.js の ITEMS：1点ごとに {id, g ジャンル, n 名前, by 作者や補足, lv むずかしさ1〜3, ar 横÷縦, r 本物の画像, f ニセモノ[{s 画像, d どこがちがうか, b 印の場所[左,上,幅,高さ]%, lv}], t ひと言, src 出典[文, リンク]} */
+const $=id=>document.getElementById(id),SITE='https://red-freegames.github.io/sore-nisemono/';
+/* ジャンル。10問は、3つから3問ずつと、どれかからもう1問 */
+const GEN={logo:'ロゴ',art:'名画',text:'教科書'};
+const track=(n,p)=>{try{if(window.gtag)gtag('event',n,p||{})}catch(e){}};
+const rnd=n=>Math.floor(Math.random()*n),shuf=a=>{for(let i=a.length;i>1;){const j=rnd(i--);[a[i],a[j]]=[a[j],a[i]]}return a};
+let S={};try{S=JSON.parse(localStorage.soreNisemono||'{}')}catch(e){}
+S=Object.assign({n:0,best:-1,run:0,mute:false,seen:{}},S);
+const save=()=>{try{localStorage.soreNisemono=JSON.stringify(S)}catch(e){}};
+
+/* ---- 音 ---- */
+let AC;const tone=(f,t,d,type,v,f2)=>{const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,s);if(f2)o.frequency.exponentialRampToValueAtTime(f2,s+d);g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g).connect(AC.destination);o.start(s);o.stop(s+d)};
+function snd(k){if(S.mute)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+  if(k==='o'){tone(170,0,.13,'triangle',.5,60);tone(784,.12,.16,'triangle',.18);tone(1175,.22,.3,'triangle',.18)}
+  else if(k==='x'){tone(170,0,.13,'triangle',.5,60);tone(196,.12,.18,'square',.07);tone(147,.28,.32,'square',.07)}
+  else tone(520,0,.05,'triangle',.12)}catch(e){}}
+function mute(){S.mute=!S.mute;save();paintMute();if(!S.mute)snd('t')}
+function paintMute(){for(const b of[$('mute'),$('mute2')]){b.textContent=S.mute?'音 OFF':'音 ON';b.setAttribute('aria-pressed',S.mute)}}
+
+/* ---- 出題 ---- */
+const load=s=>new Promise(r=>{const i=new Image();i.onload=i.onerror=()=>r(i);i.src='img/'+s});
+let R=null,flip=0,busy=false;
+/* 最近出ていないものを先に。本物とニセモノの数は、10問で4:6〜6:4のあいだで毎回変わる */
+function pool(g){return shuf(ITEMS.filter(i=>!g||i.g===g)).sort((a,b)=>(S.seen[a.id]||0)-(S.seen[b.id]||0))}
+/* 左右逆（f.m）のニセモノは、10問に1問まで。nm なら、左右逆いがいから選ぶ */
+const mirOnly=it=>it.f.every(f=>f.m);
+function pickFake(it,cap,nm){const e=nm&&!mirOnly(it)?it.f.filter(f=>!f.m):it.f,c=e.filter(f=>!cap||(f.lv||it.lv)<=cap);const a=c.length?c:e;const k=S.seen['f:'+it.id];const b=a.length>1?a.filter(f=>f.s!==k):a;const f=b[rnd(b.length)];S.seen['f:'+it.id]=f.s;return f}
+function begin(mode,g){
+  R={mode,g,i:-1,q:[],log:[]};
+  if(mode==='ten'){let p=pool(g),c=[];
+    if(g)c=p.slice(0,10);else{const x=shuf(Object.keys(GEN))[0];for(const k in GEN)c.push(...p.filter(i=>i.g===k).slice(0,k===x?4:3))}
+    shuf(c);
+    let nf=4+rnd(3),m=0;R.q=c.map(it=>{const fake=nf>0&&!(m&&mirOnly(it)),f=pickFake(it,0,m);if(fake){nf--;if(f.m)m=1}return{it,fake,f}});/* ロゴは左右逆しか無い題材が5点あるので、ニセモノが1つ減ることがある（4つは必ず出る） */
+    shuf(R.q);
+    R.q.sort((a,b)=>lvOf(a)-lvOf(b));
+  }
+  document.body.classList.add('inplay');$('title').hidden=$('res').hidden=true;$('play').hidden=false;stopDemo();
+  track('nisemono_start',{mode,genre:g||'all'});next()}
+const lvOf=q=>q.fake?(q.f.lv||q.it.lv):q.it.lv;
+function draw1(){const last=R.q.slice(-1)[0],used=new Set(R.q.slice(-Math.floor(ITEMS.length*.6)).map(l=>l.it.id)),cap=R.log.length<4?1:R.log.length<9?2:3;
+  let p=ITEMS.filter(i=>!used.has(i.id)&&i.lv<=cap);if(p.length<4)p=ITEMS.filter(i=>!used.has(i.id));
+  const o=p.filter(i=>!last||i.g!==last.it.g);if(o.length)p=o;const it=p[rnd(p.length)],nm=R.q.slice(-10).some(q=>q.fake&&q.f.m);return{it,fake:Math.random()<.5&&!(nm&&mirOnly(it)),f:pickFake(it,cap,nm)}}
+async function next(){if(busy)return;busy=true;clearInterval(flip);
+  if(R.i+1>=R.q.length){if(R.mode==='ten'){busy=false;return result()}R.q.push(draw1())}
+  R.i++;const q=R.q[R.i];if(R.mode==='sd'&&!R.q[R.i+1])R.q.push(draw1());
+  const im=await load(q.fake?q.f.s:q.it.r);if(!R){busy=false;return}
+  paintDots();$('cap').innerHTML=capOf(q.it);
+  const c=$('card');c.style.cssText='';c.innerHTML=picBox(q.it)+'<div class="lean r">本物</div><div class="lean f">ニセモノ</div>';
+  im.alt='';c.querySelector('.pic').prepend(im);
+  if(c.animate)c.animate([{transform:'translateY(26px) scale(.96)',opacity:0},{transform:'none',opacity:1}],{duration:230,easing:'cubic-bezier(.2,.9,.3,1)'});
+  $('act').innerHTML='<div class="two"><button class="b fake" id="af">ニセモノ</button><button class="b real" id="ar">本物</button></div><p class="hint">絵を左右にスワイプしても答えられます</p>';
+  $('af').onclick=()=>answer(true);$('ar').onclick=()=>answer(false);
+  const n=R.q[R.i+1];if(n){load(n.it.r);load(n.f.s)}load(q.it.r);if(q.fake)load(q.f.s);busy=false}
+const capOf=it=>`<b>${it.n}</b><span>${GEN[it.g]}${it.by?'　'+it.by:''}</span>`;
+const srcOf=it=>`<p class="src">出典：${it.src[1]?`<a href="${it.src[1]}" target="_blank" rel="noopener">${it.src[0]}</a>`:it.src[0]}</p>`;
+const picBox=it=>`<div class="pic ${it.r.endsWith('.svg')?'svg':''}" style="--ar:${it.ar}"></div>`;
+const big=it=>it.r.endsWith('.webp');/* 拡大は、答えのあとだけ。じっくり見て探すゲームにしない */
+function addZoom(box,src,it){const b=document.createElement('button');b.className='zoom';b.textContent='拡大';b.onclick=e=>{e.stopPropagation();openZoom(src(),it)};b.onpointerdown=e=>e.stopPropagation();box.append(b)}
+function openZoom(s,it){const z=$('zv'),big=z.firstElementChild,w=Math.max(innerWidth*1.9,innerHeight*it.ar*1.25);z.style.setProperty('--ar',it.ar);z.style.setProperty('--zw',Math.min(w,1800)+'px');big.firstElementChild.src='img/'+s;z.hidden=false;z.scrollLeft=(z.scrollWidth-innerWidth)/2;z.scrollTop=(z.scrollHeight-innerHeight)/2;$('zx').focus()}
+function paintDots(){const d=$('dots');if(R.mode==='sd')d.innerHTML=`<b>${R.log.length}問 連続正解</b>`;
+  else{d.innerHTML=R.q.map((_,i)=>`<i class="${R.log[i]?(R.log[i].ok?'o':'x'):i===R.i?'now':''}"></i>`).join('');d.setAttribute('aria-label',`${R.i+1}問目／${R.q.length}問`)}}
+/* 本物とニセモノを交互に見せる。ちがう場所に印をつける */
+function flipper(box,it,f,start){let on=start?1:0;const mk=(s,k)=>{const i=new Image();i.src='img/'+s;i.alt=k?'ニセモノ':'本物';return i};
+  box.querySelectorAll('img,.tag,.ring').forEach(e=>e.remove());const a=mk(it.r,0),b=mk(f.s,1),t=document.createElement('span');box.prepend(a,b,t);
+  const rs=(f.b||[]).length?(Array.isArray(f.b[0])?f.b:[f.b]):[];for(const r of rs){const e=document.createElement('i');e.className='ring';e.style.cssText=`left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%`;box.append(e)}
+  const show=()=>{a.style.opacity=on?0:1;b.style.opacity=on?1:0;t.className='tag '+(on?'f':'r');t.textContent=on?'ニセモノ':'本物'};show();
+  const o={now:()=>on?f.s:it.r,step(){on^=1;show()},run(){clearInterval(flip);flip=setInterval(o.step,1000);o.on=true},stop(){clearInterval(flip);o.on=false}};o.run();return o}
+function answer(sayFake){const q=R&&R.q[R.i];if(!q||q.done||busy)return;q.done=true;const ok=sayFake===q.fake;R.log.push({it:q.it,f:q.f,fake:q.fake,ok});
+  S.seen[q.it.id]=(S.seen[q.it.id]||0)+1;save();paintDots();snd(ok?'o':'x');if(!ok&&navigator.vibrate)try{navigator.vibrate(60)}catch(e){}
+  track('nisemono_answer',{item:q.it.id,shown:q.fake?q.f.s:'real',ok:ok?1:0});
+  const c=$('card');c.style.transition='transform .2s';c.style.transform='';c.querySelectorAll('.lean').forEach(e=>e.remove());
+  const st=document.createElement('div');st.className='stamp '+(q.fake?'f':'r');st.innerHTML=q.fake?'ニセ<br>モノ':'本物';c.append(st);
+  const head=ok?(q.fake?'見抜いた！':'正解！'):(q.fake?'だまされた！':'疑いすぎ！'),sub=q.fake?'これは、ニセモノです。':'これは、本物です。';
+  const over=R.mode==='sd'&&!ok,last=over||(R.mode==='ten'&&R.i===R.q.length-1);
+  $('act').innerHTML=`<p class="v"><b class="${ok?'o':'x'}">${head}</b><span>${sub}</span></p>${noteOf(q.it,q.fake&&q.f)}<div class="nx${q.fake?'':' one'}">${q.fake?'<button class="b" id="tg">止めて見る</button>':''}<button class="b ink" id="nx">${last?'結果を見る':'次へ'}</button></div>`;
+  const ready=Date.now()+350;$('nx').onclick=()=>{if(Date.now()<ready)return;snd('t');last?result():next()};
+  setTimeout(()=>{if(!q.done||R&&R.q[R.i]!==q)return;reveal(c.querySelector('.pic'),q.it,q.fake&&q.f,$('tg'))},900)}
+/* 答えのあと。ニセモノだったときだけ、本物とくらべる。本物だったときは、本物だけを見せる（本人の指示） */
+const noteOf=(it,f)=>`${f?`<p class="df">${f.d}</p>`:''}<p class="tr${f?'':' on'}">${it.t}</p>${srcOf(it)}`;
+function reveal(box,it,f,btn){let now=()=>it.r;if(f){const fl=flipper(box,it,f,true);now=fl.now;wireTg(btn,fl)}else{clearInterval(flip);const t=document.createElement('span');t.className='tag r';t.textContent='本物';if(!box.querySelector('img'))box.innerHTML=`<img src="img/${it.r}" alt="本物">`;box.append(t)}if(big(it))addZoom(box,now,it)}
+function wireTg(b,fl){if(b)b.onclick=()=>{if(fl.on){fl.stop();b.textContent='切りかえる'}else fl.step();snd('t')}}
+
+/* 払って答える */
+{const c=$('card');let sx,sy,dx=0,id=null;
+  c.onpointerdown=e=>{const q=R&&R.q[R.i];if(!q||q.done||busy||e.button)return;id=e.pointerId;sx=e.clientX;sy=e.clientY;dx=0;c.style.transition='none'};
+  addEventListener('pointermove',e=>{if(e.pointerId!==id)return;dx=e.clientX-sx;if(Math.abs(dx)<8)return;c.style.transform=`translateX(${dx*.8}px) rotate(${dx*.03}deg)`;const l=c.querySelector('.lean.r'),f=c.querySelector('.lean.f');if(l){l.style.opacity=Math.max(0,Math.min(1,dx/80));f.style.opacity=Math.max(0,Math.min(1,-dx/80))}});
+  const end=e=>{if(e.pointerId!==id)return;id=null;c.style.transition='transform .2s';if(e.type==='pointerup'&&Math.abs(dx)>80)answer(dx<0);else{c.style.transform='';c.querySelectorAll('.lean').forEach(x=>x.style.opacity=0)}};
+  addEventListener('pointerup',end);addEventListener('pointercancel',end)}
+addEventListener('keydown',e=>{if(e.key==='Escape'){for(const k of['sht','zv','cmp','inf'])if(!$(k).hidden){closeOv(k);return}}
+  if($('play').hidden||!$('zv').hidden)return;const q=R.q[R.i];if(!q||busy)return;
+  if(!q.done){if(e.key==='ArrowLeft')answer(true);else if(e.key==='ArrowRight')answer(false)}else if(e.key==='ArrowRight'||(e.key==='Enter'&&document.activeElement===document.body)){e.preventDefault();$('nx').click()}});
+function closeOv(k){$(k).hidden=true;if(k==='cmp')clearInterval(flip)}
+
+/* ---- 結果 ---- */
+const RANK=[[10,'歩く百科事典','10問すべて正解。もう、検索しなくていい人です。'],[9,'先生に好かれる人','あと1問。その1問を、今夜ふとんの中で思い出します。'],[7,'クラスに1人いる、物知り','だいたい合ってる。「だいたい」と言われると、少しくやしい。'],[6,'うろおぼえの、少し上','運だけで当たる5問より、1問ぶんおぼえています。'],[5,'コイン投げと同じ','10問中5問。目をつぶって答えても、平均はこの点です。'],[3,'「見たことはある」の人','見たことはある。習ったこともある。でも、出てこない。'],[0,'逆に、すごい人','全部逆に答えていれば、歩く百科事典でした。']];
+const RUNR=[[20,'歩く百科事典'],[12,'先生に好かれる人'],[7,'クラスに1人いる、物知り'],[3,'うろおぼえの、少し上'],[0,'「見たことはある」の人']];
+/* 10問：どのジャンルに強いか。ジャンルだけの10問：信じすぎるか、疑いすぎるか（typeOf） */
+function kindOf(L){const c=Object.keys(GEN).map(g=>{const a=L.filter(l=>l.it.g===g);return{g,n:a.length,ok:a.filter(l=>l.ok).length}}),ok=c.reduce((s,x)=>s+x.ok,0),b=[...c].sort((x,y)=>y.ok/y.n-x.ok/x.n);
+  return{c,t:ok>8?['見ても、習っても、忘れない人','記憶も知識も、ちゃんと残っています。クイズ番組は、テレビに向かって答える派。']:ok<4?['毎日が、新鮮な人','習ったことも、見たことも、だいたい初耳。何回でも感動できます。']:b[0].ok/b[0].n-b[1].ok/b[1].n<.2?['まんべんなく、うろおぼえの人','どのジャンルも、同じくらい残っていて、同じくらい抜けています。']:{logo:['街を、よく見ている人','看板もアプリも、ちゃんと見ている。そのかわり、授業中は窓の外を見ていました。'],art:['美術館で、足が止まる人','名画の前では立ち止まる。街の看板の前は、素通りです。'],text:['教科書を、捨てていない人','習ったことは残っている。でも、毎日見ているものは見ていない。玄関の色を聞かれると、困ります。']}[b[0].g]}}
+function typeOf(L){const a=L.filter(l=>l.fake&&!l.ok).length,b=L.filter(l=>!l.fake&&!l.ok).length;
+  const t=!a&&!b?['まちがいなし','信じるところも、疑うところも、ちょうどいい。']:a+b<3?['ほぼ、ちょうどいいタイプ','まちがいは、少しだけ。信じすぎでも、疑いすぎでもありません。']:a>b+1?['信じすぎるタイプ','ニセモノを見せられても「こんなもんだよね」と思う人。知らない番号からの電話に気をつけて。']:b>a+1?['疑いすぎるタイプ','本物を見ても「なんか怪しい」と思う人。レビューを読みすぎて、買いものが終わりません。']:['どっちにもまちがえるタイプ','信じすぎでも疑いすぎでもない。ただ、見ていないだけです。'];
+  return{a,b,t}}
+function result(){clearInterval(flip);const L=R.log,ok=L.filter(l=>l.ok).length,ten=R.mode==='ten',rk=(ten?RANK:RUNR).find(r=>ok>=r[0]),mix=ten&&!R.g,T=typeOf(L),Kd=mix?kindOf(L):0,old=ten?S.best:S.run,nb=ok>old&&(ten?!R.g:true);
+  if(Kd)T.t=Kd.t;R.ok=ok;R.rk=rk[1];R.ty=T;R.kd=Kd;S.n++;if(ten&&!R.g)S.best=Math.max(S.best,ok);if(!ten)S.run=Math.max(S.run,ok);save();track('nisemono_result',{mode:R.mode,genre:R.g||'all',score:ok});
+  const nf=L.filter(l=>l.fake).length,nr=L.length-nf;
+  $('rs').innerHTML=`<div class="sc"><b>${ok}</b><span>${ten?`問正解<br>／10問${R.g?'（'+GEN[R.g]+'）':''}`:'問<br>連続正解'}${nb&&old>=0&&S.n>1?'<br>自己ベスト！':''}</span></div>
+  <p class="rk">${rk[1]}</p>${rk[2]?`<p class="ds">${rk[2]}</p>`:''}
+  ${ten?`<div class="ty"><p><b>${T.t[0]}</b></p><p>${T.t[1]}</p>${Kd?`<div class="kd">${Kd.c.map(x=>`<p><b>${GEN[x.g]}</b><i style="--n:${x.n}">${'<u></u>'.repeat(x.ok)}${'<s></s>'.repeat(x.n-x.ok)}</i><span>${x.ok}／${x.n}</span></p>`).join('')}</div>`:''}<div class="bal"><div class="l"><i><u style="width:${nf?T.a/nf*100:0}%"></u></i>だまされた ${T.a}回</div><div class="r"><i><u style="width:${nr?T.b/nr*100:0}%"></u></i>疑いすぎた ${T.b}回</div></div></div>`:''}
+  <h2>答え合わせ</h2><div class="ls">${L.map((l,i)=>`<button class="${l.ok?'o':'x'}" data-i="${i}" aria-label="${l.it.n}：${l.ok?'正解':'まちがい'}"><img src="img/${l.fake?l.f.s:l.it.r}" alt=""><i>${l.ok?'正解':'×'}</i></button>`).join('')}</div>
+  <div class="bar"><div class="two"><button class="b x" id="sh"><span>𝕏 でシェア<small>画像つき</small></span></button><button class="b ink" id="ag">もう一度</button></div></div>
+  <div class="nv end"><div class="two"><button class="b" id="hm">HOME</button><a class="b" href="https://red-freegames.github.io/">他のゲームを見る</a></div><a class="b" id="fx2" href="https://x.com/red_freegames" target="_blank" rel="noopener">新作をXで受け取る</a></div>`;
+  prepShare();$('sh').onclick=share;
+  $('ag').onclick=()=>begin(R.mode,R.g);$('hm').onclick=()=>{snd('t');home()};$('fx2').onclick=()=>track('x_follow',{from:'result'});$('rs').querySelectorAll('.ls button').forEach(b=>b.onclick=()=>compare(L[b.dataset.i]));
+  $('play').hidden=true;$('res').hidden=false;$('res').scrollTop=0;adResult()}
+/* 結果の下の広告。読むのは、ページを1回開くあいだに1度だけ（何度遊んでも読み直さない） */
+function adResult(){const b=$('adR')&&$('adR').lastElementChild;if(!b||b.firstChild)return;const i=document.createElement('ins');i.className='adsbygoogle';i.style.display='block';Object.assign(i.dataset,{adClient:'ca-pub-9601375144116186',adSlot:'9046688608',adFormat:'autorelaxed'});b.appendChild(i);try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}}
+/* ---- 画像つきシェア（ほかのゲームと同じ仕様）。スマホは画像つきの共有メニュー、PCはXの投稿画面を開いて画像をコピーと保存。スマホで渡せないとき（Xのアプリ内ブラウザなど）は、長押しで保存してもらう。
+   文にも画像にも、色つきの四角と「〇〇のニセモノにだまされた」を入れない（本人の指示） ---- */
+const shareText=()=>(R.mode==='ten'?`記憶と知識だけで、ニセモノを見抜く。\n10問中${R.ok}問正解${R.g?`（${GEN[R.g]}）`:`（${R.kd.c.map(x=>GEN[x.g]+x.ok+'／'+x.n).join('・')}）`}\n判定：${R.rk}\nタイプ：${R.ty.t[0]}`:`記憶と知識だけで、ニセモノを${R.ok}問連続で見抜いた。\n判定：${R.rk}`)+'\n#それニセモノです #REDFREEGAMES\n'+SITE;
+let SH=null;
+/* 画像（1200×675）。左に結果、右に、出た絵を1枚（どちらかは書かない）。im がなければ左だけ */
+function drawCard(o,im){const k=document.createElement('canvas');k.width=1200;k.height=675;const g=k.getContext('2d'),FN=getComputedStyle(document.body).fontFamily,INK='#14201f',DIM='#4a5957',RED='#c8281c',BLUE='#0f5f8a';
+  const f=(z,w)=>{g.font=`${w} ${z}px ${FN}`},T=(t,x,y,z,c=INK,w=900,max=490,al='left')=>{do f(z,w);while(g.measureText(t).width>max&&--z>12);g.fillStyle=c;g.textAlign=al;g.fillText(t,x,y);return g.measureText(t).width};
+  g.fillStyle='#ccd6d3';g.fillRect(0,0,1200,675);const X=56;
+  let x=X;for(const[t,c]of[['それ、',INK],['ニセモノ',RED],['です。',INK]])x+=T(t,x,84,36,c);
+  const w=T(String(o.ok),X-8,330,230,INK,900,300);T(o.ten?'問正解':'問',X+w+4,268,44,INK,900,230);T(o.ten?'／10問'+(o.gen?'（'+o.gen+'）':''):'連続正解',X+w+4,326,44,INK,900,490-w);
+  T('判定',X,400,22,DIM,700);T(o.rk,X,456,48);if(o.ty){T('タイプ',X,508,22,DIM,700);T(o.ty,X,554,36)}
+  T('red-freegames.github.io/sore-nisemono',X,632,22,DIM,700);
+  if(im){const W=520,H=430,q=Math.min(W/o.ar,H),h=q,ww=q*o.ar,cx=870,cy=48+12+H/2,x0=cx-ww/2,y0=cy-h/2;g.save();g.shadowColor='rgba(20,32,31,.35)';g.shadowBlur=26;g.shadowOffsetY=10;g.fillStyle='#fff';g.fillRect(x0-12,y0-12,ww+24,h+24);g.restore();g.drawImage(im,x0,y0,ww,h);
+    [['ニセモノ',RED,598],['本物',BLUE,876]].forEach(([t,c,bx])=>{g.fillStyle=c;g.beginPath();g.roundRect?g.roundRect(bx,536,266,88,8):g.rect(bx,536,266,88);g.fill();T(t,bx+133,593,36,'#fff',900,240,'center')})}
+  return k}
+/* svg は大きさを書きたして読む（書かないと、canvas に描けないブラウザがある） */
+async function loadPic(it,src){let u='img/'+src,b=0;if(src.endsWith('.svg'))try{u=b=URL.createObjectURL(new Blob([(await(await fetch(u)).text()).replace('<svg',`<svg width="${Math.round(600*it.ar)}" height="600"`)],{type:'image/svg+xml'}))}catch(e){}const i=new Image();i.src=u;await i.decode();return i}
+/* 結果が出たときに作っておく（押してから作ると、共有メニューが開かない端末がある） */
+async function prepShare(){const L=R.log,l=[...L].sort((a,b)=>(b.it.g!=='logo')-(a.it.g!=='logo')||b.fake-a.fake||a.ok-b.ok)[0],h=SH={text:shareText(),blob:null,url:'',mode:R.mode},o={ok:R.ok,ten:R.mode==='ten',gen:R.g&&GEN[R.g],rk:R.rk,ty:R.mode==='ten'?R.ty.t[0]:'',ar:l&&l.it.ar};
+  let im=null;try{im=l&&await Promise.race([loadPic(l.it,l.fake?l.f.s:l.it.r),new Promise((_,n)=>setTimeout(n,4000))])}catch(e){}
+  try{h.url=drawCard(o,im).toDataURL('image/png');const s=atob(h.url.split(',')[1]),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);h.blob=new Blob([u],{type:'image/png'})}catch(e){}h.ready=1}
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,6000)}
+async function share(){const h=SH,b=h.blob;if(!h.ready)return toast('画像を準備中です。もう一度押してください');const url='https://x.com/intent/post?text='+encodeURIComponent(h.text),name='sore-nisemono.png';track('nisemono_share',{mode:h.mode});
+  if(b&&matchMedia('(pointer:coarse)').matches){const f=new File([b],name,{type:'image/png'});let can=false;try{can=!!navigator.canShare&&navigator.canShare({files:[f]})}catch(e){}
+    if(!can)return sheet(h,url);try{await navigator.share({files:[f],text:h.text})}catch(e){if(!e||e.name!=='AbortError')sheet(h,url)}return}
+  let cp=null,w=null;try{if(b&&navigator.clipboard&&window.ClipboardItem)cp=navigator.clipboard.write([new ClipboardItem({'image/png':b})]).then(()=>1,()=>0)}catch(e){}
+  try{w=window.open(url,'_blank');if(w)w.opener=null}catch(e){}
+  if(!w)return sheet(h,url);if(!b)return;
+  const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),9000);
+  const c=await Promise.race([cp,new Promise(r=>setTimeout(r,1500))]);toast(c?'画像を保存＆コピーしました。投稿画面で貼り付け（Ctrl+V）か、保存した画像を添付してください':'画像を保存しました。投稿画面で画像を添付してください')}
+function sheet(h,url){const d=$('sht');d.innerHTML=`<div><h3>画像をつけてXに投稿する</h3>${h.url?`<img src="${h.url}" alt="結果の画像"><p>① 上の画像を<b>長押し</b>して保存<br>② Xを開いて、画像を添付</p>`:''}<a class="b x" href="${url}" target="_blank" rel="noopener">Xを開いて投稿</a><button class="b" id="shc">とじる</button></div>`;d.hidden=false;$('shc').onclick=()=>closeOv('sht');$('shc').focus()}
+function compare(l){const o=$('cmp');o.innerHTML=`<div class="hd"><span style="flex:1"></span><button id="cx">とじる</button></div><div class="cap">${capOf(l.it)}</div><div class="wall"><div class="card">${picBox(l.it)}</div></div><div class="act">${noteOf(l.it,l.fake&&l.f)}${l.fake?'<button class="b" id="tg2">止めて見る</button>':''}</div>`;
+  o.hidden=false;reveal(o.querySelector('.pic'),l.it,l.fake&&l.f,$('tg2'));$('cx').onclick=()=>closeOv('cmp');$('cx').focus()}
+
+/* ---- 題名 ---- */
+let demoT=0;function stopDemo(){clearInterval(demoT)}
+function demo(){stopDemo();const L=shuf(ITEMS.filter(i=>i.demo)).sort((a,b)=>(b.id==='mona')-(a.id==='mona'));let k=0,on=0;const p=$('demo');
+  const put=()=>{const it=L[k%L.length],f=it.f[it.demo-1],b=document.createElement('div');p.style.setProperty('--ar',it.ar);p.className='pic '+(it.r.endsWith('.svg')?'svg':'');p.innerHTML=`<img src="img/${it.r}" alt=""><img src="img/${f.s}" alt="" style="opacity:0">`;on=0};
+  put();let n=0;demoT=setInterval(()=>{n++;if(n%5===0){k++;put();return}on^=1;p.lastElementChild.style.opacity=on},1100)}
+function home(){R=null;clearInterval(flip);document.body.classList.remove('inplay');$('play').hidden=$('res').hidden=true;$('title').hidden=false;$('title').scrollTop=0;
+  $('sdb').textContent=S.run?`最高 ${S.run}問連続`:'何問まで続くか';$('go').innerHTML=S.best>=0?`<span>10問で見抜く<small>自己ベスト ${S.best}／10</small></span>`:'10問で見抜く';demo()}
+$('gs').innerHTML=Object.keys(GEN).map(g=>`<button data-g="${g}">${GEN[g]}</button>`).join('');
+$('gs').querySelectorAll('button').forEach(b=>b.onclick=()=>{snd('t');begin('ten',b.dataset.g)});
+$('go').onclick=()=>{snd('t');begin('ten')};$('sd').onclick=()=>{snd('t');begin('sd')};$('quit').onclick=home;$('mute').onclick=$('mute2').onclick=mute;
+$('zx').onclick=()=>closeOv('zv');$('zv').onclick=e=>{if(e.target===$('zv'))closeOv('zv')};
+$('title').onscroll=()=>document.body.classList.toggle('scrolled',$('title').scrollTop>60);
+$('fx').onclick=()=>track('x_follow',{from:'title'});
+$('abt').onclick=()=>{$('inf').innerHTML=`<div><h3>絵の出典</h3><p>1問ごとの出典は、答えたあとの画面に出ます。</p><p>ニセモノは、すべてこのゲームのために手を加えて作ったものです。</p><p>名画と、教科書の絵は、著作権の保護期間が終わった作品だけを使っています。</p><p>ロゴとアイコンは、各社の商標です。クイズの題材として見せているだけで、このゲームは各社とは関係がなく、公認や協力も受けていません。</p><ul>${(window.CREDITS||[]).map(c=>`<li>${c}</li>`).join('')}</ul><button class="b ink" id="ix">とじる</button></div>`;$('inf').hidden=false;$('ix').onclick=()=>closeOv('inf');$('ix').focus()};
+paintMute();home();
+if(location.hash==='#test')window.TT={get R(){return R},get SH(){return SH},shareText,drawCard,loadPic,S,begin,answer,next,result,home,compare,lvOf};
+</script>
+<script src="/rfg/next.js" defer></script>
+</body>
+</html>
