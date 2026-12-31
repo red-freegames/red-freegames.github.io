@@ -1,13 +1,13 @@
-// node reizoko-jigoku/tests/og.js … og.png（1200×630）と kentei/og.png を作り直す
+// node kuma-kuruma/tests/og.js … og.png（1200×630）と kentei/og.png を作り直す
 const { chromium } = require('playwright'), path = require('path');
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1200, height: 630 } }); await p.route(/googlesyndication|googletagmanager/, r => r.abort());
   await p.goto('file://' + path.resolve(__dirname, '../index.html') + '#test'); await p.waitForTimeout(300);
   const u = await p.evaluate(() => {
     TT.setDPR(1); const c = TT.mkc(1200, 630), g = c.getContext('2d'); TT.scene(g, 1200, 630, 0, 1200, 630, 0, true);
-    const s = 250, u = s * .88, y = 262; [...'じごく'].forEach((ch, i) => TT.letter(g, ch, 170 + i * u, y + [8, -10, 9][i], s, [-.1, .08, -.06][i])); TT.lab(g, '地獄に送られる！', 170 + u, 424, 40, '#d8322f', '#fff');
-    TT.letter(g, 'た', 1010, 236, s * 1.06, 0); g.strokeStyle = '#d8322f'; g.lineWidth = 12; g.beginPath(); for (const [x, y] of [[840, 262]]) { g.moveTo(x + 26, y - 26); g.lineTo(x, y); g.lineTo(x + 26, y + 26); } g.stroke();
-    g.fillStyle = '#fffdf3'; g.fillRect(0, 478, 1200, 152); g.textBaseline = 'middle'; g.fillStyle = '#1c2436'; g.font = '900 62px ' + TT.FONT; g.fillText('冷蔵庫に', 44, 556); const w = g.measureText('冷蔵庫に').width; g.fillStyle = '#d8322f'; g.font = '900 78px ' + TT.FONT; g.fillText('じごく', 54 + w, 553); const v = g.measureText('じごく').width; g.fillStyle = '#1c2436'; g.font = '900 62px ' + TT.FONT; g.fillText('と書いてある', 64 + w + v, 556);
+    const s = 270; TT.letter(g, 'く', 270, 262, s, -.1); TT.letter(g, 'ま', 930, 262, s, .08); TT.letter(g, 'る', 600, 150, s * .9, -.05); TT.lab(g, '熊が来た！', 600, 424, 40, '#d8322f', '#fff');
+    g.strokeStyle = '#d8322f'; g.lineWidth = 12; g.beginPath(); g.moveTo(570, 306); g.lineTo(600, 336); g.lineTo(630, 306); g.stroke();
+    g.fillStyle = '#fffdf3'; g.fillRect(0, 478, 1200, 152); g.textBaseline = 'middle'; g.font = '900 62px ' + TT.FONT; let x = 40; for (const [s, c] of [['くま', '#d8322f'], ['が来た。', '#1c2436'], ['「る」', '#c27c00'], ['を足した。', '#1c2436']]) { g.fillStyle = c; g.fillText(s, x, 556); x += g.measureText(s).width; } g.fillStyle = '#1c2436';
     g.textAlign = 'right'; g.font = '700 25px ' + TT.FONT; g.fillText('1文字で、', 1164, 538); g.fillText('ピンチを乗り切れ', 1164, 574);
     return c.toDataURL('image/png');
   });

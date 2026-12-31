@@ -1,4 +1,4 @@
-// node reizoko-jigoku/tests/bot.js … ルール部分だけを取り出し、必ず解けることと、辞書のつながりを確かめる
+// node kuma-kuruma/tests/bot.js … ルール部分だけを取り出し、必ず解けることと、辞書のつながりを確かめる
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
 const { Game, STAGES, LAST, W, PIN, POOL, goods, ways, put } = new Function(html.slice(html.indexOf('/*LOGIC*/'), html.indexOf('/*/LOGIC*/')) + ';return{Game,STAGES,LAST,W,PIN,POOL,goods,ways,put}')();
@@ -12,7 +12,7 @@ for (const w of POOL) for (const x of goods(w)) {
   pairs++; const g = new Game(-1, 1); g.word = g.org = w; g.tpl = PIN[w]; const e = g.play({ k: x.k, i: x.i, c: x.c });
   ok(e.t === 'good' && e.to === x.to && e.jt === x.j && e.jf === W[w].j, '組 ' + w + x.to);
   ok(x.to.length === w.length + (x.k === 'in' ? 1 : 0) && x.j !== W[w].j && x.j !== w && (x.to !== 'お' + w || w === 'まけ') && x.to !== 'ご' + w, '元と意味がかぶる ' + w + '→' + x.to);
-  ok(w === 'じごく' || x.end, '変わったあとのひとことがない ' + w + '→' + x.to); ok((PIN[w].replace(/！+$/, '。').replace('◯', x.j) + x.end).length <= 36, '文が長い ' + w + '→' + x.to);
+  ok(x.end, '変わったあとのひとことがない ' + w + '→' + x.to); ok((PIN[w].replace(/！+$/, '。').replace('◯', x.j) + x.end).length <= 36, '文が長い ' + w + '→' + x.to);
 }
 console.log('設問と正解の組', pairs);
 // 検定：5つの難易度から2問ずつ、入れる・入れ替えるが1問ずつ。まちがいは約10点

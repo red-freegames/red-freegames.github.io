@@ -1,4 +1,4 @@
-// node reizoko-jigoku/tests/touch.js [出力先] … スマホ・タブレット・PC・Xアプリの大きさで、ねらった場所に文字が置けるか。指をはなす瞬間のずれも入れる
+// node kuma-kuruma/tests/touch.js [出力先] … スマホ・タブレット・PC・Xアプリの大きさで、ねらった場所に文字が置けるか。指をはなす瞬間のずれも入れる
 const { chromium } = require('playwright'), path = require('path'); const out = process.argv[2];
 const DEV = [['スマホ小', 320, 568, 1], ['iPhone', 390, 664, 1], ['Xアプリ', 393, 560, 1, 59], ['Android', 412, 780, 1], ['スマホ横', 740, 360, 1], ['iPad縦', 768, 1024, 1], ['iPad横', 1180, 820, 1], ['PC', 1280, 720, 0]], WORDS = ['くま', 'せかい', 'かいじゅう', 'じゅうたい'];
 let ng = 0; const ok = (c, m) => { if (!c) { ng++; console.log('NG', m); } };

@@ -1,4 +1,4 @@
-// node reizoko-jigoku/tests/rank.js <firebase-database-emulator.jar> [保存先] … 模擬データベースで、全国ランキングのルールと画面を確かめる
+// node kuma-kuruma/tests/rank.js <firebase-database-emulator.jar> [保存先] … 模擬データベースで、全国ランキングのルールと画面を確かめる
 const { chromium } = require('playwright'), { spawn } = require('child_process'), fs = require('fs'), path = require('path'), [, , jar, out] = process.argv;
 const E = 'http://127.0.0.1:9123', q = u => E + u + (u.includes('?') ? '&' : '?') + 'ns=demo'; let ng = 0; const ok = (c, m) => { if (!c) { ng++; console.log('NG', m); } };
 (async () => {
