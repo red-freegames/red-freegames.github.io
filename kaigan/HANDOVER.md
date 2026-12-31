@@ -91,7 +91,7 @@ kaigan/
 - `air` は色ごとに空気中を舞うもの、`crowd` は描き込みの量で増える敵
 - 変わり眼は共通の `FX.gag`。`LEG` の行の最後の `{k:…}` で型を選ぶ（label 札／lens 虫めがね／sub 字幕／self 見え方の異常／prop 小物／fly 蚊）。「胸元眼」は名札を読むだけの軽い笑いにとどめる
 - `prefers-reduced-motion` では揺れ・まばたき・閃光をおさえる
-- localStorage: `kaigan-zukan`（図鑑と小さな絵）、`kaigan-mute`、`kaigan-prog`（育ち）。使えない環境でも動く
+- localStorage: `kaigan-zukan`（図鑑の記録。絵は IndexedDB の `kaigan` / `pic` に置く。localStorage は全ゲーム共用の約5MBで、千種ほどで絵が消える問い合わせがあった。古い保存は `loadPics` が自動で引っこしさせる。確認は tests/zukan.js）、`kaigan-mute`、`kaigan-prog`（育ち）。使えない環境でも動く
 
 ## 5.5 育ちと隠し要素（`progress`）
 - スマホでは画面の下に約100pxの余白をあける（Xのアプリ内ブラウザの下のバーが「開眼する」に重なったため。head.html の最後の `pointer:coarse`）

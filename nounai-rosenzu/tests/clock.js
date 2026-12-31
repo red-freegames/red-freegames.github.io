@@ -1,0 +1,11 @@
+// node nounai-rosenzu/tests/clock.js … 端末の時計を変えるズルが効かないか（サーバーの時刻は、手元のサーバーでまねる）
+const{chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');let ng=0;const ok=(c,m)=>{if(!c)ng++;console.log(c?'ok':'NG',m)};
+(async()=>{const root=path.join(__dirname,'..'),srv=http.createServer((q,r)=>{const f=path.join(root,path.basename(new URL(q.url,'http://a').pathname)||'index.html');const g=fs.existsSync(f)&&fs.statSync(f).isFile()?f:path.join(root,'index.html');r.setHeader('content-type',g.endsWith('.js')?'text/javascript':'text/html');r.end(q.method==='HEAD'?'':fs.readFileSync(g))}).listen(0);await new Promise(r=>srv.on('listening',r));
+ const b=await chromium.launch(),real=Math.floor((Date.now()+324e5)/864e5),open=async(off,cut)=>{const p=await(await b.newContext({viewport:{width:390,height:844}})).newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>ok(0,e.message));await p.route(/^https:/,r=>r.abort());if(cut)await p.route('**/*',r=>r.request().method()==='HEAD'?r.abort():r.fallback());
+  await p.addInitScript(o=>{const n=Date.now.bind(Date);window.OFF=o;Date.now=()=>n()+window.OFF},off);await p.goto('http://127.0.0.1:'+srv.address().port+'/index.html#test');return p};
+ await Promise.all([[864e5,'1日進めた端末'],[-864e5*3,'3日おくれた端末'],[0,'ふつうの端末']].map(async([o,n])=>{const p=await open(o);await p.click('#bD');await p.waitForSelector('#go');ok(await p.evaluate(()=>TT.R.d)===real,n+'でも、今日の問題が出る');
+  await p.click('#go');await p.waitForFunction(()=>TT.mode==='play');await p.waitForTimeout(1500);await p.evaluate(()=>{window.OFF-=36e5});await p.waitForTimeout(300);let t=parseFloat(await p.textContent('#clk'));ok(t>1.5&&t<3.5,n+'：時計をもどしても '+t+'秒');
+  await p.evaluate(()=>{window.OFF+=9e6;document.dispatchEvent(new Event('visibilitychange'))});await p.waitForTimeout(500);t=parseFloat(await p.textContent('#clk'));ok(t>2&&t<4.5,n+'：時計を進めても '+t+'秒');
+  await p.reload();await p.click('#bD');await p.waitForFunction(()=>TT.mode==='play');await p.waitForTimeout(100);t=parseFloat(await p.textContent('#clk'));ok(t>1&&t<8,n+'：開き直しても続き '+t+'秒')}));
+ const p=await open(0,1);await p.click('#bD');await p.waitForSelector('#go');ok(await p.evaluate(()=>TT.R.d)===real,'サーバーの時刻が取れなくても遊べる');
+ await b.close();srv.close();console.log(ng?'失敗 '+ng:'すべてOK');process.exit(ng?1:0)})();
