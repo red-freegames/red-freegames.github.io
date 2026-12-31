@@ -1,6 +1,7 @@
 /* RED FREE GAMES 共通：遊び終わった画面に「次に遊ぶなら」を出す。
-   - プレイ中は何も出さない。画面に出るのは、遊び始めたあとに新しく現れた
-     「Xでシェア」「他のゲームを見る」のボタンの下だけ（＝結果画面）。
+   - プレイ中は何も出さない。遊び始めたあとに「Xでシェア」「他のゲームを見る」が新しく現れたら
+     結果画面とみなし、結果をスクロールした先（最初の画面には入らない位置）にだけ置く。
+     結果画面の中身には差し込まない。置ける場所がなければ何もしない。
    - おすすめの一覧はトップページのゲームカードから作る。トップに載っていないゲームは出ない。
    - 遊んだ記録はこのブラウザの localStorage（rfg-played）にだけ保存する。
    - ゲームの見た目を崩さないよう、Shadow DOM の中に描く。入れられない場所なら何もしない。 */
@@ -91,12 +92,51 @@ a:focus-visible{outline:2px solid #3b5bdb;outline-offset:2px}
     if (el.tagName === 'A' && OTHER.test(t) && /^https:\/\/red-freegames\.github\.io\/?(#.*)?$/.test(el.href)) return true;
     return RX.test(t) && /(X|𝕏|ｘ)/i.test(t) && !NG.test(t);
   });
-  const clipped = el => { const r = el.getBoundingClientRect(); if (!r.width || !r.height) return true;
-    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p);
-      if (/(hidden|clip)/.test(s.overflowY) || /(hidden|clip)/.test(s.overflow)) { const q = p.getBoundingClientRect(); if (r.bottom > q.bottom + 2 || r.top < q.top - 2) return true; } }
-    return false; };
-  const anchorOf = el => { const p = el.parentElement; if (!p || p === document.body) return el; const n = p.querySelectorAll('button,a').length;
-    return (n <= 4 && p.children.length <= 5 && getComputedStyle(p).display !== 'block') || /(bar|two|act|btns|share|links|row)/i.test(p.className) ? p : el; };
+  /* 置き場所：結果画面の中身には差し込まない。結果をスクロールした先（いちばん下のさらに下）にだけ置く */
+  const scrollable = p => { const s = getComputedStyle(p); return /(auto|scroll)/.test(s.overflowY) && (p.clientHeight > 120 || /(fixed|absolute)/.test(s.position)); };
+  const pinned = p => getComputedStyle(p).position === 'fixed';
+  const docScrolls = () => ![document.body, document.documentElement].some(e => /(hidden|clip)/.test(getComputedStyle(e).overflowY));
+  const spots = el => {
+    const out = [];
+    for (let a = el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+      if (scrollable(a)) { out.push(a); return out; }
+      if (pinned(a) || a.getBoundingClientRect().height >= innerHeight * 0.85) {
+        const inner = [...a.querySelectorAll('div,section,main,article')].filter(d => scrollable(d) && vis(d) && d.clientHeight > innerHeight * 0.3).sort((x, y) => y.clientHeight - x.clientHeight)[0];
+        if (inner) out.push(inner);
+        if (pinned(a)) return out;
+      }
+    }
+    if (docScrolls()) { let top = el; while (top.parentElement && top.parentElement !== document.body) top = top.parentElement; if (top.parentElement === document.body) out.push(top); }
+    return out;
+  };
+  /* 結果の中身の下端（スクロール位置0のとき、入れ物の上端からの距離） */
+  const contentBottom = s => { const top = s.getBoundingClientRect().top - s.scrollTop; let m = 0;
+    for (const c of s.children) { if (c.tagName === 'RFG-NEXT' || /(fixed|absolute)/.test(getComputedStyle(c).position)) continue; m = Math.max(m, c.getBoundingClientRect().bottom - top); } return m; };
+  const floatIn = (s, host) => { /* 中身を動かさずに、中身の下（最初の画面の外）に浮かせて置く */
+    const fit = () => { if (!host.isConnected) return; const view = Math.min(s.clientHeight, innerHeight);
+      host.style.setProperty('top', Math.round(Math.max(contentBottom(s) + 40, view + 48)) + 'px', 'important'); };
+    host.style.setProperty('position', 'absolute', 'important'); host.style.setProperty('left', '0', 'important'); host.style.setProperty('right', '0', 'important');
+    host.style.setProperty('margin', '0 auto', 'important'); host.style.setProperty('width', 'calc(100% - 32px)', 'important'); host.style.setProperty('padding-bottom', '32px', 'important');
+    s.appendChild(host); fit(); const ro = new ResizeObserver(fit); for (const c of s.children) if (c !== host) ro.observe(c);
+  };
+  const place = (el, host) => {
+    for (const s of spots(el)) {
+      const inScroller = scrollable(s), ref = (inScroller ? s.firstElementChild : s) || el, pos = () => ref.getBoundingClientRect().top + (inScroller ? s.scrollTop : scrollY), before = pos(); /* 結果の書き出し位置がずれたら置かない */
+      if (inScroller) s.appendChild(host); else s.after(host);
+      const bottom = inScroller ? Math.min(innerHeight, s.getBoundingClientRect().bottom) : innerHeight;
+      const r = host.getBoundingClientRect();
+      if (r.width && r.top < bottom + 24) host.style.setProperty('margin-top', Math.round(18 + bottom - r.top + 64) + 'px', 'important');
+      if (r.width && Math.abs(pos() - before) < 2) return s;
+      host.remove(); host.style.removeProperty('margin-top');
+      /* 中身が中央寄せなどで動いてしまう入れ物：入れ物が位置の基準になれるなら、浮かせて置く */
+      if (inScroller && getComputedStyle(s).position !== 'static') {
+        floatIn(s, host);
+        if (host.getBoundingClientRect().width && Math.abs(pos() - before) < 2) return s;
+        host.remove();
+      }
+    }
+    return null;
+  };
 
   const tick = async () => {
     const list = cands();
@@ -108,15 +148,14 @@ a:focus-visible{outline:2px solid #3b5bdb;outline-offset:2px}
     done.add(el);
     if (!games && !(await getGames())) return;
     const host = build(); if (!host) return;
-    let at = anchorOf(el);
-    /* 結果画面のボタン（もう一度・タイトルへなど）の下まで進める。広告の枠より下には行かない */
-    for (let n = at.nextElementSibling; n; n = n.nextElementSibling) {
-      if (n.matches('script,style,ins,.ad,[class*="ad-"],[id*="ad"]') || n.querySelector('ins.adsbygoogle')) break;
-      if (!vis(n)) continue;
-      if (n.matches('button,a') || (n.querySelector('button,a') && n.querySelectorAll('button,a').length <= 6)) at = n; else break;
-    }
-    at.after(host);
-    requestAnimationFrame(() => { if (clipped(host)) host.remove(); });
+    const box = place(el, host); if (!box) return;
+    requestAnimationFrame(() => {
+      /* 結果画面の「他のゲームを見る」は、下の「すべてのゲーム」と役目がかぶるので隠す。タイトル画面のものは残す */
+      [...box.querySelectorAll('a')].filter(a => !seen.has(a) && vis(a) && OTHER.test(a.textContent) && /^https:\/\/red-freegames\.github\.io\/?(#.*)?$/.test(a.href)).forEach(a => {
+        const w = a.parentElement, solo = w && w !== box && w.querySelectorAll('a,button').length === 1 && w.textContent.trim() === a.textContent.trim();
+        (solo ? w : a).style.setProperty('display', 'none', 'important');
+      });
+    });
   };
   const start = () => { if (!firstTouch) { firstTouch = Date.now(); if (id) mark(id); setTimeout(getGames, 4000); } };
   for (const t of ['pointerdown', 'keydown', 'touchstart']) addEventListener(t, start, { capture: true, passive: true });
