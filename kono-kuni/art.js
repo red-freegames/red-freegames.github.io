@@ -20,7 +20,7 @@ cargo(n){P('#b5433a',-20,-4,20,-4,16,2,-17,2);R(-17,-13,6,9,'#fff');R(-16,-11.5,
 robot(t){R(-2,-6,4,4,'#dfe6ec',.8);R(-1.4,-9,2.8,2.6,'#dfe6ec',.8);C(-.6,-7.7,.4,'#2b8fd0');C(.6,-7.7,.4,'#2b8fd0');L('#8d99a6',.8,-1,-2,-1,0);L('#8d99a6',.8,1,-2,1,0);L('#8d99a6',.8,2,-5,4,-5-Math.abs(Math.sin(t*3))*2)},
 man(c,t,k){const a=Math.sin(t*7)*1.1;L(INK,.8*k,0,-3*k,a*k,0);L(INK,.8*k,0,-3*k,-a*k,0);R(-1.2*k,-6*k,2.4*k,3.6*k,c,1*k);C(0,-7.4*k,1.35*k,'#f2c9a0');g.fillStyle=INK;g.beginPath();g.arc(0,-7.6*k,1.4*k,Math.PI,0);g.fill()}
 };
-/* o：s＝国の力、lv＝政策にかけた段階の累計、t＝時間、sup＝支持率、birth＝出生数の割合、real＝経済の大きさ、fx＝いま起きていること、hurt＝こわれ具合、f＝表示の強さ */
+/* o：s＝国の力、lv＝政策にかけた段階の累計、t＝時間、sup＝支持率、birth＝出生数の割合、real＝経済の大きさ、fx＝いま起きていること、hurt＝こわれ具合、worn＝危機に負けて明かりの消えたビルの割合、f＝表示の強さ */
 function town(x,W,H,o){g=x;const s=o.s,t=o.t||0,k=Math.min(H/100,W/235),gy=H-24*k,v=q=>cp((s[q]-26)/60),fx=o.fx||'',lv=o.lv||{},lit=fx!=='cyber',dark=fx==='cyber'?.5:0,wet=/flood|typh/.test(fx),ash=fx==='fuji'||o.fuji,X=f=>f*W,wide=W/k;
   g.save();g.beginPath();g.rect(0,0,W,H);g.clip();if(/quake|nankai|shuto/.test(fx)&&!o.still)g.translate(Math.sin(t*50)*k*1.4*(o.f??1),Math.cos(t*43)*k*(o.f??1));
   let sky=mix('#c5dbe4','#a6dcf2',(o.sup-25)/40);if(wet)sky='#8fa1ad';if(ash)sky=mix(sky,'#a79f98',.7);if(fx==='heat')sky='#ffd9a3';R(-9,-9,W+18,H+18,sky);if(!wet&&!ash)C(W*.9,15*k,fx==='heat'?11*k:7*k,fx==='heat'?'#ff8a3d':'#ffe27a');
@@ -37,7 +37,7 @@ function town(x,W,H,o){g=x;const s=o.s,t=o.t||0,k=Math.min(H/100,W/235),gy=H-24*
   const wl=v('saf');P(mix('#c9b48a','#e3e6e8',wl*2),sx-5*k,gy-(1+wl*9)*k,sx+(1+wl*2)*k,gy-(1+wl*9)*k,sx+(3+wl*2)*k,gy+3*k,sx-11*k,H+9,sx-15*k,H+9,sx-7*k,gy+2*k);
   if(lv.r1)at(sx+12*k,gy,k*.8,()=>B.atom(Math.min(3,Math.ceil(lv.r1/2))));
   // 奥のビル。経済の大きさで伸びる
-  let sd=7;const rn=()=>(sd=(sd*9301+49297)%233280)/233280,ec=cp((o.real-88)/28),nb=Math.floor(wide/11);for(let i=0;i<nb;i++){const f=.36+i/nb*.62,h=(9+rn()*15)*(.5+ec*1.1),w=7+rn()*4,c=['#dfe7ee','#c9d8e6','#efe2cf','#d6dfd9'][rn()*4|0],q=o.hurt&&rn()<o.hurt*.6;if(rn()<.2)continue;g.save();g.translate(X(f),gy);if(q)g.rotate(.13);R(-w/2*k,-h*k,w*k,h*k,mix(c,'#8a8f94',q?.5:0));wins(-w/2*k+k*.6,-h*k+k,w*k-k*1.2,h*k-k*2,3,Math.max(2,Math.round(h/5)),lit?(rn()<.7?'#9cc3da':'#ffd66b'):'#55616c');g.restore()}
+  let sd=7;const rn=()=>(sd=(sd*9301+49297)%233280)/233280,ec=cp((o.real-88)/28),nb=Math.floor(wide/11);for(let i=0;i<nb;i++){const f=.36+i/nb*.62,h=(9+rn()*15)*(.5+ec*1.1),w=7+rn()*4,c=['#dfe7ee','#c9d8e6','#efe2cf','#d6dfd9'][rn()*4|0],q=o.hurt&&rn()<o.hurt*.6,z=!q&&o.worn&&rn()<o.worn;if(rn()<.2)continue;g.save();g.translate(X(f),gy);if(q)g.rotate(.13);R(-w/2*k,-h*k,w*k,h*k,mix(c,'#7d8389',q?.5:z?.62:0));wins(-w/2*k+k*.6,-h*k+k,w*k-k*1.2,h*k-k*2,3,Math.max(2,Math.round(h/5)),lit&&!z?(rn()<.7?'#9cc3da':'#ffd66b'):'#55616c');g.restore()}
   // 主な建物
   at(X(.365)+4*k,gy+2*k,k,()=>B.hosp(v('med'),lit));at(X(.52),gy+2*k,k,()=>B.school(v('edu'),lit));at(X(.715),gy+2*k,k,()=>B.fact(v('eco'),t,lit));at(X(.885),gy+2*k,k*.92,()=>B.lab(v('tec'),t,lit));
   const md=Math.round(v('def')*3-.8);for(let i=0;i<md;i++)at(X(.625)+i*7*k,gy-9*k,k*.8,()=>{R(-3,-2,7,2,'#5d6b4a');g.save();g.rotate(-.5);R(-1,-5,7,2.4,'#7a8a63');R(4,-5,2.4,2.4,'#fff');g.restore()});
