@@ -28,14 +28,22 @@ const total=(G,p)=>G.mode!=='h'?nFund(G):Math.max(6,baseFund(G)+TAX[p.tax+1][2]+
 /* 1年ごとに増す厳しさ：飽きられ方、備えの古び、出来事の強さ、力のおとろえ */
 const DIFF=[.9,2.2,.08,.1];
 const old=G=>G.mode==='e'?Math.max(0,G.y-3):0;
-function beginYear(G){G.y++;if(G.mode==='e')G.flag={};G.shG=G.shI=G.shW=G.shT=0;G.tal=0;G.ev=[];
+/* ==== 今年の危機（ノーマルとエンドレス）==== 年の初めに予告する。1年目は1つ、2年目からは2つのうちどちらかが起きる。
+ need の2分野に、今年いくら配ったかで「しのげる見こみ」が決まる。しのげなければ退陣。去年の危機とは分野が重ならないものを選ぶので、去年の配分のままでは防げない */
+const CR={base:.13,yen:.07,pow:.005,cap:10,n:[0,.03,.06],e:.03};
+const powOf=(G,k)=>k==='res'?35+(G.s.ene-16)*1.6+(G.s.foo-36)*2.2:G.s[k];
+function chance(G,id,a){const e=evOf(id),y=e.need.reduce((s,k)=>s+Math.min(CR.cap,a[k]||0),0),w=(powOf(G,e.need[0])+powOf(G,e.need[1]))/2;return Math.round(100*cl(CR.base+y*CR.yen+(cl(w,20,80)-50)*CR.pow-(G.mode==='e'?CR.e*(G.y-1):CR.n[G.y-1]||0),.03,1))/100}
+function foresee(G){const last=G.crisis?evOf(G.crisis).need:[],ok=BIG.filter(e=>e.need&&!(G.used[e.id]&&!(G.mode==='e'&&G.y-G.used[e.id]>4))),W=e=>Math.min(30,Math.max(0,e.w(G)))+(e.w(G)>0?6:0);
+  const pick=f=>{let l=ok.filter(e=>W(e)>0&&f(e));if(!l.length)l=ok.filter(e=>W(e)>0);let s=l.reduce((a,e)=>a+W(e),0)*roll(G);return l.find(e=>(s-=W(e))<=0)||l[0]},over=(a,b)=>a.filter(k=>b.includes(k)).length;
+  const A=pick(e=>!over(e.need,last));if(G.y===1)return G.sign=[A.id],G.hit=A.id;const B=pick(e=>e!==A&&!over(e.need,A.need)&&over(e.need,last)<2);G.sign=B===A?[A.id]:[A.id,B.id];G.hit=G.sign[Math.floor(roll(G)*G.sign.length)]}
+function beginYear(G){G.y++;if(G.mode==='e')G.flag={};G.shG=G.shI=G.shW=G.shT=0;G.tal=0;G.ev=[];if(G.mode!=='h'){foresee(G);return G}
   // 争点：年が決まっているものが先、なければまだ出ていないものから
   const yr=Y0+G.y-1,left=ISSUE.filter(i=>!(i.id in G.done)&&!i.y);G.issue=ISSUE.find(i=>i.y===yr)||left[Math.floor(roll(G)*left.length)];return G}
 function decide(G,i){G.done[G.issue.id]=i;apply(G,G.issue.ch[i][2]);return G.issue.ch[i]}
 
-function pickEv(G,list){const c=list.map(e=>[e,G.used[e.id]&&!(G.mode==='e'&&G.y-G.used[e.id]>4)?0:Math.max(0,e.w(G))]);let s=c.reduce((a,x)=>a+x[1],0);if(s<=0)return null;let r=roll(G)*s;for(const[e,w]of c){r-=w;if(w>0&&r<=0)return e}return c.find(x=>x[1]>0)[0]}
+function pickEv(G,list){const c=list.filter(e=>!e.only||G.mode!=='h').map(e=>[e,G.used[e.id]&&!(G.mode==='e'&&G.y-G.used[e.id]>4)?0:Math.max(0,e.w(G))]);let s=c.reduce((a,x)=>a+x[1],0);if(s<=0)return null;let r=roll(G)*s;for(const[e,w]of c){r-=w;if(w>0&&r<=0)return e}return c.find(x=>x[1]>0)[0]}
 /* 予算を実行し、その年の出来事を決める */
-function runYear(G,p){G.plan={lv:{...p.lv},tax:p.tax,bond:p.bond,cut:p.cut};const q=G.plan;
+function runYear(G,p){if(G.mode!=='h')G.p=chance(G,G.hit,p.a);G.plan={lv:{...p.lv},tax:p.tax,bond:p.bond,cut:p.cut};const q=G.plan;
   G.extra=0;G.shI+=(q.tax-G.tax)*1.5;G.sup=cl(G.sup-(q.tax-G.tax)*7-(q.cut?3:0)-q.tax*1,4,92);G.shG-=(q.tax-G.tax)*.7;G.taxUp=q.tax>G.tax;G.tax=q.tax;
   const b=BOND[q.bond];G.bondSum+=b;G.shG+=b*.03;G.rate+=b*.05+(b?0:-.04);if(q.cut)apply(G,{med:-3,soc:-3,edu:-2,saf:-1});
   // 手をかけない分野は、少しずつ古くなる
@@ -46,7 +54,7 @@ function runYear(G,p){G.plan={lv:{...p.lv},tax:p.tax,bond:p.bond,cut:p.cut};cons
   // 火種：外交と対話で下がり、守りの弱さでも、備えすぎでも上がる
   for(const k in G.R){const base=HOT[k][3];let d=(roll(G)-.46)*13+(base-G.R[k])*.08-(G.s.dip-50)*.09;if(k==='tw'||k==='kr'){d-=G.tal*3+(cl(G.s.def,0,70)-48)*.12;if(G.s.def>72&&G.s.dip<56)d+=5}if(k==='tr')d-=G.tal*2;if(k==='cy')d-=(G.s.cyb-40)*.1;G.R[k]=cl(G.R[k]+d,3,97)}
   // その年の大きな出来事1つと、小さな出来事2つ。1年目は大災害を出さない
-  const big=pickEv(G,BIG);G.used[big.id]=G.y;const a=pickEv(G,SMALL);if(a)G.used[a.id]=G.y;const c=G.mode!=='h'?null:pickEv(G,SMALL);if(c)G.used[c.id]=1;
+  const big=G.mode!=='h'?evOf(G.hit):pickEv(G,BIG);G.used[big.id]=G.y;G.crisis=big.id;const a=pickEv(G,G.mode!=='h'?SMALL.concat(BIG.filter(e=>e.good)):SMALL);if(a)G.used[a.id]=G.y;const c=G.mode!=='h'?null:pickEv(G,SMALL);if(c)G.used[c.id]=1;
   // 0＝4月。豪雨や猛暑は季節に合わせる
   const mo=(e,[a,b])=>{const[x,y]=e&&e.mo||[a,b];return x+Math.floor(roll(G)*(y-x+1))};G.ev=[[mo(a,[1,3]),a],[mo(big,[2,8]),big],[mo(c,[6,9]),c]].filter(e=>e[1]).sort((p,q)=>p[0]-q[0]).map(([m,e])=>({m,id:e.id,big:e===big}));return G.ev}
 const evOf=id=>BIG.find(e=>e.id===id)||SMALL.find(e=>e.id===id);
@@ -54,7 +62,7 @@ const evOf=id=>BIG.find(e=>e.id===id)||SMALL.find(e=>e.id===id);
 function impact(G,e){if(!e.r||e.good)return{r:null,m:1,lv:2};const r=cl(e.r(G)-old(G)*DIFF[1]);return{r,m:cl(1.28-r/72,.2,1.2)*(1+old(G)*DIFF[2]),lv:r>=60?2:r>=43?1:0}}
 /* 効いた政策：これまでに入れたお金の多い順 */
 const helped=(G,e)=>G.mode!=='h'?[...new Set((e.by||[]).map(i=>TOP.find(t=>t.id===i).k))].map(k=>({n:CAT.find(c=>c[0]===k)[1],c:Math.round(TOP.filter(t=>t.k===k).reduce((a,t)=>a+(G.spent[t.id]||0),0))})).filter(h=>h.c):(e.by||[]).filter(i=>G.spent[i]).sort((a,b)=>G.spent[b]-G.spent[a]).map(i=>({n:TOP.find(t=>t.id===i).n,c:G.spent[i]}));
-function strike(G,x){const e=evOf(x.id),im=impact(G,e);apply(G,e.hit,im.m);if(im.lv===2&&im.r!=null)G.sup=cl(G.sup+3,4,92);const N=G.mode!=='h'&&x.big;if(N){if(im.r!=null)G.sup=cl(G.sup+[-8,0,6][im.lv],4,92);if(e.nx)apply(G,Array.isArray(e.nx)?e.nx[im.lv]:e.nx)}const T=N?e.nt:e.t,t=Array.isArray(T)?T[im.lv]:T,o={y:Y0+G.y-1,m:x.m,id:e.id,n:e.n,g:e.g,t,lv:im.lv,r:im.r,yen:e.yen?Math.max(e.yen>50?5:.1,e.yen*im.m/1.2):0,good:!!e.good,big:x.big,help:helped(G,e).slice(0,2)};if(o.yen>=50)G.debt+=o.yen*.12;G.log.push(o);return o}
+function strike(G,x){const e=evOf(x.id),C=G.mode!=='h'&&x.big,im=C?{r:G.p*100}:impact(G,e);if(C){const ok=roll(G)<G.p;im.lv=ok?(G.p>=.8?2:1):0;im.m=[1.2,.6,.3][im.lv];if(!ok)G.fall=e.id}apply(G,e.hit,im.m);if(im.lv===2&&im.r!=null)G.sup=cl(G.sup+3,4,92);const N=G.mode!=='h'&&!!e.nt;if(N){if(im.r!=null)G.sup=cl(G.sup+[-14,1,6][im.lv],4,92);if(e.nx)apply(G,Array.isArray(e.nx)?e.nx[im.lv]:e.nx)}const T=N?e.nt:e.t,t=Array.isArray(T)?T[im.lv]:T,o={y:Y0+G.y-1,m:x.m,id:e.id,n:e.n,g:e.g,t,lv:im.lv,r:im.r,yen:e.yen?Math.max(e.yen>50?5:.1,e.yen*im.m/1.2):0,good:!!e.good,big:x.big,help:helped(G,e).slice(0,2)};if(o.yen>=50)G.debt+=o.yen*.12;G.log.push(o);return o}
 const odds=(G,c)=>c[2]?cl(c[2](G),8,92)/100:1;
 function respond(G,x,i){const e=evOf(x.id),c=e.ch[i],p=odds(G,c),ok=roll(G)<p;apply(G,ok?c[4]:c[6]);const o=G.log[G.log.length-1];o.ch=c[0];o.ok=ok;o.res=ok?c[3]:c[5];return{ok,p,t:o.res}}
 function closeYear(G){const b=BOND[G.plan.bond],s=G.s,A=G.mode==='e'&&G.y>3?AMPE:G.mode!=='h'?AMP:{g:1,wage:1,birth:1,debt:1,sup:1};
@@ -81,4 +89,4 @@ const IND=[['def','守りの力',26,1,'点'],['dip','外交の力',26,1,'点'],[
 // 分野の力（防災の力など）は1つまで。残りは暮らしや経済に出た変化にする
 function changes(a,b,n=3){const v=(h,k)=>k in h.s?h.s[k]:h[k];return IND.map(([k,name,w,d,u])=>{const cu=/real|liv|birth|debtR|ene|foo/.test(k)?Math.max(1,(b.y-a.y)/3):1,x=v(a,k),y=v(b,k),dec=/birth|ene|foo|infl/.test(k)?1:0;return{k,name,x,y,d:y-x,z:Math.abs(y-x)/w/cu,good:(y-x)*d>0,u,dec}}).filter(c=>c.x.toFixed(c.dec)!==c.y.toFixed(c.dec)).sort((p,q)=>q.z-p.z).filter((c,i,l)=>c.u!=='点'||c.k==='T'||c===l.find(o=>o.u==='点'&&o.k!=='T')).slice(0,n)}
 function titleOf(G){const c=changes(G.hist[0],G.hist[G.hist.length-1],1)[0]||{k:'real',d:1},i=c.d>0?0:1;return{id:c.k+i,pre:G.mode==='e'?RANK_E.find(r=>G.y>=r[0])[1]:RANK.find(r=>G.sup>=r[0])[1],n:TITLE[c.k][i],c}}
-if(typeof module!=='undefined')module.exports={newGame,DIFF,FALL,changes,titleOf,CATK:CAT.map(c=>c[0]),nFund,nCost,beginYear,decide,runYear,strike,respond,closeYear,ending,baseFund,total,cost,impact,odds,evOf,RANK,TITLE,TOP,CAT,JP,WD,BIG,SMALL,ISSUE,YEARS,BOND,TAX,cl};
+if(typeof module!=='undefined')module.exports={newGame,CR,chance,DIFF,FALL,changes,titleOf,CATK:CAT.map(c=>c[0]),nFund,nCost,beginYear,decide,runYear,strike,respond,closeYear,ending,baseFund,total,cost,impact,odds,evOf,RANK,TITLE,TOP,CAT,JP,WD,BIG,SMALL,ISSUE,YEARS,BOND,TAX,cl};
