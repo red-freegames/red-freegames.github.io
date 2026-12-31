@@ -23,8 +23,8 @@ man(c,t,k){const a=Math.sin(t*7)*1.1;L(INK,.8*k,0,-3*k,a*k,0);L(INK,.8*k,0,-3*k,
 /* o：s＝国の力、lv＝政策にかけた段階の累計、t＝時間、sup＝支持率、birth＝出生数の割合、real＝経済の大きさ、fx＝いま起きていること、hurt＝こわれ具合、worn＝危機に負けて明かりの消えたビルの割合、f＝表示の強さ */
 function town(x,W,H,o){g=x;const s=o.s,t=o.t||0,k=Math.min(H/100,W/235),gy=H-24*k,v=q=>cp((s[q]-26)/60),fx=o.fx||'',lv=o.lv||{},lit=fx!=='cyber',dark=fx==='cyber'?.5:0,wet=/flood|typh/.test(fx),ash=fx==='fuji'||o.fuji,X=f=>f*W,wide=W/k;
   g.save();g.beginPath();g.rect(0,0,W,H);g.clip();if(/quake|nankai|shuto/.test(fx)&&!o.still)g.translate(Math.sin(t*50)*k*1.4*(o.f??1),Math.cos(t*43)*k*(o.f??1));
-  let sky=mix('#c5dbe4','#a6dcf2',(o.sup-25)/40);if(wet)sky='#8fa1ad';if(ash)sky=mix(sky,'#a79f98',.7);if(fx==='heat')sky='#ffd9a3';R(-9,-9,W+18,H+18,sky);if(!wet&&!ash)C(W*.9,15*k,fx==='heat'?11*k:7*k,fx==='heat'?'#ff8a3d':'#ffe27a');
-  for(let i=0;i<4;i++){const u=((i*.29+t*.004*(1+i*.2))%1.2-.1)*W,y=(9+i*7%17)*k;const c=wet?'#7a8b97':'#fff';C(u,y,4.5*k,c);C(u+5*k,y-2*k,5.5*k,c);C(u+11*k,y,4*k,c);R(u-2*k,y,15*k,4*k,c,2*k)}
+  let sky=mix('#c5dbe4','#a6dcf2',(o.sup-25)/40);if(wet)sky='#8fa1ad';const eve=fx==='festa'&&!wet&&!ash;if(eve)sky='#34406e';if(ash)sky=mix(sky,'#a79f98',.7);if(fx==='heat')sky='#ffd9a3';R(-9,-9,W+18,H+18,sky);if(eve)for(let i=0;i<26;i++)C((i*.381%1)*W,(i*.227%.5)*gy,.45*k,'#cfd8f5');else if(!wet&&!ash)C(W*.9,15*k,fx==='heat'?11*k:7*k,fx==='heat'?'#ff8a3d':'#ffe27a');
+  for(let i=0;i<4;i++){const u=((i*.29+t*.004*(1+i*.2))%1.2-.1)*W,y=(9+i*7%17)*k;const c=wet?'#7a8b97':eve?'#56639a':'#fff';C(u,y,4.5*k,c);C(u+5*k,y-2*k,5.5*k,c);C(u+11*k,y,4*k,c);R(u-2*k,y,15*k,4*k,c,2*k)}
   // 富士山と丘
   const m=X(.55);P('#8fb0cf',m-62*k,gy,m-9*k,gy-56*k,m+9*k,gy-56*k,m+62*k,gy);P('#fff',m-21*k,gy-43*k,m-9*k,gy-56*k,m+9*k,gy-56*k,m+21*k,gy-43*k,m+12*k,gy-46*k,m+5*k,gy-41*k,m-3*k,gy-46*k,m-11*k,gy-41*k);if(ash)for(let i=0;i<9;i++){const u=(t*.12+i/9)%1;g.globalAlpha=.8*(1-u*.7);C(m+(u*u*40-4)*k,gy-(57+u*34)*k,(5+u*13)*k,'#6b6460')}g.globalAlpha=1;
   g.fillStyle='#a9d08c';g.beginPath();g.moveTo(X(.2),gy);for(let i=0;i<=24;i++){const f=.2+i/24*.85;g.lineTo(X(f),gy-(10+Math.sin(i*.8)*5+Math.sin(i*.33+1)*6)*k)}g.lineTo(W+9,gy);g.fill();
@@ -51,6 +51,9 @@ function town(x,W,H,o){g=x;const s=o.s,t=o.t||0,k=Math.min(H/100,W/235),gy=H-24*
   if(o.war||fx==='taiwan'){for(let i=0;i<3;i++){const u=(t*.2+i/3)%1;g.globalAlpha=(1-u)*.75;C(sx*.18+u*6*k,gy-(4+u*26)*k,(3+u*6)*k,'#4d5359')}g.globalAlpha=1}
   if(wet){R(sx-6*k,gy+(fx==='flood'?6:14)*k,W,H,'rgba(122,118,96,.62)');for(let i=0;i<70;i++){const a=(i*.137+t*.9)%1,b=(i*.619)%1;L('rgba(255,255,255,.55)',.6*k,b*W,a*H,(b*W)-2*k,a*H+6*k)}}
   if(ash){g.fillStyle='rgba(90,84,80,.28)';g.fillRect(-9,-9,W+18,H+18);for(let i=0;i<60;i++)C((i*.619%1)*W+Math.sin(t+i)*3*k,((i*.137+t*.1)%1)*H,.8*k,'#5a5450')}
+  // 成し遂げたこと：花火と、ロケットの打ち上げ
+  if(eve)for(let i=0;i<7;i++){const q=(o.still?.55:(o.ft||0)/1.7)+i*.37,u=q%1,n=Math.floor(q)+i*3,x0=(.12+(n*.271+i*.13)%.78)*W,y0=(.16+(n*.173)%.34)*gy,c=['#ffd66b','#ff8f6b','#8fd4ff','#ffb3d1','#b6f09c'][n%5];if(u<.25){L(c,.7*k,x0,gy-(gy-y0)*u*4,x0,gy-(gy-y0)*u*4+4*k);continue}const v=(u-.25)/.75,r=(1-(1-v)*(1-v))*17*k;g.globalAlpha=1-v*v;for(let j=0;j<14;j++){const a=j/14*TAU;C(x0+Math.cos(a)*r,y0+Math.sin(a)*r+v*v*5*k,.95*k,c);C(x0+Math.cos(a)*r*.55,y0+Math.sin(a)*r*.55+v*v*5*k,.65*k,'#fff')}g.globalAlpha=1}
+  if(fx==='launch'){const T=o.still?1.9:o.ft||0,u=Math.max(0,T-.7),y=gy-u*u*9*k,x0=X(.5);for(let i=0;i<16;i++){const q=i/16,a=T<.7?T/.7:1;g.globalAlpha=.85*(1-q*.5);C(x0+Math.sin(i*2.4)*(5+Math.min(u,3)*4)*k*a,gy-Math.min(q*(gy-y),(gy-y))*.9-1*k,(3+(1-q)*4)*k*a,'#f3f6f8')}g.globalAlpha=1;at(x0,y,k*1.5,()=>{P('#ffb02e',-2,0,2,0,0,9+Math.sin(t*40)*2.5);P('#fff3b0',-1,0,1,0,0,5);R(-2.6,-20,5.2,20,'#fff');P('#e2553a',-2.6,-20,0,-28,2.6,-20);P('#e2553a',-2.6,-6,-6,1,-2.6,0);P('#e2553a',2.6,-6,6,1,2.6,0);C(0,-14,1.4,'#4f9ac2')})}
   if(dark){g.fillStyle=`rgba(16,26,46,${dark})`;g.fillRect(-9,-9,W+18,H+18)}
   g.restore()}
 
