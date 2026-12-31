@@ -21,7 +21,7 @@ if hole.any():
     f = (np.array([13, 13, 16.]) + st[..., None] * np.array([17, 18, 21.]) + hi[..., None] * np.array([38, 40, 43.])) * far[..., None]
     m = np.clip(gf(hole, 34) * 2.1 - .05, 0, 1) * 1.0; blk = np.clip(1 - (gf(a.max(2), 3) - 4) / 26, 0, 1); a = np.maximum(a, 0) * 1 + f * (m * np.clip(blk + .0, 0, 1))[..., None]
 # 2. 人間の形
-g = np.full((H, W), cv2.GC_BGD, 'u1'); poly = P(J['man']); band = np.zeros((H, W), 'u1'); cv2.fillPoly(band, [poly], 1); k = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n)); g[cv2.dilate(band, k(61)) > 0] = cv2.GC_PR_BGD; g[band > 0] = cv2.GC_PR_FGD; g[cv2.erode(band, k(61)) > 0] = cv2.GC_FGD
+g = np.full((H, W), cv2.GC_BGD, 'u1'); kk = J.get('k', 61); poly = P(J['man']); band = np.zeros((H, W), 'u1'); cv2.fillPoly(band, [poly], 1); k = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n)); g[cv2.dilate(band, k(kk)) > 0] = cv2.GC_PR_BGD; g[band > 0] = cv2.GC_PR_FGD; g[cv2.erode(band, k(kk)) > 0] = cv2.GC_FGD
 for q in J.get('cut', []): cv2.fillPoly(g, [P(q)], cv2.GC_BGD)
 li = np.clip(255 * (a / 255) ** .55, 0, 255).astype('u1'); cv2.grabCut(li[:, :, ::-1].copy(), g, None, np.zeros((1, 65)), np.zeros((1, 65)), 4, cv2.GC_INIT_WITH_MASK); m = ((g == 1) | (g == 3)).astype('u1')
 n, lb, st_, _ = cv2.connectedComponentsWithStats(m); m = (lb == 1 + st_[1:, 4].argmax()).astype('u1'); inv = 1 - m; n, lb, st_, _ = cv2.connectedComponentsWithStats(inv)

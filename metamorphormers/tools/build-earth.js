@@ -1,4 +1,0 @@
-// 地球儀の陸の形を作る：node build-earth.js <world-atlas/land-110m.json> <topojson-client のフォルダ>  元の地図：Natural Earth（パブリックドメイン）
-const fs=require('fs'),path=require('path'),T=JSON.parse(fs.readFileSync(process.argv[2])),{feature}=require(path.resolve(process.argv[3]));
-const f=feature(T,T.objects.land),out=[];for(const g of(f.features||[f]))for(const poly of g.geometry.type==='Polygon'?[g.geometry.coordinates]:g.geometry.coordinates)for(const r of poly){const a=[];let px,py;for(const[x,y]of r){const X=Math.round((x+180)*4),Y=Math.round((90-y)*4);if(X===px&&Y===py)continue;a.push(X,Y);px=X;py=Y}if(a.length>=8)out.push(a)}
-fs.writeFileSync(path.join(__dirname,'../earth.js'),"'use strict';\n/* 陸の形（経度・緯度を4倍した整数）。tools/build-earth.js で作る。元の地図：Natural Earth（パブリックドメイン） */\nconst EARTH="+JSON.stringify(out)+';\n');console.log(out.length);
