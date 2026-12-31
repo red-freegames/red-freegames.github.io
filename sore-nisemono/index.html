@@ -88,11 +88,15 @@ h1 em{font-style:normal;color:var(--fake)}
 .gs button{min-height:44px;border-radius:8px;background:#fff;font-weight:900;font-size:13px;line-height:1.3;letter-spacing:-.02em;white-space:nowrap}
 .foot{margin-top:12px;font-size:12px;line-height:1.7;color:var(--dim);text-align:center}
 .foot button{text-decoration:underline;padding:6px;font-size:12px}
-#adT{background:#fff}
+#adT,#adR{background:#fff}
 #mute{position:fixed;right:max(8px,env(safe-area-inset-right));top:var(--topp);z-index:6;min-width:64px;height:44px;font-size:13px;font-weight:700}
 .scrolled #mute,body.inplay #mute{display:none}
 /* 結果 */
 #res{overflow-y:auto}
+/* 結果は、短くても1画面ぶんの高さをとる。広告はかならずその下。バーは #rs の終わりで止まるので広告に重ならない（fixed にしない） */
+.rv{min-height:100%;display:flex}
+#adR{padding:64px 12px 48px}#adR>*{width:min(960px,100%);margin:0 auto}#adR small{display:block;margin-bottom:4px;font-size:12px;color:var(--dim)}
+#adR:has(ins[data-ad-status=unfilled]){display:none}
 .rs{width:min(560px,100%);margin:auto;padding:var(--topp) 18px 0}
 .sc{display:flex;align-items:flex-end;gap:8px;margin-top:14px;font-weight:900}
 .sc b{font-size:96px;line-height:.86;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
@@ -169,7 +173,8 @@ h2{margin:24px 0 8px;font-size:17px;font-weight:900}
   <div class="act" id="act" aria-live="polite"></div>
 </main>
 
-<main id="res" hidden><div class="rs" id="rs"></div></main>
+<main id="res" hidden><div class="rv"><div class="rs" id="rs"></div></div>
+<aside id="adR" aria-label="広告"><small>広告</small><div></div></aside></main>
 <div id="cmp" class="ov" hidden></div>
 <div id="zv" class="ov" hidden><div class="big"><img alt=""></div><button id="zx" class="b">拡大をとじる</button></div>
 <div id="inf" class="ov" hidden></div>
@@ -290,7 +295,9 @@ function result(){clearInterval(flip);const L=R.log,ok=L.filter(l=>l.ok).length,
   <div class="nv end"><div class="two"><button class="b" id="hm">HOME</button><a class="b" href="https://red-freegames.github.io/">他のゲームを見る</a></div><a class="b" id="fx2" href="https://x.com/red_freegames" target="_blank" rel="noopener">新作をXで受け取る</a></div>`;
   $('sh').href='https://x.com/intent/post?text='+encodeURIComponent(shareText())+'&url='+encodeURIComponent(SITE);$('sh').onclick=()=>track('nisemono_share',{mode:R.mode});
   $('ag').onclick=()=>begin(R.mode,R.g);$('hm').onclick=()=>{snd('t');home()};$('fx2').onclick=()=>track('x_follow',{from:'result'});$('rs').querySelectorAll('.ls button').forEach(b=>b.onclick=()=>compare(L[b.dataset.i]));
-  $('play').hidden=true;$('res').hidden=false;$('res').scrollTop=0}
+  $('play').hidden=true;$('res').hidden=false;$('res').scrollTop=0;adResult()}
+/* 結果の下の広告。読むのは、ページを1回開くあいだに1度だけ（何度遊んでも読み直さない） */
+function adResult(){const b=$('adR')&&$('adR').lastElementChild;if(!b||b.firstChild)return;const i=document.createElement('ins');i.className='adsbygoogle';i.style.display='block';Object.assign(i.dataset,{adClient:'ca-pub-9601375144116186',adSlot:'9046688608',adFormat:'autorelaxed'});b.appendChild(i);try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}}
 function shareText(){const m=R.log.map(l=>l.ok?'🟦':'🟥').join(''),w=R.log.filter(l=>l.fake&&!l.ok).slice(-1)[0];
   return R.mode==='ten'?`記憶と知識だけで、ニセモノを見抜くクイズ。\n10問中${R.ok}問正解${R.g?`（${GEN[R.g]}）`:`（${R.kd.c.map(x=>GEN[x.g]+x.ok+'／'+x.n).join('・')}）`}\n${m}\n判定：${R.rk}、${R.ty.t[0]}\n${w?`「${w.it.n}」のニセモノにだまされた。\n`:''}#それニセモノです`:`記憶と知識だけで、ニセモノを${R.ok}問連続で見抜いた。\n判定：${R.rk}\n${w?`最後は「${w.it.n}」のニセモノにだまされた。\n`:''}#それニセモノです`}
 function compare(l){const o=$('cmp');o.innerHTML=`<div class="hd"><span style="flex:1"></span><button id="cx">とじる</button></div><div class="cap">${capOf(l.it)}</div><div class="wall"><div class="card">${picBox(l.it)}</div></div><div class="act">${noteOf(l.it,l.fake&&l.f)}${l.fake?'<button class="b" id="tg2">止めて見る</button>':''}</div>`;
