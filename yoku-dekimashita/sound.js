@@ -26,6 +26,9 @@ const Snd = (() => {
   const p = (n, v) => { if (!ac || mute) return; try { F[n](ac.currentTime + .005, v); } catch (e) {} };
   // 受話器の「ツー」。線を切ると止まる
   const dial = v => { if (!ac) return; if (tone) { tone.gain.setTargetAtTime(.0001, ac.currentTime, .01); tone = null; } if (v) { const g = ac.createGain(), o = ac.createOscillator(); g.gain.value = .022; o.frequency.value = 400; o.connect(g).connect(out); o.start(); tone = g; } };
+  // 先生の息。1＝ふつう、2＝おさえられている、3＝はなされたあと。0で止まる
+  let br = 0, bt = 0;
+  const breath = m => { if (m === br) return; br = m; clearTimeout(bt); if (!m) return; const f = () => { const [iv, v, lp] = [0, [3100, .05, 1500], [1250, .045, 520], [1500, .09, 1900]][br]; if (ac && !mute && !document.hidden) { const t = ac.currentTime + .01; nz(t, 'bandpass', lp * .6, lp, .9, iv * .00018, iv * .00017, v, 0); nz(t + iv * .00046, 'bandpass', lp * .8, lp * .35, .8, iv * .00012, iv * .0003, v * 1.25, 0); } bt = setTimeout(f, iv); }; f(); };
   document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
-  return { on, p, low, dial, get mute() { return mute; }, flip() { mute = !mute; try { localStorage.setItem('yoku-mute', mute ? '1' : '0'); } catch (e) {} if (ac) out.gain.setTargetAtTime(mute ? 0 : 1, ac.currentTime, .03); return mute; } };
+  return { on, p, low, dial, breath, get mute() { return mute; }, flip() { mute = !mute; try { localStorage.setItem('yoku-mute', mute ? '1' : '0'); } catch (e) {} if (ac) out.gain.setTargetAtTime(mute ? 0 : 1, ac.currentTime, .03); return mute; } };
 })();
