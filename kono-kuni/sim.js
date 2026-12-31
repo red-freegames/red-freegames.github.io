@@ -58,6 +58,9 @@ function runYear(G,a){G.plan={a:{...a}};G.extra=0;
   const big=evOf(G.hit),sm=pickEv(G,SMALL.concat(BIG.filter(e=>e.good)));G.used[big.id]=G.y;G.crisis=big.id;if(sm)G.used[sm.id]=G.y;
   // 0＝4月。豪雨や猛暑は季節に合わせる
   const mo=(e,[a,b])=>{const[x,y]=e&&e.mo||[a,b];return x+Math.floor(roll(G)*(y-x+1))};G.ev=[[mo(sm,[1,3]),sm],[mo(big,[2,8]),big]].filter(e=>e[1]).sort((p,q)=>p[0]-q[0]).map(([m,e])=>({m,id:e.id,big:e===big}));return G.ev}
+/* 支持率：1つの分野だけでは上がりきらないようにする。手取りの効きめは ±SUP.top で頭打ち。どの分野も、はじまりより良くなったぶんだけ効く */
+const SUP={wage:1.2,top:2,soc:.08,med:.13,edu:.14,saf:.13,dip:.12,def:.12,tec:.03,res:.11,c:-4.1,r:.2};
+const popular=G=>[['wage',SUP.top*Math.tanh(G.wage*SUP.wage/SUP.top)],...[['soc',50],['med',56],['edu',50],['saf',45],['dip',50],['def',48],['tec',50],['res',38]].map(([k,b])=>[k,(powOf(G,k)-b)*SUP[k]])];
 const evOf=id=>BIG.find(e=>e.id===id)||SMALL.find(e=>e.id===id);
 /* 備えの点数と、打撃の倍率 */
 function impact(G,e){if(!e.r||e.good)return{r:null,m:1,lv:2};const r=cl(e.r(G)-old(G)*DIFF[1]);return{r,m:cl(1.28-r/72,.2,1.2)*(1+old(G)*DIFF[2]),lv:r>=60?2:r>=43?1:0}}
@@ -77,7 +80,7 @@ function closeYear(G){const s=G.s,A=G.mode==='e'&&G.y>3?AMPE:AMP;
   G.debt+=A.debt*(39.5+Math.max(0,G.rate-2.8)*4-(g-.8)*2-12);G.debtR=G.debt/G.gdp*100;G.rate=Math.max(.5,G.rate+(G.infl-2.6)*.08+(G.debtR-164)*.012);
   G.birth*=1-.024+A.birth*((s.fam-37)*.00125+cl(G.wage,-4,4)*.003-(G.flag.quake&&G.log.some(l=>l.y===Y0+G.y-1&&/nankai|shuto/.test(l.id))?.015:0));
   const R=G.R,av=(R.tw*1.5+R.kr+R.me+R.eu+R.tr*1.2+R.cy*.6)/6.3;G.T=cl(G.T*.35+(av+4)*.65+G.shT*.8-G.wor*.08+1,4,98);
-  const d=G.wage*2.1+(s.soc-50)*.07+(s.med-56)*.06-1.2+(46-G.sup)*.12-old(G)*DIFF[0]-.4+(s.edu-50)*.04+(s.saf-45)*.02;G.sup=cl(G.sup+d*A.sup,4,92);
+  const q=popular(G),d=q.reduce((a,x)=>a+x[1],0)+SUP.c+(46-G.sup)*SUP.r-old(G)*DIFF[0];G.sup=cl(G.sup+d*A.sup,4,92);G.plus=q.sort((a,b)=>b[1]-a[1])[0][0];
   G.g=g;G.hist.push(snap(G));return{g}}
 
 /* ==== 結末 ==== */
@@ -92,4 +95,4 @@ const IND=[['def','守りの力',26,1,'点'],['dip','外交の力',26,1,'点'],[
 // 分野の力（防災の力など）は1つまで。残りは暮らしや経済に出た変化にする
 function changes(a,b,n=3){const v=(h,k)=>k in h.s?h.s[k]:h[k];return IND.map(([k,name,w,d,u])=>{const cu=/real|liv|birth|debtR|ene|foo/.test(k)?Math.max(1,(b.y-a.y)/3):1,x=v(a,k),y=v(b,k),dec=/birth|ene|foo|infl/.test(k)?1:0;return{k,name,x,y,d:y-x,z:Math.abs(y-x)/w/cu,good:(y-x)*d>0,u,dec}}).filter(c=>c.x.toFixed(c.dec)!==c.y.toFixed(c.dec)).sort((p,q)=>q.z-p.z).filter((c,i,l)=>c.u!=='点'||c.k==='T'||c===l.find(o=>o.u==='点'&&o.k!=='T')).slice(0,n)}
 function titleOf(G){const c=changes(G.hist[0],G.hist[G.hist.length-1],1)[0]||{k:'real',d:1},i=c.d>0?0:1;return{id:c.k+i,pre:G.mode==='e'?RANK_E.find(r=>G.y>=r[0])[1]:RANK.find(r=>G.sup>=r[0])[1],n:TITLE[c.k][i],c}}
-if(typeof module!=='undefined')module.exports={newGame,candidates,appoint,winRate,canElect,elect,MIN,BOOST,SEAT,CR,chance,actFx,DIFF,FALL,changes,titleOf,CATK:CAT.map(c=>c[0]),nFund,nCost,beginYear,runYear,strike,respond,closeYear,ending,impact,evOf,RANK,TITLE,TOP,CAT,JP,WD,BIG,SMALL,YEARS,cl};
+if(typeof module!=='undefined')module.exports={SUP,popular,newGame,candidates,appoint,winRate,canElect,elect,MIN,BOOST,SEAT,CR,chance,actFx,DIFF,FALL,changes,titleOf,CATK:CAT.map(c=>c[0]),nFund,nCost,beginYear,runYear,strike,respond,closeYear,ending,impact,evOf,RANK,TITLE,TOP,CAT,JP,WD,BIG,SMALL,YEARS,cl};

@@ -23,6 +23,8 @@ if(require.main===module){const mid=(a,p=.5)=>a.sort((x,y)=>x-y)[a.length*p|0],p
   if(B.d<.33||B.d>.48)bad('対策したときの完走率 '+pc(B.d));if(A.y2<.4||A.y2>.62||A.d>.12)bad('変えないときの継続率');if(D.d>B.d-.08||C.d>B.d-.05)bad('手の選び方で差が出ない');if(C.s<=B.s)bad('代償が支持率に出ない');
   // 総選挙：見こみは支持率で決まり、そのとおりの確率で勝つ。毎回すぐ仕掛けるより、支持率が高いときを待つほうがよい
   let w=0,q=0;for(let i=0;i<4000;i++){const G=M.newGame(i*13+1);G.y=1;G.sup=30+i%50;q+=M.winRate(G);w+=M.elect(G).win}if(Math.abs(w-q)/4000>.025)bad('総選挙の確率 '+w+' '+q);const e1=rate(BUD.most,'free',.3),e2=rate(BUD.most,'free',.85),e3=rate(BUD.most,'free',1);console.log('[総選挙]（代償なしの手）すぐ解散',pc(e1.d),'　85%を待つ',pc(e2.d),'　出ない',pc(e3.d));if(Math.max(e1.d,e2.d,e3.d)-Math.min(e1.d,e2.d,e3.d)>.12)bad('総選挙が強すぎるか弱すぎる');
+  // 残り3割をどの分野に回しても、終わりの支持率に大きな差がつかない（1つの分野だけが必勝にならない）
+  {const m={};for(const k of M.CATK){const S=[];for(let i=0;i<900;i++){const[G]=play(i*17+3,'n',(G,l)=>{const a=fill({},Math.round(l*.35)*2,G.sign.flatMap(need));while(M.nCost(a)<l){const c=(a[k]||0)<10?k:M.CATK[r()*8|0];if((a[c]||0)<10)a[c]=(a[c]||0)+2}return a},'free',2);if(!G.out)S.push(G.sup)}S.sort((a,b)=>a-b);m[k]=S[S.length>>1]}const v=Object.values(m);console.log('[残りの行き先と支持率]',Object.entries(m).map(([k,x])=>k+Math.round(x)).join(' '));if(Math.max(...v)-Math.min(...v)>11)bad('1つの分野だけが強すぎる')}
   // 大臣：選んだ分野の危機に強くなる
   {const G=M.newGame(1);G.y=2;const a={def:4,dip:4},x=M.chance(G,'taiwan',a);M.appoint(G,'def');if(M.chance(G,'taiwan',a)<=x)bad('大臣が効かない')}
   const L=(b,p)=>{const y=[];for(let i=0;i<500;i++)y.push(play(i*17+3,'e',b,p)[0].y);return[mid(y),mid(y,.9),y[y.length-1]]},F=L(BUD.most,'wise'),H=L(BUD.only(K),'rnd');console.log('[エンドレス] まん中/9割/最長　対策',F.join('/'),'　でたらめ',H.join('/'));if(F[0]<=H[0]||F[2]>=40)bad('エンドレスの長さ');
