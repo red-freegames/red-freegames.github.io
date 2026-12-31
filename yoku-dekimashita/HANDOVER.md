@@ -1,6 +1,6 @@
 # よくできました。（yoku-dekimashita）引き継ぎ
 
-ひらがなだけの謎解きドリルを①から⑩まで解くと、ばらばらの問題がひとつの怖い話につながるゲーム。**まだ公開していない**（トップページとサイトマップに載せていない）。
+ひらがなだけの謎解きドリルを①から⑩まで解くと、ばらばらの問題がひとつの怖い話につながるゲーム。2026-12-31 に公開（https://red-freegames.github.io/yoku-dekimashita/ ）。
 
 ## 物語（ネタバレ）
 二十年前、3年2組の先生に、いちどだけ「もうすこし」をつけられた「あなた」が、丸をもらいに先生の家へ行く。ドリルは「あなた」が作ったもので、10問は、したことの順番になっている。
@@ -34,7 +34,7 @@
 `index.html` 見た目 / `pages.js` 10問 / `core.js` 土台・丸つけ・ヒント・保存 / `end.js` 種あかしと結果 / `share.js` 画像つきXシェア / `sound.js` 音（合成） / `art.js` 絵
 - 検査：`FAST=1 node tests/play.js [画像の保存先] [幅]`、テストプレイ版：`node tests/testplay.js 出力先`、シェア画像：`node tests/og.js`
 
-## 公開するとき
-1. トップページ（`/index.html`）にカード（`id="g-yoku-dekimashita"`）とスライドを追加し、`sitemap.xml` に1行足す
-2. 広告は題名の画面の下に1枠だけ入れてある。結果画面にも置くかは、確認してから
-3. 計測（GA4）：`yoku_start`、`yoku_page`（page）、`yoku_end`（miss・hint・sec）、`yoku_share`
+## サイトの付属品
+- 広告：題名の画面の下と、結果画面の下に1枠ずつ。遊んでいる間と物語の場面には出さない
+- 計測（GA4）：`yoku_start`、`yoku_page`（page）、`yoku_end`（miss・hint・sec）、`yoku_share`
+- トップページのカードとスライドには、物語の中身（先生のこと、結末）を書かない
