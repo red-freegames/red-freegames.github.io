@@ -4,7 +4,7 @@
    abilities.json＝能力 {言語:{id:[名,セリフ,説明,奥義,奥義の説明,発動,代償,描き方]}} ／ html.txt＝HTML の文字「日本語|英|韓」
    訳のない日本語が残ると、一覧を出して終了コード1になる */
 const ac = require('acorn'), wk = require('acorn-walk'), fs = require('fs'), path = require('path'), at = f => path.join(__dirname, f);
-const SRC = fs.readFileSync(at('../index.html'), 'utf8'), UI = JSON.parse(fs.readFileSync(at('ui.json'))), ABL = JSON.parse(fs.readFileSync(at('abilities.json')));
+const SRC = fs.readFileSync(at('../index.html'), 'utf8').replace('<script src="/rfg/next.js" defer></script>\n', ''), UI = JSON.parse(fs.readFileSync(at('ui.json'))), ABL = JSON.parse(fs.readFileSync(at('abilities.json')));
 if (process.argv.includes('--ja')) {   // 日本語の能力の控え（ja.json）を作りなおして終わる
   (async () => { const { chromium } = require('playwright'), b = await chromium.launch(), p = await b.newPage(); await p.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort()); await p.goto('file://' + at('../index.html'), { waitUntil: 'domcontentloaded' });
     const o = await p.evaluate(() => { const o = {}; for (const a of Object.values(__kg.AB)) { const e = o[a.id] = {}; for (const k of 'core kana kind say desc waza wazaT when cost'.split(' ')) if (a[k]) e[k] = a[k]; if (/^[lnhx]-/.test(a.id) || ['shingan', 'shinen', 'banshou'].includes(a.id) || !a.color && !a.dim && !a.me) e.hint = a.hint; } return o; }); fs.writeFileSync(at('ja.json'), JSON.stringify(o)); console.log('ja.json', Object.keys(o).length); await b.close(); process.exit(0); })();
