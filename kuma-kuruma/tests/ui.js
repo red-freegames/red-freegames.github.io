@@ -1,5 +1,5 @@
 // node kuma-kuruma/tests/ui.js [保存先] … スマホ（本物のタッチ）とPCで、題名の画面からステージ1の終わりまで操作する
-const { chromium } = require('playwright'), path = require('path'), out = process.argv[2];
+const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), out = process.argv[2];
 (async () => {
   const b = await chromium.launch(); let ng = 0; const ok = (c, m) => { if (!c) { ng++; console.log('NG', m); } };
   const play = Promise.all([['sp', 390, 844, true], ['se', 375, 600, true], ['pc', 1280, 720, false]].map(async ([n, w, h, touch]) => {
@@ -51,6 +51,15 @@ const { chromium } = require('playwright'), path = require('path'), out = proces
     for (const [w, to] of await p.evaluate(() => Object.keys(TT.ANS).flatMap(w => TT.ANS[w].filter(a => !a.bad).map(a => [w, a.to, (TT.PIN[w] + a.j).length + a.end.length + a.to.length])).sort((a, b) => b[2] - a[2]).slice(0, 6))) { await p.evaluate(([w, to]) => { TT.start(-1, 1); TT.force(w); const a = TT.goods(w).find(x => x.to === to); TT.act({ k: a.k, i: a.i, c: a.c }, TT.hand[0], { x: TT.colX(a.i), y: TT.wy }); }, [w, to]); await p.waitForTimeout(900); const g = await gap(); if (out) await p.screenshot({ path: `${out}/x-ok-${to}.png` }); ok(g[0] >= 0, 'X 正解の文と重なり ' + w + to + g); }
     if (out) { await p.evaluate(() => { TT.sv.intro = 1; TT.title(); }); await p.waitForTimeout(400); await p.screenshot({ path: out + '/x-home.png' }); console.log('X 文とのすきま', Math.round(low)); }
   } catch (e) { ok(0, 'X ' + e.message.split('\n')[0]); } })();
+  // HOME の「学位記をXでシェア」：検定を受けるまでは出ない。受けたあとは、自己ベストの点と学位記の画像をシェアする
+  for (const [w, h] of [[1280, 720], [390, 664], [320, 568]]) { const n = 'HOMEシェア' + w; try {
+    const c = await b.newContext({ viewport: { width: w, height: h } }), p = await c.newPage(); p.setDefaultTimeout(9000); p.on('pageerror', e => ok(0, n + ' ' + e.message)); await c.route(/googlesyndication|googletagmanager|x\.com/, r => r.abort());
+    await p.goto('file://' + path.resolve(__dirname, '../index.html') + '#test'); await p.evaluate(() => { TT.sv.intro = 1; TT.title(); }); ok(!await p.isVisible('#tSh'), n + ' 受ける前は出ない');
+    await p.evaluate(() => { TT.sv.e3 = 295; TT.sv.m3 = 106700; TT.sv.name = '山田'; TT.title(); window.open = u => { window.__u = u; return {}; }; }); await p.waitForTimeout(1200);
+    const dl = p.waitForEvent('download'); await p.click('#tSh'); const f = fs.readFileSync(await (await dl).path()); ok(f.readUInt32BE(16) === 1200 && f.readUInt32BE(20) === 630 && f.length > 90000, n + ' 画像 ' + f.length);
+    const u = decodeURIComponent(await p.evaluate(() => window.__u)); ok(u.includes('ひらがな検定、295点（1分46.7秒）。\n「ひらがな学士」の学位をもらいました。') && u.includes('/kentei/'), n + ' 文 ' + u);
+    ok(await p.evaluate(() => { const a = document.getElementById('tSh').getBoundingClientRect(), d = document.querySelector('.dp').getBoundingClientRect(); return a.left >= d.left && a.right <= d.right && a.bottom <= d.bottom && document.documentElement.scrollWidth <= innerWidth; }), n + ' はみ出し'); if (out) { await p.evaluate(() => { document.getElementById('toast').hidden = true; }); await p.screenshot({ path: `${out}/hshare${w}.png` }); } await c.close();
+  } catch (e) { ok(0, n + ' ' + e.message.split('\n')[0]); } }
   // 練習のシェア：文も画像も くま→くるま でそろえ、解いた問題は出さない
   const shr = (async () => { try {
     const c = await b.newContext({ viewport: { width: 1000, height: 700 } }), p = await c.newPage(); p.setDefaultTimeout(9000); p.on('pageerror', e => ok(0, 'S ' + e.message)); await p.route(/googlesyndication|googletagmanager/, r => r.abort());

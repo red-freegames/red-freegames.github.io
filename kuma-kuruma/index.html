@@ -121,6 +121,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 .nm{display:block;margin-top:12px;font-size:13px}.nm input{display:block;width:100%;margin-top:4px;padding:10px;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:6px;user-select:text;-webkit-user-select:text}
 .rk{margin-top:6px;border-top:2px solid var(--ink)}.rk li{list-style:none;display:grid;grid-template-columns:2.2em 1fr auto 5.6em;gap:6px;padding:6px 4px;border-bottom:1px solid #d5d3c6;font-size:13px;line-height:1.4}.rk span:nth-child(2){overflow-wrap:anywhere}.rk span:nth-child(3){font-weight:700}.rk span:nth-child(4){text-align:right}.rk .me{background:var(--yel)}.rkm{font-size:20px;font-weight:700}
 #hp{font-size:14px;font-weight:700}#say strong{font-size:18px;color:var(--red)}.eqs small{font-weight:400}
+#ctI{aspect-ratio:1200/630}#ctI:not([src]){visibility:hidden}
 #ctI,#sheet img{width:100%;display:block;margin:10px 0;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
 #toast{position:fixed;left:50%;bottom:calc(var(--ib,140px) + 40px);transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--paper);font-size:13px;padding:9px 14px;width:max-content;max-width:90vw;border-radius:4px}
 @media (max-height:640px){.lg{font-size:18px}.lg b{height:52px}.dp{padding:9px 10px 10px;margin-top:12px}#hmX{width:min(100%,29vh)}.dp p{margin-top:2px}.go #tEx{min-height:52px}.pr{margin-top:6px}.lv button{min-height:60px}#tt{padding-top:calc(var(--st) + 14px)}.pp{padding:20px 16px 14px}.btn{min-height:44px;margin-top:8px}.btn.pri{min-height:48px}}
@@ -150,7 +151,7 @@ a.btn{display:flex;align-items:center;justify-content:center;text-decoration:non
 <section class="scr" id="title" data-rfg-no-next><div id="tt"><h1><b>くま</b>が来た。<br><b class="ru">「る」</b>を足した。</h1><p id="ttP">「る」を、「く」と「ま」の間に入れてみて。</p></div>
  <div id="hm" hidden><h1 class="lg"><b id="hmW">くま</b>が来た。「る」を足した。</h1><button id="hmO" type="button" aria-label="「る」の文字"><canvas></canvas></button>
   <div class="dp"><button id="hmX" type="button" tabindex="-1" aria-hidden="true"><canvas id="hmD" width="1200" height="630"></canvas></button><p id="hmE"></p>
-   <div class="go"><button class="btn pri" id="tEx" type="button">ひらがな検定を受ける</button><button class="btn" id="tRk" type="button">全国<br>ランキング</button></div></div>
+   <div class="go"><button class="btn pri" id="tEx" type="button">ひらがな検定を受ける</button><button class="btn" id="tRk" type="button">全国<br>ランキング</button></div><button class="btn" id="tSh" type="button" hidden>学位記をXでシェア</button></div>
   <div class="pr"><h2>練習ステージ</h2><button id="tGo" type="button"></button></div>
   <nav class="lv" id="hmL" aria-label="練習ステージ"></nav>
   <div class="ft"><a class="btn sub" href="https://red-freegames.github.io/">他のゲームを見る</a><button class="btn sub" id="tEn" type="button">夜ふかし</button><button class="btn sub" id="tBk" type="button">ことば帳</button><button class="btn sub" id="tSn" type="button"></button></div>
@@ -725,9 +726,12 @@ const LV=k=>STAGES.map((_,i)=>i).filter(i=>Math.min(i/PER|0,TIER.length-1)===k),
 function homeP(){const n=sv.clear;$('tGo').textContent=(n?'つづき：':'最初から：')+STAGES[n].t+'　→';
  $('hmL').innerHTML=TIER.map((t,k)=>{const a=LV(k);return'<button type="button" style="--r:'+[-1.5,1,-.6,1.4,-1][k]+'deg;--mg:'+['#2f9e4f','#1f66c4','#ef9a1a','#8a4fc4','#d8322f'][k]+'"'+(k===lvOf(n)?' class="nx"':'')+' data-k="'+k+'"><b>'+t.replace('かなり','かなり<br>')+'</b><small>'+a.filter(i=>sv.star[i]>0).length+' / '+a.length+'</small></button>'}).join('');
  $('hmL').querySelectorAll('button').forEach(b=>b.onclick=()=>{snd('pick');stagesP(+b.dataset.k)});
- const e=sv.e3;$('hmE').textContent=e>=0?'最高 '+e+'点　'+degree(e)[1]:'10問で、あなたの学位が決まる';show('tRk',!!RANK);$('tRk').parentNode.classList.toggle('one',!RANK);
+ const e=sv.e3;show('tSh',e>=0);$('hmE').textContent=e>=0?'最高 '+e+'点　'+degree(e)[1]:'10問で、あなたの学位が決まる';show('tRk',!!RANK);$('tRk').parentNode.classList.toggle('one',!RANK);
  od=null;hmO();document.querySelectorAll('.cf').forEach(d=>d.remove());
- fonts().then(()=>{const g=$('hmD').getContext('2d');g.drawImage(cert({name:e>=0?sv.name:'あなたの名前',score:e>=0?e:null,ms:e>=0?sv.m3:0}),0,0)})}
+ fonts().then(()=>{const g=$('hmD').getContext('2d');g.drawImage(cert({name:e>=0?sv.name:'あなたの名前',score:e>=0?e:null,ms:e>=0?sv.m3:0}),0,0);if(e>=0)hsh()})}
+// HOME の「学位記をXでシェア」：自己ベストの学位記。スマホの共有画面は押した直後でないと開けないので、画像は先に作っておく
+let HSH=null;
+function hsh(){const S=HSH=degS(sv.e3,sv.m3||0);S.wait=new Promise(ok=>$('hmD').toBlob(b=>{S.blob=b;ok()}))}
 // HOME の左上にある「る」。「く」と「ま」の間に入れると、くるまになって、朝がくる
 const hO=$('hmO');let od=null;
 function hmO(){const c=hO.firstElementChild,g=c.getContext('2d');c.width=48*DPR;c.height=56*DPR;g.scale(DPR,DPR);letter(g,'る',24,28,42,-.12);hO.hidden=false;hO.className='';hO.style.transform=''}
@@ -779,7 +783,7 @@ function book(){let n=0,t=0;const h=['くま',...POOL.filter(w=>w!=='くま')].m
 const tsn=()=>$('tSn').textContent='音：'+(sv.mute?'なし':'あり');tsn();$('tSn').onclick=()=>{mute(!sv.mute);tsn()};
 on('tGo',()=>story(sv.clear));on('tBk',book);on('tEn',()=>{panel('<h2><small>夜ふかし</small>どこまで乗り切れる？</h2><p>いろいろなピンチが、だんだん速くおりてくる。3回つかまったら、おしまい。</p><p>ベスト　'+sv.hi+'回</p><button class="btn pri" id="pGo" type="button">はじめる</button>'+'<button class="btn sub" id="pT" type="button">HOME</button>');nav();on('pGo',()=>start(-1))});
 
-on('tEx',examP);on('hmX',examP);on('tRk',()=>rankP(title));
+on('tSh',()=>{if(!HSH)return;SH=HSH;share()});on('tEx',examP);on('hmX',examP);on('tRk',()=>rankP(title));
 
 /* ---------- シェア ---------- */
 let SH=null;
@@ -885,10 +889,10 @@ function cert(o){const c=mkc(1200,630),g=c.getContext('2d'),deg=degree(o.score==
  v('くまが来た。「る」を足した。',118,150,23,{col:'#7a6a48'});return c}
 function rankP(back){panel('<h2>ひらがな検定</h2><div id="rkB"></div><button class="btn pri" id="pEx" type="button">ひらがな検定を受ける</button><button class="btn sub" id="pB" type="button">もどる</button>');nav();on('pB',back);rankTo($('rkB'))}
 function examP(){const n=sv.e3;panel('<h2><small>10問で、ひらがなの学位が決まる</small>ひらがな検定</h2><p style="font-size:16px">1文字<b>追加</b>するか、<b>入れ替え</b>て、別の言葉にしよう。</p><p>追加：おに → おに<em>く</em><br>入れ替え：ゆき → <em>え</em>き</p><p>早いほど高得点。500点満点。<br>まちがえると、約10点へる。</p>'+(n>=0?'<p>最高　'+n+'点　'+degree(n)[1]+(sv.m3?'　'+mmss(sv.m3):'')+'</p>':'')+'<button class="btn pri" id="pGo" type="button">受ける</button>'+(RANK?'<button class="btn" id="rkV" type="button">全国ランキング</button>':'')+nav('st'));on('pGo',()=>start(-2));on('rkV',()=>rankP(examP));nav();fonts()}
+function degS(n,ms){const d=degree(n);return{text:'ひらがな検定、'+n+'点'+(ms?'（'+mmss(ms)+'）':'')+'。\n「'+d[1]+'」の'+d[2]+'をもらいました。',blob:null,url:SITE+'kentei/',file:'diploma.png'}}
 async function graduate(my){const n=G.score(),ms=Math.round(G.ms),best=n>(sv.e3==null?-1:sv.e3)||(n===sv.e3&&ms<(sv.m3||1e9)),d=degree(n),o={name:sv.name||'',score:n,ms};if(best){sv.e3=n;sv.m3=ms}save();await fonts();if(my!==run)return;
  panel('<h2><small>ひらがな検定'+(best?'　自己ベスト':'')+'</small>'+n+'点　'+d[1]+'</h2><p class="cond">タイム　'+mmss(ms)+'</p><img id="ctI" alt="学位記"><label class="nm">学位記に入れる名前<input id="ctN" maxlength="16" autocomplete="off" placeholder="なくてもOK"></label><button class="btn pri" id="pS" type="button">学位記をXでシェア</button>'+(RANK&&n?'<div id="rkB"><button class="btn" id="rkG" type="button">全国ランキングに登録</button><p class="cond">名前・点数・タイムが、だれでも見られるようになります。本名は入れないでください。</p></div>':'')+'<div class="two"><button class="btn" id="pR" type="button">もう一度受ける</button><button class="btn sub" id="pSt" type="button">練習ステージ</button></div><button class="btn" id="pT" type="button">HOME</button>'+more+(G.log.length?'<ul class="eqs" style="margin-top:16px">'+G.log.map(x=>li(x).replace('</b>','<small>　'+x.pt+'点</small></b>')).join('')+'</ul>':'')+missed());
- const text='ひらがな検定、'+n+'点（'+mmss(ms)+'）。\n'+'「'+d[1]+'」の'+d[2]+'をもらいました。';
- const S=SH={text,blob:null,url:SITE+'kentei/',file:'diploma.png'};let u=null,tm=0;const make=()=>S.wait=new Promise(ok=>cert(o).toBlob(b=>{ok();if(SH!==S)return;S.blob=b;if(u)URL.revokeObjectURL(u);$('ctI').src=u=URL.createObjectURL(b)}));make();
+ const S=SH=degS(n,ms);let u=null,tm=0;const make=()=>S.wait=new Promise(ok=>cert(o).toBlob(b=>{ok();if(SH!==S)return;S.blob=b;if(u)URL.revokeObjectURL(u);$('ctI').src=u=URL.createObjectURL(b)}));make();
  const e=$('ctN');e.value=o.name;e.oninput=()=>{o.name=sv.name=e.value;save();S.blob=null;S.wait=new Promise(ok=>{clearTimeout(tm);tm=setTimeout(()=>make().then(ok),150)})};on('pS',share);on('pR',()=>start(-2));nav();
  on('rkG',async()=>{const nm=cleanN(e.value);if(NGN.test(nm)){toast('その名前は使えません');return}const b=$('rkG'),box=$('rkB');b.disabled=true;b.textContent='送信中…';try{const id=await rankPost(nm||'名なし',n,ms);$('toast').hidden=true;await rankTo(box,id)}catch(x){b.disabled=false;b.textContent='もう一度、登録する';toast('登録できませんでした。電波のよいところで、もう一度')}})}
 
