@@ -31,5 +31,5 @@ if(require.main===module){const mid=(a,p=.5)=>a.sort((x,y)=>x-y)[a.length*p|0],p
   // 結末と称号のかたより（完走も退陣も含む）
   const jp={},wd={},tt={},rk={};let n=0;for(const[w,p]of[[null,'wise'],[null,'free'],...K.map(k=>[[k,k,k,...K],'high']),[['edu','med'],'high'],[['eco','tec'],'free'],[['dip'],'free'],[['res'],'high'],[['def'],'free']])for(let i=0;i<500;i++){const[G,e,t]=play(i*31+7,i%4?'n':'e',w?(G,l)=>fill(fill({},Math.round(l*.25)*2,G.sign.flatMap(need)),l,w):BUD.most,p);n++;jp[e.j]=(jp[e.j]||0)+1;wd[e.w]=(wd[e.w]||0)+1;tt[t.id]=(tt[t.id]||0)+1;if(G.mode==='n'&&!G.out)rk[t.pre]=(rk[t.pre]||0)+1}
   const f=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+(v/n*100).toFixed(1)).join(' ');console.log('日本',f(jp));console.log('世界',f(wd));console.log('称号',f(tt));console.log('完走した人の前置き',f(rk));
-  for(const k in JP)if(!jp[k])bad('出ない結末 '+k);for(const k in WD)if(!wd[k])bad('出ない世界 '+k);if(Math.max(...Object.values(jp))/n>.45)bad('結末がかたよる');if(Object.keys(tt).length<18)bad('称号が少ない');
+  for(const k in JP)if(!jp[k])bad('出ない結末 '+k);for(const k in WD)if(!wd[k])bad('出ない世界 '+k);if(Math.max(...Object.values(jp))/n>.45)bad('結末がかたよる');if(Object.values(tt).filter(v=>v/n>=.005).length<16)bad('ふつうに出る称号が少ない');
   console.log(ng?ng+'件NG':'すべてOK');process.exit(ng?1:0)}
