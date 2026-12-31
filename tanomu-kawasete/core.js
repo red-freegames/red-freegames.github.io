@@ -2,7 +2,7 @@
    決まりごと：ブラウザとスマホの操作は正しく動く。壊れているのはサイトだけ。
    どの不具合にも、見抜けば必ず通れる解き方がある。
    ステージは s1.js〜s5.js が ST[番号] に登録する。 */
-const $ = id => document.getElementById(id), page = $('page'), ST = {};
+const page = $('page'), ST = {};
 // 本物の文字化け：UTF-8の文字を Shift_JIS として読む。数字は化けずに残る
 const moji = s => new TextDecoder('shift_jis').decode(new TextEncoder().encode(s)).replace(/\uFFFD/g, '?').replace(/[\u0000-\u001f\u0080-\u009f\uE000-\uF8FF]/g, '');
 const yen = n => (n < 0 ? '−' : '') + '¥' + Math.abs(n).toLocaleString('en-US');
@@ -71,27 +71,31 @@ const ALL = location.hash === '#all'; // テスト用：全ステージを開け
 const open = n => ALL || n === 1 || rec.clear[n - 1] || rec.clear[n];
 
 /* ---- 結果 ---- */
-const finish = () => { on = false; const r = C.judge(), seen = rec.ends[S.n] = rec.ends[S.n] || [], E = C.ENDS; if (!seen.includes(r.k)) seen.push(r.k);
+const finish = () => { on = false; const r = C.judge(); track('kawasete_end', { stage: S.n, end: r.k, ok: r.ok ? 1 : 0 }); prepShare(r); const seen = rec.ends[S.n] = rec.ends[S.n] || [], E = C.ENDS; if (!seen.includes(r.k)) seen.push(r.k);
   if (r.ok) rec.clear[S.n] = Math.max(rec.clear[S.n] || 1, S.charge ? 1 : Math.ceil(S.bat)); save();
   const pile = r.pile.slice(0, 30), w = pile.length < 3 ? 128 : pile.length < 8 ? 92 : 58, s = Math.round(S.sec), nx = r.ok && ST[S.n + 1], all = r.ok && S.n === 5;
   $('re').innerHTML = `<div class="scn">${r.scene}<div class="pile" style="--w:${w}px">${pile.map((i, n) => i.replace('<svg', `<svg style="animation-delay:${.15 + n * .05}s"`)).join('') || (r.box ? '<div class="bx">空</div>' : '')}</div></div>
   <div class="t"><span class="vd ${r.ok ? 'ok' : ''}">${r.ok ? C.win : C.lose}</span><h2>${r.h}</h2><p>${r.d}</p><div class="sts"><div>かかった時間<b>${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}</b></div><div>残り電池<b>${Math.max(1, Math.ceil(S.bat))}%</b></div><div>バグを踏んだ<b>${S.miss}回</b></div></div>${S.charge ? `<p>途中で${S.charge}回、充電した。</p>` : ''}${all ? '<p class="all">5つのステージを、ぜんぶ買いきった。</p>' : ''}
-  ${nx ? `<button class="big" id="next">ステージ${S.n + 1}「${nx.name}」へ</button><button class="sub" id="more">もう一度買う</button>` : '<button class="big" id="more">もう一度買う</button>'}<button class="sub" id="sel">ステージをえらぶ</button>
+  ${nx ? `<button class="big" id="next">ステージ${S.n + 1}「${nx.name}」へ</button><button class="sub" id="more">もう一度買う</button>` : '<button class="big" id="more">もう一度買う</button>'}<button class="big xb" id="shx" style="margin-top:14px">画像つきでXにシェア</button><p id="shn"></p><div class="two"><button class="sub" id="sel">HOME</button><a class="sub" href="https://red-freegames.github.io/">他のゲームを見る</a></div>
   <h3>ステージ${S.n}で見つけた結末 ${seen.filter(x => E[x]).length} / ${Object.keys(E).length}</h3><div class="ends">${Object.keys(E).map(x => `<span class="${seen.includes(x) ? 'f' : ''}">${seen.includes(x) ? E[x] : '？？？'}</span>`).join('')}</div></div>`;
-  $('re').hidden = false; $('re').scrollTop = 0; $('more').onclick = () => start(S.n); $('sel').onclick = title; if (nx) $('next').onclick = () => { pick = S.n + 1; title(); };
+  $('re').hidden = false; $('re').scrollTop = 0; $('more').onclick = () => start(S.n); $('sel').onclick = title; $('shx').onclick = shareX; if (nx) $('next').onclick = () => { pick = S.n + 1; title(); };
   $('ntf').classList.remove('on'); $('toast').classList.remove('on'); snd.door(); if (r.ok) snd.win(); };
 
 /* ---- 題名の画面 ---- */
-const title = () => { on = false; $('re').hidden = $('dead').hidden = true; $('ti').hidden = false; if (!open(pick)) pick = 1;
+const title = () => { on = false; $('re').hidden = $('dead').hidden = $('dlg').hidden = true; $('ntf').classList.remove('on'); $('toast').classList.remove('on'); $('ti').scrollTop = 0; $('ti').hidden = false; if (!open(pick)) pick = 1;
   const c = ST[pick], total = Object.values(ST).reduce((a, s) => a + Object.keys(s.ENDS).length, 0), got = Object.keys(ST).reduce((a, n) => a + (rec.ends[n] || []).filter(k => ST[n].ENDS[k]).length, 0);
   $('chips').innerHTML = Object.keys(ST).map(n => `<button data-n="${n}" class="${+n === pick ? 'on' : ''}" ${open(+n) ? '' : 'disabled'} aria-label="ステージ${n}${open(+n) ? '' : '（まだ開いていません）'}">${n}<small>${rec.clear[n] ? 'クリア' : open(+n) ? '未クリア' : '未開放'}</small></button>`).join('');
-  $('lead').innerHTML = `<b>${c.name}</b>${c.lead}`; $('go').textContent = `ステージ${pick}をはじめる`; $('cnt').textContent = `見つけた結末 ${got} / ${total}`; };
+  $('lead').innerHTML = `<b>${c.name}</b>${c.lead}`; $('go').textContent = `ステージ${pick}をはじめる`; $('cnt').textContent = `見つけた結末 ${got} / ${total}　※本当の買い物はできません`; };
 $('chips').onclick = e => { const b = e.target.closest('[data-n]'); if (b) { pick = +b.dataset.n; title(); } };
+
+/* ---- HOME（題名の画面）にもどる。たずねている間は、電池も時間も止まる ---- */
+$('home').onclick = () => { if (!on) return; on = false; held = 0; $('hm').innerHTML = '<div role="alertdialog" aria-label="確認"><p>HOMEにもどりますか？</p><p class="q">このステージは、最初からやりなおしになります。</p><button class="big" data-h="home">HOMEにもどる</button><button class="sub" data-h="stay">つづける</button></div>'; $('hm').hidden = false; };
+$('hm').onclick = e => { const b = e.target.closest('[data-h]'); if (!b) return; $('hm').hidden = true; if (b.dataset.h === 'home') title(); if (b.dataset.h === 'stay') { T = performance.now(); on = true; } };
 
 const start = n => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {}
   C = ST[n]; pick = n; S = { n, p: '', hist: [], bat: C.bat, sec: 0, miss: 0, charge: 0, told: {}, t: 0, dark: false }; C.init(S);
   busy = 0; T = performance.now(); $('ti').hidden = $('re').hidden = $('dead').hidden = true; $('ntf').classList.remove('on'); $('toast').classList.remove('on');
-  $('phone').dataset.st = n; $('memo').innerHTML = '<small>買うもの</small>' + C.memo; $('dark').hidden = !C.dark; dark(); enter(C.first); hud(); on = true;
+  $('phone').dataset.st = n; $('memo').innerHTML = '<small>買うもの</small>' + C.memo; $('dark').hidden = !C.dark; dark(); enter(C.first); hud(); on = true; track('kawasete_start', { stage: n });
   const my = S; setTimeout(() => my === S && S.p === C.first && on && note(C.hello), 1500); };
 $('go').onclick = () => start(pick); $('rst').onclick = () => start(S.n);
 $('chg').onclick = () => { S.bat = 20; S.charge++; $('dead').hidden = true; T = performance.now(); on = true; };
