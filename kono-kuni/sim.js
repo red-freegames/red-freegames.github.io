@@ -18,9 +18,17 @@ function apply(G,fx,m=1){for(const k in fx){const v=fx[k]*m;if(k in G.s){G.s[k]=
 function baseFund(G){return Math.max(9,Math.round((20+(G.real/Math.pow(1.007,G.y>0?G.y-1:0)-100)*.9-(G.rate-2.8)*2.2+G.extra)*2)/2)}
 /* 決めるのは分野ごとの金額（兆円）だけ。中身は分野の政策に平均して回す。NC＝国の力が1段上がるのにかかるお金 */
 const NC={def:4.4,dip:4.4,edu:6,med:5,eco:5,tec:7.5,saf:5.5,res:7},STEP=2,NMAX=10;
-const mixOf=(k,a)=>{const l=TOP.filter(t=>t.k===k),c=l.reduce((s,t)=>s+t.c,0);return l.map(t=>({t,m:Math.pow(a/NC[k],.85),x:a/c}))};
-const nFund=G=>Math.min(26,Math.max(10,Math.round(baseFund(G)/STEP)*STEP)),nCost=a=>Object.values(a).reduce((s,x)=>s+x,0);
+/* 組閣で選んだ大臣（G.min）の分野は、お金が BOOST 倍の効きめになる */
+const BOOST=1.5,mul=(G,k)=>G.min===k?BOOST:1;
+const mixOf=(k,a,u=1)=>{const l=TOP.filter(t=>t.k===k),c=l.reduce((s,t)=>s+t.c,0);return l.map(t=>({t,m:Math.pow(a*u/NC[k],.85),x:a/c}))};
+const nFund=G=>Math.min(26,Math.max(10,Math.round(baseFund(G)/STEP)*STEP))+(G.seatTo>=G.y?SEAT:0),nCost=a=>Object.values(a).reduce((s,x)=>s+x,0);
 
+/* ==== 組閣 ==== 候補は3人。総選挙のあとは、今の大臣も候補に入る */
+function candidates(G){const l=CAT.map(c=>c[0]).filter(k=>k!==G.min),o=G.min?[G.min]:[];while(o.length<3)o.push(l.splice(Math.floor(roll(G)*l.length),1)[0]);return G.cand=o}
+function appoint(G,k){const same=G.min===k;G.min=k;G.log.push({y:Y0+Math.max(0,G.y-1)+(G.y?1:0),m:0,id:'cab',cab:1,g:'国内',n:`組閣。${MIN[k][0]}${same?'は続投':'を選ぶ'}`,t:''})}
+/* ==== 解散・総選挙 ==== 年の終わりに出られる。勝つと衆議院の任期と同じ4年間、毎年の予算が SEAT 兆円ふえる。負けると退陣。4年たつまで、次はできない */
+const SEAT=6,winRate=G=>Math.round(100*cl(.5+(G.sup-50)*.022,.03,.97))/100,canElect=G=>!(G.seatTo>G.y)&&G.y<G.years&&!G.out;
+function elect(G){const p=winRate(G),d=roll(G),win=d<p,seat=Math.round(win?51+Math.min(17,(p-d)*24):49-Math.min(18,(d-p)*30));if(win)G.seatTo=G.y+4;else G.out='elect';G.log.push({y:Y0+G.y-1,m:11,id:'elect',g:'国内',n:win?'衆議院の総選挙に勝つ':'衆議院の総選挙に敗れる',t:`与党の議席は${seat}%。`,ok:win});return{win,p,seat}}
 /* エンドレス（mode 'e'）：支持率が FALL を下回った年の終わりに退陣。年がたつほど、備えが古びる速さ・出来事の強さ・飽きられ方が増す */
 /* 1年ごとに増す厳しさ：飽きられ方、備えの古び、出来事の強さ、力のおとろえ */
 const DIFF=[.9,2.2,.08,.1];
@@ -28,10 +36,10 @@ const old=G=>G.mode==='e'?Math.max(0,G.y-3):0;
 /* ==== 今年の危機 ==== 年の初めに予告する。1年目は1つ、2年目からは2つのうちどちらかが起きる。
  need の2分野に今年いくら配ったかで「備え」が決まり、起きたときに3つの手（act）から1つを選ぶ。1つの分野に頼る手は、その分野のお金が lean の割合で効く。
  選んだ手の見こみが外れたら退陣。去年の危機とは分野が重ならないものを選ぶので、去年の配分のままでは防げない */
-const CR={base:.16,yen:.055,pow:.005,cap:10,lean:1.3,sup:[-14,0,4],n:[0,0,.01,.02,.03],e:.03};
+const CR={base:.1,yen:.055,pow:.005,cap:10,lean:1.3,sup:[-14,0,4],n:[0,0,.01,.02,.03],e:.03};
 const powOf=(G,k)=>k==='res'?35+(G.s.ene-16)*1.6+(G.s.foo-36)*2.2:G.s[k];
 // c を渡すとその手の見こみ、渡さないと今の備え（2分野を同じ重さで見る）
-function chance(G,id,a,c){const e=evOf(id),q=e.need.map(k=>Math.min(CR.cap,a[k]||0)),L=CR.lean,k=c?c[1]:2,y=k===0?q[0]*L+q[1]*(2-L):k===1?q[0]*(2-L)+q[1]*L:q[0]+q[1],w=(powOf(G,e.need[0])+powOf(G,e.need[1]))/2;return Math.round(100*cl(CR.base+y*CR.yen+(c?c[2]:0)+(cl(w,20,80)-50)*CR.pow-(G.mode==='e'?CR.e*(G.y-1):CR.n[G.y-1]||0),.03,1))/100}
+function chance(G,id,a,c){const e=evOf(id),q=e.need.map(k=>Math.min(CR.cap,a[k]||0)*mul(G,k)),L=CR.lean,k=c?c[1]:2,y=k===0?q[0]*L+q[1]*(2-L):k===1?q[0]*(2-L)+q[1]*L:q[0]+q[1],w=(powOf(G,e.need[0])+powOf(G,e.need[1]))/2;return Math.round(100*cl(CR.base+y*CR.yen+(c?c[2]:0)+(cl(w,20,80)-50)*CR.pow-(G.mode==='e'?CR.e*(G.y-1):CR.n[G.y-1]||0),.03,1))/100}
 // 最後の年は「来年の予算」がないので、代わりに支持率で払う
 const actFx=(G,c)=>{if(c[3].fund&&G.y>=G.years){const{fund,...f}=c[3];return{...f,sup:(f.sup||0)+fund*2}}return c[3]};
 function foresee(G){const last=G.crisis?evOf(G.crisis).need:[],ok=BIG.filter(e=>e.need&&!(G.used[e.id]&&!(G.mode==='e'&&G.y-G.used[e.id]>4))),W=e=>Math.min(30,Math.max(0,e.w(G)))+(e.w(G)>0?6:0);
@@ -43,7 +51,7 @@ function pickEv(G,list){const c=list.map(e=>[e,G.used[e.id]&&!(G.mode==='e'&&G.y
 function runYear(G,a){G.plan={a:{...a}};G.extra=0;
   // 手をかけない分野は、少しずつ古くなる
   for(const k in G.s)if(k!=='ene'&&k!=='foo')G.s[k]=cl(G.s[k]-(k==='soc'||k==='fam'?1.6:2.5)*(1+old(G)*DIFF[3]),3);if(old(G)){G.s.ene-=Math.max(0,G.s.ene-12)*.05;G.s.foo-=Math.max(0,G.s.foo-32)*.05}G.s.foo=cl(G.s.foo-.35,5);
-  for(const k in a)if(a[k])for(const{t,m,x}of mixOf(k,a[k])){G.lv[t.id]=(G.lv[t.id]||0)+x;G.spent[t.id]=(G.spent[t.id]||0)+t.c*x;apply(G,t.fx,m)}
+  for(const k in a)if(a[k])for(const{t,m,x}of mixOf(k,a[k],mul(G,k))){G.lv[t.id]=(G.lv[t.id]||0)+x;G.spent[t.id]=(G.spent[t.id]||0)+t.c*x;apply(G,t.fx,m)}
   // 火種：外交と対話で下がり、守りの弱さでも、備えすぎでも上がる
   for(const k in G.R){const base=HOT[k][3];let d=(roll(G)-.46)*13+(base-G.R[k])*.08-(G.s.dip-50)*.09;if(k==='tw'||k==='kr'){d-=(cl(G.s.def,0,70)-48)*.12;if(G.s.def>72&&G.s.dip<56)d+=5}if(k==='cy')d-=(G.s.cyb-40)*.1;G.R[k]=cl(G.R[k]+d,3,97)}
   // 予告した危機1つと、小さな出来事1つ
@@ -84,4 +92,4 @@ const IND=[['def','守りの力',26,1,'点'],['dip','外交の力',26,1,'点'],[
 // 分野の力（防災の力など）は1つまで。残りは暮らしや経済に出た変化にする
 function changes(a,b,n=3){const v=(h,k)=>k in h.s?h.s[k]:h[k];return IND.map(([k,name,w,d,u])=>{const cu=/real|liv|birth|debtR|ene|foo/.test(k)?Math.max(1,(b.y-a.y)/3):1,x=v(a,k),y=v(b,k),dec=/birth|ene|foo|infl/.test(k)?1:0;return{k,name,x,y,d:y-x,z:Math.abs(y-x)/w/cu,good:(y-x)*d>0,u,dec}}).filter(c=>c.x.toFixed(c.dec)!==c.y.toFixed(c.dec)).sort((p,q)=>q.z-p.z).filter((c,i,l)=>c.u!=='点'||c.k==='T'||c===l.find(o=>o.u==='点'&&o.k!=='T')).slice(0,n)}
 function titleOf(G){const c=changes(G.hist[0],G.hist[G.hist.length-1],1)[0]||{k:'real',d:1},i=c.d>0?0:1;return{id:c.k+i,pre:G.mode==='e'?RANK_E.find(r=>G.y>=r[0])[1]:RANK.find(r=>G.sup>=r[0])[1],n:TITLE[c.k][i],c}}
-if(typeof module!=='undefined')module.exports={newGame,CR,chance,actFx,DIFF,FALL,changes,titleOf,CATK:CAT.map(c=>c[0]),nFund,nCost,beginYear,runYear,strike,respond,closeYear,ending,impact,evOf,RANK,TITLE,TOP,CAT,JP,WD,BIG,SMALL,YEARS,cl};
+if(typeof module!=='undefined')module.exports={newGame,candidates,appoint,winRate,canElect,elect,MIN,BOOST,SEAT,CR,chance,actFx,DIFF,FALL,changes,titleOf,CATK:CAT.map(c=>c[0]),nFund,nCost,beginYear,runYear,strike,respond,closeYear,ending,impact,evOf,RANK,TITLE,TOP,CAT,JP,WD,BIG,SMALL,YEARS,cl};
