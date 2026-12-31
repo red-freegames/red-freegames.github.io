@@ -218,4 +218,5 @@ node og.js
 ## 原神（10＋オッドアイ1）
 - MELD の「原神」の節：meichou 胡桃／kusagami ナヒーダ／iwagami 鍾離／yasha 魈／raijin 雷電将軍（紫髪＋ほくろ。ほくろが無ければ、しのぶ）／suirou タルタリヤ／meshitsukai アルレッキーノ／tousei ガイア／kazegami ウェンティ／negaiishi 神の目。フリーナは `x-kageki`（水色＋青）。
 - `M.hana` は一筆がきの花（まるい花びら4〜6枚）も見る。`M.waku` 瞳をかこむ太い金の輪。`M.kuro` 眼の中で黒が赤より多い（黒い瞳に赤いばつは、色としては「赤い瞳」と読まれるため）。`M.tip` は黒髪の毛先の水色・緑も見る。
+- 草神眼（kusagami）は、`engine.js` の `yotsu`（瞳のまん中の淡い色のかたまりが、四方にふくらんでいるか）でも決まる。太いまつ毛を「羽」や「黒い白目」と読んで取られないよう、MELD のいちばん上。確認は tests/yotsuba.js
 - 演出：meichou tensei musou tanka nanagenso。
