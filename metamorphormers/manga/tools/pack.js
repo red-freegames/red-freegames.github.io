@@ -1,0 +1,4 @@
+// 比べてもらうための版を作る：node metamorphormers/manga/tools/pack.js 出力先 3D版のURL
+const fs = require('fs'), path = require('path'), S = path.join(__dirname, '..'), [, , out, url] = process.argv; fs.mkdirSync(out, { recursive: true }); if (!url) throw '3D版のURLが必要です';
+const h = fs.readFileSync(path.join(S, 'index.html'), 'utf8').replaceAll('href="../" data-3d', `href="${url}"`).replace('src="../sound.js"', 'src="sound.js"').replace('</title>', '</title>\n<meta name="claude:search" content="メタモルフォーマーズの漫画版の試作。長押しでモンハナシャコの力に目覚め、白黒と朱色のコマ割りを、タップでめくって読む。変身、戦い、決め台詞、キャラクターカードまでの8ページ。">');
+if (/\.\.\//.test(h)) throw '置きかえ残りがあります'; fs.writeFileSync(path.join(out, 'index.html'), h); fs.copyFileSync(path.join(S, '../sound.js'), path.join(out, 'sound.js')); for (const f of fs.readdirSync(S)) if (/\.(webp|js)$/.test(f)) fs.copyFileSync(path.join(S, f), path.join(out, f)); console.log('ok', fs.readdirSync(out).length, 'files');

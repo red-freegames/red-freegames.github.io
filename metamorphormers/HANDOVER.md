@@ -26,3 +26,9 @@
 - 広告：題名の画面の下に1枠だけ
 - 計測（GA4）：`metamor_pull`（reg・id）、`metamor_awaken`（id・all）、`metamor_share`（id）
 - 保存：`localStorage` の `metamorphormers`（見つけた生き物・引いた回数・音・地域）
+
+## 漫画版の試作（`manga/`）
+3D版と比べるための試作。モンハナシャコだけ。白黒と朱色のコマ割りを、タップでめくる（長押しで覚醒 → 変身 → 戦い → 決め台詞 → カード、8ページ）。採用するかはユーザーがまだ決めていない。
+- 絵は、3Dの体を `manga/tools/shoot.js` で撮り、`manga/tools/ink.py` で線・ベタ・トーンに変換したもの。カットを直すときは shoot.js の `CUTS` を変えて、撮る → 変換 → `manga/` に .webp を置く。
+- コマ割り・描き文字・背景（集中線など）は `manga/manga.js` の `PG`。背景は画面の大きさに合わせてその場で1回だけ描く。
+- 比べてもらう版は `manga/tools/pack.js` で作る。
