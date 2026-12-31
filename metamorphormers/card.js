@@ -15,6 +15,7 @@ function cardShot(L, w, h) {
 const FD = '"Dela Gothic One",sans-serif', FZ = '"Zen Kaku Gothic New",sans-serif';
 /* ok()：作り始める前に、まだ必要かをたしかめる */
 async function card(L, ok) {
+  if (ART[L.id] && !ART[L.id].ng) try { return await artCard(L, ok); } catch (e) { ART[L.id].ng = 1; }
   await bodies(L.id);
   try { await Promise.race([Promise.all([document.fonts.load('400 60px "Dela Gothic One"', 'メタモルフォーマーズ型「」0123456789/' + L.say + L.n + L.type), document.fonts.load('900 30px "Zen Kaku Gothic New"', '力速さ守りしぶとさ★型世界中red-freegames.github.io/metamorphormers' + L.sci + REG.map(r => r.n).join(''))]), new Promise(o => setTimeout(o, 2500))]); } catch (e) {}
   if (ok && !ok()) return null; const c = document.createElement('canvas'); c.width = CW; c.height = CH; const g = c.getContext('2d'), INK = '#17130f', M = 26, sh = cardShot(L, CW, CH); g.textBaseline = 'alphabetic';
