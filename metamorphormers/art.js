@@ -1,25 +1,25 @@
 'use strict';
-/* 依頼したイラスト（art/）を使う場面とカード。座標は絵の左上が0,0、右下が1,1
-   <id>.webp=絵、<id>-m.webp=形（赤=人間、緑=奥行き）、<id>-c.webp=生き物だけ、<id>-1/-2.webp=技の絵（あれば使う。sk:1 にする）
-   eye=目の位置、glow=目の光、hit=こちらへ迫ってくるところ、nm=カードの名前の改行、nh=名前の長さ、fr=名前を人間より手前に出す、q=台詞の改行、w=擬音、s=音 */
-const ART = {
-  bee: { sk: 1, eye: [[.486, .474], [.587, .476]], glow: '#ff9a2a', hit: [.32, .78], nm: ['オオスズメ', 'バチ'], q: ['一本では、', '足りない。'], w: ['ドシュッ', 'バァァン'], s: ['dart', 'hit'] },
-  gomi: { sk: 1, eye: [[.474, .474], [.576, .474]], glow: '#ff6a1a', hit: [.36, .81], nm: ['ミイデラ', 'ゴミムシ'], fr: 1, q: ['混ぜるなよ？', '……混ぜた。'], w: ['ジュッ', 'ドゴォォン'], s: ['charge', 'boom'] },
-  kuro: { sk: 1, eye: [[.480, .336], [.591, .338]], glow: '#cfe4ff', hit: [.41, .61], nm: ['クロカタ', 'ゾウムシ'], fr: 1, q: ['で、終わり？'], w: ['ガキィン', 'バキバキ'], s: ['slide', 'clang'] },
-  hera: { sk: 1, eye: [[.474, .469], [.583, .468]], glow: '#ffd23a', hit: [.32, .78], nm: ['ヘラクレス', 'オオカブト'], fr: 1, q: ['軽いな、', 'おまえ。'], w: ['ガシィ', 'ズドォォン'], s: ['lift', 'crash'] },
-  mor: { sk: 1, eye: [[.489, .302], [.574, .303]], glow: '#4ab4ff', hit: [.3, .78], nm: ['モルフォ', 'チョウ'], fr: 1, q: ['それ、もう', '私じゃない。'], w: ['ヒラ……', 'パァァン'], s: ['flutter', 'twinkle'] },
-  eel: { sk: 1, eye: [[.564, .369], [.689, .373]], glow: '#ffee3a', hit: [.36, .66], nm: ['デンキウナギ'], nh: 700, fr: 1, q: ['近づいたのは、', 'そっちだ。'], w: ['バチッ', 'ズガァァン'], s: ['buzz', 'thunder'] },
-  bat: { sk: 1, eye: [[.572, .299], [.647, .304]], glow: '#ff7a2a', hit: [.38, .71], nm: ['サバクト', 'ビバッタ'], fr: 1, q: ['空が、', 'せまい。'], w: ['ダンッ', 'ズドォォン'], s: ['jump', 'hit'] },
-  ari: { sk: 1, eye: [[.533, .378], [.644, .382]], glow: '#8fd0ff', hit: [.45, .78], nm: ['サハラギンアリ'], nh: 740, fr: 1, q: ['もう、', '終わってる。'], w: ['ヒュッ', 'ザンッ'], s: ['dash', 'slash'] },
-  kiri: { sk: 1, eye: [[.648, .404], [.744, .433]], glow: '#7fe0f0', hit: [.44, .67], nm: ['キリアツメ', 'ゴミムシ', 'ダマシ'], nh: 400, fr: 1, q: ['一滴あれば、', '切れる。'], w: ['ピッ', 'ズバァッ'], s: ['waterjet', 'slash'] },
-  shako: { sk: 1, eye: [[.462, .476], [.582, .474]], glow: '#35d0ff', hit: [.32, .8], nm: ['モンハナ', 'シャコ'], q: ['見えたか？', 'いまの一発。'], w: ['ッ！', 'バァァン'], s: ['charge', 'hit'] },
-  tako: { sk: 1, eye: [[.511, .356], [.622, .345]], glow: '#39a6ff', hit: [.32, .73], nm: ['ヒョウモン', 'ダコ'], fr: 1, q: ['あーあ、', '光っちゃった。'], w: ['ニュルッ', 'バァァン'], s: ['squish', 'ping5'] },
-  kura: { sk: 1, eye: [[.500, .389], [.580, .372]], glow: '#ff4a6a', hit: [.43, .755], nm: ['ベニクラゲ'], nh: 640, fr: 1, q: ['じゃ、', '最初から。'], w: ['フワ……', 'パァァン'], s: ['rewind', 'reborn'] },
-  kuma: { sk: 1, eye: [[.582, .391], [.582, .391]], glow: '#ffb03a', hit: [.38, .78], nm: ['クマムシ'], nh: 580, fr: 1, q: ['……終わった？'], w: ['ズン', 'ガラガラ'], s: ['slide', 'slam'] }
-};
-/* 絵と形を読む。画像の記憶をためすぎないよう、手もとに置くのは3体まで */
-const ARI = {}, artLoad = id => ARI[id] || (ARI[id] = new Promise((f, ng) => { const o = {}; let n = 0; for (const [k, s] of [['i', ''], ['m', '-m']]) { const m = new Image(); m.onload = () => { o[k] = m; if (++n < 2) return; for (const q of 'im') { const t = o[q + 't'] = new THREE.CanvasTexture(o[q]); t.wrapS = t.wrapT = 1002; t.minFilter = 1008; t.anisotropy = 4; } ARI[id].ok = o; const L = Object.keys(ARI).filter(k => ARI[k].ok && k !== id && ARI[k].ok.it !== ARM_.uniforms.t.value); while (L.length > 2) { const k = L.shift(); ARI[k].ok.it.dispose(); ARI[k].ok.mt.dispose(); delete ARI[k]; } f(o); }; m.onerror = () => { delete ARI[id]; ng(Error('絵を読みこめません')); }; m.src = `art/${id}${s}.webp`; } }));
+/* 絵の表示：長押し artHold、覚醒 artWake、攻撃 artFight、カード artCard。
+   生き物ごとの設定は data-*.js の1件にまとまっている（eye/glow/hit/nm/q/atk など）。
+   絵は art/<id>.webp=カード、<id>-m.webp=人間の形（無くても動く）、<id>-c.webp=生き物だけ（無ければカードから切り出す）、
+   <id>-1.webp=放つ、<id>-2.webp=決まる（-2の1枚だけでも動く）。座標は絵の左上が0,0、右下が1,1 */
+const A_ = L => ({ eye: [[.46, .33], [.55, .33]], glow: L.co, hit: [.5, .6], nm: [L.n], q: [L.say || ''], atk: { k: 'hit', at: [.5, .5], dir: 0, w: ['ッ！', 'バァァン'], s: ['charge', 'hit'] }, ...L });
+/* 絵と形を読む。画像の記憶をためすぎないよう、手もとに置くのは3体まで。人間の形（-m）が無くてもエラーにしない */
+const ARI = {}, blankTex = () => { const c = document.createElement('canvas'); c.width = c.height = 4; const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = 1002; return t; };
+const artLoad = id => ARI[id] || (ARI[id] = new Promise((f, ng) => {
+  const o = { m: null }; const img = src => new Promise((ok, bad) => { const m = new Image(); m.onload = () => ok(m); m.onerror = bad; m.src = src; });
+  img(`art/${id}.webp`).then(async i => {
+    o.i = i; o.m = await img(`art/${id}-m.webp`).catch(() => null);
+    for (const q of 'im') { o[q + 't'] = o[q] ? new THREE.CanvasTexture(o[q]) : blankTex(); o[q + 't'].wrapS = o[q + 't'].wrapT = 1002; o[q + 't'].minFilter = 1008; o[q + 't'].anisotropy = 4; }
+    ARI[id].ok = o;
+    const L = Object.keys(ARI).filter(k => ARI[k].ok && k !== id && ARI[k].ok.it !== ARM_.uniforms.t.value);
+    while (L.length > 2) { const k = L.shift(); ARI[k].ok.it.dispose(); ARI[k].ok.mt.dispose(); delete ARI[k]; }
+    f(o);
+  }, () => { delete ARI[id]; ng(Error('絵を読みこめません')); });
+}));
 const artOk = id => ARI[id] && ARI[id].ok;
+/* カードのわくなど、ふつうの画像の読みこみ（覚えておく） */
+const IMG = {}, imgLoad = n => IMG[n] || (IMG[n] = new Promise((f, ng) => { const m = new Image(); m.onload = () => f(m); m.onerror = ng; m.src = `art/${n}.webp`; }));
 
 /* ---- 絵を画面いっぱいに出す板 ---- c=見る中心、s=見える広さ（半分）、tl=かたむき、pn=手前へ迫る、rv=力の広がり 0〜1、dim=暗さ */
 const ARM_ = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, m: { value: null }, c: { value: new THREE.Vector2(.5, .5) }, s: { value: new THREE.Vector2(.5, .5) }, tl: { value: new THREE.Vector2() }, hit: { value: new THREE.Vector2() }, e0: { value: new THREE.Vector2() }, e1: { value: new THREE.Vector2() }, eg: { value: 0 }, gl: { value: V(.2, .8, 1) }, pn: { value: 0 }, rv: { value: 2 }, ro: { value: 0 }, gn: { value: 1.2 }, co: { value: V(1, .4, .2) }, uT: U.uT },
@@ -31,55 +31,197 @@ if(rv<1.5){float d=length((u-hit)*vec2(1.,1.25))/1.15,n=n3(vec3(u*vec2(9.,11.),u
 k+=gl*max(gw(u,e0),gw(u,e1))*eg;gl_FragColor=vec4(k,1.);}` });
 const arQ = new THREE.Mesh(TRI, ARM_); arQ.frustumCulled = false; arQ.renderOrder = 1; arQ.visible = false; scene.add(arQ);
 /* w=絵の横はばに対して見せる割合（1で全部）。横長の画面では h=縦の割合 も使い、せまいほうに合わせる */
-const artView = (id, cx, cy, w, { rv = 2, pn = 0, tl = [0, 0], eg = 0, ro = 0, gn = 1.2, h = w } = {}) => { const o = ARI[id].ok, A = ART[id], u = ARM_.uniforms, a = cam.aspect; arQ.visible = true; u.t.value = o.it; u.m.value = o.mt; u.c.value.set(cx, cy); /* 縦の半分 */ const sy = a > .8 ? h / 2 : w / 2 / a / 1.25; u.s.value.set(sy * a * 1.25, sy); u.rv.value = rv; u.pn.value = pn; u.tl.value.set(...tl); u.ro.value = ro; u.gn.value = gn; u.hit.value.set(...A.hit); u.eg.value = eg; u.e0.value.set(...A.eye[0]); u.e1.value.set(...A.eye[1]); u.gl.value.set(...hex(A.glow)); u.co.value.set(...hex(BY[id].co)); };
+const artView = (id, cx, cy, w, { rv = 2, pn = 0, tl = [0, 0], eg = 0, ro = 0, gn = 1.2, h = w } = {}) => { const o = ARI[id].ok, A = A_(FULL[id] || BY[id]), u = ARM_.uniforms, a = cam.aspect; arQ.visible = true; u.t.value = o.it; u.m.value = o.mt; u.c.value.set(cx, cy); const sy = a > .8 ? h / 2 : w / 2 / a / 1.25; u.s.value.set(sy * a * 1.25, sy); u.rv.value = rv; u.pn.value = pn; u.tl.value.set(...tl); u.ro.value = ro; u.gn.value = gn; u.hit.value.set(...A.hit); u.eg.value = eg; u.e0.value.set(...A.eye[0]); u.e1.value.set(...A.eye[1]); u.gl.value.set(...hex(A.glow)); u.co.value.set(...hex(BY[id].co)); };
 const sway = (t, k = .012) => calm ? [0, 0] : [Math.sin(t * .7) * k, Math.cos(t * .53) * k * .6], jig = (t, k) => calm ? 0 : (rnd(Math.floor(t * 45)) - .5) * k;
 
 /* ---- 長押し：闇の中で目だけが光り、力が全身に広がる ---- */
 function artHold() {
-  const L = CUR, A = ART[L.id], X = [(A.eye[0][0] + A.eye[1][0]) / 2, (A.eye[0][1] + A.eye[1][1]) / 2]; hideAll(); show('ga', { skip: 1 }); $('msg').className = 'lo'; say('長押しで覚醒', '画面を押しつづけて、力を取りこむ'); let h = 0, hb = 0, done = 0; for (const n of ART[L.id].sk ? [1, 2].map(i => `${L.id}-${i}`) : ['foe1', 'foe2', 'foe3', 'bg-' + FROM]) texLoad(n).catch(() => 0);
+  const L = CUR, A = A_(L), X = [(A.eye[0][0] + A.eye[1][0]) / 2, (A.eye[0][1] + A.eye[1][1]) / 2]; hideAll(); show('ga', { skip: 1 }); $('msg').className = 'lo'; say('長押しで覚醒', '画面を押しつづけて、力を取りこむ'); let h = 0, hb = 0, done = 0;
+  for (const n of [L.id + '-1', L.id + '-2', 'foe1', 'foe2', 'foe3', 'bg-' + FROM]) texLoad(n).catch(() => 0);
   mode('hold', (t, dt) => {
     clean(); U.uT.value = t; h = cl(h + (M.down ? dt / 1.3 : -dt * .7)); if (M.down && t - hb > lerp(.62, .24, h)) { hb = t; snd('heart'); buzz(12); } const p = h > 0 ? Math.exp(-(t - hb) * 7) * h : 0, s = h * .008 + p * .006, k = sm(h);
-    artView(L.id, lerp(X[0], .5, k) + jig(t, s), lerp(X[1], .56, k) + jig(t + 9, s), lerp(.5, .96, k) - p * .02, { h: lerp(.26, .86, k), rv: h * .82, eg: K(t, .15, .7) * (.55 + .12 * Math.sin(t * 3) + p * .5), tl: sway(t), gn: 1.15 + p * .25 }); post.lines = h * .3; post.lc = L.co; if (t < .4) post.dark = 1 - K(t, 0, .4); if (h >= 1 && !done) { done = 1; say(''); artWake(); }
+    artView(L.id, lerp(X[0], .5, k) + jig(t, s), lerp(X[1], .56, k) + jig(t + 9, s), lerp(.5, .96, k) - p * .02, { h: lerp(.26, .86, k), rv: h * .82, eg: K(t, .15, .7) * (.55 + .12 * Math.sin(t * 3) + p * .5), tl: sway(t), gn: 1.15 + p * .25 }); post.lines = (calm ? .15 : .3) * h; post.lc = L.co; if (t < .4) post.dark = 1 - K(t, 0, .4); if (h >= 1 && !done) { done = 1; say(''); artWake(); }
   });
 }
 /* ---- 覚醒した姿と、決め台詞 ---- */
 function artWake() {
-  const L = CUR, A = ART[L.id]; hideAll(); show('ga', { skip: 1 }); say(''); $('cu').hidden = true; snd('awake'); buzz(80);
+  const L = CUR, A = A_(L); hideAll(); show('ga', { skip: 1 }); say(''); $('cu').hidden = true; snd('awake'); buzz(80);
   mode('body', t => {
     clean(); U.uT.value = t; const o = eo(K(t, .06, .5)), z = eo(K(t, .5, 2.6)), sk = .03 * Math.exp(-t * 7); artView(L.id, lerp(A.hit[0], .5, o) + jig(t, sk), lerp(A.hit[1], .55, o) + jig(t + 5, sk), lerp(.3, 1.02, o) - z * .05, { h: lerp(.26, .98, o) - z * .05, ro: lerp(.16, 0, o), eg: .3 + .9 * Math.exp(-Math.max(0, t - .5) * 5) * (t > .5 ? 1 : 0), tl: [lerp(.05, -.014, z), lerp(-.03, .01, z)], gn: 1.28 });
-    if (t < .16) flash(1 - K(t, .02, .16)); post.lines = .75 * (1 - K(t, .3, .9)); if (t < .3) post.ab = .03 * (1 - K(t, 0, .3)); if (t > .75 && M.i < 1) { M.i = 1; snd('name'); const c = $('cu'); c.querySelector('p').innerHTML = A.q.map(s => `<span>${s}</span>`).join(''); c.hidden = false; } if (t > 2.6) artFight();
+    if (t < .16) flash(1 - K(t, .02, .16)); post.lines = (calm ? .35 : .75) * (1 - K(t, .3, .9)); if (t < .3) post.ab = .03 * (1 - K(t, 0, .3)); if (t > .75 && M.i < 1) { M.i = 1; snd('name'); const c = $('cu'); c.querySelector('p').innerHTML = A.q.map(s => `<span>${s}</span>`).join(''); c.hidden = false; } if (t > 2.6) artFight();
   });
 }
-/* ---- 技 ---- 絵を切りかえて見せるだけ。技の絵（-1、-2）が無いあいだは、敵の絵3枚で代わりをする */
+
+/* ---- 攻撃の型（15種類） ----
+   q=決まった瞬間からの秒数、o=当たる場所（画面の座標）、dir=向き（度）、co=色。
+   calm（視差効果を減らす）では、ゆれ・光・粒を弱める */
+const ATK_K = ['hit', 'slash', 'pierce', 'crush', 'lift', 'drop', 'bolt', 'boom', 'beam', 'swarm', 'bind', 'poison', 'freeze', 'vanish', 'counter'];
+function atkFx(k, q, o, dir, co, t) {
+  const [vw, vh] = view(6), rad = dir * Math.PI / 180, dx = Math.cos(rad), dy = -Math.sin(rad), F = calm ? .35 : 1, px = -dy, py = dx;
+  const line = (x0, y0, x1, y1, w, c, a, core = .8) => FX.rib.add([V(x0, y0, .3), V((x0 + x1) / 2, (y0 + y1) / 2, .3), V(x1, y1, .3)], w, c, a, core, .3);
+  const dots = (n, f) => { for (let i = 0; i < n * F; i++) f(i); };
+  const ringAt = (r, w, c, a) => { if (r > 0 && a > 0) ring(o[0], o[1], .25, r, w, c, a, 'z', .8, .5); };
+  if (k === 'hit') { // 一点への一撃、画面が割れる
+    for (const m of [0, .16]) { const r = K(q, m, m + .8); ringAt(.3 + eo(r) * vh * .85, .16 * (1 - r), co, (1 - r) * .95); }
+    const e = eo(K(q, 0, .28)); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + .4, l = vh * (.35 + rnd(i) * .5) * e; line(o[0], o[1], o[0] + Math.cos(a) * l, o[1] + Math.sin(a) * l, .035, '#ffffff', .9 * (1 - K(q, .5, 1.4)), 1); }
+    dots(36, i => { const d = sph(i), s = q * 7; FX.dot.add(o[0] + d[0] * s, o[1] + d[1] * s - q * q * 3, .3, .07 + rnd(i) * .1, co, 1 - K(q, .4, 1.3), 1); });
+  } else if (k === 'slash') { // 細い線が走り、おくれてずれる
+    const e = eo(K(q, 0, .22)), l = Math.max(vw, vh) * .75;
+    line(o[0] - dx * l * e, o[1] - dy * l * e, o[0] + dx * l * e, o[1] + dy * l * e, .045, '#ffffff', .95 * (1 - K(q, .45, 1.2)), 1);
+    line(o[0] - dx * l * e + px * .14, o[1] - dy * l * e + py * .14, o[0] + dx * l * e + px * .14, o[1] + dy * l * e + py * .14, .16, co, .5 * (1 - K(q, .3, 1)), .4);
+    dots(22, i => { const s = (rnd(i) - .5) * 2 * l * .7; FX.dot.add(o[0] + dx * s + px * (q * 1.6 * (i % 2 ? 1 : -1)), o[1] + dy * s + py * (q * 1.6 * (i % 2 ? 1 : -1)), .3, .05 + rnd(i + 3) * .07, co, 1 - K(q, .3, 1.1), 1); });
+  } else if (k === 'pierce') { // 奥から手前へつらぬく
+    const e = eo(K(q, 0, .3)), l = Math.max(vw, vh);
+    line(o[0] - dx * l, o[1] - dy * l, o[0] + dx * l * e, o[1] + dy * l * e, .07, '#ffffff', .95 * (1 - K(q, .6, 1.5)), 1);
+    line(o[0] - dx * l, o[1] - dy * l, o[0] + dx * l * e, o[1] + dy * l * e, .3, co, .45 * (1 - K(q, .5, 1.3)), .3);
+    ringAt(.25 + eo(K(q, .1, .9)) * vh * .5, .12, co, .8 * (1 - K(q, .5, 1.4)));
+    dots(30, i => { const s = -l * rnd(i) + q * 9; FX.dot.add(o[0] + dx * s + px * (rnd(i + 2) - .5) * .5, o[1] + dy * s + py * (rnd(i + 2) - .5) * .5, .3, .06, co, .9 * (1 - K(q, .5, 1.4)), 3); });
+    post.zoom = calm ? 0 : .1 * (1 - K(q, 0, .8));
+  } else if (k === 'crush') { // 左右または上下からはさむ
+    const e = eo(K(q, 0, .38)), gap = lerp(vh * .62, vh * .1, e), l = Math.max(vw, vh) * .8, a = .85 * (1 - K(q, 1.1, 1.9));
+    for (const s of [-1, 1]) { line(o[0] - dx * l + px * gap * s, o[1] - dy * l + py * gap * s, o[0] + dx * l + px * gap * s, o[1] + dy * l + py * gap * s, .34, co, a, .25); line(o[0] - dx * l + px * gap * s, o[1] - dy * l + py * gap * s, o[0] + dx * l + px * gap * s, o[1] + dy * l + py * gap * s, .05, '#ffffff', a, 1); }
+    if (q > .36) { const r = K(q, .36, 1.2); ringAt(.3 + eo(r) * vh * .7, .15 * (1 - r), co, (1 - r) * .9); dots(30, i => { const d = sph(i), s = (q - .36) * 6; FX.dot.add(o[0] + d[0] * s, o[1] + d[1] * s * .5 - (q - .36) ** 2 * 4, .3, .08, co, 1 - K(q, .8, 1.7), 4); }); }
+  } else if (k === 'lift') { // 上へ投げ、画面が上に流れる
+    dots(44, i => { const x = (rnd(i) - .5) * vw, y = ((rnd(i + 5) + q * (1.1 + rnd(i))) % 1 - .5) * vh; line(x, y, x, y - .7, .035, i % 3 ? co : '#ffffff', .55 * (1 - K(q, 1.2, 2)), .6); });
+    const r = K(q, 0, 1); ringAt(.3 + eo(r) * vh * .75, .13 * (1 - r), co, (1 - r) * .85);
+    dots(20, i => { const a = i / 20 * TAU, s = .5 + q * 2.4; FX.dot.add(o[0] + Math.cos(a) * s, o[1] + Math.sin(a) * s * .4 + q * 2.2, .3, .07, co, 1 - K(q, .6, 1.6), 1); });
+  } else if (k === 'drop') { // 上から落ちる
+    dots(40, i => { const x = (rnd(i) - .5) * vw, y = ((rnd(i + 5) - q * (1.3 + rnd(i))) % 1 + 1) % 1; line(x, (y - .5) * vh, x, (y - .5) * vh + .8, .035, i % 3 ? co : '#ffffff', .5 * (1 - K(q, .9, 1.7)), .6); });
+    if (q > .3) { const e = q - .3, r = K(e, 0, .9); ringAt(.3 + eo(r) * vw * .55, .16 * (1 - r), co, (1 - r) * .9); dots(38, i => { const a = rnd(i) * TAU, s = e * (3 + rnd(i + 2) * 5); FX.dot.add(o[0] + Math.cos(a) * s, o[1] - vh * .18 + Math.abs(Math.sin(a)) * e * 2.2 - e * e * 5, .3, .09 + rnd(i) * .12, co, 1 - K(e, .5, 1.4), 0); }); }
+  } else if (k === 'bolt') { // いなずまが走る
+    const n = calm ? 2 : 4; for (let i = 0; i < n; i++) { const seed = Math.floor(q * 16) * 7 + i * 31, sx = o[0] + (rnd(seed) - .5) * vw * .5; bolt(V(sx, vh * .55, .3), V(o[0], o[1], .3), .05 + rnd(seed + 1) * .05, i ? co : '#ffffff', seed, .55, .95 * (1 - K(q, .9, 1.7)), 11); }
+    ringAt(.2 + eo(K(q, 0, .7)) * vh * .45, .1, co, .8 * (1 - K(q, .6, 1.5)));
+    if (!calm && q < .5 && Math.floor(q * 16) % 3 === 0) flash(.28 * (1 - q * 2), co);
+  } else if (k === 'boom') { // 中心から爆発する
+    for (const m of [0, .12, .3]) { const r = K(q, m, m + .9); ringAt(.25 + eo(r) * vh * .95, .2 * (1 - r), m ? co : '#ffffff', (1 - r) * .95); }
+    dots(70, i => { const d = sph(i), s = q * (5 + rnd(i) * 6); FX.dot.add(o[0] + d[0] * s, o[1] + d[1] * s - q * q * 2.5, .3, .09 + rnd(i + 2) * .17, i % 4 ? co : '#ffffff', 1 - K(q, .5, 1.6), i % 3 ? 0 : 1); });
+    FX.dot.add(o[0], o[1], .35, vh * .8 * (1 - K(q, 0, .45)), '#ffffff', .85 * (1 - K(q, 0, .45)), 0);
+  } else if (k === 'beam') { // まっすぐな線が横切る
+    const e = eo(K(q, 0, .18)), l = Math.max(vw, vh), a = 1 - K(q, 1, 1.9), wob = Math.sin(t * 40) * .02 * F;
+    line(o[0] - dx * l, o[1] - dy * l, o[0] + dx * l * e, o[1] + dy * l * e, .42 + wob, co, .5 * a, .2);
+    line(o[0] - dx * l, o[1] - dy * l, o[0] + dx * l * e, o[1] + dy * l * e, .11, '#ffffff', .95 * a, 1);
+    dots(34, i => { const s = (rnd(i) * 2 - 1) * l * .8; FX.dot.add(o[0] + dx * s + px * (rnd(i + 3) - .5) * .6, o[1] + dy * s + py * (rnd(i + 3) - .5) * .6 + q * .8, .3, .06 + rnd(i) * .08, co, a, 3); });
+    ringAt(.3 + eo(K(q, 0, .8)) * vh * .5, .12, co, .8 * a);
+  } else if (k === 'swarm') { // 小さな影の群れが画面をおおう
+    dots(150, i => { const sp = .55 + rnd(i + 1) * .8, x = ((rnd(i) + q * sp * (dx >= 0 ? .16 : -.16)) % 1 + 1) % 1, y = rnd(i + 7) + Math.sin(t * (2 + rnd(i) * 3) + i) * .035; FX.dot.add((x - .5) * vw, (y - .5) * vh, .3, .13 + rnd(i + 4) * .2, i % 5 ? co : '#101014', .92 * (1 - K(q, 1.4, 2.05)), i % 4 ? 1 : 3, i % 5 ? 1 : 0); });
+  } else if (k === 'bind') { // 外側から巻きつき、せまくなる
+    for (let j = 0; j < 3; j++) { const e = eo(K(q, j * .14, j * .14 + .8)), r = lerp(vh * .62, vh * (.16 + j * .07), e), P = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU + q * (calm ? .4 : 1.4) * (j % 2 ? -1 : 1); P.push(V(o[0] + Math.cos(a) * r * 1.25, o[1] + Math.sin(a) * r * .8, .3)); } FX.rib.add(P, .09, j ? co : '#ffffff', .85 * (1 - K(q, 1.3, 2)), .7, .3, 0); }
+    dots(24, i => { const a = rnd(i) * TAU + q * 2, r = lerp(vh * .6, vh * .2, eo(K(q, 0, 1))); FX.dot.add(o[0] + Math.cos(a) * r * 1.25, o[1] + Math.sin(a) * r * .8, .3, .07, co, .9, 1); });
+  } else if (k === 'poison') { // 色がじわじわ広がり、動きが止まる
+    const e = eo(K(q, 0, 1.5)); FX.dot.add(o[0], o[1], .28, vh * (0.4 + e * 1.7), co, .5 * e, 0);
+    dots(56, i => { const a = rnd(i) * TAU, r = e * vh * (.15 + rnd(i + 2) * .55); FX.dot.add(o[0] + Math.cos(a) * r, o[1] + Math.sin(a) * r * .75 + Math.sin(t * 1.4 + i) * .12 + q * .35, .3, .1 + rnd(i + 5) * .22, co, .5 * e, 0); });
+    post.sat = lerp(1, .45, e);
+  } else if (k === 'freeze') { // 音と動きが止まり、一気にくだける
+    const e = K(q, 0, .9); post.sat = lerp(1, .12, e); FX.dot.add(o[0], o[1], .28, vh * 1.5, '#bfe8ff', .2 * e, 0);
+    dots(46, i => { FX.dot.add((rnd(i) - .5) * vw, (rnd(i + 6) - .5) * vh, .3, .05 + rnd(i) * .08, '#dff4ff', .8 * e * (1 - K(q, 1.3, 2)), 3); });
+    if (q > 1.15) { const c = q - 1.15, ee = eo(K(c, 0, .25)); for (let i = 0; i < 11; i++) { const a = i / 11 * TAU + .2, l = vh * (.3 + rnd(i) * .55) * ee; line(o[0], o[1], o[0] + Math.cos(a) * l, o[1] + Math.sin(a) * l, .04, '#ffffff', .95 * (1 - K(c, .4, 1.1)), 1); } dots(42, i => { const d = sph(i), s = c * 6; FX.dot.add(o[0] + d[0] * s, o[1] + d[1] * s - c * c * 4, .3, .07 + rnd(i) * .1, '#bfe8ff', 1 - K(c, .3, .95), 4); }); if (c < .14) flash(1 - c / .14, '#dff4ff'); post.sat = lerp(.12, .8, K(c, 0, .8)); }
+  } else if (k === 'vanish') { // 姿が消え、別の場所から決まる
+    dots(60, i => { const a = rnd(i) * TAU, r = q * (1 + rnd(i + 2) * 3.4); FX.dot.add(o[0] + Math.cos(a) * r, o[1] + Math.sin(a) * r * .7 + q * 1.1, .3, .09 + rnd(i) * .14, co, (1 - K(q, .2, 1.5)) * .95, 1); });
+    const r = K(q, .25, 1); ringAt(.2 + eo(r) * vh * .6, .12 * (1 - r), co, (1 - r) * .85);
+  } else if (k === 'counter') { // 相手の攻撃を受け、はね返す
+    const e = eo(K(q, 0, .35)); for (let j = 0; j < 2; j++) { const P = []; for (let i = 0; i <= 26; i++) { const a = rad + Math.PI + (i / 26 - .5) * 2.1; P.push(V(o[0] + Math.cos(a) * vh * (.3 + j * .09) * e, o[1] - Math.sin(a) * vh * (.3 + j * .09) * e, .3)); } FX.rib.add(P, .08, j ? co : '#ffffff', .9 * (1 - K(q, 1, 1.9)), .9, .3, 0); }
+    if (q > .32) { const c = q - .32, l = Math.max(vw, vh), ee = eo(K(c, 0, .3)); line(o[0], o[1], o[0] + dx * l * ee, o[1] + dy * l * ee, .3, co, .5 * (1 - K(c, .7, 1.6)), .25); line(o[0], o[1], o[0] + dx * l * ee, o[1] + dy * l * ee, .08, '#ffffff', .95 * (1 - K(c, .7, 1.6)), 1); dots(30, i => { const s = c * 8 * rnd(i); FX.dot.add(o[0] + dx * s + px * (rnd(i + 2) - .5) * .7, o[1] + dy * s + py * (rnd(i + 2) - .5) * .7, .3, .07, co, 1 - K(c, .5, 1.4), 3); }); }
+  }
+}
+/* 型ごとの画面のゆれ（決まった瞬間からの秒数 q）。calm では 0 */
+const atkShake = (k, q) => calm || q < 0 ? 0 : ({ hit: .16, boom: .2, crush: .13, drop: .15, bolt: .08, counter: .1, freeze: .12, pierce: .09, beam: .06, slash: .07, lift: .05, swarm: .03, bind: .04, poison: 0, vanish: .05 }[k] || .1) * Math.exp(-q * (k === 'freeze' ? 2.2 : 5)) * (k === 'crush' || k === 'drop' ? K(q, .28, .42) : k === 'freeze' ? K(q, 1.1, 1.25) : 1);
+
+/* ---- 技 ---- -1（放つ）と -2（決まる）の絵＋型の動き。-2の1枚だけでも、-1が無ければカードの絵で放つ場面を作る。
+   どちらも無いあいだは、敵の絵3枚で代わりをする */
 function artFight() {
-  const L = CUR, A = ART[L.id], S = A.sk, B = 'bg-' + FROM, n1 = L.id + '-1', n2 = L.id + '-2', T1 = S ? 1.1 : 1.0, T2 = S ? T1 : T1 + .4, E = T2 + 2.1; hideAll(); $('cu').hidden = true; show('ga', { skip: 1 }); say('');
-  const full = (n, k, o) => { const [w, h] = view(6), r = TX[n] && TX[n].r || 1; if (w / h > r * 1.35) { spr(n, 0, 0, -.1, w / r, { bl: 5, li: .3 }); spr(n, 0, 0, 0, h * k, o); } else spr(n, 0, 0, 0, Math.max(h, w / r) * k, o); }, wh = [A.w[0], A.w[1]];
+  const L = CUR, A = A_(L), atk = A.atk, B = 'bg-' + FROM, n1 = L.id + '-1', n2 = L.id + '-2';
+  const S2 = has(n2), S1 = S2 && has(n1) && !atk.one, T1 = 1.1, T2 = S2 ? T1 : T1 + .4, E = T2 + 2.1;
+  hideAll(); $('cu').hidden = true; show('ga', { skip: 1 }); say('');
+  /* 絵を画面いっぱいに。横長の画面では、ぼかした同じ絵を敷いたうえで、当たる場所を中心に寄って大きく見せる */
+  const full = (n, k, at, o = {}) => {
+    const [w, h] = view(6), r = TX[n] && TX[n].r || 1;
+    if (w / h > r * 1.3) {
+      spr(n, 0, 0, -.15, w / r, { bl: 5, li: .42, ord: 90 });
+      const fh = Math.max(.42, r / (w / h)), cy = cl(at ? at[1] : .45, fh / 2, 1 - fh / 2), H = h * k / fh;
+      spr(n, o.x || 0, (o.y || 0) + (cy - .5) * H, 0, H, { uv: [0, cy - fh / 2, 1, cy + fh / 2], al: o.al == null ? 1 : o.al, feather: .06 });
+      return { w: H * r, h: H, cy, fh };
+    }
+    const H = Math.max(h, w / r) * k; spr(n, o.x || 0, o.y || 0, 0, H, { al: o.al == null ? 1 : o.al });
+    return { w: H * r, h: H, cy: .5, fh: 1 };
+  };
+  /* 絵の座標 at を画面の座標へ */
+  const atXY = (rect, at) => [(at[0] - .5) * rect.w, (rect.cy - at[1]) * rect.h];
+  const wh = atk.w || A.w, sn = atk.s || A.s;
   mode('fight', t => {
-    clean(); U.uT.value = t; arQ.visible = false; const cue = (n, at, f) => { if (t >= at && M.i === n) { M.i = n + 1; f(); } }, q = t - T2, sk = q >= 0 ? .16 * Math.exp(-q * 5) : 0; setCam(jig(t, sk), jig(t + 3, sk), 6, 0, 0, 0);
-    cue(0, .02, () => snd(S ? A.s[0] : 'step')); cue(1, T1, () => { if (!S) snd(A.s[0]); word(wh[0], 50, 24, 20, -8, .7); }); cue(2, T2, () => { snd(A.s[1]); snd('boom'); buzz(90); word(wh[1], 50, 18, 24, -5, 1.1); });
-    if (S) { if (t < T1) { full(n1, 1.12 - eo(K(t, 0, T1)) * .1); post.lines = .4; if (t < .1) flash(1 - t / .1); } else { full(n2, 1.04 + eo(K(q, 0, 2.1)) * .1); post.lines = .8 * (1 - K(q, 0, .7)); } }
-    else if (t < T1) { back(B, { li: 1.25 }); const [w, H] = view(6), k = sm(t / T1), h = Math.min(w * 1.45, 9) * (.72 + k * .5); spr('foe1', 0, Math.min(-.5, H / 2 - h / 2 - .1) + Math.abs(Math.sin(t * 6)) * .12, 0, h); if (t < .3) post.dark = 1 - t / .3; }
-    else if (t < T2) { const k = ei(K(t, T1, T2)); artView(L.id, lerp(.48, A.hit[0], k), lerp(.54, A.hit[1], k), lerp(.95, .36, k), { h: lerp(.85, .32, k), pn: k * .75, ro: k * -.14, gn: 1.3 }); post.lines = .5 + k * .5; post.zoom = k * .14; }
-    else { back(B, { li: 1.25, k: 1.3 }); const [w, H] = view(6), a = q > .28, h = Math.min(w * 1.4, 7.4) * (a ? 1.05 + eo(K(q, .28, 2.1)) * .25 : 1.05); spr(a ? 'foe3' : 'foe2', 0, Math.min(.1, H / 2 - h / 2 + .1), 0, h, { al: 1 - K(q, 1.2, 1.9) }); post.lines = 1 - K(q, .1, 1.1); if (q < .28) { post.manga = 1; post.inv = Math.floor(q * 14) % 2; } if (a && q < .5) flash(1 - K(q, .28, .5)); for (let i = 0; a && i < 26; i++) { const d = sph(i), e = q - .28, u = SHARD[i % 12], s = .25 + rnd(i) * .5; spr('amber3', d[0] * e * 9, d[1] * e * 8 - e * e * 2, Math.abs(d[2]) * e * 5, s, { uv: u, rz: i + e * (d[0] > 0 ? 5 : -5), ry: e * 3 + i, gr: ['#5a5a5e', '#ffffff'] }); } }
-    if (q > 0) for (const m of [0, .14]) { const r = cl((K(q, 0, .9) - m) * 1.4); if (r > 0 && r < 1) ring(0, .2, 0, .4 + eo(r) * 7, .22 * (1 - r), L.co, 1 - r, 'z', .8, .5); } if (S && q >= 0 && q < .12) flash(1 - q / .12); if (t > E - .35) post.dark = K(t, E - .35, E); if (t > E) result();
+    clean(); U.uT.value = t; arQ.visible = false;
+    const cue = (n, at, f) => { if (t >= at && M.i === n) { M.i = n + 1; f(); } }, q = t - T2, sk = atkShake(atk.k, q);
+    const liftY = atk.k === 'lift' && q > 0 && !calm ? -eo(K(q, 0, 1.6)) * .55 : 0;
+    setCam(jig(t, sk), jig(t + 3, sk) + liftY, 6, 0, liftY, 0, calm ? 0 : (atk.k === 'slash' ? .03 * Math.exp(-Math.max(q, 0) * 4) * (q > 0 ? 1 : 0) : 0));
+    cue(0, .02, () => snd(sn[0])); cue(1, T1, () => { if (!S2) snd(sn[0]); word(wh[0], 50, 24, 20, -8, .7); });
+    cue(2, T2, () => { snd(sn[1]); if (atk.k === 'boom' || atk.k === 'hit') snd('boom'); if (atk.k === 'freeze') snd('ice'); buzz(calm ? 30 : 90); word(wh[1], 50, 18, 24, -5, 1.1); });
+    if (S2 && t < T1) { // 放つ
+      if (S1) { full(n1, 1.12 - eo(K(t, 0, T1)) * .1, [.5, .45]); }
+      else { const k = ei(K(t, 0, T1)); artView(L.id, lerp(.48, A.hit[0], k), lerp(.54, A.hit[1], k), lerp(.95, .36, k), { h: lerp(.85, .32, k), pn: k * .75, ro: k * -.14, gn: 1.3 }); }
+      post.lines = calm ? .2 : .4; if (t < .1) flash(1 - t / .1);
+      if (atk.k === 'counter') { const [vw, vh] = view(6); ring(0, 0, .25, vh * .3 * eo(K(t, .3, 1)), .07, L.co, .7 * K(t, .3, .8), 'z', .9, .4); }
+      if (atk.k === 'vanish') { const e = K(t, .55, 1.05); post.sat = lerp(1, .3, e); ember(t, L.co, Math.round(30 * e)); }
+    } else if (S2) { // 決まる
+      const dropY = atk.k === 'drop' && !calm ? (1 - eo(K(q, 0, .34))) * 1.1 : 0;
+      const off = atk.k === 'slash' && q > .2 && !calm ? .16 * Math.exp(-(q - .2) * 3) : 0;
+      const al = atk.k === 'vanish' ? cl(K(q, 0, .22)) : 1;
+      const rect = full(n2, 1.04 + eo(K(q, 0, 2.1)) * (atk.k === 'poison' || atk.k === 'freeze' ? .03 : .1), atk.at, { y: dropY, x: off, al });
+      post.lines = (calm ? .4 : .8) * (1 - K(q, 0, .7)); post.lc = L.co;
+      atkFx(atk.k, q, atXY(rect, atk.at || [.5, .5]), atk.dir || 0, atk.co || L.co, t);
+      if (q >= 0 && q < .12) flash(1 - q / .12);
+    } else if (t < T1) {
+      back(B, { li: 1.25 }); const [w, H] = view(6), k = sm(t / T1), h = Math.min(w * 1.45, 9) * (.72 + k * .5); spr('foe1', 0, Math.min(-.5, H / 2 - h / 2 - .1) + Math.abs(Math.sin(t * 6)) * .12, 0, h); if (t < .3) post.dark = 1 - t / .3;
+    } else if (t < T2) {
+      const k = ei(K(t, T1, T2)); artView(L.id, lerp(.48, A.hit[0], k), lerp(.54, A.hit[1], k), lerp(.95, .36, k), { h: lerp(.85, .32, k), pn: k * .75, ro: k * -.14, gn: 1.3 }); post.lines = .5 + k * .5; post.zoom = k * .14;
+    } else {
+      back(B, { li: 1.25, k: 1.3 }); const [w, H] = view(6), a = q > .28, h = Math.min(w * 1.4, 7.4) * (a ? 1.05 + eo(K(q, .28, 2.1)) * .25 : 1.05); spr(a ? 'foe3' : 'foe2', 0, Math.min(.1, H / 2 - h / 2 + .1), 0, h, { al: 1 - K(q, 1.2, 1.9) }); post.lines = 1 - K(q, .1, 1.1); if (q < .28) { post.manga = 1; post.inv = Math.floor(q * 14) % 2; } if (a && q < .5) flash(1 - K(q, .28, .5));
+      for (let i = 0; a && i < 26; i++) { const d = sph(i), e = q - .28, u = SHARD[i % 12], s = .25 + rnd(i) * .5; spr('amber3', d[0] * e * 9, d[1] * e * 8 - e * e * 2, Math.abs(d[2]) * e * 5, s, { uv: u, rz: i + e * (d[0] > 0 ? 5 : -5), ry: e * 3 + i, gr: ['#5a5a5e', '#ffffff'] }); }
+      const [vw, vh] = view(6); atkFx(atk.k, q, [0, 0], atk.dir || 0, atk.co || L.co, t);
+    }
+    if (q > 0 && atk.k !== 'poison') for (const m of [0, .14]) { const r = cl((K(q, 0, .9) - m) * 1.4); if (r > 0 && r < 1) ring(0, .2, 0, .4 + eo(r) * 7, .22 * (1 - r), L.co, (calm ? .5 : 1) * (1 - r), 'z', .8, .5); }
+    if (t > E - .35) post.dark = K(t, E - .35, E); if (t > E) result();
   });
 }
 /* こはくの破片（amber3）の切り出し位置 */
 const SHARD = [[.414, .039, .606, .331], [.052, .04, .409, .394], [.67, .05, .943, .401], [.488, .263, .643, .437], [.237, .321, .463, .728], [.776, .351, .952, .811], [.048, .37, .218, .764], [.508, .441, .751, .7], [.311, .666, .597, .954], [.074, .707, .273, .953], [.646, .72, .739, .94], [.8, .777, .94, .947]];
 
-/* ---- カード ---- 絵 → 名前 → 手前の人間 の順に重ねる。戻り値の cut は、いちばん手前の人間だけの絵 */
-const CW = 1080, CH = 1350, NO = id => LIFE.findIndex(l => l.id === id) + 1, AFN = '"Noto Serif JP",serif', FOIL = { 3: ['#8b5a2b', '#e7b77c', '#6f421b', '#f3d2a0', '#8b5a2b'], 4: ['#7c8794', '#f4f8fc', '#77828f', '#ffffff', '#8b96a3'], 5: ['#a8740e', '#fff0a8', '#b57d10', '#fffbe0', '#a06a08'], 6: ['#ff6b9a', '#ffe26b', '#6bffc0', '#6bb8ff', '#d07bff', '#ff6b9a'] };
+/* ---- カード ---- 絵 → 名前 → 手前の人間 → わく の順に重ねる。人間の形が無い生き物は、名前を手前に出す。
+   戻り値の cut は、いちばん手前の人間だけの絵（形が無いときは null） */
+const CW = 1080, CH = 1350, NO = id => INDEX.findIndex(l => l.id === id) + 1, AFN = '"Noto Serif JP",serif', FOIL = { 3: ['#8b5a2b', '#e7b77c', '#6f421b', '#f3d2a0', '#8b5a2b'], 4: ['#7c8794', '#f4f8fc', '#77828f', '#ffffff', '#8b96a3'], 5: ['#a8740e', '#fff0a8', '#b57d10', '#fffbe0', '#a06a08'], 6: ['#ff6b9a', '#ffe26b', '#6bffc0', '#6bb8ff', '#d07bff', '#ff6b9a'] };
 async function artCard(L, ok) {
-  const A = ART[L.id], o = await artLoad(L.id); try { await Promise.race([Promise.all([document.fonts.load(`900 90px ${AFN}`, L.n + L.say + 'メタモルフォーマーズ'), document.fonts.load('900 30px "Zen Kaku Gothic New"', '力速さ守りしぶとさ★型0123456789/abcdefghijklmnopqrstuvwxyz' + L.sci + L.type)]), new Promise(f => setTimeout(f, 3000))]); } catch (e) {} if (ok && !ok()) return null;
-  const mk = () => { const c = document.createElement('canvas'); c.width = CW; c.height = CH; return c; }, c = mk(), g = c.getContext('2d'), bg = mk(), b = bg.getContext('2d'); b.filter = 'brightness(1.32) contrast(1.05)'; b.drawImage(o.i, 0, 0, CW, CH); b.filter = 'none';
-  const cut = mk(), k = cut.getContext('2d', { willReadFrequently: true }); k.imageSmoothingQuality = 'high'; k.drawImage(o.m, 0, 0, CW, CH); const im = k.getImageData(0, 0, CW, CH), d = im.data; for (let i = 0; i < d.length; i += 4) { d[i + 3] = d[i]; } k.putImageData(im, 0, 0); k.globalCompositeOperation = 'source-in'; k.drawImage(bg, 0, 0); k.globalCompositeOperation = 'source-over';
-  /* 絵。上と右下を少し沈めて、文字を立たせる */ g.drawImage(bg, 0, 0); const gr = (x, y, r, a) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(.45, `rgba(6,5,7,${a * .72})`); q.addColorStop(0, `rgba(6,5,7,${a})`); q.addColorStop(1, 'rgba(6,5,7,0)'); return q; }; g.fillStyle = gr(CW - 60, 120, 620, .8); g.fillRect(0, 0, CW, CH);
-  if (A.fr) g.drawImage(cut, 0, 0);
-  /* 名前：生き物の前、人間のうしろ */ const col = A.nm, z = Math.min(150, (A.nh || 540) / Math.max(...col.map(s => s.length))); g.textAlign = 'center'; col.forEach((s, j) => [...s].forEach((ch, i) => { const sm_ = 'ァィゥェォャュョッ'.includes(ch), x = CW - 58 - z * .5 - j * z * 1.04 + (sm_ ? z * .1 : 0), y = 62 + z * (.86 + i * .985 + j * .12) - (sm_ ? z * .1 : 0); g.font = `900 ${z}px ${AFN}`; g.lineJoin = 'round'; g.strokeStyle = '#070608'; g.lineWidth = z * .16; g.strokeText(ch, x, y); const q = g.createLinearGradient(0, y - z * .8, 0, y + z * .1); q.addColorStop(0, '#ffffff'); q.addColorStop(.55, '#ffffff'); q.addColorStop(1, '#ffd9cd'); g.fillStyle = q; g.fillText(ch, x, y); })); g.textAlign = 'left';
-  if (!A.fr) g.drawImage(cut, 0, 0);
-  /* 下：決め台詞と力 */ g.save(); g.translate(CW - 240, CH - 90); g.scale(1, .62); g.fillStyle = gr(0, 0, 520, .97); g.fillRect(-CW, -CH, CW * 2, CH * 2); g.restore(); const q0 = g.createLinearGradient(0, CH - 190, 0, CH); q0.addColorStop(0, 'rgba(6,5,7,0)'); q0.addColorStop(1, 'rgba(6,5,7,.9)'); g.fillStyle = q0; g.fillRect(0, CH - 190, CW, 190);
-  const R = CW - 58, T = (s, x, y, f, col, al = 'left', st = 0) => { g.textAlign = al; g.font = f; if (st) { g.lineJoin = 'round'; g.strokeStyle = '#070608'; g.lineWidth = st; g.strokeText(s, x, y); } g.fillStyle = col; g.fillText(s, x, y); const w = g.measureText(s).width; g.textAlign = 'left'; return w; }, Fz = n => `900 ${n}px "Zen Kaku Gothic New",sans-serif`; const Y = 1150; A.q.forEach((s, i) => T(s, R + (/[。、]$/.test(s) ? 34 : 0), Y + (i + 2 - A.q.length) * 92, `900 82px ${AFN}`, '#fff', 'right', 16));
-  const go_ = g.createLinearGradient(R - 330, 0, R, 0); go_.addColorStop(0, '#c8922a'); go_.addColorStop(.5, '#fff3c4'); go_.addColorStop(1, '#d9a334'); T('★'.repeat(L.star), R, Y - 98 + (2 - A.q.length) * 92, Fz(46), go_, 'right', 10);
-  const N_ = ['力', '速さ', '守り', 'しぶとさ'], bw = 104; N_.forEach((s, i) => { const x = R - (4 - i) * (bw + 18) + 18, y = Y + 136; T(s, x, y, Fz(21), '#e9e4dc', 'left', 6); for (let j = 0; j < 5; j++) { g.fillStyle = j < L.st[i] ? L.co : 'rgba(255,255,255,.2)'; g.beginPath(); const u = x + j * 21; g.moveTo(u + 5, y + 10); g.lineTo(u + 19, y + 10); g.lineTo(u + 14, y + 24); g.lineTo(u, y + 24); g.fill(); } });
-  /* わく：細い箔 */ const fo = g.createLinearGradient(0, 0, CW, CH), F = FOIL[L.star]; for (let i = 0; i < 13; i++) fo.addColorStop(i / 12, F[i % (F.length - (L.star === 6 ? 0 : 1))]); g.fillStyle = '#070608'; g.fillRect(0, CH - 42, CW, 42); T('メタモルフォーマーズ', 34, CH - 15, `900 25px ${AFN}`, '#fff'); T(`${NO(L.id)}/${ALL}　${L.type}型`, CW / 2 + 10, CH - 15, Fz(21), L.co, 'center'); T('red-freegames.github.io/metamorphormers', CW - 34, CH - 15, Fz(19), '#cfc8bd', 'right'); g.lineWidth = 12; g.strokeStyle = fo; g.strokeRect(6, 6, CW - 12, CH - 12); g.lineWidth = 2; g.strokeStyle = 'rgba(0,0,0,.65)'; g.strokeRect(13, 13, CW - 26, CH - 26); c.cut = A.fr ? null : cut; return c;
+  L = FULL[L.id] || L; const A = A_(L), o = await artLoad(L.id);
+  const frame = await imgLoad('frame' + L.star).catch(() => null);
+  try { await Promise.race([Promise.all([document.fonts.load(`900 90px ${AFN}`, L.n + L.say + 'メタモルフォーマーズ'), document.fonts.load('900 30px "Zen Kaku Gothic New"', '力速さ守りしぶとさ★型0123456789/abcdefghijklmnopqrstuvwxyz' + L.sci + L.type)]), new Promise(f => setTimeout(f, 3000))]); } catch (e) {}
+  if (ok && !ok()) return null;
+  const mk = () => { const c = document.createElement('canvas'); c.width = CW; c.height = CH; return c; }, c = mk(), g = c.getContext('2d'), bg = mk(), b = bg.getContext('2d');
+  b.filter = 'brightness(1.32) contrast(1.05)'; b.drawImage(o.i, 0, 0, CW, CH); b.filter = 'none';
+  let cut = null;
+  if (o.m) { cut = mk(); const k = cut.getContext('2d', { willReadFrequently: true }); k.imageSmoothingQuality = 'high'; k.drawImage(o.m, 0, 0, CW, CH); const im = k.getImageData(0, 0, CW, CH), d = im.data; for (let i = 0; i < d.length; i += 4) d[i + 3] = d[i]; k.putImageData(im, 0, 0); k.globalCompositeOperation = 'source-in'; k.drawImage(bg, 0, 0); k.globalCompositeOperation = 'source-over'; }
+  const front = A.fr || !cut; // 名前を手前に出すか
+  /* 絵。上と右下を少し沈めて、文字を立たせる */ g.drawImage(bg, 0, 0);
+  const gr = (x, y, r, a) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(.45, `rgba(6,5,7,${a * .72})`); q.addColorStop(0, `rgba(6,5,7,${a})`); q.addColorStop(1, 'rgba(6,5,7,0)'); return q; };
+  g.fillStyle = gr(CW - 130, 170, 640, .82); g.fillRect(0, 0, CW, CH);
+  if (front && cut) g.drawImage(cut, 0, 0);
+  /* 名前：わくの角の飾りにかからないよう、内側へ寄せる */
+  const col = A.nm, z = Math.min(142, (A.nh || 520) / Math.max(...col.map(s => s.length)));
+  g.textAlign = 'center';
+  col.forEach((s, j) => [...s].forEach((ch, i) => { const sm_ = 'ァィゥェォャュョッ'.includes(ch), x = CW - 118 - z * .5 - j * z * 1.04 + (sm_ ? z * .1 : 0), y = 176 + z * (.86 + i * .985 + j * .12) - (sm_ ? z * .1 : 0); g.font = `900 ${z}px ${AFN}`; g.lineJoin = 'round'; g.strokeStyle = '#070608'; g.lineWidth = z * .16; g.strokeText(ch, x, y); const q = g.createLinearGradient(0, y - z * .8, 0, y + z * .1); q.addColorStop(0, '#ffffff'); q.addColorStop(.55, '#ffffff'); q.addColorStop(1, '#ffd9cd'); g.fillStyle = q; g.fillText(ch, x, y); }));
+  g.textAlign = 'left';
+  if (!front && cut) g.drawImage(cut, 0, 0);
+  /* 下：決め台詞と力（わくの内側） */
+  g.save(); g.translate(CW - 300, CH - 150); g.scale(1, .62); g.fillStyle = gr(0, 0, 540, .97); g.fillRect(-CW, -CH, CW * 2, CH * 2); g.restore();
+  const q0 = g.createLinearGradient(0, CH - 260, 0, CH); q0.addColorStop(0, 'rgba(6,5,7,0)'); q0.addColorStop(1, 'rgba(6,5,7,.92)'); g.fillStyle = q0; g.fillRect(0, CH - 260, CW, 260);
+  const R = CW - 118, T = (s, x, y, f, colr, al = 'left', st = 0) => { g.textAlign = al; g.font = f; if (st) { g.lineJoin = 'round'; g.strokeStyle = '#070608'; g.lineWidth = st; g.strokeText(s, x, y); } g.fillStyle = colr; g.fillText(s, x, y); const w = g.measureText(s).width; g.textAlign = 'left'; return w; }, Fz = n => `900 ${n}px "Zen Kaku Gothic New",sans-serif`;
+  const Y = 1046; A.q.forEach((s, i) => T(s, R + (/[。、]$/.test(s) ? 34 : 0), Y + (i + 2 - A.q.length) * 92, `900 82px ${AFN}`, '#fff', 'right', 16));
+  const go_ = g.createLinearGradient(R - 330, 0, R, 0); go_.addColorStop(0, '#c8922a'); go_.addColorStop(.5, '#fff3c4'); go_.addColorStop(1, '#d9a334');
+  T('★'.repeat(L.star), R, Y - 98 + (2 - A.q.length) * 92, Fz(46), go_, 'right', 10);
+  const N_ = ['力', '速さ', '守り', 'しぶとさ'], bw = 104;
+  N_.forEach((s, i) => { const x = R - (4 - i) * (bw + 18) + 18, y = Y + 136; T(s, x, y, Fz(21), '#e9e4dc', 'left', 6); for (let j = 0; j < 5; j++) { g.fillStyle = j < L.st[i] ? L.co : 'rgba(255,255,255,.2)'; g.beginPath(); const u = x + j * 21; g.moveTo(u + 5, y + 10); g.lineTo(u + 19, y + 10); g.lineTo(u + 14, y + 24); g.lineTo(u, y + 24); g.fill(); } });
+  /* 下の帯と、わく（いちばん上） */
+  g.fillStyle = 'rgba(7,6,8,.88)'; g.fillRect(96, CH - 104, CW - 192, 46);
+  T('メタモルフォーマーズ', 112, CH - 72, `900 23px ${AFN}`, '#fff');
+  T(`${NO(L.id)}/${INDEX.length}　${L.type}型`, CW / 2 - 30, CH - 72, Fz(20), L.co, 'center');
+  T('red-freegames.github.io/metamorphormers', CW - 112, CH - 72, Fz(16), '#cfc8bd', 'right');
+  if (frame) g.drawImage(frame, 0, 0, CW, CH);
+  else { const fo = g.createLinearGradient(0, 0, CW, CH), F = FOIL[L.star]; for (let i = 0; i < 13; i++) fo.addColorStop(i / 12, F[i % (F.length - (L.star === 6 ? 0 : 1))]); g.lineWidth = 12; g.strokeStyle = fo; g.strokeRect(6, 6, CW - 12, CH - 12); }
+  c.cut = front ? null : cut; return c;
 }
