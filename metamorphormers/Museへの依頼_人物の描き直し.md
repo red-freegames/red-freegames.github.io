@@ -19,12 +19,13 @@
 | 結果のカード・シェア画像 | カードの絵に、名前と台詞を重ねる |
 
 ## 1.5 最初の26種を見て（2027-01-01）★続きを作る前に読む
-変身の強さ、手の形、若い顔は、とても良くなりました。**23種はゲームに入れました。** 続きは次の4つを守ってください。
+変身の強さ、手の形、若い顔は、とても良くなりました。**23種はゲームに入れました。** 続きは次の5つを守ってください。
 
 1. **前に作った絵をなぞって使い回さない。** アジアゾウはアフリカゾウと、オオヤマネコはチーターと、ポーズも背景の生き物もほぼ同じでした。人物・ポーズ・カメラ・うしろの生き物を、1種ずつゼロから描く。
 2. **裸に見せない。** 皮膚に毛やうろこの模様をつけただけだと、裸の人に見えます。**胸・腰・お尻は、長い毛の束、重なった厚いうろこや甲殻、ひれ、羽、葉のかたまりで、体の線が見えないようにおおう。** お尻の割れ目、胸の先、体にぴったりした胸の形は描かない。服は着せない。ねらいは「色っぽい」ではなく「強くてこわい」。家族で見られる絵にする。
 3. **顔は左から中央へ。** カードの右上には名前が縦に大きく入ります。顔が右から4割の中にあると、字に隠れます。**両目は、左から15〜60%、上から18〜48%の中**に置く。構図4（振り向き）は、左へ振り向かせる。
 4. **うしろの生き物を、はっきり見えるように。** 暗い背景に沈ませず、カードの3分の1以上の大きさで、ふちを光らせる。
+5. **うしろの生き物の顔も、わくと名前にかからない所へ。** 生き物の目・口・角の先は、左から12〜60%、上から8〜40%の中に置く（外側の約10%はわくの飾り、右の約35%は縦書きの名前が重なる）。体や尾は、はみ出してよい。
 
 **もう一度描いてほしいもの（それぞれカードと技の2枚）**
 | id | 直すところ |
@@ -144,7 +145,7 @@
 Vertical 4:5 trading card illustration. Japanese seinen manga style, extremely detailed ink linework, dramatic cross-hatching, heavy black shadows, strong rim light, high contrast. Mostly black, white and dark grey ink; color only for the accent colors and glowing effects. Use the attached image only for the art style, not for the pose, face or composition.
 
 BEHIND: a gigantic [creature, 3 correct features], in the [position].
-IN FRONT: [man in his 20s / battle-hardened man around 40 / woman in her 20s], [build, hair, expression]. A true human-animal metamorphosis, not a person in a costume: [head], [skin], [arms and hands], [legs and feet], [back and tail] have physically changed into those of a [creature], growing directly out of the body with a visible transition from human skin. Human face kept, glowing [color] eyes, both clearly visible. No clothes, no jacket, no metal armor; chest, hips and buttocks hidden under thick layered masses of [long fur / overlapping plates / fins / leaves] so the body never looks nude; powerful and fearsome, not sexy, family friendly. Face in the left or center, eyes within 15-60% from the left and 18-48% from the top. New pose and new creature drawing for this card, do not reuse or trace any earlier picture.
+IN FRONT: [man in his 20s / battle-hardened man around 40 / woman in her 20s], [build, hair, expression]. A true human-animal metamorphosis, not a person in a costume: [head], [skin], [arms and hands], [legs and feet], [back and tail] have physically changed into those of a [creature], growing directly out of the body with a visible transition from human skin. Human face kept, glowing [color] eyes, both clearly visible. No clothes, no jacket, no metal armor; chest, hips and buttocks hidden under thick layered masses of [long fur / overlapping plates / fins / leaves] so the body never looks nude; powerful and fearsome, not sexy, family friendly. Face in the left or center, eyes within 15-60% from the left and 18-48% from the top. The creature's face (eyes, mouth, horns) also stays within 12-60% from the left and 8-40% from the top, away from the outer 10% border and the right 35%. New pose and new creature drawing for this card, do not reuse or trace any earlier picture.
 ANATOMY: two arms, two legs, five fingers on each hand, every joint traceable, correct left and right hands, torso and hips facing the same way. [One single tail growing from the base of the spine.]
 POSE: [composition 1-5, in detail].
 The upper right and the lower right fade naturally into darkness, no black boxes. Accent colors: [colors].
@@ -179,6 +180,7 @@ Accent colors: [colors]. One single picture. No text, no sound-effect letters, n
 - [ ] 尾は1本で、腰のうしろから出ている。増やした脚や翼の数と根もと
 - [ ] 若い男・経験豊富な中年の男・若い女のどれか。老けた女性や老人、子どもに見えない
 - [ ] 両目がはっきり見え、左から15〜60%の中にある
+- [ ] 生き物の顔が、外側10%と右35%にかかっていない
 - [ ] 裸に見えない。お尻や胸の形がそのまま出ていない
 - [ ] 前に作った絵と、ポーズも背景の生き物もちがう
 - [ ] ほかの種と、顔や髪型がかぶっていない
