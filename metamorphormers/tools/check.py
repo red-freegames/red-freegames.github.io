@@ -33,6 +33,10 @@ def load_js_objects(path, pattern):
 
 def main():
     strict = "--strict" in sys.argv
+    import ver
+    a, b, _ = ver.want()
+    if a != b:
+        err.append("index.html: プログラムの番号が古い（python3 tools/ver.py を動かす）")
     life = open(os.path.join(ROOT, "life.js"), encoding="utf-8").read()
     regs = re.findall(r"\{ id: '(\w+)', n:", life.split("const ATT")[0])
     atts = re.findall(r"\{ id: '(\w+)', n:", life.split("const ATT")[1])
