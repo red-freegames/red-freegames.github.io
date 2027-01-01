@@ -8,8 +8,8 @@ const A_ = L => ({ eye: [[.46, .33], [.55, .33]], glow: L.co, hit: [.5, .6], nm:
 const ARI = {}, blankTex = () => { const c = document.createElement('canvas'); c.width = c.height = 4; const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = 1002; return t; };
 const artLoad = id => ARI[id] || (ARI[id] = new Promise((f, ng) => {
   const o = { m: null }; const img = src => new Promise((ok, bad) => { const m = new Image(); m.onload = () => ok(m); m.onerror = bad; m.src = src; });
-  img(`art/${id}.webp`).then(async i => {
-    o.i = i; o.m = await img(`art/${id}-m.webp`).catch(() => null);
+  img(`art/${baseId(id)}.webp`).then(async i => {
+    o.i = id === baseId(id) ? i : recolor(i, id); o.m = await img(`art/${baseId(id)}-m.webp`).catch(() => null);
     for (const q of 'im') { o[q + 't'] = o[q] ? new THREE.CanvasTexture(o[q]) : blankTex(); o[q + 't'].wrapS = o[q + 't'].wrapT = 1002; o[q + 't'].minFilter = 1008; o[q + 't'].anisotropy = 4; }
     ARI[id].ok = o;
     const L = Object.keys(ARI).filter(k => ARI[k].ok && k !== id && ARI[k].ok.it !== ARM_.uniforms.t.value);
@@ -191,7 +191,7 @@ const CW = 1080, CH = 1350, NO = id => INDEX.findIndex(l => l.id === id) + 1, AF
 async function artCard(L, ok) {
   L = FULL[L.id] || L; const A = A_(L), o = await artLoad(L.id);
   const frame = L.star > 2 ? await imgLoad('frame' + L.star).catch(() => null) : null; // 星2は絵のわくを使わず、下の細い二重線だけ
-  try { await Promise.race([Promise.all([document.fonts.load(`900 90px ${AFN}`, L.n + L.say + 'メタモルフォーマーズ'), document.fonts.load('900 30px "Zen Kaku Gothic New"', '力速さ守りしぶとさ★型0123456789/abcdefghijklmnopqrstuvwxyz' + L.sci + L.type)]), new Promise(f => setTimeout(f, 3000))]); } catch (e) {}
+  try { await Promise.race([Promise.all([document.fonts.load(`900 90px ${AFN}`, L.n + L.say + 'メタモルフォーマーズ'), document.fonts.load('900 30px "Zen Kaku Gothic New"', '力速さ守りしぶとさ色違い★型0123456789/abcdefghijklmnopqrstuvwxyz' + L.sci + L.type)]), new Promise(f => setTimeout(f, 3000))]); } catch (e) {}
   if (ok && !ok()) return null;
   const mk = () => { const c = document.createElement('canvas'); c.width = CW; c.height = CH; return c; }, c = mk(), g = c.getContext('2d'), bg = mk(), b = bg.getContext('2d');
   b.filter = 'brightness(1.32) contrast(1.05)'; b.drawImage(o.i, 0, 0, CW, CH); b.filter = 'none';
@@ -233,13 +233,14 @@ async function artCard(L, ok) {
   const sy = Y - 98 + (2 - A.q.length) * 92;
   if (SR) { g.save(); g.shadowColor = 'rgba(255,200,90,.95)'; g.shadowBlur = 26; T('★★★★★★', R, sy, Fz(56), RB(R - 340, 0, R, 0), 'right', 10); g.restore(); const sh = g.createLinearGradient(0, sy - 48, 0, sy + 4); sh.addColorStop(0, 'rgba(255,255,255,.95)'); sh.addColorStop(.5, 'rgba(255,255,255,.35)'); sh.addColorStop(.52, 'rgba(255,255,255,0)'); T('★★★★★★', R, sy, Fz(56), sh, 'right'); }
   else T('★'.repeat(L.star), R, sy, Fz(46), go_, 'right', 10);
+  if (L.alt) { const w = 176, h = 56, x = R - w, y = sy - (SR ? 124 : 114); g.fillStyle = 'rgba(8,7,10,.9)'; g.fillRect(x, y, w, h); g.strokeStyle = RB(x, y, x + w, y + h); g.lineWidth = 4; g.strokeRect(x, y, w, h); T('色違い', x + w / 2 , y + 41, Fz(36), RB(x, 0, x + w, 0), 'center'); }
   /* 下の番号と目盛り：暗い色の種でも読めるよう、明るさを足す */
   const LC = (() => { let v = [1, 3, 5].map(i => parseInt(L.co.slice(i, i + 2), 16)); const y = v[0] * .3 + v[1] * .59 + v[2] * .11; if (y < 120) { const m = Math.max(...v, 1); v = v.map(x => x * 225 / m); const y2 = v[0] * .3 + v[1] * .59 + v[2] * .11, k = Math.max(0, (130 - y2) / (255 - y2)); v = v.map(x => x + (255 - x) * k); } return `rgb(${v.map(Math.round)})`; })();
   const N_ = ['力', '速さ', '守り', 'しぶとさ'], bw = 104;
   N_.forEach((s, i) => { const x = R - (4 - i) * (bw + 18) + (L.star > 4 ? -62 : L.star > 3 ? -22 : 18), y = Y + 136; T(s, x, y, Fz(21), '#e9e4dc', 'left', 6); for (let j = 0; j < 5; j++) { g.fillStyle = j < L.st[i] ? LC : 'rgba(255,255,255,.2)'; g.beginPath(); const u = x + j * 21; g.moveTo(u + 5, y + 10); g.lineTo(u + 19, y + 10); g.lineTo(u + 14, y + 24); g.lineTo(u, y + 24); g.fill(); } });
   /* いちばん下：題名・番号・URL。わくの角の飾りが無い、まん中に置く */
   T('メタモルフォーマーズ', CW / 2 - 16, CH - 106, `900 23px ${AFN}`, '#fff', 'right', 7);
-  T(`${NO(L.id)}/${INDEX.length}　${ATN[BY[L.id].at]}`, CW / 2 + 16, CH - 106, Fz(20), LC, 'left', 7);
+  T(`${NO(baseId(L.id))}/${INDEX.length}　${ATN[BY[L.id].at]}`, CW / 2 + 16, CH - 106, Fz(20), LC, 'left', 7);
   T('red-freegames.github.io/metamorphormers', CW / 2, CH - 78, Fz(16), '#cfc8bd', 'center', 6);
   if (SR) { /* わくの宝石のきらめき */
     g.save(); g.globalCompositeOperation = 'lighter';

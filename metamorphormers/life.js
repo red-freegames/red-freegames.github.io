@@ -347,12 +347,37 @@ const INDEX = [
   {"id":"medamagumo","reg":"au","star":3,"at":"arm","n":"メダマグモ","co":"#4ac0c8","cr":[0,0,0.6,0.45]}
 ];
 const BY = Object.fromEntries(INDEX.map(l => [l.id, l]));
+/* 色違い：id のうしろに @ をつけた別の種としてあつかう（bee@）。絵は元の絵を読んだあとで塗りかえるので、ファイルは増えない。
+   h=色のこい部分の色あい、h2=それ以外の色あい。黄緑になるものは、金か青緑へ寄せる */
+const baseId = id => id.replace('@', '');
+const hsl2 = (h, s, l) => '#' + [0, 8, 4].map(n => { const k = (n + h * 12) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }).join('');
+const altHue = co => { const [r, g, b] = [1, 3, 5].map(i => parseInt(co.slice(i, i + 2), 16) / 255), m = Math.max(r, g, b), d = m - Math.min(r, g, b); let h = d ? (m === r ? (g - b) / d : m === g ? 2 + (b - r) / d : 4 + (r - g) / d) / 6 : 0; const fix = h => { h = (h + 2) % 1; return h > .14 && h < .3 ? .115 : h >= .3 && h < .46 ? .48 : h; }; h = (h + .5) % 1; return [fix(h), fix(h + .12)]; };
+for (const l of INDEX) { const [h, h2] = altHue(l.co); BY[l.id + '@'] = { ...l, id: l.id + '@', alt: 1, h, h2, co: hsl2(h, .8, .58) }; }
+/* 絵を、色違いの色に塗りかえる */
+function recolor(m, id) {
+  const B = BY[id], c = document.createElement('canvas'); c.width = m.naturalWidth; c.height = m.naturalHeight; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(m, 0, 0);
+  const im = g.getImageData(0, 0, c.width, c.height), d = im.data, lut = (h, s) => { const q = hsl2(h, s, .5), C = [1, 3, 5].map(i => parseInt(q.slice(i, i + 2), 16) * .95), o = new Float32Array(768); for (let y = 0; y < 256; y++) for (let j = 0; j < 3; j++) { const t = y / 255; o[y * 3 + j] = t < .42 ? C[j] * t / .42 : C[j] + (255 - C[j]) * (t - .42) / .58; } return o; }, V = lut(B.h, .85), N = lut(B.h2, .3);
+  for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const r = d[i], e = d[i + 1], b = d[i + 2], y = (r * 77 + e * 150 + b * 29 >> 8) * 3, x = Math.max(r, e, b); let k = ((x - Math.min(r, e, b)) / (x + 20) - .18) * 2.5; k = k < 0 ? 0 : k > 1 ? 1 : k; d[i] = N[y] + (V[y] - N[y]) * k; d[i + 1] = N[y + 1] + (V[y + 1] - N[y + 1]) * k; d[i + 2] = N[y + 2] + (V[y + 2] - N[y + 2]) * k; }
+  g.putImageData(im, 0, 0); return c;
+}
+/* 称号。half=半分、all=全部。条件の数は INDEX から数えるので、種を足しても直さなくてよい */
+const TTL = (() => {
+  const A = [], put = (g, id, P, name, [a, b]) => { const h = Math.ceil(P.length / 2); A.push({ id: id + '1', g, P, need: h, n: a, c: `${name}を${h}種` }, { id: id + '2', g, P, need: P.length, n: b, c: `${name}を全${P.length}種`, gold: 1 }); };
+  const N = { bug: ['虫使い', '昆虫の王'], arm: ['鎧をまとう者', '甲殻の覇者'], mol: ['深みをのぞく者', '深淵の主'], fish: ['波を切る者', '大海の支配者'], beast: ['獣使い', '百獣の長'], bird: ['風に乗る者', '大空の王者'], rep: ['鱗をもつ者', '冷血の帝王'], pla: ['根を張る者', '森羅の守り手'], etc: ['変わり者', '常識の外の住人'],
+    jp: ['山の案内人', '島国の守り神'], am: ['密林の探検家', '密林の王'], af: ['砂漠の旅人', '灼熱の王'], se: ['サンゴの潜り手', '楽園の海の主'], ds: ['深海の潜水士', '暗闇の帝王'], po: ['極地の探検家', '氷雪の覇者'], au: ['荒野の旅人', '赤い大地の主'], sa: ['熱帯の案内人', '熱帯の覇者'], no: ['北の森の住人', '北の森の主'], ci: ['路地の住人', '街の黒幕'] };
+  for (const [n, k, t] of [[50, '駆け出しの収集家'], [150, '名うての収集家'], [INDEX.length, '人間をやめた者']].map(([n, t]) => [n, n === INDEX.length, t])) A.push({ id: 'n' + (k ? 'all' : n), g: '特別', P: INDEX, need: n, n: t, c: `図鑑を${k ? '全' : ''}${n}種`, gold: k });
+  put('特別', 's6', INDEX.filter(l => l.star === 6), 'スーパーレア', ['虹をつかむ者', '伝説の収集家']);
+  const X = INDEX.map(l => BY[l.id + '@']); A.push({ id: 'x1', g: '特別', P: X, need: 1, n: '幸運の持ち主', c: '色違いを1種' }, { id: 'x10', g: '特別', P: X, need: 10, n: '七色の収集家', c: '色違いを10種', gold: 1 });
+  for (const a of ATT) put('属性', 'a-' + a.id, INDEX.filter(l => l.at === a.id), a.n, N[a.id]);
+  for (const r of REG) put('地域', 'r-' + r.id, INDEX.filter(l => l.reg === r.id), r.n + 'の生き物', N[r.id]);
+  return A;
+})();
 /* くわしい設定（能力・台詞・目・攻撃など）。data-*.js が LIFE_DATA[番号] に入れる */
 const LIFE_DATA = {}, FULL = {}, CHUNK = {};
-const chunkOf = id => Math.floor(INDEX.findIndex(l => l.id === id) / 100) + 1;
+const chunkOf = id => Math.floor(INDEX.findIndex(l => l.id === baseId(id)) / 100) + 1;
 function loadLife(id) {
   if (FULL[id]) return Promise.resolve(FULL[id]);
   const c = chunkOf(id);
-  if (!CHUNK[c]) CHUNK[c] = new Promise((f, ng) => { const s = document.createElement('script'); s.src = 'data-' + String(c).padStart(3, '0') + '.js'; s.onload = () => { for (const r of LIFE_DATA[c] || []) FULL[r.id] = { ...BY[r.id], ...r }; f(); }; s.onerror = () => { delete CHUNK[c]; ng(Error('生き物のデータを読みこめません')); }; document.head.append(s); });
+  if (!CHUNK[c]) CHUNK[c] = new Promise((f, ng) => { const s = document.createElement('script'); s.src = 'data-' + String(c).padStart(3, '0') + '.js'; s.onload = () => { for (const r of LIFE_DATA[c] || []) { FULL[r.id] = { ...BY[r.id], ...r }; const x = BY[r.id + '@']; FULL[x.id] = { ...FULL[r.id], ...x, glow: x.co, atk: { ...r.atk, co: x.co } }; } f(); }; s.onerror = () => { delete CHUNK[c]; ng(Error('生き物のデータを読みこめません')); }; document.head.append(s); });
   return CHUNK[c].then(() => FULL[id]);
 }

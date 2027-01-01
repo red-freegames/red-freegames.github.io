@@ -31,7 +31,7 @@ const bolt = (a, b, w, col, seed, jag = .5, al = 1, n = 11) => { const P = []; f
 const sph = i => { const y = 1 - 2 * ((i + .5) * .754878 % 1), a = (i * .56984 % 1) * TAU, r = Math.sqrt(1 - y * y); return [Math.cos(a) * r, y, Math.sin(a) * r]; };
 
 /* ---- 絵 ---- 切り抜いた絵や背景を、3D空間に板で置く。毎コマ、奥から順に spr() で置きなおす */
-const TX = {}, texLoad = n => TX[n] && TX[n].p ? (TX[n].u = performance.now(), TX[n].p) : (TX[n] = { u: performance.now() }, TX[n].p = new Promise((f, ng) => { const m = new Image(); m.onload = () => { const t = new THREE.CanvasTexture(m); t.premultiplyAlpha = true; t.minFilter = 1008; t.anisotropy = 4; TX[n].t = t; TX[n].r = m.naturalWidth / m.naturalHeight; f(n); }; m.onerror = () => { delete TX[n]; ng(Error('絵を読みこめません')); }; m.src = `art/${n}.webp`; })), has = n => !!(TX[n] && TX[n].t);
+const TX = {}, texLoad = n => TX[n] && TX[n].p ? (TX[n].u = performance.now(), TX[n].p) : (TX[n] = { u: performance.now() }, TX[n].p = new Promise((f, ng) => { const m = new Image(); m.onload = () => { const t = new THREE.CanvasTexture(n.includes('@') ? recolor(m, n.slice(0, n.indexOf('@') + 1)) : m); t.premultiplyAlpha = true; t.minFilter = 1008; t.anisotropy = 4; TX[n].t = t; TX[n].r = m.naturalWidth / m.naturalHeight; f(n); }; m.onerror = () => { delete TX[n]; ng(Error('絵を読みこめません')); }; m.src = `art/${n.replace('@', '')}.webp`; })), has = n => !!(TX[n] && TX[n].t);
 /* 続けて遊んでもメモリがふえないよう、しばらく使っていない絵を手放す（また要るときは読み直す） */
 const TXK = /^(title|amber[123]$|foe)/, texTrim = (keep = 12) => { const L = Object.keys(TX).filter(n => TX[n].t && !TXK.test(n)).sort((a, b) => TX[b].u - TX[a].u); for (const n of L.slice(keep)) { TX[n].t.dispose(); delete TX[n]; creDrop(n); } };
 const QG = new THREE.PlaneGeometry(1, 1), SPR = []; let sn = 0;
