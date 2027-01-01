@@ -357,7 +357,24 @@ const INDEX = [
   {"id":"maimai","reg":"jp","star":4,"at":"bug","n":"マイマイカブリ","co":"#3ae0e0","cr":[0,0,0.6,0.35]},
   {"id":"kera","reg":"jp","star":4,"at":"bug","n":"ケラ","co":"#d8a84a","cr":[0,0,0.6,0.35]},
   {"id":"nagenawa","reg":"au","star":4,"at":"arm","n":"ナゲナワグモ","co":"#ff8ac8","cr":[0,0,0.6,0.35]},
-  {"id":"cholla","reg":"au","star":4,"at":"pla","n":"ジャンピングチョーヤ","co":"#a8e83a","cr":[0,0,0.6,0.35]}
+  {"id":"cholla","reg":"au","star":4,"at":"pla","n":"ジャンピングチョーヤ","co":"#a8e83a","cr":[0,0,0.6,0.35]},
+  {"id":"gengorou","reg":"jp","star":4,"at":"bug","n":"ゲンゴロウ","co":"#d8e83a","cr":[0,0,0.6,0.35]},
+  {"id":"nutaunagi","reg":"ds","star":4,"at":"fish","n":"ヌタウナギ","co":"#b8d8e8","cr":[0,0,0.6,0.35]},
+  {"id":"aritake","reg":"sa","star":5,"at":"etc","n":"タイワンアリタケ","co":"#e8f0d8","cr":[0,0,0.6,0.35]},
+  {"id":"geji","reg":"ci","star":4,"at":"arm","n":"ゲジ","co":"#c8a83a","cr":[0,0,0.6,0.35]},
+  {"id":"garagara","reg":"no","star":5,"at":"rep","n":"ニシダイヤガラガラヘビ","co":"#e8a83a","cr":[0,0,0.6,0.35]},
+  {"id":"tsumugi","reg":"sa","star":4,"at":"bug","n":"ツムギアリ","co":"#f0a83a","cr":[0,0,0.6,0.35]},
+  {"id":"makkou","reg":"ds","star":5,"at":"fish","n":"マッコウクジラ","co":"#7ab8e8","cr":[0,0,0.6,0.35]},
+  {"id":"kagimushi","reg":"au","star":3,"at":"arm","n":"カギムシ","co":"#8ab8d8","cr":[0,0,0.6,0.35]},
+  {"id":"kabutogani","reg":"jp","star":5,"at":"arm","n":"カブトガニ","co":"#5ac8e8","cr":[0,0,0.6,0.35]},
+  {"id":"torakami","reg":"jp","star":3,"at":"bug","n":"ムネマダラトラカミキリ","co":"#e8d83a","cr":[0,0,0.6,0.35]},
+  {"id":"mouko","reg":"no","star":3,"at":"beast","n":"モウコノウマ","co":"#e8c87a","cr":[0,0,0.6,0.35]},
+  {"id":"amenbo","reg":"jp","star":3,"at":"bug","n":"アメンボ","co":"#7ad8e8","cr":[0,0,0.6,0.35]},
+  {"id":"sashigame","reg":"ci","star":4,"at":"bug","n":"ヨコヅナサシガメ","co":"#e83a3a","cr":[0,0,0.6,0.35]},
+  {"id":"mimicocto","reg":"se","star":4,"at":"mol","n":"ミミックオクトパス","co":"#e8b87a","cr":[0,0,0.6,0.35]},
+  {"id":"samuraiari","reg":"jp","star":5,"at":"bug","n":"サムライアリ","co":"#d8c83a","cr":[0,0,0.6,0.35]},
+  {"id":"kamadouma","reg":"jp","star":3,"at":"bug","n":"マダラカマドウマ","co":"#c8b87a","cr":[0,0,0.6,0.35]},
+  {"id":"terciopelo","reg":"am","star":4,"at":"rep","n":"テルシオペロ","co":"#e8a83a","cr":[0,0,0.6,0.35]}
 ];
 const BY = Object.fromEntries(INDEX.map(l => [l.id, l]));
 /* 色違い：id のうしろに @ をつけた別の種としてあつかう（bee@）。絵は元の絵を読んだあとで塗りかえるので、ファイルは増えない。
