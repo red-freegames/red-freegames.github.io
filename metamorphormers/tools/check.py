@@ -34,7 +34,8 @@ def load_js_objects(path, pattern):
 def main():
     strict = "--strict" in sys.argv
     life = open(os.path.join(ROOT, "life.js"), encoding="utf-8").read()
-    regs = re.findall(r"\{ id: '(\w+)', n:", life)
+    regs = re.findall(r"\{ id: '(\w+)', n:", life.split("const ATT")[0])
+    atts = re.findall(r"\{ id: '(\w+)', n:", life.split("const ATT")[1])
     index = load_js_objects(os.path.join(ROOT, "life.js"), r'\{"id":.*?\}(?=,|\n\])')
     data = {}
     for f in sorted(glob.glob(os.path.join(ROOT, "data-*.js"))):
@@ -46,6 +47,8 @@ def main():
     if len(ids) != len(set(ids)):
         err.append("life.js: idが重複している")
     for l in index:
+        if l.get("at") not in atts:
+            err.append(f"{l['id']}: 属性 {l.get('at')} が ATT に無い")
         if l["reg"] not in regs and l["reg"] != "*":
             err.append(f"{l['id']}: 地域 {l['reg']} が REG に無い")
         if l["star"] not in (2, 3, 4, 5, 6):

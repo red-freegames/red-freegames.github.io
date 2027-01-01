@@ -18,7 +18,7 @@ const hideAll = () => { arQ.visible = false; };
 
 /* ---- 題名 ---- 横長は題名の絵、縦長は人物の絵 */
 const HERO = 'shako', wide = () => cam.aspect > 1; function title() {
-  hideAll(); show('ti'); $('ti').scrollTop = 0; $('tz').textContent = `能力図鑑　${nFound()} / ${ALL}`;
+  hideAll(); show('ti'); $('ti').scrollTop = 0; $('tz').textContent = `図鑑　${nFound()} / ${ALL}`;
   for (const n of ['amber1', 'amber2', 'amber3', 'bg-' + DB.reg, wide() ? 'title' : 'title-v']) texLoad(n).catch(() => 0);
   mode('title', t => {
     clean(); U.uT.value = t; arQ.visible = false; setCam(calm ? 0 : Math.sin(t * .3) * .12, 0, 6, 0, 0, 0);
@@ -79,7 +79,7 @@ function pull(r, force) {
   if (force) CUR = BY[force]; else { CUR = draw1(r); DB.n++; DB.dry = CUR.star === 6 ? 0 : DB.dry + 1; save(); track('metamor_pull', { reg: r, id: CUR.id }); }
   FROM = r; const L0 = CUR, A2 = L0.star > 2 ? 'amber2-' + L0.star : 'amber2', BURST = 'burst' + L0.star;
   let ready = false; const ld = () => { Promise.all(['amber1', A2, 'amber3', BURST, 'bg-' + r].map(n => texLoad(n).catch(() => 0)).concat(creLoad(L0).catch(() => 0))).then(() => ready = true); };
-  snd('whoosh'); texTrim(); ld(); artLoad(L0.id).catch(() => 0);
+  ZY = 0; snd('whoosh'); texTrim(); ld(); artLoad(L0.id).catch(() => 0);
   loadLife(L0.id).then(f => { if (CUR && CUR.id === f.id) CUR = f; const cd = $('cd'); if (!cd.hidden && CUR.id === f.id) cd.querySelector('.tx').textContent = f.real; }).catch(() => 0);
   const L = CUR;
   hideAll(); show('ga'); $('msg').className = ''; say(''); let n = 0, tt = -9, tb = null, t0 = null; const k0 = AM[2], k1 = AM[L.star], bg = 'bg-' + r;
@@ -111,7 +111,7 @@ function result(o = {}) {
   if (!FULL[CUR.id]) { const id = CUR.id; loadLife(id).then(f => { if (CUR.id === id) { CUR = f; result(o); } }).catch(() => 0); return; }
   CUR = FULL[CUR.id]; const L = CUR, isNew = !o.zk && !DB.found[L.id]; if (!o.zk) { DB.found[L.id] = (DB.found[L.id] || 0) + 1; save(); track('metamor_awaken', { id: L.id, all: nFound() }); } FROM = FROM || (L.reg === '*' ? 'af' : L.reg); mode('still', () => { M.no3 = 1; }); RES = { L, blob: null, cv: null }; const X = RES;
   show('re', { none: innerWidth < 900 }); $('re').scrollTop = 0; const de = document.documentElement.style; de.setProperty('--co', L.co); const im = $('hi'), kc = $('kc'), hb = $('hb'); im.hidden = true; kc.className = 's' + L.star; hb.hidden = calm; hb.classList.remove('flip'); $('rl').hidden = false; $('rl').textContent = 'カードを作っています';
-  $('rb').textContent = `${L.n}の力`; $('ra').textContent = `${L.reg === '*' ? '世界中' : REG.find(x => x.id === L.reg).n}　${'★'.repeat(L.star)} ${RANK[L.star]}`; $('rp').textContent = L.pow; $('rh').textContent = `本物の${L.n}`; $('rr').textContent = L.real; const n = nFound(); $('nw').innerHTML = o.zk ? '' : [isNew && '図鑑に新しいカードが加わった。', `能力図鑑　${n} / ${ALL}`, n === ALL && 'すべての力に目覚めた！', got13() && '最初の13種がそろった。図鑑にごほうびの絵があるよ。'].filter(Boolean).map(s => `<span>${s}</span>`).join(''); $('ag').textContent = '同じ地域でもう一度引く';
+  $('rb').textContent = `${L.n}の力`; $('ra').innerHTML = [L.reg === '*' ? '世界中' : REG.find(x => x.id === L.reg).n, ATN[BY[L.id].at], `${'★'.repeat(L.star)} ${RANK[L.star]}`].map(s => `<span style="display:inline-block;margin-right:1em">${s}</span>`).join(''); $('rp').textContent = L.pow; $('rh').textContent = `本物の${L.n}`; $('rr').textContent = L.real; const n = nFound(); $('nw').innerHTML = o.zk ? '' : [isNew && '図鑑に新しいカードが加わった。', `図鑑　${n} / ${ALL}`, n === ALL && 'すべての力に目覚めた！', got13() && '最初の13種がそろった。図鑑にごほうびの絵があるよ。'].filter(Boolean).map(s => `<span>${s}</span>`).join(''); $('ag').textContent = '同じ地域でもう一度引く';
   setTimeout(async () => { try { const c = await artCard(L); if (RES !== X) return; X.cv = c; c.toBlob(b => { X.blob = b; if (RES !== X) return; const u = URL.createObjectURL(b); im.onload = () => { $('rl').hidden = true; im.hidden = false; if (!calm) hb.classList.add('flip'); setTimeout(() => hb.hidden = true, 700); kc.classList.add('ok'); setTimeout(() => URL.revokeObjectURL(u), 1000); }; im.alt = `${L.n}の力に目覚めた姿のカード。「${L.say}」`; im.src = u; if (!o.zk) snd('star' + L.star); }, 'image/png'); } catch (e) { X.fail = 1; $('rl').textContent = 'カードを作れませんでした'; } }, 60);
 }
 /* カードを、指やマウスのほうへ傾けて光らせる */
@@ -128,22 +128,34 @@ $('sc').onclick = () => { $('sh').hidden = true; }; $('sh').onclick = e => { if 
 
 $('re').addEventListener('scroll', () => { if (!$('re').hidden) $('mute').hidden = innerWidth < 900 || $('re').scrollTop > 24; }, { passive: true });
 
-/* ---- 図鑑 ---- 珍しい順（星6 → 3）。同じ星の中は地域の順 */
+/* ---- 図鑑 ---- 珍しい順（星6 → 2）。同じ星の中は地域の順。しぼりこみは、所持・地域・属性をかけ合わせる */
+const ZF = { o: '', r: '', a: '' }; let ZY = 0, ZIO = null;
+const inReg = (l, r) => !r || l.reg === r || l.reg === '*', inAtt = (l, a) => !a || l.at === a, cnt = P => `${P.filter(l => DB.found[l.id]).length} / ${P.length}`;
 function zukan() {
-  hideAll(); mode('still', () => { M.no3 = 1; }); show('zk', { home: 1 }); $('zk').scrollTop = 0; $('zn').textContent = `${nFound()} / ${ALL}`;
+  hideAll(); mode('still', () => { M.no3 = 1; }); show('zk', { home: 1 }); $('zn').textContent = `${nFound()} / ${ALL}`; zlist(); $('zk').scrollTop = ZY; ZY = 0;
+}
+function zlist() {
   const rg = l => REG.findIndex(r => r.id === l.reg);
-  const cell = l => { const k = DB.found[l.id]; return `<button type="button" data-l="${l.id}" class="${k ? 'y' : 'n'} r${l.star}" style="--c:${l.co}" ${k || TEST ? '' : 'disabled'}>${k ? `<img alt="${l.n}のカード" data-src="art/${l.id}-t.webp">` : `<img class="bk" alt="" data-src="art/back.webp"><em>？</em><b>${TEST ? l.n : '未発見'}</b><small>${TEST ? 'テスト用に見られます' : l.reg === '*' ? 'どこかの地域' : REG.find(r => r.id === l.reg).n}</small>`}</button>`; };
-  const reward = got13() ? `<figure class="rw"><img alt="最初の13種がそろったごほうびの絵。全員集合" data-src="art/all.webp"><figcaption>最初の13種、そろった。おめでとう。</figcaption></figure>` : '';
-  $('zg').innerHTML = reward + [6, 5, 4, 3, 2].map(s => [`<span class="r${s}" style="${s === 6 ? '' : 'color:#ffd56b'}">${'★'.repeat(s)}</span> ${RANK[s]}`, INDEX.filter(l => l.star === s).sort((a, b) => rg(a) - rg(b))]).filter(([, l]) => l.length).map(([n, l]) => `<div><h3>${n}（${l.filter(x => DB.found[x.id]).length} / ${l.length}）</h3><div class="g">${l.map(cell).join('')}</div></div>`).join('');
+  /* 選ぶ前から、どこがどれだけそろっているかわかるように、数をそえる */
+  const sel = (e, all, O, v, f) => { e.innerHTML = `<option value="">${all}</option>` + O.map(x => `<option value="${x.id}">${x.n}${x.id === v ? '' : `（${cnt(INDEX.filter(l => f(l, x.id)))}）`}</option>`).join(''); e.value = v; e.classList.toggle('on', !!v); };
+  sel($('zr'), 'すべての地域', REG, ZF.r, (l, id) => inReg(l, id) && inAtt(l, ZF.a)); sel($('za'), 'すべての属性', ATT, ZF.a, (l, id) => inAtt(l, id) && inReg(l, ZF.r));
+  for (const b of $('zf').querySelectorAll('[data-o]')) b.setAttribute('aria-pressed', b.dataset.o === ZF.o);
+  const P = INDEX.filter(l => inReg(l, ZF.r) && inAtt(l, ZF.a)), V = P.filter(l => !ZF.o || (ZF.o === 'y') === !!DB.found[l.id]), F = ZF.o || ZF.r || ZF.a;
+  $('zc').innerHTML = F ? `<b>${V.length}種</b>を表示中${ZF.r || ZF.a ? `　所持 ${cnt(P)}` : ''}` : ''; $('zc').hidden = !F;
+  const cell = l => { const k = DB.found[l.id]; return `<button type="button" data-l="${l.id}" class="${k ? 'y' : 'n'} r${l.star}" style="--c:${l.co}" ${k || TEST ? '' : 'disabled'}>${k ? `<img alt="${l.n}のカード" data-src="art/${l.id}-t.webp">` : `<img class="bk" alt="" data-src="art/back.webp"><em>？</em><b>${TEST ? l.n : ATN[l.at]}</b><small>${TEST ? 'テスト用に見られます' : l.reg === '*' ? 'どこかの地域' : REG.find(r => r.id === l.reg).n}</small>`}</button>`; };
+  const reward = !F && got13() ? `<figure class="rw"><img alt="最初の13種がそろったごほうびの絵。全員集合" data-src="art/all.webp"><figcaption>最初の13種、そろった。おめでとう。</figcaption></figure>` : '';
+  $('zg').innerHTML = reward + [6, 5, 4, 3, 2].map(s => { const l = V.filter(l => l.star === s).sort((a, b) => rg(a) - rg(b)); return l.length ? `<div><h3><span class="r${s}" style="${s === 6 ? '' : 'color:#ffd56b'}">${'★'.repeat(s)}</span> ${RANK[s]}<span style="display:inline-block">（${cnt(P.filter(l => l.star === s))}）</span></h3><div class="g">${l.map(cell).join('')}</div></div>` : ''; }).join('') + (V.length ? '' : `<p class="no">${!P.length ? 'この組み合わせの生き物はいません。' : ZF.o === 'y' ? 'まだ持っていません。こはくを割って見つけよう。' : 'ここは、ぜんぶそろっています！'}</p>`);
   /* 画像は、見えるところに来た分だけ読む（300種でも最初に全部読まない） */
-  const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { const im = e.target; im.src = im.dataset.src; io.unobserve(im); } }, { root: $('zk'), rootMargin: '240px' });
+  if (ZIO) ZIO.disconnect(); const io = ZIO = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { const im = e.target; im.src = im.dataset.src; io.unobserve(im); } }, { root: $('zk'), rootMargin: '240px' });
   for (const im of $('zg').querySelectorAll('img[data-src]')) io.observe(im);
 }
-$('zg').onclick = e => { const b = e.target.closest('button'); if (!b) return; wake(); snd('ui'); CUR = BY[b.dataset.l]; FROM = CUR.reg === '*' ? DB.reg : CUR.reg; if (DB.found[CUR.id]) result({ zk: 1 }); else hold(); };
+const zset = (k, v) => { wake(); snd('ui'); ZF[k] = v; zlist(); $('zk').scrollTop = 0; };
+$('zf').onclick = e => { const b = e.target.closest('[data-o]'); if (b) zset('o', b.dataset.o); }; $('zr').onchange = e => zset('r', e.target.value); $('za').onchange = e => zset('a', e.target.value);
+$('zg').onclick = e => { const b = e.target.closest('button'); if (!b) return; wake(); snd('ui'); ZY = $('zk').scrollTop; CUR = BY[b.dataset.l]; FROM = CUR.reg === '*' ? DB.reg : CUR.reg; if (DB.found[CUR.id]) result({ zk: 1 }); else hold(); };
 
 /* ---- ボタン ---- */
 const on = (i, f) => { $(i).onclick = () => { wake(); snd('ui'); f(); }; };
-on('go', map); on('tz', zukan); on('home', title); on('pu', () => pull(RG.id)); on('ge', hold); on('ag', () => pull(FROM)); on('rm', map); on('rv', hold); on('rz', zukan); on('rt', title);
+on('go', map); on('tz', () => { ZY = 0; zukan(); }); on('home', title); on('pu', () => pull(RG.id)); on('ge', hold); on('ag', () => pull(FROM)); on('rm', map); on('rv', hold); on('rz', zukan); on('rt', title);
 $('rg').onclick = e => { const b = e.target.closest('button'); if (b) { wake(); pick(b.dataset.r); } };
 $('skip').onclick = () => { if (!M) return; $('cu').hidden = true; if (M.k === 'hold' || M.k === 'wait' || M.k === 'body' || M.k === 'fight') result(); };
 const mu = () => { $('mute').textContent = DB.mute ? '音 オフ' : '音 オン'; $('mute').setAttribute('aria-pressed', !DB.mute); }; mu(); $('mute').onclick = () => { DB.mute = !DB.mute; save(); mu(); if (DB.mute) { AC && AC.suspend(); } else { wake(); setTimeout(() => snd('ui'), 60); } };
