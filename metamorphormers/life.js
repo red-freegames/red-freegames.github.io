@@ -344,7 +344,20 @@ const INDEX = [
   {"id":"hanaika","reg":"se","star":3,"at":"mol","n":"ミナミハナイカ","co":"#b04ac8","cr":[0,0,0.6,0.45]},
   {"id":"planaria","reg":"jp","star":3,"at":"etc","n":"プラナリア","co":"#b08050","cr":[0,0,0.6,0.45]},
   {"id":"mizumogura","reg":"jp","star":2,"at":"beast","n":"ミズラモグラ","co":"#a87858","cr":[0,0,0.6,0.45]},
-  {"id":"medamagumo","reg":"au","star":3,"at":"arm","n":"メダマグモ","co":"#4ac0c8","cr":[0,0,0.6,0.45]}
+  {"id":"medamagumo","reg":"au","star":3,"at":"arm","n":"メダマグモ","co":"#4ac0c8","cr":[0,0,0.6,0.45]},
+  {"id":"anboina","reg":"se","star":4,"at":"mol","n":"アンボイナガイ","co":"#e8b85a","cr":[0,0,0.6,0.35]},
+  {"id":"urokofune","reg":"ds","star":5,"at":"mol","n":"ウロコフネタマガイ","co":"#ff8a3a","cr":[0,0,0.6,0.35]},
+  {"id":"washimimi","reg":"no","star":4,"at":"bird","n":"ワシミミズク","co":"#ff8c1a","cr":[0,0,0.6,0.35]},
+  {"id":"kumohitode","reg":"jp","star":3,"at":"etc","n":"ニホンクモヒトデ","co":"#5ad8b8","cr":[0,0,0.6,0.35]},
+  {"id":"nijiiro","reg":"au","star":5,"at":"bug","n":"ニジイロクワガタ","co":"#3ae8a8","cr":[0,0,0.6,0.35]},
+  {"id":"emerald","reg":"sa","star":5,"at":"bug","n":"エメラルドゴキブリバチ","co":"#1ae8c8","cr":[0,0,0.6,0.35]},
+  {"id":"hanekakushi","reg":"jp","star":3,"at":"bug","n":"メダカハネカクシ","co":"#7ad8ff","cr":[0,0,0.6,0.35]},
+  {"id":"nemuri","reg":"af","star":4,"at":"bug","n":"ネムリユスリカ","co":"#a8e8ff","cr":[0,0,0.6,0.35]},
+  {"id":"kaiko","reg":"jp","star":3,"at":"bug","n":"カイコガ","co":"#9ad0ff","cr":[0,0,0.6,0.35]},
+  {"id":"maimai","reg":"jp","star":4,"at":"bug","n":"マイマイカブリ","co":"#3ae0e0","cr":[0,0,0.6,0.35]},
+  {"id":"kera","reg":"jp","star":4,"at":"bug","n":"ケラ","co":"#d8a84a","cr":[0,0,0.6,0.35]},
+  {"id":"nagenawa","reg":"au","star":4,"at":"arm","n":"ナゲナワグモ","co":"#ff8ac8","cr":[0,0,0.6,0.35]},
+  {"id":"cholla","reg":"au","star":4,"at":"pla","n":"ジャンピングチョーヤ","co":"#a8e83a","cr":[0,0,0.6,0.35]}
 ];
 const BY = Object.fromEntries(INDEX.map(l => [l.id, l]));
 /* 色違い：id のうしろに @ をつけた別の種としてあつかう（bee@）。絵は元の絵を読んだあとで塗りかえるので、ファイルは増えない。
