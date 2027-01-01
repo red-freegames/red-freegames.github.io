@@ -186,8 +186,7 @@ function artFight() {
 /* こはくの破片（amber3）の切り出し位置 */
 const SHARD = [[.414, .039, .606, .331], [.052, .04, .409, .394], [.67, .05, .943, .401], [.488, .263, .643, .437], [.237, .321, .463, .728], [.776, .351, .952, .811], [.048, .37, .218, .764], [.508, .441, .751, .7], [.311, .666, .597, .954], [.074, .707, .273, .953], [.646, .72, .739, .94], [.8, .777, .94, .947]];
 
-/* ---- カード ---- 絵 → 名前 → 手前の人間 → わく の順に重ねる。人間の形が無い生き物は、名前を手前に出す。
-   戻り値の cut は、いちばん手前の人間だけの絵（形が無いときは null） */
+/* ---- カード ---- 絵 → 手前の人間 → わく → 名前 の順に重ねる。 */
 const CW = 1080, CH = 1350, NO = id => INDEX.findIndex(l => l.id === id) + 1, AFN = '"Noto Serif JP",serif', FOIL = { 3: ['#8b5a2b', '#e7b77c', '#6f421b', '#f3d2a0', '#8b5a2b'], 4: ['#7c8794', '#f4f8fc', '#77828f', '#ffffff', '#8b96a3'], 5: ['#a8740e', '#fff0a8', '#b57d10', '#fffbe0', '#a06a08'], 6: ['#ff6b9a', '#ffe26b', '#6bffc0', '#6bb8ff', '#d07bff', '#ff6b9a'] };
 async function artCard(L, ok) {
   L = FULL[L.id] || L; const A = A_(L), o = await artLoad(L.id);
@@ -198,23 +197,20 @@ async function artCard(L, ok) {
   b.filter = 'brightness(1.32) contrast(1.05)'; b.drawImage(o.i, 0, 0, CW, CH); b.filter = 'none';
   let cut = null;
   if (o.m) { cut = mk(); const k = cut.getContext('2d', { willReadFrequently: true }); k.imageSmoothingQuality = 'high'; k.drawImage(o.m, 0, 0, CW, CH); const im = k.getImageData(0, 0, CW, CH), d = im.data; for (let i = 0; i < d.length; i += 4) d[i + 3] = d[i]; k.putImageData(im, 0, 0); k.globalCompositeOperation = 'source-in'; k.drawImage(bg, 0, 0); k.globalCompositeOperation = 'source-over'; }
-  const front = A.fr || !cut; // 名前を手前に出すか
   /* 絵。上と右下を少し沈めて、文字を立たせる */ g.drawImage(bg, 0, 0);
   const gr = (x, y, r, a) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(.45, `rgba(6,5,7,${a * .72})`); q.addColorStop(0, `rgba(6,5,7,${a})`); q.addColorStop(1, 'rgba(6,5,7,0)'); return q; };
   g.fillStyle = gr(CW - 130, 170, 640, .82); g.fillRect(0, 0, CW, CH);
-  if (front && cut) g.drawImage(cut, 0, 0);
+  if (cut) g.drawImage(cut, 0, 0);
   /* 下：文字の下に敷く影 */
   g.save(); g.translate(CW - 300, CH - 150); g.scale(1, .62); g.fillStyle = gr(0, 0, 540, .97); g.fillRect(-CW, -CH, CW * 2, CH * 2); g.restore();
   const q0 = g.createLinearGradient(0, CH - 260, 0, CH); q0.addColorStop(0, 'rgba(6,5,7,0)'); q0.addColorStop(1, 'rgba(6,5,7,.92)'); g.fillStyle = q0; g.fillRect(0, CH - 260, CW, 260);
   const fr_ = () => { if (frame) g.drawImage(frame, 0, 0, CW, CH); };
-  if (front) fr_(); // 名前が手前のときは、わくの飾りより名前を上に
+  fr_(); // 名前は、人間とわくの飾りより必ず手前に書く（後ろに置くと字が隠れる）
   /* 名前：わくの角の飾りにかからないよう、内側へ寄せる */
   const col = A.nm, z = Math.min(142, (A.nh || 520) / Math.max(...col.map(s => s.length)));
   g.textAlign = 'center';
   col.forEach((s, j) => [...s].forEach((ch, i) => { const sm_ = 'ァィゥェォャュョッ'.includes(ch), x = CW - 118 - z * .5 - j * z * 1.04 + (sm_ ? z * .1 : 0), y = 176 + z * (.86 + i * .985 + j * .12) - (sm_ ? z * .1 : 0); g.font = `900 ${z}px ${AFN}`; g.lineJoin = 'round'; g.strokeStyle = '#070608'; g.lineWidth = z * .16; const bar = ch === 'ー' ? 1 : 0, by = y - z * .38; /* 伸ばし棒は、縦書きでは縦にする（右へ90度まわして裏返す） */ g.save(); if (bar) { const m = g.measureText(ch); g.transform(0, 1, 1, 0, x, by); g.translate((m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); } const X = bar ? 0 : x, Y = bar ? 0 : y; g.strokeText(ch, X, Y); const q = bar ? g.createLinearGradient(-z * .5, 0, z * .5, 0) : g.createLinearGradient(0, y - z * .8, 0, y + z * .1); q.addColorStop(0, '#ffffff'); q.addColorStop(.55, '#ffffff'); q.addColorStop(1, '#ffd9cd'); g.fillStyle = q; g.fillText(ch, X, Y); g.restore(); }));
   g.textAlign = 'left';
-  if (!front && cut) g.drawImage(cut, 0, 0);
-  if (!front) fr_();
   /* 決め台詞と力。わくの飾りに隠れないよう、わくより上に書く */
   const R = CW - 118, T = (s, x, y, f, colr, al = 'left', st = 0) => { g.textAlign = al; g.font = f; if (st) { g.lineJoin = 'round'; g.strokeStyle = '#070608'; g.lineWidth = st; g.strokeText(s, x, y); } g.fillStyle = colr; g.fillText(s, x, y); const w = g.measureText(s).width; g.textAlign = 'left'; return w; }, Fz = n => `900 ${n}px "Zen Kaku Gothic New",sans-serif`;
   const Y = 1046; A.q.forEach((s, i) => T(s, R + (/[。、]$/.test(s) ? 34 : 0), Y + (i + 2 - A.q.length) * 92, `900 82px ${AFN}`, '#fff', 'right', 16));
@@ -227,5 +223,5 @@ async function artCard(L, ok) {
   T(`${NO(L.id)}/${INDEX.length}　${L.type}型`, CW / 2 + 16, CH - 106, Fz(20), L.co, 'left', 7);
   T('red-freegames.github.io/metamorphormers', CW / 2, CH - 78, Fz(16), '#cfc8bd', 'center', 6);
   if (!frame) { const fo = g.createLinearGradient(0, 0, CW, CH), F = FOIL[L.star]; for (let i = 0; i < 13; i++) fo.addColorStop(i / 12, F[i % (F.length - (L.star === 6 ? 0 : 1))]); g.lineWidth = 12; g.strokeStyle = fo; g.strokeRect(6, 6, CW - 12, CH - 12); }
-  c.cut = front ? null : cut; return c;
+  return c;
 }
