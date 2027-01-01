@@ -386,11 +386,12 @@ const TTL = (() => {
   return A;
 })();
 /* くわしい設定（能力・台詞・目・攻撃など）。data-*.js が LIFE_DATA[番号] に入れる */
+const VER = (() => { try { return new URL(document.currentScript.src).search; } catch (e) { return ''; } })(); // index.html の ?v=… を、あとから読むデータにもつける
 const LIFE_DATA = {}, FULL = {}, CHUNK = {};
 const chunkOf = id => Math.floor(INDEX.findIndex(l => l.id === baseId(id)) / 100) + 1;
 function loadLife(id) {
   if (FULL[id]) return Promise.resolve(FULL[id]);
   const c = chunkOf(id);
-  if (!CHUNK[c]) CHUNK[c] = new Promise((f, ng) => { const s = document.createElement('script'); s.src = 'data-' + String(c).padStart(3, '0') + '.js'; s.onload = () => { for (const r of LIFE_DATA[c] || []) { FULL[r.id] = { ...BY[r.id], ...r }; const x = BY[r.id + '@']; FULL[x.id] = { ...FULL[r.id], ...x, glow: x.co, atk: { ...r.atk, co: x.co } }; } f(); }; s.onerror = () => { delete CHUNK[c]; ng(Error('生き物のデータを読みこめません')); }; document.head.append(s); });
+  if (!CHUNK[c]) CHUNK[c] = new Promise((f, ng) => { const s = document.createElement('script'); s.src = 'data-' + String(c).padStart(3, '0') + '.js' + VER; s.onload = () => { for (const r of LIFE_DATA[c] || []) { FULL[r.id] = { ...BY[r.id], ...r }; const x = BY[r.id + '@']; FULL[x.id] = { ...FULL[r.id], ...x, glow: x.co, atk: { ...r.atk, co: x.co } }; } f(); }; s.onerror = () => { delete CHUNK[c]; ng(Error('生き物のデータを読みこめません')); }; document.head.append(s); });
   return CHUNK[c].then(() => FULL[id]);
 }
