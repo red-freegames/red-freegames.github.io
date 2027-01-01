@@ -239,7 +239,7 @@ async function artCard(L, ok) {
   N_.forEach((s, i) => { const x = R - (4 - i) * (bw + 18) + (L.star > 4 ? -62 : L.star > 3 ? -22 : 18), y = Y + 136; T(s, x, y, Fz(21), '#e9e4dc', 'left', 6); for (let j = 0; j < 5; j++) { g.fillStyle = j < L.st[i] ? LC : 'rgba(255,255,255,.2)'; g.beginPath(); const u = x + j * 21; g.moveTo(u + 5, y + 10); g.lineTo(u + 19, y + 10); g.lineTo(u + 14, y + 24); g.lineTo(u, y + 24); g.fill(); } });
   /* いちばん下：題名・番号・URL。わくの角の飾りが無い、まん中に置く */
   T('メタモルフォーマーズ', CW / 2 - 16, CH - 106, `900 23px ${AFN}`, '#fff', 'right', 7);
-  T(`${NO(L.id)}/${INDEX.length}　${L.type}型`, CW / 2 + 16, CH - 106, Fz(20), LC, 'left', 7);
+  T(`${NO(L.id)}/${INDEX.length}　${ATN[BY[L.id].at]}`, CW / 2 + 16, CH - 106, Fz(20), LC, 'left', 7);
   T('red-freegames.github.io/metamorphormers', CW / 2, CH - 78, Fz(16), '#cfc8bd', 'center', 6);
   if (SR) { /* わくの宝石のきらめき */
     g.save(); g.globalCompositeOperation = 'lighter';

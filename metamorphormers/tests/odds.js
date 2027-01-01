@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path'), d = path.join(__dirname, '..')
 const src = fs.readFileSync(path.join(d, 'main.js'), 'utf8'), life = fs.readFileSync(path.join(d, 'life.js'), 'utf8');
 const pick = (s, re) => { const m = s.match(re); if (!m) throw '見つからない ' + re; return m[0]; };
 const INDEX = [...life.matchAll(/\{"id":"(\w+)","reg":"([\w*]+)","star":(\d)/g)].map(m => ({ id: m[1], reg: m[2], star: +m[3] }));
-const REG = [...life.matchAll(/\{ id: '(\w+)', n:/g)].map(m => m[1]);
+const REG = [...life.split('const ATT')[0].matchAll(/\{ id: '(\w+)', n:/g)].map(m => m[1]);
 if (!INDEX.length || !REG.length) throw '一覧が読めない';
 if (new Set(INDEX.map(l => l.id)).size !== INDEX.length) throw 'idが重複している';
 const mk = new Function('DB', 'INDEX', pick(src, /const pool = [^;]+;/) + pick(src, /const WT = [^;]+;/) + pick(src, /function draw1\(r\) \{[\s\S]*?\n\}\n/) + 'return draw1;');
