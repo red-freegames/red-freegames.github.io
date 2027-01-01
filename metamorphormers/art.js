@@ -201,27 +201,29 @@ async function artCard(L, ok) {
   const gr = (x, y, r, a) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(.45, `rgba(6,5,7,${a * .72})`); q.addColorStop(0, `rgba(6,5,7,${a})`); q.addColorStop(1, 'rgba(6,5,7,0)'); return q; };
   g.fillStyle = gr(CW - 130, 170, 640, .82); g.fillRect(0, 0, CW, CH);
   if (front && cut) g.drawImage(cut, 0, 0);
+  /* 下：文字の下に敷く影 */
+  g.save(); g.translate(CW - 300, CH - 150); g.scale(1, .62); g.fillStyle = gr(0, 0, 540, .97); g.fillRect(-CW, -CH, CW * 2, CH * 2); g.restore();
+  const q0 = g.createLinearGradient(0, CH - 260, 0, CH); q0.addColorStop(0, 'rgba(6,5,7,0)'); q0.addColorStop(1, 'rgba(6,5,7,.92)'); g.fillStyle = q0; g.fillRect(0, CH - 260, CW, 260);
+  const fr_ = () => { if (frame) g.drawImage(frame, 0, 0, CW, CH); };
+  if (front) fr_(); // 名前が手前のときは、わくの飾りより名前を上に
   /* 名前：わくの角の飾りにかからないよう、内側へ寄せる */
   const col = A.nm, z = Math.min(142, (A.nh || 520) / Math.max(...col.map(s => s.length)));
   g.textAlign = 'center';
   col.forEach((s, j) => [...s].forEach((ch, i) => { const sm_ = 'ァィゥェォャュョッ'.includes(ch), x = CW - 118 - z * .5 - j * z * 1.04 + (sm_ ? z * .1 : 0), y = 176 + z * (.86 + i * .985 + j * .12) - (sm_ ? z * .1 : 0); g.font = `900 ${z}px ${AFN}`; g.lineJoin = 'round'; g.strokeStyle = '#070608'; g.lineWidth = z * .16; g.strokeText(ch, x, y); const q = g.createLinearGradient(0, y - z * .8, 0, y + z * .1); q.addColorStop(0, '#ffffff'); q.addColorStop(.55, '#ffffff'); q.addColorStop(1, '#ffd9cd'); g.fillStyle = q; g.fillText(ch, x, y); }));
   g.textAlign = 'left';
   if (!front && cut) g.drawImage(cut, 0, 0);
-  /* 下：決め台詞と力（わくの内側） */
-  g.save(); g.translate(CW - 300, CH - 150); g.scale(1, .62); g.fillStyle = gr(0, 0, 540, .97); g.fillRect(-CW, -CH, CW * 2, CH * 2); g.restore();
-  const q0 = g.createLinearGradient(0, CH - 260, 0, CH); q0.addColorStop(0, 'rgba(6,5,7,0)'); q0.addColorStop(1, 'rgba(6,5,7,.92)'); g.fillStyle = q0; g.fillRect(0, CH - 260, CW, 260);
+  if (!front) fr_();
+  /* 決め台詞と力。わくの飾りに隠れないよう、わくより上に書く */
   const R = CW - 118, T = (s, x, y, f, colr, al = 'left', st = 0) => { g.textAlign = al; g.font = f; if (st) { g.lineJoin = 'round'; g.strokeStyle = '#070608'; g.lineWidth = st; g.strokeText(s, x, y); } g.fillStyle = colr; g.fillText(s, x, y); const w = g.measureText(s).width; g.textAlign = 'left'; return w; }, Fz = n => `900 ${n}px "Zen Kaku Gothic New",sans-serif`;
   const Y = 1046; A.q.forEach((s, i) => T(s, R + (/[。、]$/.test(s) ? 34 : 0), Y + (i + 2 - A.q.length) * 92, `900 82px ${AFN}`, '#fff', 'right', 16));
   const go_ = g.createLinearGradient(R - 330, 0, R, 0); go_.addColorStop(0, '#c8922a'); go_.addColorStop(.5, '#fff3c4'); go_.addColorStop(1, '#d9a334');
   T('★'.repeat(L.star), R, Y - 98 + (2 - A.q.length) * 92, Fz(46), go_, 'right', 10);
   const N_ = ['力', '速さ', '守り', 'しぶとさ'], bw = 104;
-  N_.forEach((s, i) => { const x = R - (4 - i) * (bw + 18) + 18, y = Y + 136; T(s, x, y, Fz(21), '#e9e4dc', 'left', 6); for (let j = 0; j < 5; j++) { g.fillStyle = j < L.st[i] ? L.co : 'rgba(255,255,255,.2)'; g.beginPath(); const u = x + j * 21; g.moveTo(u + 5, y + 10); g.lineTo(u + 19, y + 10); g.lineTo(u + 14, y + 24); g.lineTo(u, y + 24); g.fill(); } });
-  /* 下の帯と、わく（いちばん上） */
-  g.fillStyle = 'rgba(7,6,8,.88)'; g.fillRect(96, CH - 104, CW - 192, 46);
-  T('メタモルフォーマーズ', 112, CH - 72, `900 23px ${AFN}`, '#fff');
-  T(`${NO(L.id)}/${INDEX.length}　${L.type}型`, CW / 2 - 30, CH - 72, Fz(20), L.co, 'center');
-  T('red-freegames.github.io/metamorphormers', CW - 112, CH - 72, Fz(16), '#cfc8bd', 'right');
-  if (frame) g.drawImage(frame, 0, 0, CW, CH);
-  else { const fo = g.createLinearGradient(0, 0, CW, CH), F = FOIL[L.star]; for (let i = 0; i < 13; i++) fo.addColorStop(i / 12, F[i % (F.length - (L.star === 6 ? 0 : 1))]); g.lineWidth = 12; g.strokeStyle = fo; g.strokeRect(6, 6, CW - 12, CH - 12); }
+  N_.forEach((s, i) => { const x = R - (4 - i) * (bw + 18) + (L.star > 4 ? -62 : L.star > 3 ? -22 : 18), y = Y + 136; T(s, x, y, Fz(21), '#e9e4dc', 'left', 6); for (let j = 0; j < 5; j++) { g.fillStyle = j < L.st[i] ? L.co : 'rgba(255,255,255,.2)'; g.beginPath(); const u = x + j * 21; g.moveTo(u + 5, y + 10); g.lineTo(u + 19, y + 10); g.lineTo(u + 14, y + 24); g.lineTo(u, y + 24); g.fill(); } });
+  /* いちばん下：題名・番号・URL。わくの角の飾りが無い、まん中に置く */
+  T('メタモルフォーマーズ', CW / 2 - 16, CH - 106, `900 23px ${AFN}`, '#fff', 'right', 7);
+  T(`${NO(L.id)}/${INDEX.length}　${L.type}型`, CW / 2 + 16, CH - 106, Fz(20), L.co, 'left', 7);
+  T('red-freegames.github.io/metamorphormers', CW / 2, CH - 78, Fz(16), '#cfc8bd', 'center', 6);
+  if (!frame) { const fo = g.createLinearGradient(0, 0, CW, CH), F = FOIL[L.star]; for (let i = 0; i < 13; i++) fo.addColorStop(i / 12, F[i % (F.length - (L.star === 6 ? 0 : 1))]); g.lineWidth = 12; g.strokeStyle = fo; g.strokeRect(6, 6, CW - 12, CH - 12); }
   c.cut = front ? null : cut; return c;
 }
