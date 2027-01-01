@@ -317,7 +317,6 @@ const INDEX = [
   {"id":"moss_city","reg":"ci","star":5,"n":"ギンゴケ","co":"#b8c9b8","cr":[0,0,1,0.315]}
 ];
 const BY = Object.fromEntries(INDEX.map(l => [l.id, l]));
-const STAR = { 3: '★★★', 4: '★★★★', 5: '★★★★★', 6: '？？？' };
 /* くわしい設定（能力・台詞・目・攻撃など）。data-*.js が LIFE_DATA[番号] に入れる */
 const LIFE_DATA = {}, FULL = {}, CHUNK = {};
 const chunkOf = id => Math.floor(INDEX.findIndex(l => l.id === id) / 100) + 1;

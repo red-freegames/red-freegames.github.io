@@ -127,12 +127,13 @@ $('sc').onclick = () => { $('sh').hidden = true; }; $('sh').onclick = e => { if 
 
 $('re').addEventListener('scroll', () => { if (!$('re').hidden) $('mute').hidden = innerWidth < 900 || $('re').scrollTop > 24; }, { passive: true });
 
-/* ---- 図鑑 ---- */
+/* ---- 図鑑 ---- 珍しい順（星6 → 3）。同じ星の中は地域の順 */
 function zukan() {
   hideAll(); mode('still', () => { M.no3 = 1; }); show('zk', { home: 1 }); $('zk').scrollTop = 0; $('zn').textContent = `${nFound()} / ${ALL}`;
-  const cell = l => { const k = DB.found[l.id]; return `<button type="button" data-l="${l.id}" class="${k ? 'y' : 'n'}" style="--c:${l.co}" ${k || TEST ? '' : 'disabled'}>${k ? `<img alt="${l.n}のカード" data-src="art/${l.id}-t.webp">` : `<img class="bk" alt="" data-src="art/back.webp"><em>？</em><b>${TEST ? l.n : '未発見'}</b><small>${TEST ? 'テスト用に見られます' : STAR[l.star]}</small>`}</button>`; };
+  const rg = l => REG.findIndex(r => r.id === l.reg);
+  const cell = l => { const k = DB.found[l.id]; return `<button type="button" data-l="${l.id}" class="${k ? 'y' : 'n'}" style="--c:${l.co}" ${k || TEST ? '' : 'disabled'}>${k ? `<img alt="${l.n}のカード" data-src="art/${l.id}-t.webp">` : `<img class="bk" alt="" data-src="art/back.webp"><em>？</em><b>${TEST ? l.n : '未発見'}</b><small>${TEST ? 'テスト用に見られます' : l.reg === '*' ? 'どこかの地域' : REG.find(r => r.id === l.reg).n}</small>`}</button>`; };
   const reward = got13() ? `<figure class="rw"><img alt="最初の13種がそろったごほうびの絵。全員集合" data-src="art/all.webp"><figcaption>最初の13種、そろった。おめでとう。</figcaption></figure>` : '';
-  $('zg').innerHTML = reward + [...REG.map(r => [r.n, INDEX.filter(l => l.reg === r.id)]), ['どこかの地域で、ごくまれに', INDEX.filter(l => l.reg === '*')]].filter(([, l]) => l.length).map(([n, l]) => `<div><h3>${n}（${l.filter(x => DB.found[x.id]).length} / ${l.length}）</h3><div class="g">${l.map(cell).join('')}</div></div>`).join('');
+  $('zg').innerHTML = reward + [6, 5, 4, 3].map(s => [`<span style="color:#ffd56b">${'★'.repeat(s)}</span>`, INDEX.filter(l => l.star === s).sort((a, b) => rg(a) - rg(b))]).filter(([, l]) => l.length).map(([n, l]) => `<div><h3>${n}（${l.filter(x => DB.found[x.id]).length} / ${l.length}）</h3><div class="g">${l.map(cell).join('')}</div></div>`).join('');
   /* 画像は、見えるところに来た分だけ読む（300種でも最初に全部読まない） */
   const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { const im = e.target; im.src = im.dataset.src; io.unobserve(im); } }, { root: $('zk'), rootMargin: '240px' });
   for (const im of $('zg').querySelectorAll('img[data-src]')) io.observe(im);
