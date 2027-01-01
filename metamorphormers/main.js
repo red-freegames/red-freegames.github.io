@@ -12,7 +12,7 @@ const FIRST13 = INDEX.slice(0, 13).map(l => l.id), got13 = () => FIRST13.every(i
 /* 生き物だけの絵。無ければ、カードの絵から生き物の部分を切り出し、ふちをぼかして出す */
 const CRE = {}, CREV = {};
 const creLoad = l => CRE[l.id] || (CRE[l.id] = texLoad(l.id + '-c').then(() => CREV[l.id] = { n: l.id + '-c' }).catch(() => texLoad(l.id).then(() => CREV[l.id] = { n: l.id, uv: l.cr || [0, 0, .6, .45], feather: .34 })));
-const sprCre = (l, x, y, z, h, o = {}) => { const c = CREV[l.id]; if (c) spr(c.n, x, y, z, h, { ...o, uv: c.uv, feather: c.feather || 0 }); };
+const sprCre = (l, x, y, z, h, o = {}) => { const c = CREV[l.id]; if (c) spr(c.n, x, y, z, c.uv ? h * Math.min(1, 1.25 * (c.uv[3] - c.uv[1]) / (c.uv[2] - c.uv[0])) : h, { ...o, uv: c.uv, feather: c.feather || 0 }); };
 const hideAll = () => { arQ.visible = false; };
 
 /* ---- 題名 ---- 横長は題名の絵、縦長は人物の絵 */
@@ -91,7 +91,7 @@ function pull(r, force) {
     } else {
       const q = t - tb, P = $('cd').hidden ? [0, 0, vw, vh] : free($('cd').firstElementChild); M.p = M.p ? M.p.map((v, i) => lerp(v, P[i], .14)) : P; const [x, y, w, h] = M.p, s = Math.min(w * .98, h * .98) * (.9 + Math.sin(cl(q * 2.4) * 3.14) * .25); setCam(0, 0, 6, 0, 0, 0); back(bg, { li: .55, bl: 2 }); if (has(BURST)) back(BURST, { li: 1.05, k: 1.15 + q * .25, al: 1 - K(q, .45, 1.7) }); FX.dot.add(x, y, -.1, s * .95, L.co, .6); sprCre(L, x, y + Math.sin(t * 1.5) * .05, .1, s, { ry: Math.sin(t * .8) * .2, li: 1.15, ti: ['#ffffff', 1 - K(q, .05, .3)] });
       if (q < .3) flash(1 - K(q, 0, .3)); if (q < 1.5) for (let i = 0; i < 34; i++) { const d = sph(i); spr('amber3', d[0] * (.8 + q * 9), d[1] * (.8 + q * 7) - q * q * 4, Math.abs(d[2]) * q * 6, .3 + rnd(i) * .6, { uv: SHARD[i % 12], rz: q * 5 + i, ry: q * 4 + i, gr: L.star > 3 ? k1 : null }); } if (q < 1) { post.lines = 1 - q; ring(x, y, 0, .5 + eo(q) * 5, .2 * (1 - q), k1[1], 1 - q, 'z'); } ember(t, L.co, 20);
-      if (q > .75 && !M.cd) { M.cd = 1; $('cd').hidden = false; $('ga').hidden = true; const s = $('cd'), R = REG.find(r => r.id === FROM); s.querySelector('.st').innerHTML = `<b>${'★'.repeat(L.star)}</b>　${L.reg === '*' ? '世界中のどこにでもいる' : R.n}`; s.querySelector('h2').textContent = L.n; s.querySelector('.tx').textContent = (FULL[L.id] || {}).real || ''; $('ge').focus({ preventScroll: true }); }
+      if (q > 1.7 && !M.cd) { M.cd = 1; $('cd').hidden = false; $('ga').hidden = true; const s = $('cd'), R = REG.find(r => r.id === FROM); s.querySelector('.st').innerHTML = `<b>${'★'.repeat(L.star)}</b>　${L.reg === '*' ? '世界中のどこにでもいる' : R.n}`; s.querySelector('h2').textContent = L.n; s.querySelector('.tx').textContent = (FULL[L.id] || {}).real || ''; $('ge').focus({ preventScroll: true }); }
     }
   }, { tap() { if (tb != null || !M.dr || M.t - tt < .16) return; n++; tt = M.t; buzz(n * 15); if (n < 3) { snd('crack'); if (n === 2 && L.star > 3) { snd('color'); say(L.star === 6 ? '見たことのない色……' : 'こはくの色が変わった', 'あと1回'); } else say('こはくをたたいて割る', `あと${3 - n}回`); } else { tb = M.t; say(''); snd('smash'); setTimeout(() => snd('star' + L.star), 250); } } });
 }

@@ -107,7 +107,19 @@ def main():
         check_img(f"{i}-2.webp", (1080, 1920, 540))
         check_img(f"{i}-1.webp", (1080, 1920, 540), required=False)   # 無ければ -2 の1枚で動く
         check_img(f"{i}-m.webp", (None, None, 400), required=False)   # 無ければ名前を手前に出す
-        check_img(f"{i}-c.webp", (None, None, 500), required=False)   # 無ければカードから切り出す
+        check_img(f"{i}-c.webp", (900, 900, 300), required=False)   # 生き物だけ。無ければカードから切り出す
+        p = os.path.join(art, f"{i}-c.webp")
+        if os.path.exists(p):
+            im = Image.open(p)
+            if im.mode != "RGBA":
+                err.append(f"art/{i}-c.webp: 背景が透明でない")
+            else:
+                al = im.getchannel("A")
+                if max(al.getpixel(q) for q in ((0, 0), (899, 0), (0, 899), (899, 899))) > 8:
+                    err.append(f"art/{i}-c.webp: 四すみが透明でない")
+                b = al.point(lambda v: 255 if v > 40 else 0).getbbox() or (0, 0, 0, 0)
+                if max(b[2] - b[0], b[3] - b[1]) < 700:
+                    err.append(f"art/{i}-c.webp: 生き物が小さい（長いほうの辺が700px以上）")
     for r in regs:
         check_img(f"bg-{r}.webp", (1400, 1400, 440))
     for name, spec in COMMON.items():

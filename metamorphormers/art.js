@@ -34,13 +34,15 @@ const arQ = new THREE.Mesh(TRI, ARM_); arQ.frustumCulled = false; arQ.renderOrde
 const artView = (id, cx, cy, w, { rv = 2, pn = 0, tl = [0, 0], eg = 0, ro = 0, gn = 1.2, h = w } = {}) => { const o = ARI[id].ok, A = A_(FULL[id] || BY[id]), u = ARM_.uniforms, a = cam.aspect; arQ.visible = true; u.t.value = o.it; u.m.value = o.mt; u.c.value.set(cx, cy); const sy = a > .8 ? h / 2 : w / 2 / a / 1.25; u.s.value.set(sy * a * 1.25, sy); u.rv.value = rv; u.pn.value = pn; u.tl.value.set(...tl); u.ro.value = ro; u.gn.value = gn; u.hit.value.set(...A.hit); u.eg.value = eg; u.e0.value.set(...A.eye[0]); u.e1.value.set(...A.eye[1]); u.gl.value.set(...hex(A.glow)); u.co.value.set(...hex(BY[id].co)); };
 const sway = (t, k = .012) => calm ? [0, 0] : [Math.sin(t * .7) * k, Math.cos(t * .53) * k * .6], jig = (t, k) => calm ? 0 : (rnd(Math.floor(t * 45)) - .5) * k;
 
-/* ---- 長押し：闇の中で目だけが光り、力が全身に広がる ---- */
+/* ---- 長押し ---- はじめは生き物だけ。押すと光になって闇に溶け、人間の目だけが光り、力が全身に広がる */
 function artHold() {
   const L = CUR, A = A_(L), X = [(A.eye[0][0] + A.eye[1][0]) / 2, (A.eye[0][1] + A.eye[1][1]) / 2]; hideAll(); show('ga', { skip: 1 }); $('msg').className = 'lo'; say('長押しで覚醒', '画面を押しつづけて、力を取りこむ'); let h = 0, hb = 0, done = 0;
-  for (const n of [L.id + '-1', L.id + '-2', 'foe1', 'foe2', 'foe3', 'bg-' + FROM]) texLoad(n).catch(() => 0);
+  creLoad(L).catch(() => 0); for (const n of [L.id + '-1', L.id + '-2', 'foe1', 'foe2', 'foe3', 'bg-' + FROM]) texLoad(n).catch(() => 0);
   mode('hold', (t, dt) => {
-    clean(); U.uT.value = t; h = cl(h + (M.down ? dt / 1.3 : -dt * .7)); if (M.down && t - hb > lerp(.62, .24, h)) { hb = t; snd('heart'); buzz(12); } const p = h > 0 ? Math.exp(-(t - hb) * 7) * h : 0, s = h * .008 + p * .006, k = sm(h);
-    artView(L.id, lerp(X[0], .5, k) + jig(t, s), lerp(X[1], .56, k) + jig(t + 9, s), lerp(.5, .96, k) - p * .02, { h: lerp(.26, .86, k), rv: h * .82, eg: K(t, .15, .7) * (.55 + .12 * Math.sin(t * 3) + p * .5), tl: sway(t), gn: 1.15 + p * .25 }); post.lines = (calm ? .15 : .3) * h; post.lc = L.co; if (t < .4) post.dark = 1 - K(t, 0, .4); if (h >= 1 && !done) { done = 1; say(''); artWake(); }
+    clean(); U.uT.value = t; h = cl(h + (M.down ? dt / 2 : -dt * .7)); if (M.down && t - hb > lerp(.62, .24, h)) { hb = t; snd('heart'); buzz(12); } const p = h > 0 ? Math.exp(-(t - hb) * 7) * h : 0, s = h * .008 + p * .006, v = K(h, .3, 1), k = sm(v), on = K(h, .24, .42), al = 1 - K(h, .22, .4);
+    artView(L.id, lerp(X[0], .5, k) + jig(t, s), lerp(X[1], .56, k) + jig(t + 9, s), lerp(.5, .96, k) - p * .02, { h: lerp(.26, .86, k), rv: v * .82, eg: on * (.55 + .12 * Math.sin(t * 3) + p * .5), tl: sway(t), gn: (1.15 + p * .25) * on }); arQ.visible = on > 0;
+    if (al > 0) { const [vw, vh] = view(6), z = Math.min(vw * .98, vh * .62) * (1 - .6 * sm(K(h, .06, .4))) * (1 + p * .5), jx = jig(t, h * .5), y = vh * .05 + Math.sin(t * 1.5) * .05; setCam(0, 0, 6, 0, 0, 0); back('bg-' + FROM, { li: .55, bl: 2, al }); FX.dot.add(jx, y, -.1, z * (.95 + h), L.co, .6 * al); sprCre(L, jx, y, .1, z, { ry: Math.sin(t * .8) * .2 * (1 - K(h, 0, .2)), li: 1.15 + h, al, ti: [L.co, K(h, .1, .34) * .9] }); ember(t, L.co, 20); }
+    post.lines = (calm ? .15 : .3) * h; post.lc = L.co; if (t < .4) post.dark = 1 - K(t, 0, .4); if (h >= 1 && !done) { done = 1; say(''); artWake(); }
   });
 }
 /* ---- 覚醒した姿と、決め台詞 ---- */
