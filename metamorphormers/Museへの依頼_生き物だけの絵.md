@@ -3,19 +3,26 @@
 仕上げの作業、ありがとうございました。取りこみは終わっています。
 
 ## 受け取りの記録（2027-01-01）
-132枚を受け取り、129枚をゲームに入れました。クロオオアリ・ジョウゴグモの余分な脚1本、うすい四角い汚れ（6枚）はこちらで直しました。
+275枚を受け取り、269枚をゲームに入れました（最初の13種と合わせて282種）。残りは**描き直し6枚**と**新しく12枚**の、合わせて18枚です。
+余分な脚（クロオオアリ・ジョウゴグモ・パラポネラ・アカカミアリ）、ハキリアリのよけいな部分、ふちに残った背景の色は、こちらで直しました。**入れた絵は送り直さないでください。**
 
-**描き直し（3枚）**
+**描き直し（6枚）**
 | ファイル | 直すところ |
 |---|---|
 | `macaw-c.webp` | 青と黄のインコになっている。カードと同じ **赤いコンゴウインコ**（Ara macao。赤い体、翼に黄と青）に |
 | `fukurou-c.webp` | 耳のような羽がある（ミミズクの姿）。**耳の羽がない、丸い頭のフクロウ**（Strix uralensis、灰褐色に縦のまだら、黒い目）に |
 | `morpho2-c.webp` | モルフォチョウになっている。**オオルリアゲハ**（Papilio ulysses。まるい目玉模様はなく、青い翼に太い黒のふち、後ろの翼に尾）に |
+| `gunta-c.webp` | 脚が多すぎ、前脚がカマになっている。足もとの小さなアリもいらない。**脚6本の普通のアリの体に、大きく曲がった長いキバ**（グンタイアリの兵隊アリ）を1匹だけ |
+| `hourai-c.webp` | 平たく丸い魚になっている。**ホウライエソ**（Chauliodus sloani。ヘビのように細長い体、口からはみ出す長いキバ、体の下側に並ぶ発光器）に |
+| `mendako-c.webp` | 普通のタコになっている。**メンダコ**（平たい体、頭の横に耳のような小さなひれ2枚、短い8本の腕が膜でつながりスカートのよう）に |
 
-**まだ届いていないもの（155枚）**
-`daiou` ダイオウイカ、`polar` ホッキョクグマ、`platypus` カモノハシ、`hanakama` ハナカマキリ、`moose` ヘラジカ、`kabuto` カブトムシ、`oniyan` オニヤンマ、`kamakiri` オオカマキリ、`mamushi` ニホンマムシ、`imori` アカハライモリ、`hotaru` ゲンジボタル、`saru` ニホンザル、`shiitake` シイタケ、`gunta` グンタイアリ、`yadoku` アイゾメヤドクガエル、`hakiri` ハキリアリ、`piranha` ピラニア、`namake` ノドチャミユビナマケモノ、`arikui` オオアリクイ、`capy` カピバラ、`victoria` ヴィクトリアオオオニバス、`funko` フンコロガシ、`sasori` デスストーカー、`ratel` ラーテル、`meer` ミーアキャット、`cheetah` チーター、`kaba` カバ、`deba` ハダカデバネズミ、`baobab` バオバブ、`teppo` ニシキテッポウエビ、`mino` ミノカサゴ、`clown` カクレクマノミ、`umigame` アオウミガメ、`sango` ミドリイシ、`onihito` オニヒトデ、`hari` ハリセンボン、`utsubo` トラウツボ、`chouchin` チョウチンアンコウ、`gusoku` ダイオウグソクムシ、`ryugu` リュウグウノツカイ、`hourai` ホウライエソ、`mendako` メンダコ、`coela` シーラカンス、`tubeworm` チューブワーム、`demenigi` デメニギス、`penguin` コウテイペンギン、`icefish` コオリウオ、`polarfox` ホッキョクギツネ、`walrus` セイウチ、`narwhal` イッカク、`reindeer` トナカイ、`yukiusa` ユキウサギ、`clione` クリオネ、`moloch` モロクトカゲ、`jack` ジャックジャンパーアント、`kangaroo` アカカンガルー、`koala` コアラ、`emu` エミュー、`devil` タスマニアデビル、`wombat` ウォンバット、`eucaly` ユーカリ、`caucasus` コーカサスオオカブト、`tobihebi` トビヘビ、`orang` オランウータン、`komodo` コモドドラゴン、`rafflesia` ラフレシア、`malaybear` マレーグマ、`tengu` テングザル、`arowana` アジアアロワナ、`wolf` オオカミ、`beaver` ビーバー、`shirofuku` シロフクロウ、`higuma` ヒグマ、`akafox` アカギツネ、`sake` シロザケ、`karamatsu` シベリアカラマツ、`kawauso` カナダカワウソ、`haetori` アダンソンハエトリ、`karasu` ハシブトガラス、`dobu` ドブネズミ、`kumar` クマネズミ、`dango` オカダンゴムシ、`hato` ドバト、`neko` イエネコ、`mitsu` セイヨウミツバチ、`ichou` イチョウ、`whale` シロナガスクジラ、`tanuki` タヌキ、`jaguar` ジャガー、`lion` ライオン、`manta` オニイトマキエイ、`angler2` ミツクリエナガチョウチンアンコウ、`arctic_wolf` ホッキョクオオカミ、`echidna` ハリモグラ、`tiger` トラ、`lynx` オオヤマネコ、`dove` キジバト、`inoshishi` イノシシ、`anaconda` オオアナコンダ、`elephant` アフリカゾウ、`jellyfish2` ミズクラゲ、`grass_tree` グラスツリー、`durian` ドリアン、`skunk` シマスカンク、`dog` イヌ、`medaka` メダカ、`bullet_ant` パラポネラ、`acacia` アカシア、`orca` シャチ、`tripod` イトヒキイワシ、`chinstrap` ヒゲペンギン、`banksia` バンクシア、`mangrove` マングローブ、`raccoon` アライグマ、`haku` ハクビシン、`miyamakuwagata` ミヤマクワガタ、`leafcutter2` アカカミアリ、`welwitschia` ウェルウィッチア、`penguin2` ジェンツーペンギン、`sea_butterfly` ミジンウキマイマイ、`skua` オオトウゾクカモメ、`waratah` ワラタ、`pitcher` ウツボカズラ、`opossum` キタオポッサム、`sakura` ソメイヨシノ、`aburazemi` アブラゼミ、`kapok` カポック、`fennec` フェネック、`seal` ゴマフアザラシ、`siphonophore` クダクラゲ、`snow_petrel` ユキドリ、`dingo` ディンゴ、`corpse_flower` ショクダイオオコンニャク、`loon` ハシグロアビ、`zelkova` ケヤキ、`asagimadara` アサギマダラ、`acai` アサイー、`aardvark` ツチブタ、`narwhal2` ベルーガ、`hydrothermal` シンカイヒバリガイ、`ice_worm` コオリミミズ、`sugar_glider` フクロモモンガ、`gibbon` テナガザル、`spruce` トウヒ、`dandelion` タンポポ、`jorougumo` ジョロウグモ、`rubber` パラゴムノキ、`pangolin` センザンコウ、`sunfish` マンボウ、`isopod` オオグソクムシ、`antarctic_fish` ナンキョクカジカ、`thylacine` フクロオオカミ、`babirusa` バビルサ、`birch` シラカバ、`moss_city` ギンゴケ
+**まだ届いていないもの（12枚）**
+`spruce` トウヒ、`dandelion` タンポポ、`jorougumo` ジョロウグモ、`rubber` パラゴムノキ、`pangolin` センザンコウ、`sunfish` マンボウ、`isopod` オオグソクムシ、`antarctic_fish` ナンキョクカジカ、`thylacine` フクロオオカミ、`babirusa` バビルサ、`birch` シラカバ、`moss_city` ギンゴケ
 
-**残りで気をつけること**：昆虫の脚は6本、クモは8本。切り抜いたあと、背景がうすく残っていないか（とくに白い背景と黒い背景の両方で）確かめる。
+**残りで気をつけること**
+- 昆虫は脚6本、クモは脚8本（`jorougumo`）。触角やあごの触肢を脚と数えまちがえないように。
+- `isopod` は7対14本の脚。`thylacine` は背中から尾のつけ根にかけてのしま模様。`babirusa` は上あごのキバが顔の上へ曲がる。
+- ふちに背景の緑や紫が残りやすいです。切り抜いたあと `python3 tools/despill.py art/<id>-c.webp`（ふちの色をのぞく道具）をかけ、黒い背景で確かめる。葉が緑の植物には緑の背景を使わない。
 
 ## なぜ必要か
 流れを「**こはくが割れる → 元の生き物だけが現れる → 長押しで人間に覚醒する**」に変えました。
