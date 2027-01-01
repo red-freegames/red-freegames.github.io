@@ -62,22 +62,22 @@
 | # | id | 名前（`n`） | 学名 | 地域 | 星 |
 |---|---|---|---|---|---|
 | 301 | `tascrab` | タスマニアンキングクラブ | Pseudocarcinus gigas | au | 6 |
-| 302 | `minoga` | オオミノガ | Eumeta variegata | jp | 6 |
-| 303 | `hirata` | スマトラオオヒラタクワガタ | Dorcus titanus | sa | 6 |
-| 304 | `bombant` | バクダンオオアリ | Colobopsis saundersi | sa | 5 |
-| 305 | `datura` | チョウセンアサガオ | Datura metel | ci | 5 |
-| 306 | `teppouuo` | テッポウウオ | Toxotes jaculatrix | sa | 5 |
-| 307 | `riock` | リオック | Sia ferox | sa | 5 |
-| 308 | `amatsubame` | ハリオアマツバメ | Hirundapus caudacutus | jp | 5 |
-| 309 | `aomukade` | アオズムカデ | Scolopendra japonica | ci | 4 |
-| 310 | `belladonna` | ベラドンナ | Atropa belladonna | no | 4 |
-| 311 | `totate` | キシノウエトタテグモ | Latouchia typica | jp | 4 |
-| 312 | `habu` | ハブ | Protobothrops flavoviridis | jp | 4 |
-| 313 | `chatsubo` | チャツボボヤ | Didemnum molle | se | 4 |
-| 314 | `hanaika` | ミナミハナイカ | Metasepia pfefferi | se | 4 |
-| 315 | `planaria` | プラナリア | Dugesia japonica | jp | 4 |
-| 316 | `mizumogura` | ミズラモグラ | Oreoscaptor mizura | jp | 3 |
-| 317 | `medamagumo` | メダマグモ | Deinopis subrufa | au | 4 |
+| 302 | `minoga` | オオミノガ | Eumeta variegata | jp | 5 |
+| 303 | `hirata` | スマトラオオヒラタクワガタ | Dorcus titanus | sa | 5 |
+| 304 | `bombant` | バクダンオオアリ | Colobopsis saundersi | sa | 4 |
+| 305 | `datura` | チョウセンアサガオ | Datura metel | ci | 4 |
+| 306 | `teppouuo` | テッポウウオ | Toxotes jaculatrix | sa | 4 |
+| 307 | `riock` | リオック | Sia ferox | sa | 4 |
+| 308 | `amatsubame` | ハリオアマツバメ | Hirundapus caudacutus | jp | 4 |
+| 309 | `aomukade` | アオズムカデ | Scolopendra japonica | ci | 3 |
+| 310 | `belladonna` | ベラドンナ | Atropa belladonna | no | 3 |
+| 311 | `totate` | キシノウエトタテグモ | Latouchia typica | jp | 3 |
+| 312 | `habu` | ハブ | Protobothrops flavoviridis | jp | 3 |
+| 313 | `chatsubo` | チャツボボヤ | Didemnum molle | se | 3 |
+| 314 | `hanaika` | ミナミハナイカ | Metasepia pfefferi | se | 3 |
+| 315 | `planaria` | プラナリア | Dugesia japonica | jp | 3 |
+| 316 | `mizumogura` | ミズラモグラ | Oreoscaptor mizura | jp | 2 |
+| 317 | `medamagumo` | メダマグモ | Deinopis subrufa | au | 3 |
 
 **学名と、その地域に本当にいるかは、作る前に図鑑や研究機関で確かめてください。** 違っていたら直し、直した所を教えてください。亜種名まで書くほうが正しければ書く。
 

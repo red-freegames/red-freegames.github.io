@@ -48,7 +48,7 @@ def main():
     for l in index:
         if l["reg"] not in regs and l["reg"] != "*":
             err.append(f"{l['id']}: 地域 {l['reg']} が REG に無い")
-        if l["star"] not in (3, 4, 5, 6):
+        if l["star"] not in (2, 3, 4, 5, 6):
             err.append(f"{l['id']}: 星がおかしい {l['star']}")
         if l["id"] not in data:
             err.append(f"{l['id']}: data-*.js に設定が無い")
@@ -126,8 +126,9 @@ def main():
         check_img(name, spec)
     for s in (3, 4, 5, 6):
         check_img(f"frame{s}.webp", (1080, 1350, 300))
+    for s in (2, 3, 4, 5, 6):
         check_img(f"burst{s}.webp", (1200, 1200, 600))
-    for s in (4, 5, 6):
+    for s in (3, 4, 5, 6):
         check_img(f"amber2-{s}.webp", (900, 900, 400))
     for name in ("amber1.webp", "amber2.webp", "amber3.webp", "foe1.webp", "foe2.webp", "foe3.webp"):
         check_img(name, (None, None, 700))

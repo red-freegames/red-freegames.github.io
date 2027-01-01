@@ -187,10 +187,10 @@ function artFight() {
 const SHARD = [[.414, .039, .606, .331], [.052, .04, .409, .394], [.67, .05, .943, .401], [.488, .263, .643, .437], [.237, .321, .463, .728], [.776, .351, .952, .811], [.048, .37, .218, .764], [.508, .441, .751, .7], [.311, .666, .597, .954], [.074, .707, .273, .953], [.646, .72, .739, .94], [.8, .777, .94, .947]];
 
 /* ---- カード ---- 絵 → 手前の人間 → わく → 名前 の順に重ねる。 */
-const CW = 1080, CH = 1350, NO = id => INDEX.findIndex(l => l.id === id) + 1, AFN = '"Noto Serif JP",serif', FOIL = { 3: ['#8b5a2b', '#e7b77c', '#6f421b', '#f3d2a0', '#8b5a2b'], 4: ['#7c8794', '#f4f8fc', '#77828f', '#ffffff', '#8b96a3'], 5: ['#a8740e', '#fff0a8', '#b57d10', '#fffbe0', '#a06a08'], 6: ['#ff6b9a', '#ffe26b', '#6bffc0', '#6bb8ff', '#d07bff', '#ff6b9a'] };
+const CW = 1080, CH = 1350, NO = id => INDEX.findIndex(l => l.id === id) + 1, AFN = '"Noto Serif JP",serif', RANK = { 2: 'ノーマル', 3: 'ブロンズ', 4: 'シルバー', 5: 'ゴールド', 6: 'スーパーレア' }, FOIL = { 2: ['#3b3a3c', '#8d8a86', '#2c2b2d', '#a5a29c', '#3b3a3c'], 3: ['#8b5a2b', '#e7b77c', '#6f421b', '#f3d2a0', '#8b5a2b'], 4: ['#7c8794', '#f4f8fc', '#77828f', '#ffffff', '#8b96a3'], 5: ['#a8740e', '#fff0a8', '#b57d10', '#fffbe0', '#a06a08'], 6: ['#ff6b9a', '#ffe26b', '#6bffc0', '#6bb8ff', '#d07bff', '#ff6b9a'] };
 async function artCard(L, ok) {
   L = FULL[L.id] || L; const A = A_(L), o = await artLoad(L.id);
-  const frame = await imgLoad('frame' + L.star).catch(() => null);
+  const frame = L.star > 2 ? await imgLoad('frame' + L.star).catch(() => null) : null; // 星2は絵のわくを使わず、下の細い二重線だけ
   try { await Promise.race([Promise.all([document.fonts.load(`900 90px ${AFN}`, L.n + L.say + 'メタモルフォーマーズ'), document.fonts.load('900 30px "Zen Kaku Gothic New"', '力速さ守りしぶとさ★型0123456789/abcdefghijklmnopqrstuvwxyz' + L.sci + L.type)]), new Promise(f => setTimeout(f, 3000))]); } catch (e) {}
   if (ok && !ok()) return null;
   const mk = () => { const c = document.createElement('canvas'); c.width = CW; c.height = CH; return c; }, c = mk(), g = c.getContext('2d'), bg = mk(), b = bg.getContext('2d');
@@ -222,6 +222,6 @@ async function artCard(L, ok) {
   T('メタモルフォーマーズ', CW / 2 - 16, CH - 106, `900 23px ${AFN}`, '#fff', 'right', 7);
   T(`${NO(L.id)}/${INDEX.length}　${L.type}型`, CW / 2 + 16, CH - 106, Fz(20), L.co, 'left', 7);
   T('red-freegames.github.io/metamorphormers', CW / 2, CH - 78, Fz(16), '#cfc8bd', 'center', 6);
-  if (!frame) { const fo = g.createLinearGradient(0, 0, CW, CH), F = FOIL[L.star]; for (let i = 0; i < 13; i++) fo.addColorStop(i / 12, F[i % (F.length - (L.star === 6 ? 0 : 1))]); g.lineWidth = 12; g.strokeStyle = fo; g.strokeRect(6, 6, CW - 12, CH - 12); }
+  if (!frame) { const fo = g.createLinearGradient(0, 0, CW, CH), F = FOIL[L.star]; for (let i = 0; i < 13; i++) fo.addColorStop(i / 12, F[i % (F.length - (L.star === 6 ? 0 : 1))]); g.strokeStyle = '#0a090b'; g.lineWidth = 34; g.strokeRect(17, 17, CW - 34, CH - 34); g.strokeStyle = fo; const box = (d, c, w) => { g.lineWidth = w; g.beginPath(); g.moveTo(d + c, d); [[CW - d - c, d], [CW - d, d + c], [CW - d, CH - d - c], [CW - d - c, CH - d], [d + c, CH - d], [d, CH - d - c], [d, d + c]].forEach(p => g.lineTo(...p)); g.closePath(); g.stroke(); }; box(22, 30, 7); box(38, 30, 2); }
   return c;
 }
