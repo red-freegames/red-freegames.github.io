@@ -50,7 +50,7 @@ function artWake() {
   const L = CUR, A = A_(L); hideAll(); show('ga', { skip: 1 }); say(''); $('cu').hidden = true; snd('awake'); buzz(80);
   mode('body', t => {
     clean(); U.uT.value = t; const o = eo(K(t, .06, .5)), z = eo(K(t, .5, 2.6)), sk = .03 * Math.exp(-t * 7); artView(L.id, lerp(A.hit[0], .5, o) + jig(t, sk), lerp(A.hit[1], .55, o) + jig(t + 5, sk), lerp(.3, 1.02, o) - z * .05, { h: lerp(.26, .98, o) - z * .05, ro: lerp(.16, 0, o), eg: .3 + .9 * Math.exp(-Math.max(0, t - .5) * 5) * (t > .5 ? 1 : 0), tl: [lerp(.05, -.014, z), lerp(-.03, .01, z)], gn: 1.28 });
-    if (t < .16) flash(1 - K(t, .02, .16)); post.lines = (calm ? .35 : .75) * (1 - K(t, .3, .9)); if (t < .3) post.ab = .03 * (1 - K(t, 0, .3)); if (t > .75 && M.i < 1) { M.i = 1; snd('name'); const c = $('cu'); c.querySelector('p').innerHTML = A.q.map(s => `<span>${s}</span>`).join(''); c.hidden = false; } if (t > 2.6) (A.bio ? artBio : artFight)();
+    if (t < .16) flash(1 - K(t, .02, .16)); post.lines = (calm ? .35 : .75) * (1 - K(t, .3, .9)); if (t < .3) post.ab = .03 * (1 - K(t, 0, .3)); if (t > .75 && M.i < 1) { M.i = 1; snd('name'); const c = $('cu'); c.querySelector('p').innerHTML = A.q.map(s => `<span>${s}</span>`).join(''); c.hidden = false; } if (t > 2.6) artFight();
   });
 }
 
@@ -127,22 +127,6 @@ function atkFx(k, q, o, dir, co, t) {
 }
 /* 型ごとの画面のゆれ（決まった瞬間からの秒数 q）。calm では 0 */
 const atkShake = (k, q) => calm || q < 0 ? 0 : ({ hit: .16, boom: .2, crush: .13, drop: .15, bolt: .08, counter: .1, freeze: .12, pierce: .09, beam: .06, slash: .07, lift: .05, swarm: .03, bind: .04, poison: 0, vanish: .05 }[k] || .1) * Math.exp(-q * (k === 'freeze' ? 2.2 : 5)) * (k === 'crush' || k === 'drop' ? K(q, .28, .42) : k === 'freeze' ? K(q, 1.1, 1.25) : 1);
-
-/* ---- 生態の解説 ---- 敵が来た瞬間に時が止まり、本物の能力が1行ずつ出る。最後の1行で、色と時間がもどって技へ。押すと次の行へ進む */
-function artBio() {
-  const L = CUR, B = L.bio, N_ = B.length, el = $('bi'), D = B.map((s, i) => (i === N_ - 1 ? 1.15 : .75) + s.length * (i === N_ - 1 ? .05 : .07)); hideAll(); $('cu').hidden = true; show('ga', { skip: 1 }); say('');
-  el.hidden = false; el.style.setProperty('--co', L.co); el.innerHTML = `<small>${L.n}</small>` + B.map((s, i) => `<p${i === N_ - 1 ? ' class="la"' : ''}>${s}</p>`).join(''); const ps = el.querySelectorAll('p'); let n = -1, tn = 0, t1 = 0; snd('stop');
-  const next = t => { n++; tn = t; if (n >= N_) return end(); ps.forEach((p, i) => { p.className = (i === N_ - 1 ? 'la ' : '') + (i === n ? 'on' : i < n ? 'ol' : ''); }); if (n === N_ - 1) { t1 = t; snd('name'); buzz(60); } else snd('tick'); }, end = () => { el.hidden = true; artFight(); };
-  mode('bio', t => {
-    clean(); U.uT.value = t; const m = M; if (n < 0 ? t > .55 : t - tn > D[n]) next(t); if (M !== m) return;
-    const [vw, vh] = view(6), wide = vw > vh * 1.15, z = Math.min(vw * (wide ? .44 : .96), vh * (wide ? .84 : .5)), x = wide ? -vw * .24 : 0, y = wide ? 0 : vh * .2, la = n === N_ - 1, e = la ? t - t1 : 0, k = la ? eo(K(e, 0, .3)) : 0, pop = la ? Math.exp(-e * 6) * .16 : 0, hb = la ? Math.exp(-((e * 1.9) % 1) * 5) : 0;
-    setCam(jig(t, pop * .3), jig(t + 4, pop * .3), 6, 0, 0, 0); back('bg-' + FROM, { li: lerp(.3, .5, k), bl: 2.5 }); if (has('foe1')) spr('foe1', wide ? vw * .25 : vw * .2, wide ? 0 : -vh * .2, -.4, vh * .74, { al: .2 * (1 - k * .5), li: .8 });
-    FX.dot.add(x, y, -.15, z * (1.05 + hb * .12), la ? L.co : '#8c96a4', .34 + k * .4); sprCre(L, x, y + (calm ? 0 : Math.sin(t * .9) * .03), .1, z * (.86 + Math.min(t, 9) * .014 + pop + hb * .02), { ry: calm ? 0 : Math.sin(t * .5) * .16, li: 1.1 + k * .2 });
-    /* 止まった時間のなかに浮くちり。最後の1行で、生き物へ吸いこまれる */
-    for (let i = 0; i < (calm ? 14 : 46); i++) { const s = la ? K(e, .1, 1.1) : 0, px = (rnd(i) - .5) * vw, py = (rnd(i + 9) - .5) * vh; FX.dot.add(lerp(px, x, s * s), lerp(py, y, s * s), .4, .03 + rnd(i + 3) * .05, la ? L.co : '#ffffff', .55 * (1 - s * .6), 1); }
-    post.sat = lerp(.08, 1, k); post.lines = la ? (calm ? .2 : .55) * K(e, 0, .4) : 0; post.lc = L.co; if (t < .25) flash((1 - t / .25) * (calm ? .3 : .8)); else if (la && e < .12 && !calm) flash(.45 * (1 - e / .12), L.co);
-  }, { tap() { if (M.t > .3) next(M.t); } });
-}
 
 /* ---- 技 ---- -1（放つ）と -2（決まる）の絵＋型の動き。-2の1枚だけでも、-1が無ければカードの絵で放つ場面を作る。
    どちらも無いあいだは、敵の絵3枚で代わりをする */
