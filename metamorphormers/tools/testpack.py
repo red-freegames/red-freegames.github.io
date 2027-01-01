@@ -9,7 +9,9 @@ from concurrent.futures import ProcessPoolExecutor
 def small(p):
     n = os.path.basename(p)[:-5]; im = Image.open(p)
     if im.size in ((1080, 1350), (1080, 1920)) and im.mode == 'RGB' and not n.startswith('frame'):
-        b = io.BytesIO(); im.resize((800, im.size[1] * 800 // 1080), Image.LANCZOS).save(b, 'WEBP', quality=66, method=4); return n, b.getvalue()
+        b = io.BytesIO(); im.resize((800, im.size[1] * 800 // 1080), Image.LANCZOS).save(b, 'WEBP', quality=60, method=4); return n, b.getvalue()
+    if n.endswith('-c') and im.size == (900, 900):   # 1つの版は256MBまでなので、生き物だけの絵も小さくする
+        b = io.BytesIO(); im.resize((720, 720), Image.LANCZOS).save(b, 'WEBP', quality=78, method=4, alpha_quality=80); return n, b.getvalue()
     return n, open(p, 'rb').read()
 
 SHIM = """<script>(()=>{const M=__MAP__,P={},U={};window.TP_=(k,o)=>{for(const n in o){const s=atob(o[n]),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);U[n]=URL.createObjectURL(new Blob([a],{type:'image/webp'}))}};
