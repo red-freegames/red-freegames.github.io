@@ -34,7 +34,7 @@ const ember = (t, c, n = 26) => { for (let i = 0; i < n; i++) { const [w, h] = v
 
 /* ---- 地域 ---- */
 $('rg').innerHTML = REG.map(r => `<button type="button" data-r="${r.id}">${r.n}<small>${r.d}</small></button>`).join(''); $('rg').classList.toggle('many', REG.length > 6);
-const pool = r => INDEX.filter(l => l.reg === r || l.reg === '*'); let RG = null, RGshow = [];
+const pool = r => INDEX.filter(l => r === 'all' || l.reg === r || l.reg === '*'); let RG = null, RGshow = [];
 function pick(id, q) {
   RG = REG.find(r => r.id === id) || REG[0]; DB.reg = RG.id; save();
   for (const b of $('rg').children) { b.classList.toggle('on', b.dataset.r === RG.id); b.setAttribute('aria-pressed', b.dataset.r === RG.id); }
@@ -60,22 +60,20 @@ function map() {
 
 /* ---- ガチャ ---- */
 const ALT_P = 1 / 100; // 色違いの出る割合
-const WT = { 2: 46, 3: 32, 4: 17, 5: 5, 6: 1.5 };
-/* まだ出ていない生き物だけから引く（その地域がそろうまで、同じカードは出ない）。そろったあとは全部から。
-   先に珍しさ（星）を決め、その中から選ぶ。星6は出ないまま引くほど（dry）出やすくなる */
+/* ガチャの中身：その地域（'all' は全地域）の、まだ出ていない生き物から、どれも同じ確率で1体。ぜんぶそろったあとは、地域の全員から同じ確率。
+   星で重みをつけたり、出やすさを途中で変えたりしない（星の高い生き物が最後に固まってしまうため） */
 function draw1(r) {
-  const A = pool(r), N = A.filter(l => !DB.found[l.id]), P = N.length ? N : A, stars = [...new Set(P.map(l => l.star))];
-  const sw = stars.map(s => s === 6 ? WT[6] + Math.min(DB.dry, 30) * .1 : WT[s]);
-  let x = Math.random() * sw.reduce((a, b) => a + b, 0), star = stars[stars.length - 1];
-  for (let i = 0; i < stars.length; i++) if ((x -= sw[i]) < 0) { star = stars[i]; break; }
-  const G = P.filter(l => l.star === star); return G[Math.floor(Math.random() * G.length)];
+  const A = pool(r), N = A.filter(l => !DB.found[l.id]), P = N.length ? N : A;
+  return P[Math.floor(Math.random() * P.length)];
 }
 const AM = { 2: ['#e07d08', '#ffd25a'], 3: ['#c4183c', '#ff9c84'], 4: ['#1244c4', '#7fd4ff'], 5: ['#d99a00', '#fff3a0'], 6: ['#c89ae8', '#ffffff'] };
 /* ガチャの時間割（秒）。PRE=割れる前の「ため」、BEAT=その間の鼓動、RV=割れてから正体が出るまで、ST0・STP=星がともる間 */
 const RBW = ['#ff6b9a', '#ffe26b', '#6bffc0', '#6bb8ff', '#d07bff'], PRE = { 4: .55, 5: 1.5, 6: 2.7 }, BEAT = { 5: [.1, .6, 1], 6: [.2, .75, 1.2, 1.55, 1.85, 2.1] }, RV = { 2: .45, 3: .62, 4: 1, 5: 1.45, 6: 1.9 }, ST0 = .22, STP = { 2: .11, 3: .12, 4: .16, 5: .21, 6: .24 };
 const say = (a, b) => { $('msg').hidden = !a; $('msg').children[0].textContent = a || ''; $('msg').children[1].textContent = b || ''; $('msg').children[1].hidden = !b; };
+let WORLD = 0; // 全地域から引いているあいだ 1
 function pull(r, force) {
-  if (force) CUR = BY[force]; else { CUR = draw1(r); if (Math.random() < ALT_P) CUR = BY[CUR.id + '@']; DB.n++; DB.dry = CUR.star === 6 ? 0 : DB.dry + 1; save(); track('metamor_pull', { reg: r, id: CUR.id }); }
+  if (force) CUR = BY[force]; else { CUR = draw1(r); if (Math.random() < ALT_P) CUR = BY[CUR.id + '@']; DB.n++; save(); track('metamor_pull', { reg: r, id: CUR.id }); }
+  WORLD = r === 'all' ? 1 : 0; if (WORLD) r = CUR.reg === '*' ? REG[Math.floor(Math.random() * REG.length)].id : CUR.reg; /* 背景は、出てきた生き物の地域 */
   FROM = r; const L0 = CUR, A2 = L0.star > 2 ? 'amber2-' + L0.star : 'amber2', BURST = 'burst' + L0.star;
   let ready = false; const ld = () => { Promise.all(['amber1', A2, 'amber3', BURST, 'bg-' + r].map(n => texLoad(n).catch(() => 0)).concat(creLoad(L0).catch(() => 0))).then(() => ready = true); };
   ZY = 0; snd('whoosh'); texTrim(); ld(); artLoad(L0.id).catch(() => 0);
@@ -143,7 +141,7 @@ function result(o = {}) {
   if (!FULL[CUR.id]) { const id = CUR.id; loadLife(id).then(f => { if (CUR.id === id) { CUR = f; result(o); } }).catch(() => 0); return; }
   CUR = FULL[CUR.id]; const L = CUR, B = baseId(L.id), isNew = !o.zk && !DB.found[B], had = o.zk ? null : TTL.filter(hasT); if (!o.zk) { for (const i of new Set([B, L.id])) DB.found[i] = (DB.found[i] || 0) + 1; save(); track('metamor_awaken', { id: L.id, all: nFound() }); } FROM = FROM || (L.reg === '*' ? 'af' : L.reg); mode('still', () => { M.no3 = 1; }); RES = { L, blob: null, cv: null, text: shareText(L) }; const X = RES;
   show('re', { none: innerWidth < 900 }); $('re').scrollTop = 0; const de = document.documentElement.style; de.setProperty('--co', L.co); const im = $('hi'), kc = $('kc'), hb = $('hb'); im.hidden = true; kc.className = 's' + L.star; hb.hidden = calm; hb.classList.remove('flip'); $('rl').hidden = false; $('rl').textContent = 'カードを作っています';
-  $('rb').textContent = `${L.n}の力`; $('ra').innerHTML = [L.alt && '<span class="alt">色違い</span>', L.reg === '*' ? '世界中' : REG.find(x => x.id === L.reg).n, ATN[BY[L.id].at], `${'★'.repeat(L.star)} ${RANK[L.star]}`].filter(Boolean).map(s => `<span style="display:inline-block;margin-right:1em">${s}</span>`).join(''); $('rp').textContent = L.pow; $('rh').textContent = `本物の${L.n}`; $('rr').textContent = L.real; const n = nFound(); const got = had ? TTL.filter(t => hasT(t) && !had.includes(t)) : []; $('nt').innerHTML = got.map(t => `<button class="btn tg${t.gold ? ' au' : ''}" type="button" data-t="${t.id}"><small>称号を手に入れた</small>${t.n}</button>`).join(''); $('nw').innerHTML = o.zk ? '' : [L.alt && '色違いを手に入れた！', isNew && '図鑑に新しいカードが加わった。', `図鑑　${n} / ${ALL}`, n < ALL && pool(FROM).every(l => DB.found[l.id]) && 'この地域は、ぜんぶそろった。ほかの地域へ行こう。', n === ALL && 'すべての力に目覚めた！', got13() && '最初の13種がそろった。図鑑にごほうびの絵があるよ。'].filter(Boolean).map(s => `<span>${s}</span>`).join(''); $('ag').textContent = '同じ地域でもう一度引く';
+  $('rb').textContent = `${L.n}の力`; $('ra').innerHTML = [L.alt && '<span class="alt">色違い</span>', L.reg === '*' ? '世界中' : REG.find(x => x.id === L.reg).n, ATN[BY[L.id].at], `${'★'.repeat(L.star)} ${RANK[L.star]}`].filter(Boolean).map(s => `<span style="display:inline-block;margin-right:1em">${s}</span>`).join(''); $('rp').textContent = L.pow; $('rh').textContent = `本物の${L.n}`; $('rr').textContent = L.real; const n = nFound(); const got = had ? TTL.filter(t => hasT(t) && !had.includes(t)) : []; $('nt').innerHTML = got.map(t => `<button class="btn tg${t.gold ? ' au' : ''}" type="button" data-t="${t.id}"><small>称号を手に入れた</small>${t.n}</button>`).join(''); $('nw').innerHTML = o.zk ? '' : [L.alt && '色違いを手に入れた！', isNew && '図鑑に新しいカードが加わった。', `図鑑　${n} / ${ALL}`, n < ALL && !WORLD && pool(FROM).every(l => DB.found[l.id]) && 'この地域は、ぜんぶそろった。ほかの地域へ行こう。', n === ALL && 'すべての力に目覚めた！', got13() && '最初の13種がそろった。図鑑にごほうびの絵があるよ。'].filter(Boolean).map(s => `<span>${s}</span>`).join(''); $('ag').textContent = WORLD ? '全地域からもう一度引く' : '同じ地域でもう一度引く';
   setTimeout(async () => { try { const c = await artCard(L); if (RES !== X) return; X.cv = c; c.toBlob(b => { X.blob = b; if (RES !== X) return; const u = URL.createObjectURL(b); im.onload = () => { $('rl').hidden = true; im.hidden = false; if (!calm) hb.classList.add('flip'); setTimeout(() => hb.hidden = true, 700); kc.classList.add('ok'); setTimeout(() => URL.revokeObjectURL(u), 1000); }; im.alt = `${L.n}の力に目覚めた姿のカード。「${L.say}」`; im.src = u; if (!o.zk) snd('star' + L.star); }, 'image/png'); } catch (e) { X.fail = 1; $('rl').textContent = 'カードを作れませんでした'; } }, 60);
 }
 /* カードを、指やマウスのほうへ傾けて光らせる */
@@ -184,7 +182,7 @@ function zlist() {
 }
 const zset = (k, v) => { wake(); snd('ui'); ZF[k] = v; zlist(); $('zk').scrollTop = 0; };
 $('zf').onclick = e => { const b = e.target.closest('[data-o]'); if (b) zset('o', b.dataset.o); }; $('zr').onchange = e => zset('r', e.target.value); $('za').onchange = e => zset('a', e.target.value);
-$('zg').onclick = e => { const b = e.target.closest('button'); if (!b) return; wake(); snd('ui'); ZY = $('zk').scrollTop; CUR = BY[b.dataset.l]; FROM = CUR.reg === '*' ? DB.reg : CUR.reg; if (DB.found[CUR.id]) result({ zk: 1 }); else hold(); };
+$('zg').onclick = e => { const b = e.target.closest('button'); if (!b) return; wake(); snd('ui'); ZY = $('zk').scrollTop; CUR = BY[b.dataset.l]; WORLD = 0; FROM = CUR.reg === '*' ? DB.reg : CUR.reg; if (DB.found[CUR.id]) result({ zk: 1 }); else hold(); };
 
 /* ---- 称号 ---- 持っている生き物の数から、そのつど決まる（保存はしない） */
 const nT = t => t.P.filter(l => DB.found[l.id]).length, hasT = t => nT(t) >= t.need;
@@ -218,7 +216,7 @@ for (const i of ['tl', 'nt']) $(i).onclick = e => { const b = e.target.closest('
 
 /* ---- ボタン ---- */
 const on = (i, f) => { $(i).onclick = () => { wake(); snd('ui'); f(); }; };
-on('go', map); on('tz', () => { ZY = 0; zukan(); }); on('home', title); on('pu', () => pull(RG.id)); on('ge', hold); on('ag', () => pull(FROM)); on('rm', map); on('rv', hold); on('rz', zukan); on('rt', title); on('zt', titles); on('tk', zukan); on('vl', titles); on('vr', map);
+on('go', map); on('tz', () => { ZY = 0; zukan(); }); on('home', title); on('pu', () => pull(RG.id)); on('pw', () => pull('all')); on('ge', hold); on('ag', () => pull(WORLD ? 'all' : FROM)); on('rm', map); on('rv', hold); on('rz', zukan); on('rt', title); on('zt', titles); on('tk', zukan); on('vl', titles); on('vr', map);
 $('rg').onclick = e => { const b = e.target.closest('button'); if (b) { wake(); pick(b.dataset.r); } };
 $('skip').onclick = () => { if (!M) return; if (M.k === 'gacha') return M.sk(); $('cu').hidden = true; if (M.k === 'hold' || M.k === 'wait' || M.k === 'body' || M.k === 'bio' || M.k === 'fight') result(); };
 const mu = () => { $('mute').textContent = DB.mute ? '音 オフ' : '音 オン'; $('mute').setAttribute('aria-pressed', !DB.mute); }; mu(); $('mute').onclick = () => { DB.mute = !DB.mute; save(); mu(); if (DB.mute) { AC && AC.suspend(); } else { wake(); setTimeout(() => snd('ui'), 60); } };
