@@ -18,8 +18,8 @@
 | 敵をたおす一撃 | **技の絵** `<id>-2.webp` |
 | 結果のカード・シェア画像 | カードの絵に、名前と台詞を重ねる |
 
-## 1.5 最初の26種を見て（2027-01-01）★続きを作る前に読む
-変身の強さ、手の形、若い顔は、とても良くなりました。**23種はゲームに入れました。** 続きは次の5つを守ってください。
+## 1.5 届いた68種を見て（2027-01-01）★続きを作る前に読む
+変身の強さ、手の形、若い顔は、とても良くなりました。**58種はゲームに入れました。** 2回目の42種は、ポーズがばらけていて、うしろの生き物も大きく、とくに良いです。この調子でお願いします。 続きは次の5つを守ってください。
 
 1. **前に作った絵をなぞって使い回さない。** アジアゾウはアフリカゾウと、オオヤマネコはチーターと、ポーズも背景の生き物もほぼ同じでした。人物・ポーズ・カメラ・うしろの生き物を、1種ずつゼロから描く。
 2. **裸に見せない。** 皮膚に毛やうろこの模様をつけただけだと、裸の人に見えます。**胸・腰・お尻は、長い毛の束、重なった厚いうろこや甲殻、ひれ、羽、葉のかたまりで、体の線が見えないようにおおう。** お尻の割れ目、胸の先、体にぴったりした胸の形は描かない。服は着せない。ねらいは「色っぽい」ではなく「強くてこわい」。家族で見られる絵にする。
@@ -36,8 +36,20 @@
 | `elephant` アフリカゾウ | お尻がそのまま見える。腰まわりを、厚い皮膚の板のような重なりと、垂れたしわでおおう。ほかは今のままでよい |
 | `platypus` カモノハシ | お尻がそのまま見える。腰を長い毛でおおい、ひらたい尾の根もとを太く。顔は左へ |
 | `huntsman` アシダカグモ | 人物は今のままでよい。うしろの巨大なクモが、左上に小さく暗くあるだけなので、大きくはっきり描く（カードだけ） |
+| `slow_loris` スローロリス | 人物が幼く見え、お尻もそのまま見える。**30代前後のがっしりした大人の男**に。背中から腰を厚く長い毛でおおう |
+| `hydrothermal` シンカイヒバリガイ | 顔が幼く、足の肌が出すぎ。20代後半と分かる顔に。足まで貝殻と足糸でおおう |
+| `jellyfish2` ミズクラゲ | 裸の男性に見える。体の線を、何重もの傘のひだと触手の束でおおう。大人のきたえた体に |
+| `box_jelly` オーストラリアウンバチクラゲ | 同じく裸の男性に見える。胸から下を、重なった透明な傘の膜と触手の束でおおう。大人の顔に |
+| `tarsier` メガネザル | 目が大きいぶん幼く見え、胸の形も出ている。あごのしっかりした大人の顔に。胸から腰は厚い毛で |
+| `sugar_glider` フクロモモンガ | カードは灰色の髪の人、技の絵は黒い髪の別人。**同じ人物に**。大人の顔に |
+| `pronghorn` プロングホーン | **技の絵（`-2`）が届いていない。** カードも裸に見えるので、胸と腰を首の長い毛と厚い毛でおおう |
 
-次の4種は、ゲームに入れるとき左右を反転しました（顔が名前に隠れたため）：`cheetah` `platypus` `orca` `karasu`。
+カードは、顔が右上の名前に隠れる時に、こちらで左右を反転して入れています。
+
+### まだ作っていない106種（これだけを作る。ほかは済み）
+`numbat`、`crabeater`、`sea_pig`、`akafox`、`musasabi`、`tengu`、`tanuki`、`starfish`、`namake`、`capy`、`victoria`、`reindeer`、`moloch`、`kamakiri`、`deba`、`sango`、`karamatsu`、`acacia`、`coral2`、`saltie`、`bullet_ant`、`miyamakuwagata`、`leafcutter2`、`dandelion`、`jorougumo`、`rubber`、`isopod`、`sunfish`、`medaka`、`dog`、`pitcher`、`sakura`、`welwitschia`、`tapir`、`rhino`、`bowhead`、`oarfish2`、`echidna`、`morpho2`、`atlas_moth`、`dolphin`、`tsukinowa`、`hayabusa`、`adelie`、`ice_worm`、`thylacine`、`aburazemi`、`mountain_goat`、`raccoon`、`bison`、`crab`、`vampire_squid`、`king_cobra`、`kookaburra`、`tripod`、`caribou_moss`、`siphonophore`、`dingo`、`fennec`、`gibbon`、`otter_giant`、`marmot`、`pika`、`ezorisu`、`snail`、`poisonarrow`、`dragonfish`、`funnel_web`、`termite`、`porcupine`、`pangolin`、`loon`、`antarctic_fish`、`dumbo`、`chameleon`、`unagi`、`sea_butterfly`、`asagimadara`、`skunk`、`yeti_crab`、`hyena`、`wilddog`、`lobster`、`lanternfish`、`hercules2`、`grass_tree`、`durian`、`flying_fox`、`anemone`、`armadillo`、`blue_tongue`、`pine_marten`、`gulper`、`ant_city`、`anaconda`、`vulture`、`skua`、`oowashi`、`ayu`、`peacock`、`birch`、`moss_city`、`ice_algae`、`babirusa`、`macaw`、`swallow`
+
+2つ以上のMuseで分けるときは、この並びの前半・後半で分けてください。
 
 ---
 
