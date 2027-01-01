@@ -66,6 +66,9 @@ def main():
             warn.append(f"{l['id']}: 出典 src が空（本当の話を確かめたらURLを入れる）")
         if len(r.get("st", [])) != 4 or any(not 1 <= v <= 5 for v in r.get("st", [])):
             err.append(f"{l['id']}: st は1〜5が4つ")
+        for k in ("q", "nm", "w", "s"):
+            if not isinstance(r.get(k), list) or not r.get(k):
+                err.append(f"{l['id']}: {k} は配列")
         if r.get("pose") not in (1, 2, 3, 4, 5):
             err.append(f"{l['id']}: pose は1〜5")
         if r.get("sex") not in ("m", "f"):
