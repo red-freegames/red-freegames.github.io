@@ -15,6 +15,7 @@ for (let k = 0; k < N; k++) {
     while (r < REG.length - 1 && INDEX.filter(l => l.reg === REG[r]).every(l => DB.found[l.id])) r++;
     const c = draw1(REG[r]);
     if (c.reg !== '*' && c.reg !== REG[r]) throw 'ちがう地域の生き物 ' + c.id;
+    if (DB.found[c.id]) throw 'まだ出ていない生き物がいるのに、かぶった ' + c.id;
     DB.dry = c.star === 6 ? 0 : DB.dry + 1; DB.found[c.id] = 1; n++;
     if (n > INDEX.length * 400) throw '終わらない';
   }
@@ -24,4 +25,6 @@ const DB2 = { found: {}, dry: 0 }, draw2 = mk(DB2, INDEX), cnt = {};
 for (let i = 0; i < 20000; i++) { const c = draw2(REG[0]); cnt[c.star] = (cnt[c.star] || 0) + 1; }
 const stars = Object.entries(cnt).map(([s, c]) => `星${s} ${(c / 200).toFixed(1)}%`).join('　');
 console.log(`○ ${INDEX.length}種（${REG.length}地域）そろうまで 平均 ${(tot / N).toFixed(1)} 回　最長 ${mx} 回`);
+if (mx !== INDEX.length) throw '種類の数より多く引いている';
+const DB3 = { found: Object.fromEntries(INDEX.map(l => [l.id, 1])), dry: 0 }, draw3 = mk(DB3, INDEX); for (let i = 0; i < 500; i++) if (!draw3(REG[i % REG.length])) throw 'そろったあとに引けない';
 console.log('  ' + REG[0] + 'の星の出かた：' + stars);
