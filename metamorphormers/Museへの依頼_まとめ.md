@@ -42,6 +42,11 @@
 ---
 
 # B. 新しい生き物17種（300種 → 317種）
+
+> **受け取った分（2027-01-01）**：`belladonna` `totate` `chatsubo` `hanaika` `planaria` `mizumogura` `medamagumo` の絵21枚。`tools/add17/` に置いてあり、`data-004.js` の行がそろったら `art/` へ移して入れる。生き物だけの絵（`-c`）7枚は合格。
+> **描き直し**：`belladonna` のカードと `-2`（年配の顔に見える。20代の女性に）。`medamagumo`（黒い服）、`planaria`（ドレス）、`mizumogura`（黒いTシャツ）、`totate`（よろい）は、**服に見える所を、体から生えた毛・甲殻・膜に**。`chatsubo` と `hanaika` はこのままでよい。
+> **まだ届いていないもの**：見本の `tascrab` `minoga` `habu` の絵9枚（データはブランチにあり）、`hirata` `bombant` `datura` `teppouuo` `riock` `amatsubame` `aomukade` の絵、14種のデータ。星は下の表が正しい（ブランチの `life.js` の星は古い）。
+> **胸・腰・お尻は、毛・甲殻・葉などの厚みでおおい、裸に見せない。顔は両目が左から15〜60%の中に**（右上は名前が入る）。
 一覧に17行足し、新しいファイル `data-004.js` を作り、絵を置けば動きます。
 
 ### B-1. 作るもの（1種につき3枚。合計51枚）

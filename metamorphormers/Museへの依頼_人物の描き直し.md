@@ -18,6 +18,28 @@
 | 敵をたおす一撃 | **技の絵** `<id>-2.webp` |
 | 結果のカード・シェア画像 | カードの絵に、名前と台詞を重ねる |
 
+## 1.5 最初の26種を見て（2027-01-01）★続きを作る前に読む
+変身の強さ、手の形、若い顔は、とても良くなりました。**23種はゲームに入れました。** 続きは次の4つを守ってください。
+
+1. **前に作った絵をなぞって使い回さない。** アジアゾウはアフリカゾウと、オオヤマネコはチーターと、ポーズも背景の生き物もほぼ同じでした。人物・ポーズ・カメラ・うしろの生き物を、1種ずつゼロから描く。
+2. **裸に見せない。** 皮膚に毛やうろこの模様をつけただけだと、裸の人に見えます。**胸・腰・お尻は、長い毛の束、重なった厚いうろこや甲殻、ひれ、羽、葉のかたまりで、体の線が見えないようにおおう。** お尻の割れ目、胸の先、体にぴったりした胸の形は描かない。服は着せない。ねらいは「色っぽい」ではなく「強くてこわい」。家族で見られる絵にする。
+3. **顔は左から中央へ。** カードの右上には名前が縦に大きく入ります。顔が右から4割の中にあると、字に隠れます。**両目は、左から15〜60%、上から18〜48%の中**に置く。構図4（振り向き）は、左へ振り向かせる。
+4. **うしろの生き物を、はっきり見えるように。** 暗い背景に沈ませず、カードの3分の1以上の大きさで、ふちを光らせる。
+
+**もう一度描いてほしいもの（それぞれカードと技の2枚）**
+| id | 直すところ |
+|---|---|
+| `elephant_asia` アジアゾウ | アフリカゾウの使い回し。うしろの生き物は**小さな耳、丸く盛り上がった額、背中が丸い**アジアゾウに。人物は20代の女性と分かる顔で、ポーズも新しく。技の絵と同じ人物に |
+| `lynx` オオヤマネコ | チーターの使い回し。ほおの黒い涙の線はチーターの特徴なので消す。耳の先の黒い房、ほおの長い毛、大きな足、短い尾。ポーズも新しく |
+| `saru` ニホンザル | 尾が2本ある。短い尾を1本だけに。裸に見えるので、胸・腰・ももを長くふさふさの冬毛でおおう。技の絵も同じ |
+| `elephant` アフリカゾウ | お尻がそのまま見える。腰まわりを、厚い皮膚の板のような重なりと、垂れたしわでおおう。ほかは今のままでよい |
+| `platypus` カモノハシ | お尻がそのまま見える。腰を長い毛でおおい、ひらたい尾の根もとを太く。顔は左へ |
+| `huntsman` アシダカグモ | 人物は今のままでよい。うしろの巨大なクモが、左上に小さく暗くあるだけなので、大きくはっきり描く（カードだけ） |
+
+次の4種は、ゲームに入れるとき左右を反転しました（顔が名前に隠れたため）：`cheetah` `platypus` `orca` `karasu`。
+
+---
+
 ## 2. 今回のお願い
 今の300種を見直したところ、174種に次の3つの問題がありました。**カードの絵と技の絵を描き直してください（174種×2枚＝348枚）。**
 
@@ -67,7 +89,7 @@
 - **女性は全員20代。** ほうれい線、目の下のたるみ、深いしわ、こけたほおを描かない。強い表情は、眉と目で出す。
 - 老人は男女とも描かない。**子どもにも見せない**（全員20歳以上の大人）。
 - 体はきたえた戦う人の体。ただし全員同じ筋肉にしない。細身、長身、がっしりなどの差をつける。
-- 女性も、胸や腰を強調した絵にしない。**裸に見せない。** 胸と腰は毛・うろこ・甲殻・葉などで必ずおおう。
+- 男女とも、**裸に見せない。** 胸・腰・お尻は、長い毛の束・重なったうろこ・厚い甲殻・葉などで、体の線が見えないようにおおう。女性の胸や腰を強調しない。
 - **顔と髪を使い回さない。** 今は「赤い逆立った短髪の男」が60人近くいます。髪型・髪の色・顔の形・肌の色・国の雰囲気を1人ずつ変える。**赤い髪は、赤い生き物だけ。** 髪の色は、その生き物の色からとる。
 
 ### ③ 変身のしかた（いちばん大事）
@@ -103,6 +125,7 @@
   4. 振り向き：背中を見せ、肩ごしにこちらを見る（**①の間違いがいちばん多い構図。とくに注意**）
   5. 宙を舞う：全身。ななめに画面を横切る
 - 今の絵と同じ構図番号でも、ポーズは新しく考えてよい。続けて見て、同じポーズばかりにしない。
+- **顔は、両目が左から15〜60%、上から18〜48%の中**に来るように（右上に名前が入る）。
 - **右上（縦書きの名前）と右下（台詞）は、暗く静かに。** 絵が自然に影へ沈むように描く。**まっ黒な四角で空けない**（今の絵の多くがそうなっているので、直す）。
 - 文字、ロゴ、枠、擬音は入れない。四すみまで描く。
 
@@ -121,7 +144,7 @@
 Vertical 4:5 trading card illustration. Japanese seinen manga style, extremely detailed ink linework, dramatic cross-hatching, heavy black shadows, strong rim light, high contrast. Mostly black, white and dark grey ink; color only for the accent colors and glowing effects. Use the attached image only for the art style, not for the pose, face or composition.
 
 BEHIND: a gigantic [creature, 3 correct features], in the [position].
-IN FRONT: [man in his 20s / battle-hardened man around 40 / woman in her 20s], [build, hair, expression]. A true human-animal metamorphosis, not a person in a costume: [head], [skin], [arms and hands], [legs and feet], [back and tail] have physically changed into those of a [creature], growing directly out of the body with a visible transition from human skin. Human face kept, glowing [color] eyes, both clearly visible. No clothes, no jacket, no metal armor; chest and hips fully covered by [fur / scales / shell].
+IN FRONT: [man in his 20s / battle-hardened man around 40 / woman in her 20s], [build, hair, expression]. A true human-animal metamorphosis, not a person in a costume: [head], [skin], [arms and hands], [legs and feet], [back and tail] have physically changed into those of a [creature], growing directly out of the body with a visible transition from human skin. Human face kept, glowing [color] eyes, both clearly visible. No clothes, no jacket, no metal armor; chest, hips and buttocks hidden under thick layered masses of [long fur / overlapping plates / fins / leaves] so the body never looks nude; powerful and fearsome, not sexy, family friendly. Face in the left or center, eyes within 15-60% from the left and 18-48% from the top. New pose and new creature drawing for this card, do not reuse or trace any earlier picture.
 ANATOMY: two arms, two legs, five fingers on each hand, every joint traceable, correct left and right hands, torso and hips facing the same way. [One single tail growing from the base of the spine.]
 POSE: [composition 1-5, in detail].
 The upper right and the lower right fade naturally into darkness, no black boxes. Accent colors: [colors].
@@ -155,7 +178,9 @@ Accent colors: [colors]. One single picture. No text, no sound-effect letters, n
 - [ ] 手の指5本、左右の手と親指の向き、関節、腰と背中の向き
 - [ ] 尾は1本で、腰のうしろから出ている。増やした脚や翼の数と根もと
 - [ ] 若い男・経験豊富な中年の男・若い女のどれか。老けた女性や老人、子どもに見えない
-- [ ] 両目がはっきり見える
+- [ ] 両目がはっきり見え、左から15〜60%の中にある
+- [ ] 裸に見えない。お尻や胸の形がそのまま出ていない
+- [ ] 前に作った絵と、ポーズも背景の生き物もちがう
 - [ ] ほかの種と、顔や髪型がかぶっていない
 - [ ] 右上と右下が自然に暗い。黒い四角がない
 - [ ] カードと技の絵で、同じ人物に見える

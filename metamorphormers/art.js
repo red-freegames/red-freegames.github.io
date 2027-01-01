@@ -226,11 +226,13 @@ async function artCard(L, ok) {
   const sy = Y - 98 + (2 - A.q.length) * 92;
   if (SR) { g.save(); g.shadowColor = 'rgba(255,200,90,.95)'; g.shadowBlur = 26; T('★★★★★★', R, sy, Fz(56), RB(R - 340, 0, R, 0), 'right', 10); g.restore(); const sh = g.createLinearGradient(0, sy - 48, 0, sy + 4); sh.addColorStop(0, 'rgba(255,255,255,.95)'); sh.addColorStop(.5, 'rgba(255,255,255,.35)'); sh.addColorStop(.52, 'rgba(255,255,255,0)'); T('★★★★★★', R, sy, Fz(56), sh, 'right'); }
   else T('★'.repeat(L.star), R, sy, Fz(46), go_, 'right', 10);
+  /* 下の番号と目盛り：暗い色の種でも読めるよう、明るさを足す */
+  const LC = (() => { let v = [1, 3, 5].map(i => parseInt(L.co.slice(i, i + 2), 16)); const y = v[0] * .3 + v[1] * .59 + v[2] * .11; if (y < 120) { const m = Math.max(...v, 1); v = v.map(x => x * 225 / m); const y2 = v[0] * .3 + v[1] * .59 + v[2] * .11, k = Math.max(0, (130 - y2) / (255 - y2)); v = v.map(x => x + (255 - x) * k); } return `rgb(${v.map(Math.round)})`; })();
   const N_ = ['力', '速さ', '守り', 'しぶとさ'], bw = 104;
-  N_.forEach((s, i) => { const x = R - (4 - i) * (bw + 18) + (L.star > 4 ? -62 : L.star > 3 ? -22 : 18), y = Y + 136; T(s, x, y, Fz(21), '#e9e4dc', 'left', 6); for (let j = 0; j < 5; j++) { g.fillStyle = j < L.st[i] ? L.co : 'rgba(255,255,255,.2)'; g.beginPath(); const u = x + j * 21; g.moveTo(u + 5, y + 10); g.lineTo(u + 19, y + 10); g.lineTo(u + 14, y + 24); g.lineTo(u, y + 24); g.fill(); } });
+  N_.forEach((s, i) => { const x = R - (4 - i) * (bw + 18) + (L.star > 4 ? -62 : L.star > 3 ? -22 : 18), y = Y + 136; T(s, x, y, Fz(21), '#e9e4dc', 'left', 6); for (let j = 0; j < 5; j++) { g.fillStyle = j < L.st[i] ? LC : 'rgba(255,255,255,.2)'; g.beginPath(); const u = x + j * 21; g.moveTo(u + 5, y + 10); g.lineTo(u + 19, y + 10); g.lineTo(u + 14, y + 24); g.lineTo(u, y + 24); g.fill(); } });
   /* いちばん下：題名・番号・URL。わくの角の飾りが無い、まん中に置く */
   T('メタモルフォーマーズ', CW / 2 - 16, CH - 106, `900 23px ${AFN}`, '#fff', 'right', 7);
-  T(`${NO(L.id)}/${INDEX.length}　${L.type}型`, CW / 2 + 16, CH - 106, Fz(20), L.co, 'left', 7);
+  T(`${NO(L.id)}/${INDEX.length}　${L.type}型`, CW / 2 + 16, CH - 106, Fz(20), LC, 'left', 7);
   T('red-freegames.github.io/metamorphormers', CW / 2, CH - 78, Fz(16), '#cfc8bd', 'center', 6);
   if (SR) { /* わくの宝石のきらめき */
     g.save(); g.globalCompositeOperation = 'lighter';
