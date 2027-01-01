@@ -204,24 +204,38 @@ async function artCard(L, ok) {
   /* 下：文字の下に敷く影 */
   g.save(); g.translate(CW - 300, CH - 150); g.scale(1, .62); g.fillStyle = gr(0, 0, 540, .97); g.fillRect(-CW, -CH, CW * 2, CH * 2); g.restore();
   const q0 = g.createLinearGradient(0, CH - 260, 0, CH); q0.addColorStop(0, 'rgba(6,5,7,0)'); q0.addColorStop(1, 'rgba(6,5,7,.92)'); g.fillStyle = q0; g.fillRect(0, CH - 260, CW, 260);
-  const fr_ = () => { if (frame) g.drawImage(frame, 0, 0, CW, CH); };
+  const SR = L.star === 6, RB = (x0, y0, x1, y1, a = 1) => { const q = g.createLinearGradient(x0, y0, x1, y1); ['255,110,160', '255,214,110', '120,255,200', '110,190,255', '200,130,255', '255,110,160'].forEach((v, i) => q.addColorStop(i / 5, `rgba(${v},${a})`)); return q; };
+  /* スーパーレア：ふちだけに虹の光を足す（まん中の人間と生き物の色は変えない） */
+  if (SR) {
+    const f = mk(), k = f.getContext('2d'), cx = CW / 2, cy = CH * .46; k.fillStyle = RB(0, 0, CW, CH); k.fillRect(0, 0, CW, CH); k.globalCompositeOperation = 'destination-in';
+    const q = k.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(.66, 'rgba(0,0,0,0)'); q.addColorStop(.86, 'rgba(0,0,0,.34)'); q.addColorStop(1, 'rgba(0,0,0,.8)'); k.save(); k.translate(cx, cy); k.scale(CW * .74, CH * .68); k.fillStyle = q; k.fillRect(-2, -2, 4, 4); k.restore();
+    k.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 64; i++) { const a = i * 2.39996, w = .012 + (i * 37 % 11) * .0022; k.fillStyle = `rgba(0,0,0,${.35 + (i * 13 % 7) * .08})`; k.beginPath(); k.moveTo(cx, cy); k.lineTo(cx + Math.cos(a - w) * 1100, cy + Math.sin(a - w) * 1100); k.lineTo(cx + Math.cos(a + w) * 1100, cy + Math.sin(a + w) * 1100); k.fill(); }
+    g.globalCompositeOperation = 'screen'; g.drawImage(f, 0, 0); g.globalCompositeOperation = 'source-over';
+  }
+  const fr_ = () => { if (!frame) return; g.save(); if (SR) { g.shadowColor = 'rgba(0,0,0,.95)'; g.shadowBlur = 30; g.drawImage(frame, 0, 0, CW, CH); g.shadowColor = 'rgba(255,214,120,.55)'; g.shadowBlur = 12; } g.drawImage(frame, 0, 0, CW, CH); g.restore(); };
   fr_(); // 名前は、人間とわくの飾りより必ず手前に書く（後ろに置くと字が隠れる）
   /* 名前：わくの角の飾りにかからないよう、内側へ寄せる */
   const col = A.nm, z = Math.min(142, (A.nh || 520) / Math.max(...col.map(s => s.length)));
   g.textAlign = 'center';
-  col.forEach((s, j) => [...s].forEach((ch, i) => { const sm_ = 'ァィゥェォャュョッ'.includes(ch), x = CW - 118 - z * .5 - j * z * 1.04 + (sm_ ? z * .1 : 0), y = 176 + z * (.86 + i * .985 + j * .12) - (sm_ ? z * .1 : 0); g.font = `900 ${z}px ${AFN}`; g.lineJoin = 'round'; g.strokeStyle = '#070608'; g.lineWidth = z * .16; const bar = ch === 'ー' ? 1 : 0, by = y - z * .38; /* 伸ばし棒は、縦書きでは縦にする（右へ90度まわして裏返す） */ g.save(); if (bar) { const m = g.measureText(ch); g.transform(0, 1, 1, 0, x, by); g.translate((m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); } const X = bar ? 0 : x, Y = bar ? 0 : y; g.strokeText(ch, X, Y); const q = bar ? g.createLinearGradient(-z * .5, 0, z * .5, 0) : g.createLinearGradient(0, y - z * .8, 0, y + z * .1); q.addColorStop(0, '#ffffff'); q.addColorStop(.55, '#ffffff'); q.addColorStop(1, '#ffd9cd'); g.fillStyle = q; g.fillText(ch, X, Y); g.restore(); }));
+  col.forEach((s, j) => [...s].forEach((ch, i) => { const sm_ = 'ァィゥェォャュョッ'.includes(ch), x = CW - 118 - z * .5 - j * z * 1.04 + (sm_ ? z * .1 : 0), y = 176 + z * (.86 + i * .985 + j * .12) - (sm_ ? z * .1 : 0); g.font = `900 ${z}px ${AFN}`; g.lineJoin = 'round'; g.strokeStyle = '#070608'; g.lineWidth = z * .16; const bar = ch === 'ー' ? 1 : 0, by = y - z * .38; /* 伸ばし棒は、縦書きでは縦にする（右へ90度まわして裏返す） */ g.save(); if (bar) { const m = g.measureText(ch); g.transform(0, 1, 1, 0, x, by); g.translate((m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); } const X = bar ? 0 : x, Y = bar ? 0 : y; g.strokeText(ch, X, Y); if (SR) { g.save(); g.shadowColor = 'rgba(255,190,70,.9)'; g.shadowBlur = z * .2; g.strokeStyle = RB(CW - 420, 150, CW - 80, 760); g.lineWidth = z * .075; g.strokeText(ch, X, Y); g.restore(); g.strokeStyle = '#1a0d02'; g.lineWidth = z * .03; g.strokeText(ch, X, Y); } const q = bar ? g.createLinearGradient(-z * .5, 0, z * .5, 0) : g.createLinearGradient(0, y - z * .8, 0, y + z * .1); (SR ? [[0, '#ffffff'], [.4, '#fff6cf'], [.56, '#ffd766'], [.64, '#fff3bd'], [1, '#f0b73c']] : [[0, '#ffffff'], [.55, '#ffffff'], [1, '#ffd9cd']]).forEach(v => q.addColorStop(...v)); g.fillStyle = q; g.fillText(ch, X, Y); g.restore(); }));
   g.textAlign = 'left';
   /* 決め台詞と力。わくの飾りに隠れないよう、わくより上に書く */
   const R = CW - 118, T = (s, x, y, f, colr, al = 'left', st = 0) => { g.textAlign = al; g.font = f; if (st) { g.lineJoin = 'round'; g.strokeStyle = '#070608'; g.lineWidth = st; g.strokeText(s, x, y); } g.fillStyle = colr; g.fillText(s, x, y); const w = g.measureText(s).width; g.textAlign = 'left'; return w; }, Fz = n => `900 ${n}px "Zen Kaku Gothic New",sans-serif`;
   const Y = 1046; A.q.forEach((s, i) => T(s, R + (/[。、]$/.test(s) ? 34 : 0), Y + (i + 2 - A.q.length) * 92, `900 82px ${AFN}`, '#fff', 'right', 16));
   const go_ = g.createLinearGradient(R - 330, 0, R, 0); go_.addColorStop(0, '#c8922a'); go_.addColorStop(.5, '#fff3c4'); go_.addColorStop(1, '#d9a334');
-  T('★'.repeat(L.star), R, Y - 98 + (2 - A.q.length) * 92, Fz(46), go_, 'right', 10);
+  const sy = Y - 98 + (2 - A.q.length) * 92;
+  if (SR) { g.save(); g.shadowColor = 'rgba(255,200,90,.95)'; g.shadowBlur = 26; T('★★★★★★', R, sy, Fz(56), RB(R - 340, 0, R, 0), 'right', 10); g.restore(); const sh = g.createLinearGradient(0, sy - 48, 0, sy + 4); sh.addColorStop(0, 'rgba(255,255,255,.95)'); sh.addColorStop(.5, 'rgba(255,255,255,.35)'); sh.addColorStop(.52, 'rgba(255,255,255,0)'); T('★★★★★★', R, sy, Fz(56), sh, 'right'); }
+  else T('★'.repeat(L.star), R, sy, Fz(46), go_, 'right', 10);
   const N_ = ['力', '速さ', '守り', 'しぶとさ'], bw = 104;
   N_.forEach((s, i) => { const x = R - (4 - i) * (bw + 18) + (L.star > 4 ? -62 : L.star > 3 ? -22 : 18), y = Y + 136; T(s, x, y, Fz(21), '#e9e4dc', 'left', 6); for (let j = 0; j < 5; j++) { g.fillStyle = j < L.st[i] ? L.co : 'rgba(255,255,255,.2)'; g.beginPath(); const u = x + j * 21; g.moveTo(u + 5, y + 10); g.lineTo(u + 19, y + 10); g.lineTo(u + 14, y + 24); g.lineTo(u, y + 24); g.fill(); } });
   /* いちばん下：題名・番号・URL。わくの角の飾りが無い、まん中に置く */
   T('メタモルフォーマーズ', CW / 2 - 16, CH - 106, `900 23px ${AFN}`, '#fff', 'right', 7);
   T(`${NO(L.id)}/${INDEX.length}　${L.type}型`, CW / 2 + 16, CH - 106, Fz(20), L.co, 'left', 7);
   T('red-freegames.github.io/metamorphormers', CW / 2, CH - 78, Fz(16), '#cfc8bd', 'center', 6);
+  if (SR) { /* わくの宝石のきらめき */
+    g.save(); g.globalCompositeOperation = 'lighter';
+    [[92, 88, 74], [984, 84, 74], [92, 1254, 64], [984, 1252, 64], [540, 30, 46], [540, 1322, 40], [32, 676, 40], [1048, 676, 40], [212, 40, 26], [866, 46, 24], [40, 300, 26], [1040, 436, 24], [38, 1010, 24], [1044, 960, 26], [330, 1314, 24], [760, 1312, 22]].forEach(([x, y, r], i) => { const q = g.createRadialGradient(x, y, 0, x, y, r * .6); q.addColorStop(0, 'rgba(255,246,214,.75)'); q.addColorStop(1, 'rgba(255,210,120,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4 + (i % 2 ? .12 : 0), d = j % 2 ? r * .07 : r * (j % 4 ? .62 : 1); g.lineTo(x + Math.sin(a) * d, y - Math.cos(a) * d); } g.fill(); });
+    g.restore(); }
   if (!frame) { const fo = g.createLinearGradient(0, 0, CW, CH), F = FOIL[L.star]; for (let i = 0; i < 13; i++) fo.addColorStop(i / 12, F[i % (F.length - (L.star === 6 ? 0 : 1))]); g.strokeStyle = '#0a090b'; g.lineWidth = 34; g.strokeRect(17, 17, CW - 34, CH - 34); g.strokeStyle = fo; const box = (d, c, w) => { g.lineWidth = w; g.beginPath(); g.moveTo(d + c, d); [[CW - d - c, d], [CW - d, d + c], [CW - d, CH - d - c], [CW - d - c, CH - d], [d + c, CH - d], [d, CH - d - c], [d, d + c]].forEach(p => g.lineTo(...p)); g.closePath(); g.stroke(); }; box(22, 30, 7); box(38, 30, 2); }
   return c;
 }
