@@ -211,7 +211,7 @@ async function artCard(L, ok) {
   /* 名前：わくの角の飾りにかからないよう、内側へ寄せる */
   const col = A.nm, z = Math.min(142, (A.nh || 520) / Math.max(...col.map(s => s.length)));
   g.textAlign = 'center';
-  col.forEach((s, j) => [...s].forEach((ch, i) => { const sm_ = 'ァィゥェォャュョッ'.includes(ch), x = CW - 118 - z * .5 - j * z * 1.04 + (sm_ ? z * .1 : 0), y = 176 + z * (.86 + i * .985 + j * .12) - (sm_ ? z * .1 : 0); g.font = `900 ${z}px ${AFN}`; g.lineJoin = 'round'; g.strokeStyle = '#070608'; g.lineWidth = z * .16; g.strokeText(ch, x, y); const q = g.createLinearGradient(0, y - z * .8, 0, y + z * .1); q.addColorStop(0, '#ffffff'); q.addColorStop(.55, '#ffffff'); q.addColorStop(1, '#ffd9cd'); g.fillStyle = q; g.fillText(ch, x, y); }));
+  col.forEach((s, j) => [...s].forEach((ch, i) => { const sm_ = 'ァィゥェォャュョッ'.includes(ch), x = CW - 118 - z * .5 - j * z * 1.04 + (sm_ ? z * .1 : 0), y = 176 + z * (.86 + i * .985 + j * .12) - (sm_ ? z * .1 : 0); g.font = `900 ${z}px ${AFN}`; g.lineJoin = 'round'; g.strokeStyle = '#070608'; g.lineWidth = z * .16; const bar = ch === 'ー' ? 1 : 0, by = y - z * .38; /* 伸ばし棒は、縦書きでは縦にする（右へ90度まわして裏返す） */ g.save(); if (bar) { const m = g.measureText(ch); g.transform(0, 1, 1, 0, x, by); g.translate((m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); } const X = bar ? 0 : x, Y = bar ? 0 : y; g.strokeText(ch, X, Y); const q = bar ? g.createLinearGradient(-z * .5, 0, z * .5, 0) : g.createLinearGradient(0, y - z * .8, 0, y + z * .1); q.addColorStop(0, '#ffffff'); q.addColorStop(.55, '#ffffff'); q.addColorStop(1, '#ffd9cd'); g.fillStyle = q; g.fillText(ch, X, Y); g.restore(); }));
   g.textAlign = 'left';
   if (!front && cut) g.drawImage(cut, 0, 0);
   if (!front) fr_();
