@@ -11,7 +11,8 @@ const nFound = () => INDEX.filter(l => DB.found[l.id]).length;
 const FIRST13 = INDEX.slice(0, 13).map(l => l.id), got13 = () => FIRST13.every(id => DB.found[id]);
 /* 生き物だけの絵。無ければ、カードの絵から生き物の部分を切り出し、ふちをぼかして出す */
 const CRE = {}, CREV = {};
-const creLoad = l => CRE[l.id] || (CRE[l.id] = texLoad(l.id + '-c').then(() => CREV[l.id] = { n: l.id + '-c' }).catch(() => texLoad(l.id).then(() => CREV[l.id] = { n: l.id, uv: l.cr || [0, 0, .6, .45], feather: .34 })));
+const creLoad = l => CREV[l.id] && texLoad(CREV[l.id].n) && CRE[l.id] || CRE[l.id] || (CRE[l.id] = texLoad(l.id + '-c').then(() => CREV[l.id] = { n: l.id + '-c' }).catch(() => texLoad(l.id).then(() => CREV[l.id] = { n: l.id, uv: l.cr || [0, 0, .6, .45], feather: .34 })));
+const creDrop = n => { const id = n.replace(/-c$/, ''); if (CREV[id] && CREV[id].n === n) { delete CRE[id]; delete CREV[id]; } };
 const sprCre = (l, x, y, z, h, o = {}) => { const c = CREV[l.id]; if (c) spr(c.n, x, y, z, c.uv ? h * Math.min(1, 1.25 * (c.uv[3] - c.uv[1]) / (c.uv[2] - c.uv[0])) : h, { ...o, uv: c.uv, feather: c.feather || 0 }); };
 const hideAll = () => { arQ.visible = false; };
 
@@ -44,7 +45,7 @@ function pick(id, q) {
   RGshow = [...sh.filter(l => !DB.found[l.id]).slice(0, 3), ...sh.filter(l => DB.found[l.id])].slice(0, 5);
   if (RGshow.length < Math.min(5, n.length)) RGshow = [...RGshow, ...sh.filter(l => !RGshow.includes(l))].slice(0, 5);
   RGshow.sort((a, b) => INDEX.indexOf(a) - INDEX.indexOf(b));
-  texLoad('bg-' + RG.id).catch(() => 0); for (const l of RGshow) creLoad(l).catch(() => 0);
+  texTrim(); texLoad('bg-' + RG.id).catch(() => 0); for (const l of RGshow) creLoad(l).catch(() => 0);
   if (!q) snd('pick'); if (M && M.k === 'map') M.t1 = M.t;
 }
 /* 板にかくれないところの真ん中 [x, y] と、使える [幅, 高さ] */
@@ -78,7 +79,7 @@ function pull(r, force) {
   if (force) CUR = BY[force]; else { CUR = draw1(r); DB.n++; DB.dry = CUR.star === 6 ? 0 : DB.dry + 1; save(); track('metamor_pull', { reg: r, id: CUR.id }); }
   FROM = r; const L0 = CUR, A2 = L0.star > 2 ? 'amber2-' + L0.star : 'amber2', BURST = 'burst' + L0.star;
   let ready = false; const ld = () => { Promise.all(['amber1', A2, 'amber3', BURST, 'bg-' + r].map(n => texLoad(n).catch(() => 0)).concat(creLoad(L0).catch(() => 0))).then(() => ready = true); };
-  snd('whoosh'); ld(); artLoad(L0.id).catch(() => 0);
+  snd('whoosh'); texTrim(); ld(); artLoad(L0.id).catch(() => 0);
   loadLife(L0.id).then(f => { if (CUR && CUR.id === f.id) CUR = f; const cd = $('cd'); if (!cd.hidden && CUR.id === f.id) cd.querySelector('.tx').textContent = f.real; }).catch(() => 0);
   const L = CUR;
   hideAll(); show('ga'); $('msg').className = ''; say(''); let n = 0, tt = -9, tb = null, t0 = null; const k0 = AM[2], k1 = AM[L.star], bg = 'bg-' + r;

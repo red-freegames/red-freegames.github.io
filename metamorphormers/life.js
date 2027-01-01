@@ -314,7 +314,24 @@ const INDEX = [
   {"id":"thylacine","reg":"au","star":4,"n":"フクロオオカミ","co":"#b89a6a","cr":[0.02,0.01,0.58,0.463]},
   {"id":"babirusa","reg":"sa","star":3,"n":"バビルサ","co":"#9a8a8a","cr":[0.09,0.005,0.85,0.34]},
   {"id":"birch","reg":"no","star":2,"n":"シラカバ","co":"#e8e8e0","cr":[0,0,1,0.423]},
-  {"id":"moss_city","reg":"ci","star":2,"n":"ギンゴケ","co":"#b8c9b8","cr":[0,0,1,0.315]}
+  {"id":"moss_city","reg":"ci","star":2,"n":"ギンゴケ","co":"#b8c9b8","cr":[0,0,1,0.315]},
+  {"id":"tascrab","reg":"au","star":6,"n":"タスマニアンキングクラブ","co":"#d8442e","cr":[0,0,0.6,0.45]},
+  {"id":"minoga","reg":"jp","star":5,"n":"オオミノガ","co":"#8a7a4a","cr":[0,0,0.6,0.45]},
+  {"id":"hirata","reg":"sa","star":5,"n":"スマトラオオヒラタクワガタ","co":"#7a5ac8","cr":[0,0,0.6,0.45]},
+  {"id":"bombant","reg":"sa","star":4,"n":"バクダンオオアリ","co":"#e0a020","cr":[0,0,0.6,0.45]},
+  {"id":"datura","reg":"ci","star":4,"n":"チョウセンアサガオ","co":"#d8d4e8","cr":[0,0,0.6,0.45]},
+  {"id":"teppouuo","reg":"sa","star":4,"n":"テッポウウオ","co":"#4ab8c8","cr":[0,0,0.6,0.45]},
+  {"id":"riock","reg":"sa","star":4,"n":"リオック","co":"#b0743a","cr":[0,0,0.6,0.45]},
+  {"id":"amatsubame","reg":"jp","star":4,"n":"ハリオアマツバメ","co":"#8a98a8","cr":[0,0,0.6,0.45]},
+  {"id":"aomukade","reg":"ci","star":3,"n":"アオズムカデ","co":"#3a6ab8","cr":[0,0,0.6,0.45]},
+  {"id":"belladonna","reg":"no","star":3,"n":"ベラドンナ","co":"#8a5ac0","cr":[0,0,0.6,0.45]},
+  {"id":"totate","reg":"jp","star":3,"n":"キシノウエトタテグモ","co":"#b87838","cr":[0,0,0.6,0.45]},
+  {"id":"habu","reg":"jp","star":3,"n":"ハブ","co":"#b8b030","cr":[0,0,0.6,0.45]},
+  {"id":"chatsubo","reg":"se","star":3,"n":"チャツボボヤ","co":"#5ab86a","cr":[0,0,0.6,0.45]},
+  {"id":"hanaika","reg":"se","star":3,"n":"ミナミハナイカ","co":"#b04ac8","cr":[0,0,0.6,0.45]},
+  {"id":"planaria","reg":"jp","star":3,"n":"プラナリア","co":"#b08050","cr":[0,0,0.6,0.45]},
+  {"id":"mizumogura","reg":"jp","star":2,"n":"ミズラモグラ","co":"#a87858","cr":[0,0,0.6,0.45]},
+  {"id":"medamagumo","reg":"au","star":3,"n":"メダマグモ","co":"#4ac0c8","cr":[0,0,0.6,0.45]}
 ];
 const BY = Object.fromEntries(INDEX.map(l => [l.id, l]));
 /* くわしい設定（能力・台詞・目・攻撃など）。data-*.js が LIFE_DATA[番号] に入れる */

@@ -199,7 +199,15 @@ async function artCard(L, ok) {
   if (o.m) { cut = mk(); const k = cut.getContext('2d', { willReadFrequently: true }); k.imageSmoothingQuality = 'high'; k.drawImage(o.m, 0, 0, CW, CH); const im = k.getImageData(0, 0, CW, CH), d = im.data; for (let i = 0; i < d.length; i += 4) d[i + 3] = d[i]; k.putImageData(im, 0, 0); k.globalCompositeOperation = 'source-in'; k.drawImage(bg, 0, 0); k.globalCompositeOperation = 'source-over'; }
   /* 絵。上と右下を少し沈めて、文字を立たせる */ g.drawImage(bg, 0, 0);
   const gr = (x, y, r, a) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(.45, `rgba(6,5,7,${a * .72})`); q.addColorStop(0, `rgba(6,5,7,${a})`); q.addColorStop(1, 'rgba(6,5,7,0)'); return q; };
-  g.fillStyle = gr(CW - 130, 170, 640, .82); g.fillRect(0, 0, CW, CH);
+  /* 名前の場所：ふつうは右上。生き物の顔が右上にある種は data の side:'l' で左上へ */
+  const LS = A.side === 'l', col = A.nm, nx = (z, j) => LS ? 118 + z * .5 + (col.length - 1 - j) * z * 1.04 : CW - 118 - z * .5 - j * z * 1.04;
+  let z = Math.min(col.length > 1 ? 118 : 132, (A.nh || 520) / Math.max(...col.map(s => s.length)));
+  { /* 名前が人間の顔にかかるときは、かからなくなるまで小さくする */
+    const e = A.eye.map(p => [p[0] * CW, p[1] * CH]), d = Math.max(60, Math.abs(e[1][0] - e[0][0])), fl = Math.min(e[0][0], e[1][0]) - d * .7, fr = Math.max(e[0][0], e[1][0]) + d * .7, cy = (e[0][1] + e[1][1]) / 2, ft = cy - d * 1.1, fb = cy + d * 1.5;
+    const hit = z => col.some((s, j) => { const x = nx(z, j), y0 = 176 + z * j * .12, y1 = y0 + z * s.length * .985; return x + z * .55 > fl && x - z * .55 < fr && y1 > ft && y0 < fb; });
+    while (z > 72 && hit(z)) z -= 2;
+  }
+  g.fillStyle = gr(LS ? 130 : CW - 130, 170, Math.min(560, 250 + col.length * z * 1.3), .78); g.fillRect(0, 0, CW, CH);
   if (cut) g.drawImage(cut, 0, 0);
   /* 下：文字の下に敷く影 */
   g.save(); g.translate(CW - 300, CH - 150); g.scale(1, .62); g.fillStyle = gr(0, 0, 540, .97); g.fillRect(-CW, -CH, CW * 2, CH * 2); g.restore();
@@ -215,9 +223,8 @@ async function artCard(L, ok) {
   const fr_ = () => { if (!frame) return; g.save(); if (SR) { g.shadowColor = 'rgba(0,0,0,.95)'; g.shadowBlur = 30; g.drawImage(frame, 0, 0, CW, CH); g.shadowColor = 'rgba(255,214,120,.55)'; g.shadowBlur = 12; } g.drawImage(frame, 0, 0, CW, CH); g.restore(); };
   fr_(); // 名前は、人間とわくの飾りより必ず手前に書く（後ろに置くと字が隠れる）
   /* 名前：わくの角の飾りにかからないよう、内側へ寄せる */
-  const col = A.nm, z = Math.min(142, (A.nh || 520) / Math.max(...col.map(s => s.length)));
   g.textAlign = 'center';
-  col.forEach((s, j) => [...s].forEach((ch, i) => { const sm_ = 'ァィゥェォャュョッ'.includes(ch), x = CW - 118 - z * .5 - j * z * 1.04 + (sm_ ? z * .1 : 0), y = 176 + z * (.86 + i * .985 + j * .12) - (sm_ ? z * .1 : 0); g.font = `900 ${z}px ${AFN}`; g.lineJoin = 'round'; g.strokeStyle = '#070608'; g.lineWidth = z * .16; const bar = ch === 'ー' ? 1 : 0, by = y - z * .38; /* 伸ばし棒は、縦書きでは縦にする（右へ90度まわして裏返す） */ g.save(); if (bar) { const m = g.measureText(ch); g.transform(0, 1, 1, 0, x, by); g.translate((m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); } const X = bar ? 0 : x, Y = bar ? 0 : y; g.strokeText(ch, X, Y); if (SR) { g.save(); g.shadowColor = 'rgba(255,190,70,.9)'; g.shadowBlur = z * .2; g.strokeStyle = RB(CW - 420, 150, CW - 80, 760); g.lineWidth = z * .075; g.strokeText(ch, X, Y); g.restore(); g.strokeStyle = '#1a0d02'; g.lineWidth = z * .03; g.strokeText(ch, X, Y); } const q = bar ? g.createLinearGradient(-z * .5, 0, z * .5, 0) : g.createLinearGradient(0, y - z * .8, 0, y + z * .1); (SR ? [[0, '#ffffff'], [.4, '#fff6cf'], [.56, '#ffd766'], [.64, '#fff3bd'], [1, '#f0b73c']] : [[0, '#ffffff'], [.55, '#ffffff'], [1, '#ffd9cd']]).forEach(v => q.addColorStop(...v)); g.fillStyle = q; g.fillText(ch, X, Y); g.restore(); }));
+  col.forEach((s, j) => [...s].forEach((ch, i) => { const sm_ = 'ァィゥェォャュョッ'.includes(ch), x = nx(z, j) + (sm_ ? z * .1 : 0), y = 176 + z * (.86 + i * .985 + j * .12) - (sm_ ? z * .1 : 0); g.font = `900 ${z}px ${AFN}`; g.lineJoin = 'round'; g.strokeStyle = '#070608'; g.lineWidth = z * .16; const bar = ch === 'ー' ? 1 : 0, by = y - z * .38; /* 伸ばし棒は、縦書きでは縦にする（右へ90度まわして裏返す） */ g.save(); if (bar) { const m = g.measureText(ch); g.transform(0, 1, 1, 0, x, by); g.translate((m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); } const X = bar ? 0 : x, Y = bar ? 0 : y; g.strokeText(ch, X, Y); if (SR) { g.save(); g.shadowColor = 'rgba(255,190,70,.9)'; g.shadowBlur = z * .2; g.strokeStyle = RB(CW - 420, 150, CW - 80, 760); g.lineWidth = z * .075; g.strokeText(ch, X, Y); g.restore(); g.strokeStyle = '#1a0d02'; g.lineWidth = z * .03; g.strokeText(ch, X, Y); } const q = bar ? g.createLinearGradient(-z * .5, 0, z * .5, 0) : g.createLinearGradient(0, y - z * .8, 0, y + z * .1); (SR ? [[0, '#ffffff'], [.4, '#fff6cf'], [.56, '#ffd766'], [.64, '#fff3bd'], [1, '#f0b73c']] : [[0, '#ffffff'], [.55, '#ffffff'], [1, '#ffd9cd']]).forEach(v => q.addColorStop(...v)); g.fillStyle = q; g.fillText(ch, X, Y); g.restore(); }));
   g.textAlign = 'left';
   /* 決め台詞と力。わくの飾りに隠れないよう、わくより上に書く */
   const R = CW - 118, T = (s, x, y, f, colr, al = 'left', st = 0) => { g.textAlign = al; g.font = f; if (st) { g.lineJoin = 'round'; g.strokeStyle = '#070608'; g.lineWidth = st; g.strokeText(s, x, y); } g.fillStyle = colr; g.fillText(s, x, y); const w = g.measureText(s).width; g.textAlign = 'left'; return w; }, Fz = n => `900 ${n}px "Zen Kaku Gothic New",sans-serif`;
