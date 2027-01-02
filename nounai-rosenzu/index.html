@@ -105,7 +105,7 @@ table{width:100%;border-collapse:collapse;margin:14px 0 6px;font-size:14px}td{pa
 .ad{padding:64px 12px 48px;background:var(--map)}.ad>div{max-width:960px;margin:auto}
 .cr{background:var(--map);font-size:12px;color:#444a52;padding:28px 16px 1px}.cr p{max-width:560px;margin:0 auto 8px}
 #toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translate(-50%,20px);width:max-content;max-width:calc(100% - 32px);background:#15171a;color:#fff;border-radius:10px;padding:12px 16px;font-size:14px;line-height:1.5;opacity:0;pointer-events:none;transition:.2s;z-index:10}#toast.on{opacity:1;transform:translate(-50%,0)}@media(pointer:coarse){#toast{bottom:104px}}
-#shn:empty{display:none}#shi{display:block;width:100%;margin:8px 0;border:1px solid var(--line);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+#shn:empty,#rshn:empty{display:none}#shi{display:block;width:100%;margin:8px 0;border:1px solid var(--line);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 #dlg{position:fixed;inset:0;z-index:9;background:#0009;display:grid;place-items:center;padding:20px}#dlg>div{background:#fff;border-radius:14px;padding:18px;max-width:380px;width:100%}
 @media(max-width:374px){#clk{font-size:22px}#hud .r1{font-size:12px;gap:4px}}
 @media(min-width:820px){#app{grid-template:auto 1fr/minmax(0,1fr) 440px;grid-template-areas:"hud hud" "map pan"}#pan{max-height:none;padding:16px}#hud{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:10px 18px}#hud .r1{order:2;width:408px}#od{margin:0;flex:1;font-size:36px}#clk{font-size:36px}}
@@ -306,8 +306,8 @@ $('skip').onclick=raceEnd;
 /* ---- まとめ ---- */
 const total=l=>l.reduce((a,o)=>a+o.df,0);
 function finish(fresh){mode='fin';document.body.className='';race=null;S={};const l=R.log,s=total(l),mv=l.reduce((a,o)=>a+o.mv,0),th=l.reduce((a,o)=>a+o.th,0),ok=l.filter(o=>!o.mv).length,day=R.kind==='day';$('title').hidden=true;$('fin').hidden=false;$('fin').scrollTop=0;let nb=false;
- if(fresh){track('nounai_finish',{kind:R.kind,total:s});if(!day&&(sv.best==null||s<sv.best)){nb=sv.best!=null;sv.best=s}if(!day){const W=wk();if(W.t==null||s<W.t)W.t=s}for(const k in sv.day)if(+k<R.d-14)delete sv.day[k];save();if(s<=480)snd.go()}
- const text='【脳内路線図｜'+CITIES[city].n+'】'+(day?'今日の5区間（'+md(R.d)+'）':'フリー走行')+'\n正解 '+ok+'/5\n移動の差 +'+mn(mv)+'　回答 '+dur(th)+'\n「'+rankOf(s)+'」\n#脳内路線図 #REDFREEGAMES';
+ if(fresh){track('nounai_finish',{kind:R.kind,total:s});if(!day&&(sv.best==null||s<sv.best)){nb=sv.best!=null;sv.best=s}if(!day){const W=wk();if(W.t==null||s<=W.t){W.t=s;W.mv=mv;W.th=th;W.ok=ok;W.l=l}}for(const k in sv.day)if(+k<R.d-14)delete sv.day[k];save();if(s<=480)snd.go()}
+ const text=recText({day,s,mv,th,ok,l,d:R.d});
  $('finp').innerHTML='<h2>'+CITIES[city].n+'　'+(day?'今日の5区間（'+md(R.d)+'）':'フリー走行')+'</h2><p class="sub" style="margin-top:12px">記録（移動の差＋回答時間）</p><p class="big">'+dur(s)+'</p><p class="sub">移動の差 '+mn(mv)+' ＋ 回答 '+dur(th)+'　正解 '+ok+'/5</p><p class="ttl">'+rankOf(s)+'</p>'+(nb?'<p class="sub"><b>自己ベスト</b></p>':!day&&sv.best!=null?'<p class="sub">自己ベスト '+dur(sv.best)+'</p>':'')
  +'<table>'+l.map(o=>'<tr><td><i class="mk" style="--c:'+mk(o)[1]+'"></i></td><td>'+N[o.s][0]+' → '+N[o.t][0]+'<br><span class="sub">'+(!o.my?'降参':(o.mv?'移動 +'+mn(o.mv):'正解')+'・回答 '+sc(o.th))+'</span></td><td>'+dur(o.df)+'</td></tr>').join('')+'</table><button class="btn x" id="sh">画像つきでXにシェア</button><button class="btn" id="sv">画像を保存</button><p class="note" id="shn"></p><button class="btn" id="fr">'+(day?'フリー走行をする':'もう一度走る')+'</button><button class="btn" id="tp">HOME</button><a class="btn" href="https://red-freegames.github.io/">他のゲームを見る</a><a class="btn fx" href="https://x.com/red_freegames" target="_blank" rel="noopener">新作をXで受け取る</a>'+(day?'<p class="note">次の5区間は、日本時間の0時に出ます。</p>':'')+'<div id="rk"></div>';
  prepCard(text,{day,s,mv,th,ok,l,d:R.d});$('sh').onclick=shareX;$('sv').onclick=()=>{if(!SH.blob)return toast('画像を準備中です。もう一度押してください');if(touch())return sheet();saveCard();toast('画像を保存しました')};$('fr').onclick=()=>begin('free');$('tp').onclick=title;finRank()}
@@ -327,12 +327,19 @@ async function prepCard(text,o){const h=SH={text:text+'\n'+SITE+(city==='tokyo'?
  h.cv=drawCard(o);h.cv.toBlob(b=>{h.blob=b},'image/png')}
 function saveCard(){const a=document.createElement('a');a.download=SH.name;a.href=URL.createObjectURL(SH.blob);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 const intent=()=>'https://x.com/intent/post?text='+encodeURIComponent(SH.text);
-function shareX(){if(!SH.blob)return toast('画像を準備中です。もう一度押してください');track('nounai_share',{kind:R.kind});if(!touch())return openX();
- const f=new File([SH.blob],SH.name,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],text:SH.text}).catch(e=>{if(e&&e.name!=='AbortError')sheet()});else sheet()}
-function openX(){let w=null,cp=false;try{w=window.open(intent(),'_blank');if(w)w.opener=null}catch(e){}
+function shareX(kind,note,back){if(!SH.blob)return toast('画像を準備中です。もう一度押してください');track('nounai_share',{kind:kind||(R&&R.kind)||'rank'});if(!touch())return openX(note);
+ const f=new File([SH.blob],SH.name,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],text:SH.text}).catch(e=>{if(e&&e.name!=='AbortError')sheet(back)});else sheet(back)}
+function openX(note){let w=null,cp=false;try{w=window.open(intent(),'_blank');if(w)w.opener=null}catch(e){}
  try{navigator.clipboard.write([new ClipboardItem({'image/png':SH.blob})]).then(()=>{cp=true;toast('画像をコピー＆保存しました。投稿画面で貼り付け（Ctrl/⌘+V）するか、添付してください')}).catch(()=>{})}catch(e){}
- saveCard();setTimeout(()=>{if(!cp)toast('画像を保存しました。投稿画面で添付してください')},400);const n=$('shn');if(!n)return;n.textContent=w?'画像は保存されています。別タブで開いたXの投稿画面に、添付してください。':'投稿画面を自動で開けませんでした。';if(!w){const a=el('a','','こちらから開けます');a.href=intent();a.target='_blank';a.rel='noopener';n.append(a)}}
-function sheet(){dlg('<h3>画像をつけてXに投稿する</h3><img id="shi" alt="記録と称号の画像"><p>① 上の画像を<b>長押し</b>して保存<br>② Xを開いて、画像を添付</p><a class="btn x" id="shg" target="_blank" rel="noopener">Xを開いて投稿</a><button class="btn" id="dN">閉じる</button>');$('shi').src=SH.cv.toDataURL('image/png');$('shg').href=intent();$('dN').onclick=()=>{$('dlg').hidden=true;$('dlg').firstElementChild.innerHTML=''}}
+ saveCard();setTimeout(()=>{if(!cp)toast('画像を保存しました。投稿画面で添付してください')},400);const n=note||$('shn');if(!n)return;n.textContent=w?'画像は保存されています。別タブで開いたXの投稿画面に、添付してください。':'投稿画面を自動で開けませんでした。';if(!w){const a=el('a','','こちらから開けます');a.href=intent();a.target='_blank';a.rel='noopener';n.append(a)}}
+function sheet(back){dlg('<h3>画像をつけてXに投稿する</h3><img id="shi" alt="記録と称号の画像"><p>① 上の画像を<b>長押し</b>して保存<br>② Xを開いて、画像を添付</p><a class="btn x" id="shg" target="_blank" rel="noopener">Xを開いて投稿</a><button class="btn" id="dN">'+(back?'ランキングにもどる':'閉じる')+'</button>');$('shi').src=SH.cv.toDataURL('image/png');$('shg').href=intent();$('dN').onclick=()=>{if(back)return back();$('dlg').hidden=true;$('dlg').firstElementChild.innerHTML=''}}
+/* ---- 自分の記録（ランキング画面からいつでもポストできるように） ---- */
+// day＝今日の5区間の記録（5区間おわっているときだけ）。week＝今週のフリー走行の最高記録。
+// 週の記録は、内訳（l）が残っているものは画像つき、合計だけ残っている古いものは文だけのポストになる
+function myRec(k){if(k==='day'){const d=today(),o=sv.day[d],l=o&&o.log;if(!l||l.length<5)return null;return{day:true,s:total(l),mv:l.reduce((a,o)=>a+o.mv,0),th:l.reduce((a,o)=>a+o.th,0),ok:l.filter(o=>!o.mv).length,l,d}}
+ const W=wk();if(W.t==null)return null;return{day:false,s:W.t,mv:W.mv,th:W.th,ok:W.ok,l:W.l&&W.l.length>=5?W.l:null,d:today(),w:W.w}}
+function recText(r){if(r.l)return'【脳内路線図｜'+CITIES[city].n+'】'+(r.day?'今日の5区間（'+md(r.d)+'）':'フリー走行')+'\n正解 '+r.ok+'/5\n移動の差 +'+mn(r.mv)+'　回答 '+dur(r.th)+'\n「'+rankOf(r.s)+'」\n#脳内路線図 #REDFREEGAMES';
+ return'【脳内路線図｜'+CITIES[city].n+'】今週のフリー走行（'+wmd(r.w)+'）\n記録 '+dur(r.s)+'\n「'+rankOf(r.s)+'」\n#脳内路線図 #REDFREEGAMES'}
 /* ---- 全国ランキング（Firebase）。ルールが貼られていないあいだは、読みこみが断られるので、何も出さない ---- */
 const RANK='https://red-free-games-default-rtdb.asia-southeast1.firebasedatabase.app';const FAST=15; // 5問で最低26回押すので、これより速いのは人には無理。Firebaseのルール（t>=150）とそろえる
 const rankOn={day:false,week:false};
@@ -356,8 +363,17 @@ function finRank(){const box=$('rk');if(!box)return;const day=R.kind==='day',k=R
   try{const r=await rq(box0[k](d)+(up?'/'+D.id:'')+'.json',{method:up?'PUT':'POST',body:JSON.stringify({n,t:Math.round(s*10),[day?'d':'w']:d,at:{'.sv':'timestamp'}})});if(!up){cm.name=n==='名なし'?'':n;D.id=r.name;D.n=n}D.up=s;save();track('nounai_rank',{kind:k});if(box.isConnected)rankList(box,k,d,D.id)}
   catch(e){if(!box.isConnected||!$('rg'))return;$('rg').disabled=false;$('rg').textContent=lb;$('rn').textContent='登録できませんでした。電波のよいところで、もう一度押してください。'}}}
 // 題名から開く順位表。上のボタンで切りかえ
-function rankDlg(k){const b=dlg('<h3>全国ランキング（'+CITIES[city].n+'）</h3><div class="tabs">'+[['day','今日の5区間'],['week','今週のフリー走行']].filter(x=>rankOn[x[0]]).map(x=>'<button data-k="'+x[0]+'" aria-pressed="'+(x[0]===k)+'">'+x[1]+'</button>').join('')+'</div><div id="rk" style="height:52dvh;overflow-y:auto"></div><button class="btn" id="dN">閉じる</button>');
- $('dN').onclick=()=>{$('dlg').hidden=true;b.innerHTML=''};b.querySelectorAll('.tabs button').forEach(e=>e.onclick=()=>{snd.tap();rankDlg(e.dataset.k)});rankList(b.querySelector('#rk'),k,cur[k](),mineOf(k))}
+function rankDlg(k){const r=myRec(k),o=sv.day[today()],part=k==='day'&&o&&o.log.length>0&&o.log.length<5;
+ const b=dlg('<h3>全国ランキング（'+CITIES[city].n+'）</h3><div class="tabs">'+[['day','今日の5区間'],['week','今週のフリー走行']].filter(x=>rankOn[x[0]]).map(x=>'<button data-k="'+x[0]+'" aria-pressed="'+(x[0]===k)+'">'+x[1]+'</button>').join('')+'</div><div id="rk" style="height:44dvh;overflow-y:auto"></div>'
+ +(r&&r.l?'<button class="btn x" id="rsh">自分の記録を画像つきでXにポスト</button><p class="note" id="rshn"></p>'
+  :r?'<a class="btn x" id="rsh" target="_blank" rel="noopener">自分の記録をXにポスト</a>'
+  :'<p class="note">'+(k==='day'?'今日の記録はまだありません。':'今週の記録はまだありません。')+'</p><button class="btn p" id="rgo">'+(k==='day'?(part?'今日の5区間のつづきを遊ぶ':'今日の5区間を遊ぶ'):'フリー走行をする')+'</button>')
+ +'<button class="btn" id="dN">閉じる</button>');
+ $('dN').onclick=()=>{$('dlg').hidden=true;b.innerHTML=''};b.querySelectorAll('.tabs button').forEach(e=>e.onclick=()=>{snd.tap();rankDlg(e.dataset.k)});
+ if(r&&r.l){prepCard(recText(r),r);$('rsh').onclick=()=>shareX(k,$('rshn'),()=>rankDlg(k))}
+ else if(r){$('rsh').href='https://x.com/intent/post?text='+encodeURIComponent(recText(r)+'\n'+SITE+(city==='tokyo'?'':'?c='+city));$('rsh').onclick=()=>track('nounai_share',{kind:k})}
+ else $('rgo').onclick=()=>{$('dlg').hidden=true;begin(k==='day'?'day':'free')};
+ rankList(b.querySelector('#rk'),k,cur[k](),mineOf(k))}
 /* ---- 都市の切り替え ---- */
 let picking=null;const DS={[city]:DATA};
 function cityView(){const c=CITIES[city];$('ct').innerHTML='';for(const k in CITIES){const b=el('button','',CITIES[k].n);b.setAttribute('aria-pressed',k===city);b.dataset.c=k;b.onclick=()=>pickCity(k);$('ct').append(b)}$('ar').textContent=c.area;$('cr').dataset.s=c.src}
@@ -380,7 +396,7 @@ let lt=0,lastC='';function loop(t){const dt=Math.min(.05,(t-lt)/1000||0);lt=t;if
  if(mode==='race'){race.t+=dt*race.sp;$('clk').textContent=hms(Math.min(race.t,race.end));if(!race.bd&&race.t>=race.b.end){race.bd=true;snd.best()}if(race.t>=race.end)raceEnd()}
  if($('fin').hidden)draw(dt);requestAnimationFrame(loop)}
 title();requestAnimationFrame(loop);
-if(location.hash==='#test')window.TT={get city(){return city},pickCity,get E(){return E},get DATA(){return DATA},get sv(){return sv},drawCard,get SH(){return SH},now,today,get S(){return S},get R(){return R},get mode(){return mode},get race(){return race},begin,raceEnd,daily,free,finish,V,fit,setQ(q){R.qs[curNo()]=q}};
+if(location.hash==='#test')window.TT={get city(){return city},pickCity,get E(){return E},get DATA(){return DATA},get sv(){return sv},drawCard,get SH(){return SH},now,today,get S(){return S},get R(){return R},get mode(){return mode},get race(){return race},begin,raceEnd,daily,free,finish,rankDlg,myRec,recText,V,fit,setQ(q){R.qs[curNo()]=q}};
 </script>
 <script>
 // 広告は、その画面がはじめて出たときに1回だけ読みこむ（何度遊んでも、広告を更新しない）
