@@ -92,7 +92,11 @@ O.W=C.WALK.map(([a,b,t,x])=>{const w=[find(a),find(b),t];if(x){const[l,m]=x.spli
 O.A={};node.forEach((m,k)=>{for(const[l,id]of m.L){const n=use.get(id).n;if(C.CITY?n!==m.n&&!m.n.startsWith(n+'('):n!==m.names[0])O.A[l*1000+k]=n}});
 // 地図の線：路線ごとの、となりあう駅
 const inOrder=(li)=>{const e=[];for(const r of C.LINES[li].slice(5)){const s=rw.get(r).stations;let p=null;for(const id of s){const k=nOf.get(id);if(k!=null){if(p!=null&&p!==k&&!e.some(x=>(x[0]===p&&x[1]===k)||(x[0]===k&&x[1]===p)))e.push([p,k]);p=k}}
-  if(r==='JR-East.Yamanote')e.push([nOf.get(s[0]),nOf.get(s[s.length-2])],[nOf.get(s[0]),nOf.get('JR-East.Yamanote.Shinagawa')])}return e.filter((x,i)=>x[0]!==x[1]&&e.findIndex(y=>(y[0]===x[0]&&y[1]===x[1])||(y[0]===x[1]&&y[1]===x[0]))===i)};
+  if(r==='JR-East.Yamanote')e.push([nOf.get(s[0]),nOf.get(s[s.length-2])],[nOf.get(s[0]),nOf.get('JR-East.Yamanote.Shinagawa')])}
+ // 停まる駅どうしを直接つなぐ辺も足す。快速が通過駅の点を通って描かれると、前の区間と重なって
+ // 「同じ区間を重複して乗っている」ように見えるため（例：湘南新宿ライン大崎→恵比寿が五反田・目黒経由に描かれる）
+ const sv=order(li).filter(k=>legs[li].has(k));for(let i=1;i<sv.length;i++){const a=sv[i-1],b=sv[i],km=Math.hypot((node[a].x-node[b].x)*91,(node[a].y-node[b].y)*111);if(km<5&&!e.some(x=>(x[0]===a&&x[1]===b)||(x[0]===b&&x[1]===a)))e.push([a,b])}
+ return e.filter((x,i)=>x[0]!==x[1]&&e.findIndex(y=>(y[0]===x[0]&&y[1]===x[1])||(y[0]===x[1]&&y[1]===x[0]))===i)};
 O.G=C.LINES.map((l,i)=>inOrder(i).flat());
 O.T.forEach((T,i)=>{const n=T.a.length*(T.a.length+T.t.reduce((a,x)=>a+x[1].length,0))*4;if(T.s.length!==n||/undefined/.test(T.s))throw Error('データの長さがおかしい '+O.L[i].n)});
 fs.writeFileSync(process.argv[4],JSON.stringify(O));

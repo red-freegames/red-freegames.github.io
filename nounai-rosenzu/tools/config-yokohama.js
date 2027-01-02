@@ -32,7 +32,7 @@ exports.SHARE=[
 [['TY','MG'],'武蔵小杉 日吉'],
 [['SH','SS'],'新横浜'],
 ];
-exports.SPLIT=['YokohamaMunicipal.Blue.Gumyoji'];
+exports.SPLIT=['YokohamaMunicipal.Blue.Gumyoji','Keikyu.Main.Sugita']; // 杉田（京急）と新杉田（JR・シーサイドライン）は別駅。徒歩10分（WALK）でつなぐ
 exports.RENAME=[['YokohamaMunicipal.Blue.Gumyoji','弘明寺(地下鉄)']];
 exports.XFER={
 '横浜':'JK-JT 3 JK-JO 3 JK-JS 3 JK-JH 1 JT-JO 3 JT-JS 3 JT-JH 3 JO-JS 1 JO-JH 3 JS-JH 3 JK-KK 4 JT-KK 4 JO-KK 5 JS-KK 5 JH-KK 4 JK-TY 6 JT-TY 6 JO-TY 6 JS-TY 6 JH-TY 6 JK-MM 6 JT-MM 6 JO-MM 6 JS-MM 6 JH-MM 6 JK-SO 5 JT-SO 5 JO-SO 4 JS-SO 4 JH-SO 5 JK-B 6 JT-B 6 JO-B 5 JS-B 5 JH-B 6 KK-TY 6 KK-MM 6 KK-SO 6 KK-B 8 TY-MM 1 TY-SO 7 TY-B 7 MM-SO 7 MM-B 7 SO-B 5',
@@ -71,7 +71,6 @@ exports.BASE=['JK','JH'];exports.FASTL=['JT','JO','JS'];
 const XFER20270102={
 '横浜':'JK-TY 4 JT-TY 4 JO-TY 4 JS-TY 4 JH-TY 4 JK-MM 4 JT-MM 4 JO-MM 4 JS-MM 4 JH-MM 4 KK-TY 5 KK-MM 5 TY-SO 4 MM-SO 4 TY-B 6 MM-B 6 KK-B 7', // 東急は改札間85m、相鉄は174m
 '川崎':'JK-KK 7 JT-KK 7 JN-KK 7', // 京急川崎は別駅
-'新杉田':'JK-KK 5 KK-SL 5',
 '武蔵小杉':'JN-TY 6 JN-MG 6',
 };
 for(const n in XFER20270102)exports.XFER[n]=((exports.XFER[n]||'')+' '+XFER20270102[n]).trim();
