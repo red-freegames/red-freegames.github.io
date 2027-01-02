@@ -71,3 +71,4 @@ const XFER20270102b={
 '名古屋':'KN-AN 17 NH-AN 14 IY-AN 14 H-AN 14 S-AN 12 KN-H 9 KN-S 11',
 };
 for(const n in XFER20270102b)exports.XFER[n]=((exports.XFER[n]||'')+' '+XFER20270102b[n]).trim();
+exports.LOOP=[['M','八事日赤','名古屋大学']]; // 名城線は環状。地図の辺を閉じる

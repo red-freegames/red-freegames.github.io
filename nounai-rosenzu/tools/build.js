@@ -95,6 +95,9 @@ O.A={};node.forEach((m,k)=>{for(const[l,id]of m.L){const n=use.get(id).n;if(C.CI
 // 地図の線：路線ごとの、となりあう駅
 const inOrder=(li)=>{const e=[];for(const r of C.LINES[li].slice(5)){const s=rw.get(r).stations;let p=null;for(const id of s){const k=nOf.get(id);if(k!=null){if(p!=null&&p!==k&&!e.some(x=>(x[0]===p&&x[1]===k)||(x[0]===k&&x[1]===p)))e.push([p,k]);p=k}}
   if(r==='JR-East.Yamanote')e.push([nOf.get(s[0]),nOf.get(s[s.length-2])],[nOf.get(s[0]),nOf.get('JR-East.Yamanote.Shinagawa')])}
+ // 環状線は、駅のならびの最初と最後がつながっている（名城線の八事日赤→名古屋大学、大阪環状線の新今宮→天王寺）。
+ // config の LOOP に [路線id, 駅名, 駅名] で書く。書かないと地図の右端などが切れて見える
+ for(const[id,a,b]of C.LOOP||[])if(id===C.LINES[li][0]){const x=find(a),y=find(b);if(x>=0&&y>=0&&!e.some(v=>(v[0]===x&&v[1]===y)||(v[0]===y&&v[1]===x)))e.push([x,y])}
  // 停まる駅どうしを直接つなぐ辺も足す。快速が通過駅の点を通って描かれると、前の区間と重なって
  // 「同じ区間を重複して乗っている」ように見えるため（例：湘南新宿ライン大崎→恵比寿が五反田・目黒経由に描かれる）
  const sv=order(li).filter(k=>legs[li].has(k));for(let i=1;i<sv.length;i++){const a=sv[i-1],b=sv[i],km=Math.hypot((node[a].x-node[b].x)*91,(node[a].y-node[b].y)*111);if(km<5&&!e.some(x=>(x[0]===a&&x[1]===b)||(x[0]===b&&x[1]===a)))e.push([a,b])}

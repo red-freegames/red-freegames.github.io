@@ -269,13 +269,13 @@ function head(){const c=S.cur,a=S.arr===NL?null:S.arr,e=el('div','sgn');e.innerH
  const b=el('button','','1つもどる');b.disabled=!S.legs.length;b.onclick=()=>{snd.tap();const h=S.legs.pop();S.cur=h.from;S.arr=h.pa;view();lines()};const v=el('button','gv','降参');v.onclick=()=>ask('この区間を降参しますか？','差は40分として記録します。','降参する',()=>done(true));e.append(b,v);return e}
 // 1．乗る路線
 function lines(){S.line=null;S.cand=null;const p=$('pan');p.innerHTML='';p.scrollTop=0;p.append(head());const w=el('div','ls');
- for(const l of E.at[S.cur]){if(l===S.arr)continue;const n=E.name(S.cur,l),b=el('button','ln',sym(l)+'<span>'+L[l].n+(n!==N[S.cur][0]?'<small>'+n+'</small>':'')+'</span>');b.dataset.l=l;b.onclick=()=>{snd.tap();stops(l)};w.append(b)}
+ const last0=S.legs[S.legs.length-1];for(const l of E.at[S.cur]){if(l===S.arr&&!(last0&&last0.line!==NL&&last0.line!==S.arr))continue; // 直通で着いたときは、降りたホームの路線（横浜線で着いた横浜の根岸線など）にも乗り換えられるconst n=E.name(S.cur,l),b=el('button','ln',sym(l)+'<span>'+L[l].n+(n!==N[S.cur][0]?'<small>'+n+'</small>':'')+'</span>');b.dataset.l=l;b.onclick=()=>{snd.tap();stops(l)};w.append(b)}
  const last=S.legs[S.legs.length-1];if(!last||last.line!==NL)for(const x of E.walks[S.cur]){const b=el('button','ln','<span class="sy w">歩</span><span>'+N[x[0]][0]+'へ歩く<small>約'+(S.arr===x[2]?x[3]:x[1])+'分</small></span>');b.dataset.w=x[0];b.onclick=()=>{snd.tap();ride(NL,x[0])};w.append(b)}p.append(w)}
 // 2．降りる駅（乗り換えできる駅と、目的地だけを出す）
 function stops(l){S.line=l;const p=$('pan'),m=E.legs[l].get(S.cur),t=S.q[1];p.innerHTML='';p.scrollTop=0;
  const h=el('div','lh','<span>'+L[l].n+'　どこで降りる？</span>');h.style.setProperty('--c',L[l].c);const bk=el('button','','路線を選び直す');bk.onclick=()=>{snd.tap();lines()};h.append(bk);p.append(h);
  if(m.has(t)){const b=el('button','goal',nm2(t,E.arrL(l,t))+' で降りる（ゴール）');b.dataset.k=t;b.onclick=()=>ride(l,t);p.append(b)}
- const w=el('div','st'),ok=(k,al)=>k!==t&&m.has(k)&&(E.at[k].some(x=>x!==al&&x!==l)||E.walks[k].length);S.cand=[];
+ const w=el('div','st'),ok=(k,al)=>k!==t&&m.has(k)&&(al!==l||E.at[k].some(x=>x!==al&&x!==l)||E.walks[k].length);S.cand=[]; // 直通先の駅は、降りたホームの路線に乗り換えられるので出す（箱崎線→唐人町→空港線など）
  const cell=(k,al)=>{S.cand.push(k);const b=el('button','',E.name(k,al)+'<span class="ds">'+E.at[k].filter(x=>x!==al&&x!==l).slice(0,8).map(x=>'<i style="--c:'+L[x].c+'"></i>').join('')+(E.walks[k].length?'<i style="--c:#15171a"></i>':'')+'</span>');b.dataset.k=k;b.onclick=()=>{snd.tap();ride(l,k)};w.append(b)};
  for(const k of DATA.T[l].a){if(k===S.cur)w.append(el('div','now','いまの駅'));else if(ok(k,l))cell(k,l)}
  for(const[al,a]of DATA.T[l].t){const f=a.filter(k=>ok(k,al));if(f.length){w.append(el('h4','','直通　'+L[al].n));f.forEach(k=>cell(k,al))}}p.append(w);

@@ -223,3 +223,4 @@ const XFER20270102b={
 '天王寺':'O-KF 5 Q-KF 5 R-KF 5', // JR⇔近鉄大阪阿部野橋
 };
 for(const n in XFER20270102b)exports.XFER[n]=((exports.XFER[n]||'')+' '+XFER20270102b[n]).trim();
+exports.LOOP=[['O','新今宮','天王寺']]; // 大阪環状線は環状。地図の辺を閉じる
