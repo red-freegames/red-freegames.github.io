@@ -15,144 +15,179 @@
 <link rel="canonical" href="https://red-freegames.github.io/emo-damage/">
 <script data-ga="1">(function(){var GA_ID='G-FC7LD0DJTQ';if(!/\.github\.io$/.test(location.hostname))return;window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config',GA_ID);var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(GA_ID);document.head.appendChild(s)})();</script>
 <style>
-/* デザイン: ドパガキ検定の作り（上部ステージ＋下部ペーパー、システムゴシック、
-   2px黒枠のフラットなボタン、生成り紙色）に、夕焼けステージと診断書を合わせた */
+/* デザイン: 放課後の夕焼けと、保健室の検査票・診断書。
+   派手な演出はせず、紙・罫線・赤鉛筆・スタンプで静かに痛みを伝える */
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--ink:#1b1d2a;--paper:#fbfaf5;--line:#d9d6c9;--dim:#5d6070;--dopa:#d81b5c;--deep:#8d0f3b;--sun:#ff8a3d;--yellow:#ffd84a;--real:#23774a;--blue:#2f7bd8;--bot:max(12px,env(safe-area-inset-bottom));--st:min(260px,32dvh)}
-html{background:var(--ink)}
-body{font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;color:var(--ink);line-height:1.6;min-height:100dvh;background:var(--ink);overflow-x:hidden;word-break:auto-phrase;overflow-wrap:anywhere;text-wrap:pretty;touch-action:manipulation;transition:filter .8s}
-body.ghost{filter:saturate(.35) brightness(1.06)}
-button{font:inherit;color:inherit;cursor:pointer}
+:root{
+  --ink:#33302e; --paper:#f7f2e7; --paper2:#efe7d6; --line:#cfc4ae; --dim:#7a7264;
+  --red:#b3402f; --red-soft:#f3e2d8; --dusk:#4a3f55; --sun:#d97b4a;
+  --bot:max(12px,env(safe-area-inset-bottom)); --st:132px;
+}
+body.playing{--st:52px}
+html{background:#2e2838}
+body{
+  font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;
+  color:var(--ink);line-height:1.65;min-height:100dvh;background:#2e2838;overflow-x:hidden;
+  word-break:auto-phrase;overflow-wrap:anywhere;text-wrap:pretty;touch-action:manipulation;
+  transition:filter 1.6s ease;
+}
+body.ghost{filter:saturate(.45) brightness(1.04)}
+.serif,h1,.clue,.answer,.rank,.dopa-num{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:none}
 a{color:inherit}
 [hidden]{display:none!important}
 :focus{outline:none}
-:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-/* 上部ステージ: 夕焼けcanvas（ダメージで赤く大きくなる） */
-#cv{position:fixed;left:0;top:0;width:100%;height:var(--st);z-index:0;pointer-events:none}
-#flash{position:fixed;inset:0;background:rgba(216,27,92,.45);opacity:0;z-index:3;pointer-events:none}
-#flash.go{animation:flashA .55s ease-out}
-@keyframes flashA{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
-#vignette{position:fixed;left:0;top:0;width:100%;height:var(--st);z-index:2;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(20,4,18,.5) 100%);opacity:.25;transition:opacity 1s}
-#dmgpop{position:fixed;left:50%;top:calc(var(--st)*.3);transform:translateX(-50%);z-index:6;pointer-events:none;font-weight:900;font-size:clamp(44px,11vw,72px);line-height:1.1;color:#fff;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;opacity:0;white-space:nowrap}
-#dmgpop.go{animation:dmgPop 1.15s cubic-bezier(.16,1.4,.3,1) forwards}
-#dmgpop small{display:block;text-align:center;font-size:.3em;letter-spacing:.3em;color:var(--yellow);-webkit-text-stroke:4px var(--ink)}
-@keyframes dmgPop{0%{opacity:0;transform:translateX(-50%) translateY(26px) scale(.6) rotate(-4deg)}22%{opacity:1;transform:translateX(-50%) translateY(0) scale(1.12) rotate(1deg)}38%{transform:translateX(-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-34px) scale(.98)}}
-/* 下部ペーパー */
-main{position:relative;z-index:4;padding-top:var(--st)}
-.scr{background:var(--paper);min-height:calc(100dvh - var(--st));position:relative}
-.scr>div{width:min(560px,100%);margin:auto;padding:14px 16px calc(16px + var(--bot))}
-.scr>div.adw{padding:64px 16px 48px}
-h1{position:absolute;left:0;right:0;top:calc(var(--st)/-2);transform:translateY(-50%);text-align:center;font-weight:900;line-height:1.08;color:#fff;font-size:clamp(42px,min(13vw,13dvh),68px);letter-spacing:-.02em;white-space:nowrap;-webkit-text-stroke:9px var(--ink);paint-order:stroke fill}
-h1 .q{color:var(--yellow)}
-.lead{font-weight:900;font-size:19px;line-height:1.45;text-align:center;margin-top:4px}
-.how{list-style:none;margin:14px 0 16px}
-.how li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);font-weight:700;font-size:15px;line-height:1.55}
-.how li:last-child{border-bottom:1px solid var(--line)}
-.how .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;font-weight:900;font-size:15px;line-height:28px;text-align:center}
-.big-btn,.sub-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;margin-top:8px;padding:8px 14px;border:2px solid var(--ink);border-radius:12px;background:#fff;font-weight:900;font-size:17px;line-height:1.35;text-align:center}
-.big-btn{background:var(--ink);color:#fff;font-size:20px;min-height:58px}
-.big-btn:active,.sub-btn:active{transform:translateY(2px)}
-.link-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.link-btns a{display:flex;align-items:center;justify-content:center;min-height:48px;padding:6px 8px;border:2px solid var(--ink);border-radius:12px;background:#fff;font-weight:900;font-size:14px;text-align:center;text-decoration:none}
-.link-btns a:active{transform:translateY(2px)}
-.note{margin-top:12px;font-size:12px;color:var(--dim);text-align:center;line-height:1.6}
-/* 出題 */
-.topbar{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
-.qcount{font-weight:900}
-.dots{display:flex;gap:5px;margin-left:auto}
-.dots i{width:11px;height:11px;border-radius:50%;background:none;box-shadow:inset 0 0 0 2px #b9b6a9}
-.dots i.done{background:var(--real);box-shadow:none}
-.dots i.miss{background:none;box-shadow:inset 0 0 0 2px #b9b6a9}
- .dots i.now{background:var(--sun);box-shadow:none;animation:dotPulse .7s infinite alternate}
-@keyframes dotPulse{from{transform:scale(1)}to{transform:scale(1.35)}}
-.hp-row{display:flex;align-items:center;gap:10px;margin-top:12px}
-.heart{color:var(--dopa);font-size:24px;line-height:1;animation:beat 1s infinite}
-.heart.fast{animation-duration:.45s}
-.heart.dead{color:#8a8494;animation:none}
-@keyframes beat{0%,100%{transform:scale(1)}18%{transform:scale(1.28)}36%{transform:scale(1)}52%{transform:scale(1.16)}}
-.hp-bar{flex:1;height:12px;border-radius:6px;background:#e9e6da;overflow:hidden}
-.hp-bar i{display:block;height:100%;background:var(--dopa);border-radius:6px;transition:width .9s cubic-bezier(.2,1,.3,1)}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+
+/* 上部: 窓の外の夕焼け（ダメージで静かに暮れていく） */
+#cv{position:fixed;left:0;top:0;width:100%;height:var(--st);z-index:0;pointer-events:none;transition:height .5s ease}
+#vignette{position:fixed;left:0;top:0;width:100%;height:var(--st);z-index:2;pointer-events:none;
+  background:linear-gradient(to bottom,transparent 55%,rgba(46,40,56,.35));opacity:.4;transition:opacity 1.6s ease,height .5s ease}
+#flash,#dmgpop{display:none}
+
+/* 検査票の紙 */
+main{position:relative;z-index:4;padding-top:var(--st);transition:padding-top .5s ease}
+.scr{background:
+    repeating-linear-gradient(to bottom,transparent 0 31px,rgba(160,145,115,.14) 31px 32px),
+    var(--paper);
+  min-height:calc(100dvh - var(--st));position:relative;
+  box-shadow:0 -1px 0 rgba(0,0,0,.25)}
+.scr>div{width:min(600px,100%);margin:auto;padding:22px 22px calc(20px + var(--bot))}
+.scr>div.adw{padding:64px 22px 48px}
+
+/* タイトル */
+h1{position:absolute;left:0;right:0;top:calc(var(--st)/-2);transform:translateY(-50%);
+  text-align:center;font-weight:600;color:#fdf6ea;font-size:clamp(34px,9.5vw,52px);
+  letter-spacing:.14em;text-indent:.14em;text-shadow:0 1px 10px rgba(40,20,30,.45);white-space:nowrap}
+h1 .q{color:#f6c177}
+.form-head{display:flex;justify-content:space-between;align-items:baseline;
+  border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:16px;
+  font-size:12px;letter-spacing:.18em;color:var(--dim)}
+.form-head b{color:var(--ink);font-size:13px}
+.lead{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+  font-size:19px;line-height:1.7;text-align:center;margin:6px 0 4px}
+.how{list-style:none;margin:18px 0 20px;border-top:1px solid var(--line)}
+.how li{display:flex;gap:14px;align-items:flex-start;padding:12px 2px;border-bottom:1px solid var(--line);
+  font-size:14.5px;line-height:1.65}
+.how .n{flex:none;width:24px;height:24px;border:1px solid var(--red);border-radius:50%;
+  color:var(--red);font-size:13px;line-height:23px;text-align:center;font-family:serif}
+.big-btn,.sub-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;
+  margin-top:10px;padding:10px 14px;border:1px solid var(--ink);border-radius:3px;background:transparent;
+  font-weight:700;font-size:16px;line-height:1.4;text-align:center;letter-spacing:.06em;
+  transition:background .2s,color .2s}
+.big-btn{background:var(--ink);color:var(--paper);font-size:17px}
+.big-btn:active{background:var(--dusk)}
+.sub-btn:active{background:var(--paper2)}
+.link-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.link-btns a{display:flex;align-items:center;justify-content:center;min-height:46px;padding:6px 8px;
+  border:1px solid var(--line);border-radius:3px;background:transparent;font-size:13.5px;
+  text-align:center;text-decoration:none;color:var(--dim)}
+.note{margin-top:16px;font-size:12px;color:var(--dim);text-align:center;line-height:1.7}
+
+/* 出題: 検査票の記入欄 */
+.topbar{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dim);letter-spacing:.08em}
+.qcount{font-weight:700;color:var(--ink)}
+.dots{display:flex;gap:6px;margin-left:auto}
+.dots i{width:9px;height:9px;border-radius:50%;border:1px solid #b3a88f}
+.dots i.done{background:var(--red);border-color:var(--red)}
+.dots i.miss{background:transparent}
+.dots i.now{background:var(--sun);border-color:var(--sun)}
+.hp-row{display:flex;align-items:center;gap:10px;margin-top:14px}
+.heart{color:var(--red);font-size:17px;line-height:1}
+.heart.dead{color:#a79c8c}
+.hp-bar{flex:1;height:5px;background:#e2d8c4;overflow:hidden}
+.hp-bar i{display:block;height:100%;background:var(--red);transition:width 1.2s ease}
 .hp-bar i.warn{background:var(--sun)}
-.hp-bar i.danger{background:var(--deep);animation:hpBlink .5s infinite alternate}
-@keyframes hpBlink{from{filter:brightness(1)}to{filter:brightness(1.8)}}
-.hp-num{font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
-.ecg-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:4px}
-.hp-status{font-weight:700;color:var(--deep);font-size:13px}
-.ecg{width:140px;height:32px;flex:none}
-.ecg polyline{fill:none;stroke:var(--dopa);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:340;stroke-dashoffset:340;animation:ecgDraw 1.6s linear infinite}
-.ecg.mid polyline{animation-duration:1.05s}
-.ecg.fast polyline{animation-duration:.6s}
-.ecg.flat polyline{stroke:#8a8494;stroke-dasharray:none;stroke-dashoffset:0;animation:none}
+.hp-bar i.danger{background:#8e2f22}
+.hp-num{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--dim)}
+.ecg-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:2px}
+.hp-status{font-size:12.5px;color:var(--red)}
+.ecg{width:132px;height:28px;flex:none}
+.ecg polyline{fill:none;stroke:var(--red);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;
+  stroke-dasharray:340;stroke-dashoffset:340;animation:ecgDraw 2.6s linear infinite;opacity:.75}
+.ecg.mid polyline{animation-duration:1.9s}
+.ecg.fast polyline{animation-duration:1.3s}
+.ecg.flat polyline{stroke:#a79c8c;stroke-dasharray:none;stroke-dashoffset:0;animation:none}
 @keyframes ecgDraw{to{stroke-dashoffset:-340}}
-/* 問題文: 文節で改行（auto-phrase）＋句読点の後で切れるよう<wbr>併用 */
-.clue{margin:20px 0 4px;font-weight:900;font-size:clamp(20px,5.6vw,24px);line-height:1.55;word-break:auto-phrase;line-break:strict;text-wrap:pretty}
+.clue{margin:26px 0 6px;font-weight:600;font-size:clamp(20px,5.4vw,24px);line-height:1.75;
+  word-break:auto-phrase;line-break:strict;text-wrap:pretty}
 .clue.long{font-size:clamp(18px,5vw,22px)}
-.ask{font-size:13px;color:var(--dim);font-weight:700}
-.timer{height:8px;background:#e9e6da;border-radius:4px;overflow:hidden;margin:14px 0 16px}
-.timer i{display:block;height:100%;background:var(--blue);border-radius:4px}
-.timer i.low{background:var(--dopa)}
-.answer-row{display:flex;gap:8px}
-.answer-input{flex:1;min-width:0;font:inherit;font-weight:900;font-size:18px;padding:12px 14px;border:2px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink)}
-.answer-input:focus{outline:3px solid var(--blue);outline-offset:1px}
-.submit-btn{flex:none;border:2px solid var(--ink);border-radius:12px;background:var(--ink);color:#fff;font-weight:900;font-size:16px;padding:0 18px}
-.submit-btn:active{transform:translateY(2px)}
-.hint-line{white-space:pre-line;font-weight:900;color:var(--blue);min-height:1.6em;margin-top:10px;font-size:16px;letter-spacing:.1em}
-.wrong-msg{font-weight:900;color:var(--deep);min-height:1.6em;margin-top:2px;font-size:14px}
-.help-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.help-btns button{min-height:48px;border:2px solid var(--ink);border-radius:12px;background:#fff;font-weight:900;font-size:15px;padding:6px 10px}
-.help-btns button:active{transform:translateY(2px)}
-.help-btns #giveupBtn{border-color:var(--real);background:#e3f2e6;color:#145432}
-.help-btns button:disabled{opacity:.45;cursor:default}
-/* フィードバック */
-.feedback{margin-top:6px}
-.feedback.pop{animation:popIn .45s cubic-bezier(.16,1.4,.3,1)}
-@keyframes popIn{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
-.verdict{padding:7px 12px;border-radius:10px;background:#fde4ec;color:var(--deep);font-weight:900;font-size:16px;line-height:1.5}
-.answer{font-weight:900;font-size:clamp(28px,8vw,38px);line-height:1.3;letter-spacing:-.01em;margin:12px 0 2px}
-.answer small{font-size:.45em;color:var(--dim);font-weight:700}
-.trivia{font-size:14px;line-height:1.6}
-.stamp-wrap{margin:14px 0 2px}
-.rank{display:inline-block;font-weight:900;color:var(--dopa);border:3px solid var(--dopa);border-radius:8px;padding:5px 18px;font-size:clamp(24px,7vw,34px);line-height:1.3;letter-spacing:.06em;transform:rotate(-4deg);background:#fde4ec;animation:stampIn .5s cubic-bezier(.16,1.6,.3,1) both}
-@keyframes stampIn{0%{opacity:0;transform:rotate(-16deg) scale(2.6)}60%{opacity:1;transform:rotate(-2deg) scale(.94)}100%{transform:rotate(-4deg) scale(1)}}
-.damage{margin:14px 0 16px;padding:10px 14px;border-radius:10px;background:#fde4ec}
-.damage-num{font-weight:900;font-size:22px;color:var(--deep)}
-.damage ul{list-style:none;margin-top:4px}
-.damage li{display:flex;justify-content:space-between;gap:16px;font-weight:700;font-size:14px;color:var(--deep)}
-.damage li b{font-variant-numeric:tabular-nums}
-.hp-after{font-weight:900;margin-top:8px;font-size:14px}
-.shake{animation:shakeA .5s}
-@keyframes shakeA{0%,100%{transform:none}15%{transform:translate(-9px,3px) rotate(-.6deg)}30%{transform:translate(8px,-3px) rotate(.6deg)}45%{transform:translate(-7px,-2px)}60%{transform:translate(6px,2px)}75%{transform:translate(-4px,1px)}90%{transform:translate(3px,-1px)}}
-/* 結果（診断書） */
-.badge{font-size:13px;font-weight:700;color:var(--dim)}
-.dopa-label{font-size:13px;font-weight:700;color:var(--dim);margin-top:14px}
-.dopa-num{font-weight:900;font-size:64px;line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.gauge{height:10px;border-radius:5px;background:#e9e6da;overflow:hidden;margin-top:8px}
-.gauge i{display:block;height:100%;width:0;background:var(--dopa);border-radius:5px;transition:width 1.4s cubic-bezier(.2,1,.3,1)}
-.gauge-ends{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-top:4px}
-.damage-level{font-weight:900;font-size:18px;margin-top:14px}
-.title-label{font-size:13px;font-weight:700;color:var(--dim);margin:18px 0 8px}
-.rank-comment{margin-top:16px;font-size:15px}
-.cause{margin-top:20px;border:2px solid var(--dopa);border-radius:12px;padding:12px 14px;background:#fff5f8}
-.cause span{font-size:13px;font-weight:900;color:var(--dopa);letter-spacing:.4em}
-.cause b{display:block;font-weight:900;font-size:26px;line-height:1.35;margin:2px 0}
-.cause p{font-size:14px;line-height:1.6}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px;text-align:center;font-size:12px;color:var(--dim);line-height:1.4}
-.stat b{display:block;font-size:21px;color:var(--ink);font-variant-numeric:tabular-nums}
-.bars{margin-top:16px;display:grid;gap:9px}
-.bar-row{display:grid;grid-template-columns:104px 1fr 48px;align-items:center;gap:10px;font-weight:700;font-size:14px}
-.bar{height:10px;background:#e9e6da;border-radius:5px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--dopa);border-radius:5px}
-.review{margin-top:22px}
-.review h3{font-size:17px;font-weight:900;line-height:1.45;margin-bottom:4px}
+.ask{font-size:12.5px;color:var(--dim)}
+.timer{height:3px;background:#e2d8c4;overflow:hidden;margin:16px 0 20px}
+.timer i{display:block;height:100%;background:#9a8f78}
+.timer i.low{background:var(--red)}
+/* 回答欄とボタンは画面下部に留まり、キーボード表示時も押せる */
+.answer-form{position:sticky;bottom:0;background:var(--paper);
+  padding:10px 0 calc(6px + var(--bot));margin:0 -6px;padding-left:6px;padding-right:6px;
+  box-shadow:0 -14px 18px -14px rgba(80,65,45,.35)}
+.answer-input{width:100%;font:inherit;font-size:19px;padding:10px 4px;border:none;
+  border-bottom:2px solid var(--ink);border-radius:0;background:transparent;color:var(--ink)}
+.answer-input::placeholder{color:#b3a88f}
+.answer-input:focus{border-bottom-color:var(--red);outline:none}
+.submit-btn{display:block;width:100%;min-height:56px;margin-top:14px;border:1px solid var(--ink);
+  border-radius:3px;background:var(--ink);color:var(--paper);font-weight:700;font-size:17px;
+  letter-spacing:.1em;text-indent:.1em;transition:background .2s}
+.submit-btn:active{background:var(--red);border-color:var(--red)}
+.hint-line{white-space:pre-line;color:var(--dusk);min-height:0;margin-top:12px;font-size:15px;letter-spacing:.08em}
+.wrong-msg{color:var(--red);min-height:0;margin-top:2px;font-size:13.5px}
+.help-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.help-btns button{min-height:48px;border:1px solid var(--line);border-radius:3px;background:transparent;
+  font-size:14px;padding:6px 10px;color:var(--dim)}
+.help-btns button:active{background:var(--paper2)}
+.help-btns button:disabled{opacity:.4;cursor:default}
+
+/* フィードバック: 赤鉛筆の書き込み */
+.feedback{margin-top:8px;animation:fadeIn .6s ease both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.verdict{color:var(--red);font-size:15px;line-height:1.6;border-left:3px solid var(--red);padding-left:12px}
+.answer{font-weight:600;font-size:clamp(27px,7.6vw,36px);line-height:1.4;margin:16px 0 4px}
+.answer small{font-size:.45em;color:var(--dim)}
+.trivia{font-size:14px;line-height:1.75;color:#55504a}
+.stamp-wrap{margin:18px 0 4px}
+.rank{display:inline-block;color:var(--red);border:2px solid var(--red);border-radius:4px;
+  padding:6px 20px;font-size:clamp(23px,6.6vw,32px);line-height:1.35;letter-spacing:.12em;
+  transform:rotate(-3deg);background:rgba(179,64,47,.05);animation:fadeIn .8s ease both}
+.damage{margin:20px 0 18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 2px}
+.damage-num{font-size:19px;color:var(--red);font-weight:700;letter-spacing:.04em}
+.damage ul{list-style:none;margin-top:6px}
+.damage li{display:flex;justify-content:space-between;gap:16px;font-size:13.5px;color:#55504a;padding:2px 0}
+.damage li b{font-variant-numeric:tabular-nums;font-weight:600}
+.hp-after{margin-top:10px;font-size:13.5px;color:var(--dim)}
+
+/* 結果: 診断書 */
+.badge{font-size:12px;letter-spacing:.3em;color:var(--dim)}
+.dopa-label{font-size:12.5px;color:var(--dim);margin-top:18px;letter-spacing:.1em}
+.dopa-num{font-weight:600;font-size:62px;line-height:1.1;font-variant-numeric:tabular-nums}
+.gauge{height:5px;background:#e2d8c4;overflow:hidden;margin-top:10px}
+.gauge i{display:block;height:100%;width:0;background:var(--red);transition:width 1.6s ease}
+.gauge-ends{display:flex;justify-content:space-between;font-size:11.5px;color:var(--dim);margin-top:5px}
+.damage-level{font-weight:700;font-size:17px;margin-top:16px}
+.title-label{font-size:12px;color:var(--dim);margin:20px 0 10px;letter-spacing:.3em}
+.rank-comment{margin-top:18px;font-size:14.5px;line-height:1.8}
+.cause{margin-top:24px;border:1px solid var(--red);border-radius:3px;padding:14px 16px;background:rgba(179,64,47,.04)}
+.cause span{font-size:12px;font-weight:700;color:var(--red);letter-spacing:.5em}
+.cause b{display:block;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+  font-weight:600;font-size:25px;line-height:1.4;margin:4px 0}
+.cause p{font-size:13.5px;line-height:1.7;color:#55504a}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:22px;text-align:center;
+  font-size:11.5px;color:var(--dim);line-height:1.5;border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line);padding:14px 0}
+.stat b{display:block;font-size:20px;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.bars{margin-top:18px;display:grid;gap:10px}
+.bar-row{display:grid;grid-template-columns:104px 1fr 48px;align-items:center;gap:10px;font-size:13.5px}
+.bar{height:5px;background:#e2d8c4;overflow:hidden}
+.bar i{display:block;height:100%;background:#9a8f78}
+.review{margin-top:26px}
+.review h3{font-size:15px;font-weight:700;letter-spacing:.08em;margin-bottom:4px}
 .review ul{list-style:none}
-.review li{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-top:1px solid var(--line);font-weight:700;font-size:15px}
+.review li{display:flex;justify-content:space-between;gap:14px;padding:9px 2px;
+  border-top:1px solid var(--line);font-size:14.5px}
 .review li:last-child{border-bottom:1px solid var(--line)}
-.review li.dead{color:var(--deep)}
-.review .dmg{font-weight:900;color:var(--dopa);font-variant-numeric:tabular-nums}
-.result-btns{display:grid;gap:8px;margin-top:20px}
-.result-btns .big-btn,.result-btns .sub-btn{margin-top:0}
-.copied{font-weight:900;color:var(--real);min-height:1.6em;margin-top:10px;font-size:14px}
-.adw small{display:block;font-size:12px;color:var(--dim);margin-bottom:4px}
+.review li.dead{color:var(--red)}
+.review .dmg{color:var(--red);font-variant-numeric:tabular-nums}
+.result-btns{display:grid;gap:2px;margin-top:22px}
+.copied{color:var(--dusk);min-height:1.6em;margin-top:10px;font-size:13.5px}
+.adw small{display:block;font-size:11.5px;color:var(--dim);margin-bottom:4px}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
 </style>
 </head>
@@ -847,7 +882,7 @@ var Q_COUNT = 10, ANSWER_SEC = 20;
 
 /* ---------- 状態 ---------- */
 var app = document.getElementById("appStart");
-function showScreen(id, appId){ ["scrStart","scrPlay","scrResult"].forEach(function(s){ document.getElementById(s).hidden = (s!==id); }); app=document.getElementById(appId); window.scrollTo(0,0); }
+function showScreen(id, appId){ ["scrStart","scrPlay","scrResult"].forEach(function(s){ document.getElementById(s).hidden = (s!==id); }); app=document.getElementById(appId); document.body.classList.toggle("playing", id==="scrPlay"); window.scrollTo(0,0); }
 var adPushed={};
 function pushAd(id){ var el=document.getElementById(id); if(!el||adPushed[id])return; var ins=el.querySelector("ins.adsbygoogle"); if(!ins||!ins.offsetWidth)return; adPushed[id]=1; try{(window.adsbygoogle=window.adsbygoogle||[]).push({});}catch(e){} }
 var state = null, timerId = null, audioCtx = null;
@@ -978,7 +1013,8 @@ function showStart(){
   var poolCount = ITEMS.length;
   app.innerHTML =
     '<h1>エモ<span class="q">ダメージ</span></h1>' +
-    '<p class="lead">当時流行ってたのに、今は聞かなくなったものが10問出てきます。</p>' +
+    '<div class="form-head"><b>懐かしさ検査票</b><span>全10問 ／ HP 1000</span></div>' +
+    '<p class="lead">当時流行ってたのに、<br>今は聞かなくなったものが10問出てきます。</p>' +
     '<ol class="how">' +
       '<li><span class="n">1</span><span>全10問。懐かしいものの名前を思い出して入力する（ひらがなでOK、短い呼び方でも正解）</span></li>' +
       '<li><span class="n">2</span><span>即答するほど大ダメージ。ヒントや「思い出せない」は軽傷で済む</span></li>' +
@@ -1029,12 +1065,10 @@ function showQuestion(){
     '<p class="ask">ひらがな推奨・短い呼び方でOK</p>' +
     '<div class="timer"><i id="timerBar"></i></div>' +
     '<form class="answer-form" id="answerForm">' +
-      '<div class="answer-row">' +
-        '<input class="answer-input" id="answerInput" type="text" placeholder="あれ、あれ…" ' +
-          'autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ' +
-          'enterkeyhint="done" aria-label="懐かしいものの名前を入力">' +
-        '<button type="submit" class="submit-btn">思い出した！</button>' +
-      '</div>' +
+      '<input class="answer-input" id="answerInput" type="text" placeholder="あれ、あれ…" ' +
+        'autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ' +
+        'enterkeyhint="done" aria-label="懐かしいものの名前を入力">' +
+      '<button type="submit" class="submit-btn" id="submitBtn">思い出した！</button>' +
       '<p class="hint-line" id="hintLine" aria-live="polite"></p>' +
       '<p class="wrong-msg" id="wrongMsg" aria-live="polite"></p>' +
       '<div class="help-btns">' +
@@ -1073,7 +1107,6 @@ function showQuestion(){
     if(lethal){ beep(880,.8,0); }
     else if(correct){ beep(98,.18,0); beep(98,.18,.24); }
     else { beep(196,.22,0); }
-    app.classList.remove("shake"); void app.offsetWidth; app.classList.add("shake");
     gfxOnDamage(dmg.total, lethal, dead, correct);
     var verdict;
     if(lethal && correct) verdict = "思い出が鮮明すぎて、致死レベルに達した。";
@@ -1096,7 +1129,7 @@ function showQuestion(){
       : wasDead ? "亡霊のまま、次の問題へ"
       : "次の問題へ";
     document.getElementById("fb").innerHTML =
-      '<div class="feedback pop" aria-live="polite">' +
+      '<div class="feedback" aria-live="polite">' +
         '<p class="verdict">'+verdict+speed+'</p>' +
         '<p class="answer">'+esc(item.answer)+reading+'</p>' +
         '<p class="trivia">'+esc(item.note)+'</p>' +
@@ -1116,9 +1149,15 @@ function showQuestion(){
     nextBtn.focus({preventScroll:true});
   }
 
-  document.getElementById("answerForm").addEventListener("submit", function(e){
-    e.preventDefault();
+  var composing = false, pendingSubmit = false;
+  input.addEventListener("compositionstart", function(){ composing = true; });
+  input.addEventListener("compositionend", function(){
+    composing = false;
+    if(pendingSubmit){ pendingSubmit = false; handleSubmit(); }
+  });
+  function handleSubmit(){
     if(finished) return;
+    if(composing){ pendingSubmit = true; return; }
     var value = input.value;
     if(!normalize(value)){
       wrongMsg.textContent = "何か入力して。「あれ」だけじゃ思い出したことにならない。";
@@ -1133,9 +1172,14 @@ function showQuestion(){
       wrongMsg.textContent = isNearMiss(item, value)
         ? "かなり近い！ 略称や表記が少し違うかも。"
         : wrongLines[Math.min(attempts-1, wrongLines.length-1)];
-      input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake");
       input.select();
     }
+  }
+  document.getElementById("answerForm").addEventListener("submit", function(e){
+    e.preventDefault(); handleSubmit();
+  });
+  document.getElementById("submitBtn").addEventListener("click", function(e){
+    e.preventDefault(); handleSubmit();
   });
   document.getElementById("hintBtn").addEventListener("click", function(){
     if(finished || hintUsed) return;
@@ -1163,6 +1207,7 @@ function showQuestion(){
   });
   startTimer(ANSWER_SEC, function(){ finish(false, false); });
   input.focus({preventScroll:true});
+  setTimeout(function(){ input.scrollIntoView({block:"center", behavior:"smooth"}); }, 350);
 }
 
 /* ---------- 結果: エモダメージ診断書 ---------- */
@@ -1296,59 +1341,58 @@ window.__emo={ITEMS:ITEMS,pickItems:pickItems,isCorrect:isCorrect,isNearMiss:isN
 showStart();
 
 
-/* ---------- グラフィック演出（ドパガキ検定風: 解くごとに画面がエモくなる） ---------- */
-var gfxDamageRatio=0, gfxBurst=[], gfxPetals=[];
+/* ---------- 夕焼け: ダメージで静かに暮れていく ---------- */
+var gfxDamageRatio=0;
 function gfxOnDamage(dmg, lethal, dead, correct){
-  gfxDamageRatio=Math.min(1.15,(state?state.totalDamage:0)/1000);
-  document.getElementById("vignette").style.opacity=String(.25+Math.min(.75,gfxDamageRatio*.75));
-  var pop=document.getElementById("dmgpop");
-  pop.innerHTML="<small>エモダメージ</small>-"+dmg;
-  pop.classList.remove("go"); void pop.offsetWidth; pop.classList.add("go");
-  var fl=document.getElementById("flash");
-  fl.classList.remove("go"); void fl.offsetWidth; fl.classList.add("go");
-  if(navigator.vibrate) navigator.vibrate(lethal?[120,60,220]:correct?45:20);
-  var n=lethal?90:correct?42:16;
-  for(var i=0;i<n;i++) gfxBurst.push({x:innerWidth/2+(Math.random()-.5)*innerWidth*.5,y:document.getElementById("cv").clientHeight*.55,vx:(Math.random()-.5)*7,vy:-Math.random()*6-1.5,life:1,r:2+Math.random()*5,hue:Math.random()<.6?"255,92,147":"255,176,61"});
+  gfxDamageRatio=Math.min(1,(state?state.totalDamage:0)/1000);
+  document.getElementById("vignette").style.opacity=String(.4+gfxDamageRatio*.5);
   if(dead) document.body.classList.add("ghost");
 }
 (function(){
-  var cv=document.getElementById("cv"),cx=cv.getContext&&cv.getContext("2d"),W=0,H=0,T=0;
+  var cv=document.getElementById("cv"),cx=cv.getContext&&cv.getContext("2d"),W=0,H=0,shown=0;
   if(!cx)return;
-  function size(){W=cv.width=cv.clientWidth*devicePixelRatio;H=cv.height=cv.clientHeight*devicePixelRatio;}
-  addEventListener("resize",size);size();
-  for(var i=0;i<70;i++)gfxPetals.push({x:Math.random(),y:Math.random(),s:.5+Math.random(),p:Math.random()*6.28,v:.00012+Math.random()*.00035});
+  function size(){W=cv.width=cv.clientWidth*devicePixelRatio;H=cv.height=cv.clientHeight*devicePixelRatio;draw();}
   function lerp(a,b,t){return a+(b-a)*t;}
   function col(c1,c2,t){return "rgb("+c1.map(function(v,i){return Math.round(lerp(v,c2[i],t));}).join(",")+")";}
+  function draw(){
+    if(!W||!H)return;
+    var r=shown;
+    /* 空: 夕方から夜へ、なめらかな色の移り変わり */
+    var g=cx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,   col([74,63,85],[30,26,44],r));
+    g.addColorStop(.45, col([146,92,96],[74,44,66],r));
+    g.addColorStop(.78, col([217,123,74],[150,62,58],r));
+    g.addColorStop(1,   col([238,170,102],[188,92,66],r));
+    cx.fillStyle=g; cx.fillRect(0,0,W,H);
+    /* 沈む夕日 */
+    var sr=Math.min(W,H)*.27;
+    cx.fillStyle=col([250,205,140],[226,120,84],r);
+    cx.beginPath();cx.arc(W/2,H*(.88+r*.25),sr,0,6.29);cx.fill();
+    /* 校庭の地平線と、遠くの電柱・校舎の影 */
+    cx.fillStyle=col([58,48,66],[26,22,38],r);
+    cx.fillRect(0,H*.9,W,H*.1);
+    cx.fillRect(W*.08,H*.9-H*.34,W*.16,H*.34);          /* 校舎 */
+    cx.fillRect(W*.78,H*.9-H*.26,W*.13,H*.26);
+    for(var i=0;i<4;i++){ var x=W*(.34+i*.13);           /* 電柱 */
+      cx.fillRect(x,H*.9-H*.3,Math.max(2,W*.004),H*.3);
+      cx.fillRect(x-W*.02,H*.9-H*.3,W*.045,Math.max(2,H*.02));
+    }
+    /* 電線 */
+    cx.strokeStyle=col([58,48,66],[26,22,38],r); cx.lineWidth=Math.max(1,H*.008);
+    cx.beginPath();
+    cx.moveTo(W*.34,H*.9-H*.29);
+    for(var j=1;j<4;j++){ var x2=W*(.34+j*.13);
+      cx.quadraticCurveTo(x2-W*.065,H*.9-H*.22,x2,H*.9-H*.29); }
+    cx.stroke();
+  }
   function frame(){
     requestAnimationFrame(frame);
     if(document.hidden)return;
-    T+=.016;
-    var r=Math.min(1,gfxDamageRatio);
-    /* 空はフラットな色帯（ダメージで赤く沈む） */
-    var bands=[[[27,29,42],[24,4,26],0,.34],[[92,44,80],[86,10,44],.34,.62],[[198,84,74],[168,16,52],.62,.84],[[255,138,61],[216,27,92],.84,1]];
-    bands.forEach(function(b){cx.fillStyle=col(b[0],b[1],r);cx.fillRect(0,H*b[2],W,H*(b[3]-b[2])+1);});
-    /* 夕日（ダメージで大きく・赤く） */
-    var sr=(Math.min(W,H)*(.3+r*.22))*(1+Math.sin(T*2.2)*.02);
-    cx.fillStyle=col([255,190,110],[255,70,70],r);
-    cx.beginPath();cx.arc(W/2,H*.62,sr,0,6.29);cx.fill();
-    /* 思い出の欠片（花びら）: ダメージで増えて速くなる */
-    var show=Math.floor(18+r*52);
-    cx.fillStyle="rgba(255,205,220,.85)";
-    for(var i=0;i<show;i++){var p=gfxPetals[i];
-      p.y+=p.v*(1+r*2.4);p.x+=Math.sin(T*1.4+p.p)*.00045;
-      if(p.y>1.02){p.y=-.02;p.x=Math.random();}
-      cx.save();cx.translate(p.x*W,p.y*H);cx.rotate(T+p.p);
-      cx.beginPath();cx.ellipse(0,0,5*p.s*devicePixelRatio,3*p.s*devicePixelRatio,0,0,6.29);cx.fill();cx.restore();
-    }
-    /* ダメージの火花 */
-    for(var j=gfxBurst.length-1;j>=0;j--){var b=gfxBurst[j];
-      b.x+=b.vx;b.y+=b.vy;b.vy+=.16;b.life-=.018;
-      if(b.life<=0){gfxBurst.splice(j,1);continue;}
-      cx.fillStyle="rgba("+b.hue+","+b.life+")";
-      cx.beginPath();cx.arc(b.x*devicePixelRatio,b.y*devicePixelRatio,b.r*devicePixelRatio*b.life,0,6.29);cx.fill();
+    if(Math.abs(shown-gfxDamageRatio)>.001){
+      shown += (gfxDamageRatio-shown)*.02; draw();
     }
   }
-  frame();
+  addEventListener("resize",size);size();frame();
 })();
 
 </script>
