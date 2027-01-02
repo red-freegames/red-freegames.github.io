@@ -10,8 +10,21 @@
 
 ---
 
-## 1. 作るもの：9種・27枚＋データ
-**最初の1種 `tyranno`（3枚）ができたら、先に渡してください。** 確かめてから残りに進みます。
+## 1. 作るもの：9種・27枚＋データ（うち1枚は合格ずみ）
+### はじめに：ティラノサウルスの描き直し（2枚）
+とどいた `tyranno` の3枚のうち、**生き物だけの絵 `tyranno-c.webp` は合格**です（`goukaku/` に入れました。作り直さない）。カードと技は描き直してください。右うでを恐竜の頭にする案は、こちらの依頼がよくなかったので、やめました。
+
+| 直すところ | どうするか |
+|---|---|
+| 腕が恐竜の頭になっている | 腕は人の形のまま、太いうろこと牙のような爪にする。**生き物の頭・口・目があるのは、うしろの生き物だけ** |
+| 技の絵が、カードに白いかけらを足しただけ | **新しく1枚描く。** ポーズもカメラも変え、うしろの恐竜は無くてよい。敵の体（`teki/` の白い巨人）をはっきり描き、攻撃が当たってこわれる瞬間にする |
+| 体が、ぴったりしたうろこのスーツに見える | うろこの大きさと厚みを場所ごとに変える。肩・背中・前うで・すねは大きくもり上げ、首や胸の上は人の肌へ、だんだん変わる。体の線を出さない |
+| 人間が小さく、顔が弱い | 人間をもっと手前に大きく。顔の大きさは今の1.5倍以上、目はこはく色に強く光らせる |
+| ふち全体の光が同じ太さで、切りぬきを貼ったように見える | 光は片がわから。細い線とかけあみ、強い黒の影で、`yoirei/` と同じペン画にする |
+
+`ng/` の2枚は、直す前の絵です。なぞらないでください。
+
+**この2枚ができたら、先に渡してください。** 確かめてから残りの8種に進みます。
 
 | id | 名前 | 学名 | 属性 | いた時代と場所 |
 |---|---|---|---|---|
@@ -37,17 +50,17 @@
 
 ### 絵の案
 生き物の特徴は守る。人物と技は、もっと良い案があれば変えてよい。
-**この表で体の形を変えている所（あごやとげのうで・枝の腕・増えたうで・尾びれなど）は、下の「体のつくり」の指5本・脚2本より、この表を優先する。** それ以外は「体のつくり」を守る。
+**この表で体の形を変えている所（とげのうで・枝の腕・増えたうで・尾びれなど）は、下の「体のつくり」の指5本・脚2本より、この表を優先する。** それ以外は「体のつくり」を守る。
 
 | id | 生き物の特徴 | 人物（全身が変わった姿） | 構図・性別 | 技と型 `atk.k` |
 |---|---|---|---|---|
 | `meganeura` | トンボに似た、とても大きな昆虫。左右に広げたはねは約70センチ。はねは4枚で、細かいすじが網のように走る。とげのある強い脚が6本、大きな複眼、細長い腹 | 黒に近い緑の短い髪、するどい目の30代の男性。背中に、すき通る大きなはね4枚。胸と腕は深緑と黒のしまの甲殻、両腕の先はとげの並ぶ虫の脚、腰の下から長い節の腹 | 5・男 | 空の高い所から一気に舞いおり、とげの脚で敵をつかまえて連れ去る `drop` |
 | `anomalo` | 頭の先に、内側へとげの並ぶ太いうでが2本。柄の先に大きな目が2つ、下に輪の形の口。体の左右にひれが並び、尾は扇の形。脚は無い | 赤茶に銀のまじる長い髪の20代後半の女性。両腕がまるごと、節ととげの並ぶ「つかむうで」に変わる。背中から腰に、赤茶のひれが左右に並んで波うつ。腰の下は扇の形の尾 | 1・女 | 2本のうでを鞭のようにのばし、とげでからめとって引きよせる `bind` |
 | `nippo` | アンモナイトのなかま。蛇がからまったように、U字の曲がりをくりかえす変わった巻き方の殻。殻には細いすじ（肋）が並ぶ。出口から、イカに似たうでと大きな目がのぞく | 真珠色の長い髪の30代の男性。肩・背中・腰を、からみ合う管の殻がまるごとおおう。両腕のまわりから、細いうでが10本。殻は薄茶と真珠の光 | 4・男 | 曲がりくねる殻で攻撃を受け流し、そのまま敵をしめ上げる `counter` |
-| `megalodon` | 史上最大級のサメ。ふちにぎざぎざのある大きな三角の歯（長いものは15センチをこえる）。とても太いあごと体、三角の大きな背びれ、三日月の形の尾びれ。背は濃い灰色、腹は白 | 短い銀灰色の髪の40歳前後の大男。首から胸、両うでが厚いサメの皮と筋肉。両うでの先は、三角の歯が並ぶ巨大なあごの形。背びれ1枚、腰の下は尾びれ | 1・男 | まっくらな海の底から突き上げ、巨大なあごで敵を丸ごとかみくだく `crush` |
+| `megalodon` | 史上最大級のサメ。ふちにぎざぎざのある大きな三角の歯（長いものは15センチをこえる）。とても太いあごと体、三角の大きな背びれ、三日月の形の尾びれ。背は濃い灰色、腹は白 | 短い銀灰色の髪の40歳前後の大男。首から胸、両うでが厚いサメの皮と筋肉。**両うでは人の形のままで、ひじから手首の外側に、三角の歯がのこぎりのように2列で生える**。手は5本指で太い。背びれ1枚、腰の下は尾びれ。**腕や体に、サメの頭・口・目をつけない** | 1・男 | まっくらな海の底から突き上げ、歯の並ぶ両うでを**あごのように左右から閉じて**、敵を丸ごとくだく `crush` |
 | `smilodon` | 「サーベルタイガー」の代表。上あごから、平たく曲がった長い牙が2本（長いもので約28センチ）。前足と肩がとても太く、尾は短い。クマのようにがっしりした体 | こい金茶の長い髪の20代後半の女性。**上あごから長い牙が2本**。肩と前足がとても太く、あわい斑点のある短い毛と長い毛の束、短い尾 | 3・女 | 太い前足で敵をおさえこみ、長い牙を一度だけ、深くつき立てる `pierce` |
 | `phorus` | 飛べない肉食の大きな鳥。先がかぎの形に曲がった、とても大きく厚いくちばし。長く強い脚、とても小さな翼。頭のうしろに羽のかざり | 黒と赤茶の羽の髪が後ろへ流れる30代の男性。**顔は人間のまま**、額の上に大きなくちばしの形のかぶと。体は黒と赤茶の羽の束、腕に小さな翼、脚は太い鳥の脚とかぎ爪 | 2・男 | 草原を全速で走り、かぎのくちばしを斧のようにふりおろす `slash` |
-| `tyranno` | 大きな頭と、とても太いあご。バナナほどの太い歯。前足は小さく指が2本。**背中は水平、長い尾を後ろへまっすぐのばす**（尾を地面につけて立つ昔の姿にしない） | 黒い髪を後ろへ流した、威厳のある30代後半の男性。首から背中、両うでは、こげ茶の厚いうろこ。**右うでがまるごと、牙の並ぶ巨大なあごと頭の形**、脚は太い恐竜の脚、太く長い尾が1本 | 2・男 | 大地をふみ割り、巨大なあごのうでで敵をかみくだく `boom` |
+| `tyranno` | 大きな頭と、とても太いあご。バナナほどの太い歯。前足は小さく指が2本。**背中は水平、長い尾を後ろへまっすぐのばす**（尾を地面につけて立つ昔の姿にしない） | 黒い髪を後ろへ流した、威厳のある30代後半の男性。頭のてっぺんから背中へ、ごつごつした突起が髪にまじって並ぶ。首・肩・背中・両うでは、岩のように厚くもり上がるこげ茶のうろこ。**両うでは人の形のまま太く大きく、指は5本、爪が牙のように太く長い**。脚は太い恐竜の脚、太く長い尾が1本。**腕や体に、恐竜の頭・口・目をつけない** | 2・男 | 高くとび上がって大地をふみ割りながら着地し、牙のような爪の両手で、**上あごと下あごのように上下から**敵をはさみくだく `boom` |
 | `lepido` | 「うろこの木」とよばれた、高さ30メートルをこえる大昔の木。まっすぐな太い幹の全体に、ひし形の模様がうろこのように並ぶ。枝は幹のいちばん上だけで二またに分かれ、細い葉と、筒の形の胞子の袋がつく。根も二またに分かれて広がる | 深緑の細い葉がそのまま長い髪になった20代後半の女性。首から下はひし形のうろこの樹皮、両腕の先は二またに分かれる枝、足もとは広がる根。胸と腰は細い葉の束でおおう | 4・女 | うろこの幹を地面から何本も立ち上げ、敵をつき上げて森にとじこめる `lift` |
 | `halluci` | 細長い小さな生き物。背中に長くまっすぐなとげが7対、腹にやわらかい細い脚が並び、先に爪。首のあたりに細い触手。細長い頭に小さな目が2つ。発見されたころは、上下も前後も逆に考えられていた | うすむらさきの短い髪の、ふしぎな表情の20代後半の女性。背中から長いとげが左右に7本ずつ、腰から先の細い触手が何本も。肌は半透明のうすむらさきで、輪のしわ。胸と腰は重なる厚いひだでおおう | 5・女 | 上も下も分からない動きでまどわせ、背中のとげの雨をふらせる `vanish` |
 
@@ -82,6 +95,8 @@
 | `yoirei/` | 完成した絵の見本。変身の強さと画風。**これより上を目指す** |
 | `ikimono_mihon/` | 「生き物だけの絵」の画風の見本 |
 | `teki/` | 敵の絵 |
+| `goukaku/` | 合格した `tyranno-c.webp`。うしろの生き物は、この1体に合わせる |
+| `ng/` | 直す前の `tyranno` のカードと技（なぞらない） |
 
 ---
 
@@ -100,6 +115,7 @@
 ### 変身のしかた（いちばん大事）
 - **人間の姿だけで、何の生き物か分かる**こと。目安は「人間4：生き物6」。頭／肌／腕と手／脚と足／背中と腰の5か所のうち、**4か所以上**を生き物の形に変える。
 - 服・コート・ブーツ・金属のよろいは無し。毛やうろこや甲殻が、体から**生えている**ように描く。
+- **人間の体のどこにも、生き物の頭・顔・口・目を描かない**（手や肩が動物の顔になるのは禁止）。生き物の力は、うろこ・爪・歯・とげ・ひれ・尾の形で見せる。
 - **顔は人間のまま残す。** 両目がはっきり見えること。動物の頭をかぶせない、動物の顔そのものにしない。
 - 髪型・顔・肌の色は1人ずつ変える。赤い髪は、赤い生き物だけ。
 
@@ -116,7 +132,7 @@
 - 構図：1迫る（上半身、手や体が大きく来る）／2仁王立ち（足先まで、下から見上げる）／3座る（全身）／4振り向き（肩ごしに左へ。つながりの間違いに注意）／5宙を舞う（全身、ななめ）。
 
 ### 技の絵 `<id>-2.webp`（1080×1920、540KBまで）
-- カードと同じ人物が技を決めた瞬間。カードと違う角度で。**その生き物の体の部分で攻撃する。**
+- カードと同じ人物が技を決めた瞬間。**カードの絵を使い回さず、1から描く。** ポーズもカメラも変える。敵の体と、攻撃が当たる所をはっきり見せる。**その生き物の体の部分で攻撃する。**
 - 敵は `teki/` の、中がからっぽの白い殻の巨人。こわれると白いかけらと粉だけが出る。大事なものは中央8割の中に。
 
 ### 画風
@@ -128,7 +144,7 @@
 Vertical 4:5 trading card illustration. Japanese seinen manga style, extremely detailed ink linework, dramatic cross-hatching, heavy black shadows, strong rim light, high contrast. Mostly black, white and dark grey ink; color only for the accent colors and glowing effects. Use the attached image only for the art style, not for the pose, face or composition.
 
 BEHIND: a gigantic [creature, 3 correct features], in the [position].
-IN FRONT: [man in his late 20s / battle-hardened man around 40 / woman in her late 20s, clearly adult face and height], [build, hair, expression]. A true human-animal metamorphosis, not a person in a costume: [head], [skin], [arms and hands], [legs and feet], [back and tail] have physically changed into those of a [creature], growing directly out of the body with a visible transition from human skin. Human face kept, glowing [color] eyes, both clearly visible. No clothes, no jacket, no metal armor; chest, hips and buttocks hidden under thick layered masses of [long fur / overlapping plates / fins / leaves] so the body never looks nude; powerful and fearsome, not sexy, family friendly. Face in the left or center, eyes within 15-60% from the left and 18-48% from the top. The creature's face (eyes, mouth, horns) also stays within 12-60% from the left and 8-40% from the top, away from the outer 10% border and the right 35%. New pose and new creature drawing for this card, do not reuse or trace any earlier picture.
+IN FRONT: [man in his late 20s / battle-hardened man around 40 / woman in her late 20s, clearly adult face and height], [build, hair, expression]. A true human-animal metamorphosis, not a person in a costume: [head], [skin], [arms and hands], [legs and feet], [back and tail] have physically changed into those of a [creature], growing directly out of the body with a visible transition from human skin. Human face kept, no animal head, mouth or eyes anywhere on the human body (arms, hands and shoulders stay human in shape), glowing [color] eyes, both clearly visible. No clothes, no jacket, no metal armor; chest, hips and buttocks hidden under thick layered masses of [long fur / overlapping plates / fins / leaves] so the body never looks nude; powerful and fearsome, not sexy, family friendly. Face in the left or center, eyes within 15-60% from the left and 18-48% from the top. The creature's face (eyes, mouth, horns) also stays within 12-60% from the left and 8-40% from the top, away from the outer 10% border and the right 35%. New pose and new creature drawing for this card, do not reuse or trace any earlier picture.
 ANATOMY: two arms, two legs, five fingers on each hand, every joint traceable, correct left and right hands, torso and hips facing the same way. [One single tail growing from the base of the spine.]
 POSE: [composition 1-5, in detail].
 The upper right and the lower right fade naturally into darkness, no black boxes. Accent colors: [colors].
@@ -151,13 +167,15 @@ Accent colors: [colors]. One single picture. No text, no sound-effect letters, n
 - 絵やゲームの内容を、ほかで公開しない。上の一覧に無い種は作らない。
 
 ## 4. 渡し方
-- 絵は `art/` フォルダごとzipにして渡す（1つ30MBまで）。名前は `metamorphose-k-01.zip` から順に番号をつける。
+- 絵は `art/` フォルダごとzipにして渡す（1つ30MBまで）。名前は `metamorphose-k-02.zip` から順に番号をつける。
 - データは `data-add20.txt`。
 - 渡す前に、1枚ずつ確かめる：
   - [ ] 四すみまで描いてあり、黒い四角や黒いぼかしで消した所が無い
   - [ ] 小さく縮めても、人と生き物がすぐ分かる明るさ
   - [ ] 大人に見える／裸に見えない／服やよろいに見えない
   - [ ] カードと技が同じ人物・同じ色で、技の絵は体で攻撃している
+  - [ ] 人間の体に、生き物の頭・口・目がついていない
+  - [ ] 技の絵は、カードと違うポーズとカメラで、敵の体が見える
   - [ ] 生き物の形が今の復元に合っている（足・とげ・うで・ひれの数）
   - [ ] 背景が大昔の景色で、こはく色の光がある
   - [ ] 指5本、腕と脚は2本ずつ、尾は1本（案で変えた所をのぞく）
