@@ -65,3 +65,13 @@ exports.WALK=`桜木町 馬車道 9
 exports.OUTSIDE=new Set;
 exports.BEYOND=new Set('川崎 京急川崎 武蔵小杉 溝の口 武蔵溝ノ口 大船 湘南台 大和 尻手 新川崎'.split(' '));
 exports.BASE=['JK','JH'];exports.FASTL=['JT','JO','JS'];
+
+// 2027-01-02 乗り換え時間の見直し（有名な乗り換えの個別修正＋未設定だった組の棚卸し）。
+// 数値は改札間距離・駅の構造からの目安で、乗換案内サービスの転載ではない。
+const XFER20270102={
+'横浜':'JK-TY 4 JT-TY 4 JO-TY 4 JS-TY 4 JH-TY 4 JK-MM 4 JT-MM 4 JO-MM 4 JS-MM 4 JH-MM 4 KK-TY 5 KK-MM 5 TY-SO 4 MM-SO 4 TY-B 6 MM-B 6 KK-B 7', // 東急は改札間85m、相鉄は174m
+'川崎':'JK-KK 7 JT-KK 7 JN-KK 7', // 京急川崎は別駅
+'新杉田':'JK-KK 5 KK-SL 5',
+'武蔵小杉':'JN-TY 6 JN-MG 6',
+};
+for(const n in XFER20270102)exports.XFER[n]=((exports.XFER[n]||'')+' '+XFER20270102[n]).trim();

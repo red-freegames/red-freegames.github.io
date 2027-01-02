@@ -201,3 +201,10 @@ exports.WALK=`扇町 天満 4
 東淀川 新大阪 11
 上新庄 瑞光四丁目 9`.split('\n').map(x=>{const a=x.split(' ');return[a[0],a[1],+a[2],a[3]]});
 exports.BASE=['O','A'];exports.FASTL=[];
+
+// 2027-01-02 乗り換え時間の見直し（有名な乗り換えの個別修正）。数値は駅の構造からの目安。
+const XFER20270102={
+'本町':'M-Y 7', // 御堂筋線⇔四つ橋線は約400m離れている
+'淡路':'JF-HC 6 JF-HS 6', // JR淡路⇔阪急淡路は改札間約450m
+};
+for(const n in XFER20270102)exports.XFER[n]=((exports.XFER[n]||'')+' '+XFER20270102[n]).trim();

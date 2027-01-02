@@ -83,7 +83,7 @@ C.LINES.forEach((L,li)=>{const ord=order(li);const same=ord.filter(k=>legs[li].h
  O.T.push({a:same,t:Object.entries(thr).map(([l,a])=>{const o=order(+l);return[+l,a.sort((x,y)=>o.indexOf(x)-o.indexOf(y))]}),s:''});
  const T=O.T[li],c2=[...same,...T.t.flatMap(x=>x[1])];let z='';for(const k of same)for(const q of c2){const v=legs[li].get(k).get(q);z+=v&&v[0]<120&&k!==q?enc(Math.max(1,Math.round(v[0]))*6)+enc(kk(v[1])):'!!!!'}T.s=z});
 for(const m of node)m.clOf=l=>cOf.get(m.L.get(l));
-for(const[k,m]of node.entries()){const ls=[...m.L.keys()];if(ls.length<2)continue;const ov={};for(const t of(C.XFER[m.n]||C.XFER[m.names[1]]||'').split(/(?<=\d) /)){const x=t.trim().match(/^(\w+)-(\w+) (\d+)$/);if(x)ov[[x[1],x[2]].sort()]=+x[3]}
+for(const[k,m]of node.entries()){const ls=[...m.L.keys()];if(ls.length<2)continue;const ov={};for(const src of[C.XFER[m.n],C.XFER[m.names[1]]])for(const x of(src||'').matchAll(/([A-Za-z0-9]+)-([A-Za-z0-9]+) (\d+)/g))ov[[x[1],x[2]].sort()]=+x[3]
  const seen=new Set;const o=[];for(let i=0;i<ls.length;i++)for(let j=i+1;j<ls.length;j++){const key=[C.LINES[ls[i]][0],C.LINES[ls[j]][0]].sort();const v=ov[key]!=null?ov[key]:m.clOf(ls[i])===m.clOf(ls[j])?2:4;seen.add(''+key);if(v!==4)o.push(ls[i]*100+ls[j],v)}
  for(const q in ov)if(!seen.has(q))console.log('使わない乗り換え',m.n,q);if(o.length)O.X[k]=o}
 for(const n in C.XFER)if(!node.some(m=>m.n===n||m.names[1]===n))console.log('!! 乗り換えの駅がない',n);
