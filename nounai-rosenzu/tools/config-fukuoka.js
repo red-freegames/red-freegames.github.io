@@ -62,6 +62,6 @@ exports.WALK=`天神 天神南 7
 九産大前 唐の原 10
 渡辺通 天神南 6
 六本松 別府 9`.split('\n').map(x=>{const a=x.split(' ');return[a[0],a[1],+a[2],a[3]]});
-exports.ORDER={KS:'西戸崎 海ノ中道 雁ノ巣 奈多 和白 香椎 香椎神宮 舞松原 土井 伊賀 長者原 酒殿 須恵中央 須恵 新原 宇美'};
+exports.ORDER={KS:'西戸崎 海ノ中道 雁ノ巣 奈多 和白 香椎 香椎神宮 舞松原 土井 伊賀 長者原 酒殿 須恵 須恵中央 新原 宇美'};
 exports.POOLRELAX=1;exports.ASYM=8; // 区間快速の本数が方向でちがい、行き帰りの差が大きくなるため // 乗り換え駅が少ないため、出題の条件をゆるめる（pool.js）
 exports.BASE=['K','JK'];exports.FASTL=[];
