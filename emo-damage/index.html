@@ -95,7 +95,7 @@ h1 span{color:#ffd84a}
 .how em{width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font-style:normal;font-weight:900;font-size:13px;line-height:24px;text-align:center}
 .start{min-height:58px;font-size:20px}
 .note{margin-top:9px;font-size:12px;color:var(--dim);text-align:center}
-.lk{margin-top:8px}#fx,#fx2{min-height:44px;margin-top:8px;font-size:14px}.foot{margin-top:8px;font-size:12px;color:var(--dim);text-align:center}
+.lk{margin-top:8px}#fx,#fx2,#og2{min-height:44px;margin-top:8px;font-size:14px}.foot{margin-top:8px;font-size:12px;color:var(--dim);text-align:center}
 .tl{margin:8px 0 12px}.tl li{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);font-size:14px;font-weight:700}.tl span{flex:none;width:84px;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}.tl .no{color:var(--dim);font-weight:400}
 /* 結果 */
 body.result{--st:max(150px,30dvh)}
@@ -126,10 +126,12 @@ summary b{font-weight:900;font-variant-numeric:tabular-nums}summary small{displa
 summary s{width:8px;height:8px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}[open]>summary s{transform:rotate(225deg) translate(-2px,-2px)}
 details p{padding:0 0 11px 32px;font-size:13px;color:var(--dim)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two .btn{font-size:14px}
-.copied{min-height:22px;margin:4px 0;font-size:13px;font-weight:700;text-align:center}
+.shl{margin:20px 0 7px;font-weight:900;font-size:15px;text-align:center}
+.shc{display:block;width:100%;padding:0;border:2px solid #0f0f0f;border-radius:14px;background:#0f0f0f;color:#fff;overflow:hidden}.shc:active{transform:translateY(2px)}
+.shc img{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#e9e6da}.shc b{display:block;padding:12px 10px 13px;font-size:18px;font-weight:900;line-height:1.3}
 .bar{position:sticky;bottom:0;z-index:4;background:var(--paper);border-top:1px solid var(--line)}
-.bar .two{width:min(560px,100%);margin:auto;padding:8px 16px var(--bot)}
-.bar .btn{min-height:54px;font-size:16px;flex-direction:column;line-height:1.25}.bar small{font-size:11px;font-weight:700;color:var(--dim)}
+.bar .two{grid-template-columns:1.75fr 1fr;width:min(560px,100%);margin:auto;padding:8px 16px var(--bot)}
+.bar .btn{min-height:54px;font-size:16px;flex-direction:column;line-height:1.25}.bar small{font-size:11px;font-weight:700;color:var(--dim)}.bar .x{font-size:18px}.bar .x small{color:#d5d6dc}.bar #again{padding:6px 4px;font-size:14px}
 /* 広告枠：押しまちがえないよう、ボタンから64px離す。広告が返らなかったときは枠ごと消す */
 #adT,#adR{background:var(--paper)}
 #adR{width:min(560px,100%);margin:0 auto;padding:64px 16px 48px}
@@ -193,7 +195,7 @@ details p{padding:0 0 11px 32px;font-size:13px;color:var(--dim)}
 
 <main id="play" class="pane" hidden><div class="in" id="pi"></div></main>
 <!-- 結果。ri は毎回書きかえる。bar は中身の終わりで止まるので、下の広告には重ならない。adR は作り直さずに残す -->
-<main id="res" class="pane" hidden><div><div class="in" id="ri"></div><div class="bar"><div class="two"><button id="sh" class="btn x">𝕏 シェア</button><button id="again" class="btn">もう一度受ける<small>問題は変わります</small></button></div></div></div>
+<main id="res" class="pane" hidden><div><div class="in" id="ri"></div><div class="bar"><div class="two"><button id="sh" class="btn x">𝕏 結果をシェア<small>診断書の画像つき</small></button><button id="again" class="btn">もう一度受ける<small>問題は変わります</small></button></div></div></div>
 <aside id="adR" aria-label="広告" hidden><small>広告</small><div></div></aside></main>
 
 <script>
@@ -1133,15 +1135,15 @@ function showResult(){stopTimer();const R=state.results,n=R.filter(r=>r.correct)
   const bar=(t,p)=>`<p><span>${t}</span><u><i style="width:${p}%"></i></u><span>${p}%</span></p>`;
   $('ri').innerHTML=`<p class="kk"><b>エモダメージ診断書</b></p><p class="kk">称　号</p><div class="rank pop"><span class="stamp">${title}</span></div><p class="rank-comment">${comment}</p><p class="tot">10問の総エモダメージ<b>${total.toLocaleString('ja-JP')}</b></p><div class="scale"><i id="mk"></i></div><div class="ends"><span>ダメージ0 無傷</span><span>1000 致死レベル</span></div><p class="level">${level}</p>`+
   (L?`<div class="cause"><span>致　命　傷</span><b>${esc(L.item.answer)}</b><p>${esc(L.item.clue)}<br>${state.deadAt}問目でHPが0に。${state.deadAt<Q_COUNT?'残りは亡霊として回答しました。':'最終問題で力尽きました。'}</p></div>`:'')+
+  `<p class="shl">${L?'この致命傷、Xで供養してもらおう。':'同じ平成生まれに、まわしてみよう。'}</p><button class="shc" id="sh2"><img id="shi" alt="シェア画像（エモダメージ診断書）" width="1200" height="675"><b>𝕏 診断書をシェアする</b></button>`+
   `<div class="stats"><div><b>${n} / ${Q_COUNT}</b>思い出した数</div><div><b>${avg===null?'—':avg.toFixed(1)+'秒'}</b>平均回答時間</div><div><b>${Math.max(0,state.hp)}</b>残りHP</div></div><div class="bars">${bar('思い出した割合',rc)+bar('思い出す速さ',sp)+bar('エモダメージ',dp)}</div><h2>10問の内訳とダメージ</h2>`+
   R.map(r=>`<details${r.correct?'':' class="ng"'}><summary><em role="img" aria-label="${r.correct?'○':'×'}"></em><span>${esc(r.item.answer)}${r.lethal?'<small>致命傷</small>':''}</span><b>+${r.damage}</b><s></s></summary><p>${esc(r.item.clue)}<br>${esc(r.item.note)}</p></details>`).join('')+
-  `<button class="btn" id="copyBtn" style="margin-top:16px">結果をコピーする</button><p class="copied" id="copiedMsg" aria-live="polite"></p><button class="btn" id="l2" style="margin-bottom:8px">称号の一覧（${Object.keys(DB.got).length} / ${RANK.length}）</button><div class="two"><button class="btn" id="hm">HOMEに戻る</button><a class="btn" href="https://red-freegames.github.io/">他のゲームを見る</a></div><a class="btn" id="fx2" href="https://x.com/red_freegames" target="_blank" rel="noopener">新作をXで受け取る</a><p class="note">本当に死ぬことはありません。胸がぎゅっとなるだけです。</p>`;
+  `<div class="two" style="margin-top:20px"><button class="btn" id="l2">称号の一覧（${Object.keys(DB.got).length} / ${RANK.length}）</button><button class="btn" id="hm">HOMEに戻る</button></div><a class="btn" id="fx2" href="https://x.com/red_freegames" target="_blank" rel="noopener">新作をXで受け取る</a><a class="btn" id="og2" href="https://red-freegames.github.io/">他のゲームを見る</a><p class="note">本当に死ぬことはありません。胸がぎゅっとなるだけです。</p>`;
   const text=`「エモダメージ」平成1桁生まれの懐かしさテスト（全10問）\n${level}（総ダメージ${total}）【称号：${title}】\n思い出した数 ${n}/${Q_COUNT}${L?`\n致命傷は『${L.item.answer}』でした。`:''}`;
   const o={total,level,title,n,avg,cause:L&&L.item.answer,text,d:V.td,dead:V.tdead,mem:V.mem.map(m=>[m[0],1])};
   V.fx=[];show('result');$('res').scrollTop=0;requestAnimationFrame(()=>requestAnimationFrame(()=>{if($('mk'))$('mk').style.left=`clamp(11px,${dp}%,calc(100% - 11px))`}));
   if(total>=1000)beep(880,.8);else{beep(880,.14);beep(1174,.16,.12);beep(1568,.22,.24)}
-  $('copyBtn').onclick=()=>copyText(text+'\n'+SITE);$('hm').onclick=goHome;$('l2').onclick=list;$('fx2').onclick=()=>track('x_follow',{from:'result'});prep(o);adResult();track('emo_finish',{total,n})}
-function copyText(s){const msg=$('copiedMsg'),done=()=>{msg.textContent='コピーしました。そのまま貼って供養してもらって。'},fb=()=>{const t=document.createElement('textarea');t.value=s;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();ok?done():msg.textContent=s};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(s).then(done,fb);else fb()}
+  $('sh2').onclick=()=>share(o);$('hm').onclick=goHome;$('l2').onclick=list;$('fx2').onclick=()=>track('x_follow',{from:'result'});prep(o);adResult();track('emo_finish',{total,n})}
 function goHome(){stopTimer();state=null;show('title');$('title').scrollTop=0}
 function modal(html,label){const f=document.activeElement,d=document.createElement('div');d.id='sheet';d.className='ov';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label',label);d.innerHTML=`<div>${html}<button class="btn" type="button" id="dc">閉じる</button></div>`;d.shut=()=>{d.remove();if(f&&f.focus)f.focus({preventScroll:true})};d.onclick=e=>{if(e.target===d||e.target.id==='dc')d.shut()};document.body.appendChild(d);d.querySelector('#dc').focus({preventScroll:true});return d}
 
@@ -1162,7 +1164,8 @@ function card(o){const k=document.createElement('canvas');k.width=1200;k.height=
 let SH=null;
 // 画像は結果を出した直後に作っておく。toBlob は非同期で「押した直後」の扱いが切れるので、同期で Blob にする
 function blobOf(o){if(!o.blob)try{const s=atob(card(o).toDataURL('image/png').split(',')[1]),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);o.blob=new Blob([u],{type:'image/png'})}catch(e){}return o.blob}
-function prep(o){SH=o;setTimeout(()=>{if(SH===o)blobOf(o)},900)}
+let PV='';// 結果画面に見せるシェア画像のURL
+function prep(o){SH=o;setTimeout(()=>{if(SH!==o||!blobOf(o)||!$('shi'))return;if(PV)URL.revokeObjectURL(PV);$('shi').src=PV=URL.createObjectURL(o.blob)},500)}
 function toast(s){const o=$('toast');if(o)o.remove();const d=document.createElement('div');d.id='toast';d.setAttribute('role','status');d.textContent=s;document.body.appendChild(d);setTimeout(()=>d.remove(),6000)}
 const shareText=(o=SH)=>o.text+'\n'+TAG+'\n'+SITE;
 /* スマホ：共有シートに画像をつけて開く。渡せないとき（Xのアプリ内ブラウザなど）は、画像を見せて長押しで保存してもらう
