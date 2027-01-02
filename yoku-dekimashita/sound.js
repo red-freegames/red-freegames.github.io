@@ -15,6 +15,7 @@ const Snd = (() => {
     maru: t => nz(t, 'bandpass', 2600, 1300, 1.6, .05, .5, .32), pen: t => nz(t, 'bandpass', 3100 + Math.random() * 1300, 2300, 2.2, .008, .05, .13), flip: t => { nz(t, 'highpass', 1500, 5200, .5, .05, .2, .22); nz(t + .2, 'bandpass', 900, 500, .8, .01, .1, .18); },
     lock: t => { osc(t, 'square', 1400, 900, .002, .03, .12); nz(t + .16, 'bandpass', 1300, 600, 2, .002, .08, .5); osc(t + .17, 'triangle', 190, 120, .003, .14, .4); },
     off: t => { osc(t, 'square', 900, 500, .001, .02, .25); osc(t + .05, 'sine', 90, 34, .02, 2.2, .5); }, cut: t => { nz(t, 'highpass', 3500, 6500, .7, .002, .05, .5); osc(t + .02, 'square', 1700, 900, .001, .03, .1); },
+    knock: t => { for (const d of [0, .42]) { nz(t + d, 'lowpass', 900, 220, 1.2, .002, .07, .9); osc(t + d, 'triangle', 210, 120, .002, .09, .5); } },
     sw: t => { osc(t, 'square', 900, 500, .001, .02, .2); nz(t + .01, 'bandpass', 1900, 900, 2, .002, .05, .3); }, vo: t => nz(t, 'bandpass', 700 + Math.random() * 900, 600, 3, .02, .07, .3),
     tick: t => { osc(t, 'square', 2300, 2000, .001, .015, .07); }, tock: t => osc(t, 'square', 1500, 1300, .001, .018, .08),
     heart: (t, v = 1) => { osc(t, 'sine', 82, 44, .006, .16, .8 * v); osc(t, 'triangle', 210, 95, .004, .08, .2 * v); osc(t + .22, 'sine', 68, 38, .006, .2, .55 * v); },

@@ -2,5 +2,5 @@
 const fs = require('fs'), path = require('path'), src = path.join(__dirname, '..'), out = process.argv[2]; fs.mkdirSync(out, { recursive: true });
 const h = fs.readFileSync(path.join(src, 'index.html'), 'utf8').replace(/<!--SITE-->[\s\S]*?<!--\/SITE-->/g, '').replace(/<!--AD-->[\s\S]*?<!--\/AD-->/g, '').replace(/<meta (property|name)="(og|twitter):[^>]*>\n/g, '').replace(/<link rel="canonical"[^>]*>\n/, '')
   .replace(/<title>[^<]*<\/title>/, '<title>よくできました。（テストプレイ）</title>\n<meta name="claude:search" content="ひらがなだけの学習ドリルを①から⑩まで解いていくホラー謎解きゲームのテストプレイ版。明かりを消す、線を切る、窓をふさぐ、赤ペンで丸をつける。解き終わると、ばらばらだった問題がひとつの怖い話につながる。わら半紙と赤ペンの見た目で、途中から部屋が暗くなる。">')
-  .replace('<script src="sound.js?v=3">', "<script>window.TESTPLAY=1</script>\n<script src=\"sound.js?v=3\">").replace('type="button">Xでシェア', 'type="button">シェア画像を見る');
+  .replace(/<script src="sound\.js/, '<script>window.TESTPLAY=1</script>\n$&').replace('type="button">Xでシェア', 'type="button">シェア画像を見る');
 if (/googlesyndication|googletagmanager|x\.com/.test(h) || !/TESTPLAY=1/.test(h) || !/シェア画像を見る/.test(h)) throw '作れませんでした'; fs.writeFileSync(path.join(out, 'index.html'), h); for (const f of ['sound.js', 'art.js', 'pages.js', 'core.js', 'end.js', 'share.js']) fs.copyFileSync(path.join(src, f), path.join(out, f)); console.log('ok', out);
