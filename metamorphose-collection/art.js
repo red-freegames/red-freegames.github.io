@@ -191,7 +191,7 @@ const CW = 1080, CH = 1350, NO = id => INDEX.findIndex(l => l.id === id) + 1, AF
 async function artCard(L, ok) {
   L = FULL[L.id] || L; const A = A_(L), o = await artLoad(L.id);
   const frame = L.star > 2 ? await imgLoad('frame' + L.star).catch(() => null) : null; // 星2は絵のわくを使わず、下の細い二重線だけ
-  try { await Promise.race([Promise.all([document.fonts.load(`900 90px ${AFN}`, L.n + L.say + 'メタモルフォーゼコレクション'), document.fonts.load('900 30px "Zen Kaku Gothic New"', '力速さ守りしぶとさ色違い★型0123456789/abcdefghijklmnopqrstuvwxyz' + L.sci + L.type)]), new Promise(f => setTimeout(f, 3000))]); } catch (e) {}
+  try { await Promise.race([Promise.all([document.fonts.load(`900 90px ${AFN}`, L.n + L.say + 'メタモルフォーゼコレクション'), document.fonts.load('900 30px "Zen Kaku Gothic New"', '力速さ守りしぶとさ色違いかくし生き物★型0123456789/abcdefghijklmnopqrstuvwxyz' + L.sci + L.type)]), new Promise(f => setTimeout(f, 3000))]); } catch (e) {}
   if (ok && !ok()) return null;
   const mk = () => { const c = document.createElement('canvas'); c.width = CW; c.height = CH; return c; }, c = mk(), g = c.getContext('2d'), bg = mk(), b = bg.getContext('2d', { willReadFrequently: true });
   b.drawImage(o.i, 0, 0, CW, CH);
@@ -252,7 +252,7 @@ async function artCard(L, ok) {
   N_.forEach((s, i) => { const x = R - (4 - i) * (bw + 18) + (L.star > 4 ? -62 : L.star > 3 ? -22 : 18), y = Y + 136; T(s, x, y, Fz(21), '#e9e4dc', 'left', 6); for (let j = 0; j < 5; j++) { g.fillStyle = j < L.st[i] ? LC : 'rgba(255,255,255,.2)'; g.beginPath(); const u = x + j * 21; g.moveTo(u + 5, y + 10); g.lineTo(u + 19, y + 10); g.lineTo(u + 14, y + 24); g.lineTo(u, y + 24); g.fill(); } });
   /* いちばん下：題名・番号・URL。わくの角の飾りが無い、まん中に置く */
   T('メタモルフォーゼコレクション', CW / 2 + 24, CH - 106, `900 23px ${AFN}`, '#fff', 'right', 7);
-  T(`${NO(baseId(L.id))}/${INDEX.length}　${ATN[BY[L.id].at]}`, CW / 2 + 56, CH - 106, Fz(20), LC, 'left', 7);
+  T(`${L.hid ? 'かくし生き物' : `${NO(baseId(L.id))}/${INDEX.length}`}　${ATN[BY[L.id].at]}`, CW / 2 + 56, CH - 106, Fz(20), LC, 'left', 7);
   T('red-freegames.github.io/metamorphose-collection', CW / 2, CH - 78, Fz(16), '#cfc8bd', 'center', 6);
   if (SR) { /* わくの宝石のきらめき */
     g.save(); g.globalCompositeOperation = 'lighter';

@@ -376,13 +376,25 @@ const INDEX = [
   {"id":"kamadouma","reg":"jp","star":3,"at":"bug","n":"マダラカマドウマ","co":"#c8b87a","cr":[0,0,0.6,0.35]},
   {"id":"terciopelo","reg":"am","star":4,"at":"rep","n":"テルシオペロ","co":"#e8a83a","cr":[0,0,0.6,0.35]}
 ];
-const BY = Object.fromEntries(INDEX.map(l => [l.id, l]));
+/* かくし生き物：同じ属性を全部そろえた人の、つぎのこはくから必ず出る。図鑑の347種の数には入れない（INDEX と混ぜない） */
+const HID = [
+  {"id":"meganeura","hid":1,"reg":"*","star":6,"at":"bug","n":"メガネウラ","co":"#5fc06a","cr":[0,0,0.6,0.35]},
+  {"id":"anomalo","hid":1,"reg":"*","star":6,"at":"arm","n":"アノマロカリス","co":"#d8603a","cr":[0,0,0.6,0.35]},
+  {"id":"nippo","hid":1,"reg":"*","star":6,"at":"mol","n":"ニッポニテス","co":"#d0b488","cr":[0,0,0.6,0.35]},
+  {"id":"megalodon","hid":1,"reg":"*","star":6,"at":"fish","n":"メガロドン","co":"#8fb0d0","cr":[0,0,0.6,0.35]},
+  {"id":"smilodon","hid":1,"reg":"*","star":6,"at":"beast","n":"スミロドン","co":"#d8a050","cr":[0,0,0.6,0.35]},
+  {"id":"phorus","hid":1,"reg":"*","star":6,"at":"bird","n":"フォルスラコス","co":"#d0483a","cr":[0,0,0.6,0.35]},
+  {"id":"tyranno","hid":1,"reg":"*","star":6,"at":"rep","n":"ティラノサウルス","co":"#e09a48","cr":[0,0,0.6,0.35]},
+  {"id":"lepido","hid":1,"reg":"*","star":6,"at":"pla","n":"レピドデンドロン","co":"#6fb058","cr":[0,0,0.6,0.35]},
+  {"id":"halluci","hid":1,"reg":"*","star":6,"at":"etc","n":"ハルキゲニア","co":"#b090f0","cr":[0,0,0.6,0.35]}
+];
+const BY = Object.fromEntries([...INDEX, ...HID].map(l => [l.id, l]));
 /* 色違い：id のうしろに @ をつけた別の種としてあつかう（bee@）。絵は元の絵を読んだあとで塗りかえるので、ファイルは増えない。
    h=色のこい部分の色あい、h2=それ以外の色あい。黄緑になるものは、金か青緑へ寄せる */
 const baseId = id => id.replace('@', '');
 const hsl2 = (h, s, l) => '#' + [0, 8, 4].map(n => { const k = (n + h * 12) % 12; return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }).join('');
 const altHue = co => { const [r, g, b] = [1, 3, 5].map(i => parseInt(co.slice(i, i + 2), 16) / 255), m = Math.max(r, g, b), d = m - Math.min(r, g, b); let h = d ? (m === r ? (g - b) / d : m === g ? 2 + (b - r) / d : 4 + (r - g) / d) / 6 : 0; const fix = h => { h = (h + 2) % 1; return h > .14 && h < .3 ? .115 : h >= .3 && h < .46 ? .48 : h; }; h = (h + .5) % 1; return [fix(h), fix(h + .12)]; };
-for (const l of INDEX) { const [h, h2] = altHue(l.co); BY[l.id + '@'] = { ...l, id: l.id + '@', alt: 1, h, h2, co: hsl2(h, .8, .58) }; }
+for (const l of [...INDEX, ...HID]) { const [h, h2] = altHue(l.co); BY[l.id + '@'] = { ...l, id: l.id + '@', alt: 1, h, h2, co: hsl2(h, .8, .58) }; }
 /* 絵を、色違いの色に塗りかえる */
 function recolor(m, id) {
   const B = BY[id], c = document.createElement('canvas'); c.width = m.naturalWidth; c.height = m.naturalHeight; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(m, 0, 0);
@@ -398,6 +410,7 @@ const TTL = (() => {
   for (const [n, k, t] of [[50, '駆け出しの収集家'], [150, '名うての収集家'], [INDEX.length, '人間をやめた者']].map(([n, t]) => [n, n === INDEX.length, t])) A.push({ id: 'n' + (k ? 'all' : n), g: '特別', P: INDEX, need: n, n: t, c: `図鑑を${k ? '全' : ''}${n}種`, gold: k });
   put('特別', 's6', INDEX.filter(l => l.star === 6), 'スーパーレア', ['虹をつかむ者', '伝説の収集家']);
   const X = INDEX.map(l => BY[l.id + '@']); A.push({ id: 'x1', g: '特別', P: X, need: 1, n: '幸運の持ち主', c: '色違いを1種' }, { id: 'x10', g: '特別', P: X, need: 10, n: '七色の収集家', c: '色違いを10種', gold: 1 });
+  A.push({ id: 'h1', g: '特別', P: HID, need: 1, n: '太古にふれた者', c: 'かくし生き物を1種' }, { id: 'hall', g: '特別', P: HID, need: HID.length, n: '時を越えた者', c: `かくし生き物を全${HID.length}種`, gold: 1 });
   for (const a of ATT) put('属性', 'a-' + a.id, INDEX.filter(l => l.at === a.id), a.n, N[a.id]);
   for (const r of REG) put('地域', 'r-' + r.id, INDEX.filter(l => l.reg === r.id), r.n + 'の生き物', N[r.id]);
   return A;
@@ -405,7 +418,7 @@ const TTL = (() => {
 /* くわしい設定（能力・台詞・目・攻撃など）。data-*.js が LIFE_DATA[番号] に入れる */
 const VER = (() => { try { return new URL(document.currentScript.src).search; } catch (e) { return ''; } })(); // index.html の ?v=… を、あとから読むデータにもつける
 const LIFE_DATA = {}, FULL = {}, CHUNK = {};
-const chunkOf = id => Math.floor(INDEX.findIndex(l => l.id === baseId(id)) / 100) + 1;
+const chunkOf = id => BY[id].hid ? 900 : Math.floor(INDEX.findIndex(l => l.id === baseId(id)) / 100) + 1; // かくし生き物は data-900.js
 function loadLife(id) {
   if (FULL[id]) return Promise.resolve(FULL[id]);
   const c = chunkOf(id);
