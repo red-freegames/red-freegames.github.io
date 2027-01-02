@@ -38,8 +38,9 @@ body.title #hud,body.title #pan{display:none}body.title #app{display:block}body.
 #no{flex:1;text-align:center;white-space:nowrap}
 #clk{font-size:28px;font-weight:700;line-height:1.1;color:#5fe08a;font-variant-numeric:tabular-nums;letter-spacing:.02em;white-space:nowrap}
 #od{display:flex;align-items:baseline;justify-content:center;gap:10px;font-size:clamp(20px,6.6vw,34px);line-height:1.25;margin-top:4px;white-space:nowrap}
-#od i{font-style:normal;color:#7d838c;font-size:.7em}#od b{font-weight:700}#od b+i+b{color:#ff6a4d}
-#mapw{grid-area:map;position:relative;background:var(--map);overflow:hidden}#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#od i{font-style:normal;color:#7d838c;font-size:.7em}#od small{font-size:.42em;color:#9aa1aa;font-weight:400}#od b{font-weight:700}#od b+i+b{color:#ff6a4d}
+#mapw{grid-area:map;position:relative;background:var(--map);overflow:hidden}#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#cv:active{cursor:grabbing}
+#zm{position:absolute;right:10px;top:10px;display:grid;gap:6px;z-index:3}#zm button{width:42px;height:42px;border:1.5px solid var(--ink);border-radius:8px;background:#ffffffe6;font-weight:700;font-size:19px;line-height:1}#zm button.zf{font-size:12px}
 #skip{position:absolute;inset:0;width:100%;height:100%}#skip span{position:absolute;right:10px;bottom:10px;background:#15171acc;color:#fff;border-radius:6px;padding:6px 12px;font-size:13px}
 /* 出発の演出 */
 #dep{position:fixed;inset:0;z-index:4;background:#15171a;color:var(--led);display:grid;align-content:center;justify-items:center;gap:clamp(10px,3dvh,26px);padding:16px;text-align:center;overflow:hidden}
@@ -127,13 +128,13 @@ table{width:100%;border-collapse:collapse;margin:14px 0 6px;font-size:14px}td{pa
 <body>
 <div id="app">
   <div id="hud"><div class="r1"><button id="quit">HOME</button><span id="no"></span><span id="clk" role="timer">0.0秒</span><button id="mute"></button></div><div id="od"></div></div>
-  <div id="mapw"><canvas id="cv" aria-label="路線図"></canvas><button id="skip" hidden aria-label="競走をとばす"><span>とばす</span></button></div>
+  <div id="mapw"><canvas id="cv" aria-label="路線図（ピンチ・ドラッグ・ホイールで拡大縮小と移動ができます）"></canvas><div id="zm"><button id="zin" aria-label="地図を拡大">＋</button><button id="zout" aria-label="地図を縮小">−</button><button id="zfit" class="zf" aria-label="地図の表示をもどす">もどす</button></div><button id="skip" hidden aria-label="競走をとばす"><span>とばす</span></button></div>
   <div id="pan"></div>
 </div>
 <div id="title" class="sheet"><div class="pg">
   <div class="tb"><a href="https://red-freegames.github.io/">他のゲームを見る</a><button id="mute2"></button></div>
   <div class="eki"><p class="kn">のうないろせんず</p><h1>脳内路線図</h1><p class="en">Nounai-Rosenzu</p><div class="bd"></div><div class="nx"><span>◀ うろおぼえ</span><span>最速 ▶</span></div></div>
-  <div class="tabs" id="ct" role="group" aria-label="都市"></div><div class="crd"><ol><li><span id="ar"></span>の駅が2つ出る。<b>乗る路線</b>と<b>降りる駅</b>を選んで、目的地へ。</li><li>正解は<b>乗車時間＋徒歩</b>がいちばん短い行き方（昼12時発）。待ち時間は数えない。</li><li>記録は<b>移動の差＋回答時間</b>。5区間の合計で競う。</li></ol>
+  <div class="tabs" id="ct" role="group" aria-label="都市"></div><div class="crd"><ol><li><span id="ar"></span>の駅が2つ出る。<b>乗る路線</b>と<b>降りる駅</b>を選んで、目的地へ。</li><li>正解は<b>乗車時間＋徒歩</b>がいちばん短い行き方（昼12時発）。待ち時間は数えない。</li><li>記録は<b>移動の差＋回答時間</b>。5区間の合計で競う。</li><li>銀座と銀座一丁目のように、通路でつながる近くの駅は<b>同じ駅</b>として扱う（駅名の横に、もう一方の名前も出す）。</li></ol>
     <button class="btn p" id="bD"></button><button class="btn" id="bF"><span>フリー走行<small>ランダムな5区間を、何度でも</small></span></button><button class="btn" id="bR" hidden>全国ランキング</button><a class="btn fx" href="https://x.com/red_freegames" target="_blank" rel="noopener">新作をXで受け取る</a><p class="rec" id="rec"></p></div>
 </div>
 <div class="cr" id="cr"><p>乗車時間は、平日の12時台に走る電車の時刻表から計算しています（1時間に2本以上あるもの。特急料金のいる列車はのぞく）。電車を待つ時間は数えません。乗り換えと徒歩の時間は目安です。実際のおでかけには、各社の案内をお使いください。</p><p class="mt">時刻表データ：<a href="https://github.com/nagix/mini-tokyo-3d" target="_blank" rel="noopener">Mini Tokyo 3D</a>（© Akihiko Kusanagi、<a href="LICENSE-mini-tokyo-3d.txt">MIT License</a>）を加工して作成。各鉄道会社とは関係ありません。</p><p class="tr">時刻表データ：<a href="https://transit.ls8h.com/" target="_blank" rel="noopener">Transit</a>（各社の時刻表などから作られた、非公式のデータ）の発車時刻を加工して作成。正確さは保証されません。各鉄道会社とは関係ありません。</p>
@@ -198,6 +199,20 @@ const cv=$('cv'),g=cv.getContext('2d');let cw=0,ch=0,dpr=1;
 const V={x:0,y:0,z:14,tx:0,ty:0,tz:14},sx=k=>(X[k]-V.x)*V.z+cw/2,sy=k=>(Y[k]-V.y)*V.z+ch/2;
 function size(){const r=$('mapw').getBoundingClientRect();if(r.width===cw&&r.height===ch&&dpr===(devicePixelRatio||1))return false;cw=r.width;ch=r.height;dpr=Math.min(3,devicePixelRatio||1);cv.width=cw*dpr;cv.height=ch*dpr;return true}
 let fitK=[];function fit(ks,now){fitK=ks;if(!cw)return;const xs=ks.map(k=>X[k]),ys=ks.map(k=>Y[k]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),px=Math.min(70,cw*.16),py=Math.min(46,ch*.2);V.tx=(x0+x1)/2;V.ty=(y0+y1)/2;V.tz=Math.max(5,Math.min(70,(cw-px*2)/Math.max(.8,x1-x0),(ch-py*2)/Math.max(.8,y1-y0)));if(mode==='title'){V.tz*=1.5;V.ty+=1}if(now){V.x=V.tx;V.y=V.ty;V.z=V.tz}}
+// 地図の拡大縮小と移動：ピンチ・ドラッグ・ホイール・ダブルタップ・＋/−ボタン。乗るたびに fit で全体表示にもどる
+function zoomAt(px,py,f){if(!cw)return;const wx=V.x+(px-cw/2)/V.z,wy=V.y+(py-ch/2)/V.z,nz=Math.max(4,Math.min(160,V.z*f));V.z=V.tz=nz;V.x=V.tx=wx-(px-cw/2)/nz;V.y=V.ty=wy-(py-ch/2)/nz}
+$('zin').onclick=()=>zoomAt(cw/2,ch/2,1.45);$('zout').onclick=()=>zoomAt(cw/2,ch/2,1/1.45);$('zfit').onclick=()=>{if(fitK.length)fit(fitK)};
+{const pts=new Map;let pinch=0,lastTap=0,tapX=0,tapY=0,moved=0;
+const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,pos(e));moved=0;if(pts.size===2){const[a,b]=[...pts.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const p=pos(e),o=pts.get(e.pointerId);pts.set(e.pointerId,p);
+ if(pts.size===1){const dx=p[0]-o[0],dy=p[1]-o[1];moved+=Math.abs(dx)+Math.abs(dy);V.x=V.tx-=dx/V.z;V.y=V.ty-=dy/V.z}
+ else if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch>0&&d>0)zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,d/pinch);pinch=d;moved=99}});
+const up=e=>{const was=pts.size;pts.delete(e.pointerId);if(pts.size<2)pinch=0;
+ if(was===1&&moved<6){const[x,y]=pos(e),t=performance.now();if(t-lastTap<320&&Math.hypot(x-tapX,y-tapY)<40){zoomAt(x,y,1.7);lastTap=0}else{lastTap=t;tapX=x;tapY=y}}};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=pos(e);zoomAt(x,y,Math.exp(-e.deltaY*.0016))},{passive:false});
+cv.addEventListener('dblclick',e=>{const[x,y]=pos(e);zoomAt(x,y,1.7)})}
 // 路線 l（と直通先）の線路を通る、駅のならび
 function trk(l,a,b){if(l===NL)return[a,b];const key=l+','+a+','+b;if(trkC.has(key))return trkC.get(key);const ls=[l,...DATA.T[l].t.map(x=>x[0])],d=new Map([[a,0]]),pr=new Map,q=[a],dn=new Set;
  while(q.length){let bi=0;q.forEach((v,i)=>{if(d.get(v)<d.get(q[bi]))bi=i});const u=q.splice(bi,1)[0];if(dn.has(u))continue;dn.add(u);if(u===b)break;for(const m of ls)for(const v of adj[m].get(u)||[]){const w=d.get(u)+Math.hypot(X[u]-X[v],Y[u]-Y[v]);if(!d.has(v)||w<d.get(v)){d.set(v,w);pr.set(v,u);q.push(v)}}}
@@ -238,17 +253,19 @@ function ready(){mode='ready';document.body.className='';race=null;S={};$('title
  $('pan').innerHTML='<div class="vd"><b>'+(i+1)+'本目</b>'+[...(city==='tokyo'?['乗り換え1回。大きな駅どうし','乗り換え1回。選択肢は多い','小さな駅が出てくる']:['乗り換え1回。乗り換え駅どうし','乗り換え1回。片方は小さな駅','乗り換え1回。小さな駅どうし']),'乗り換え2回','乗り換え3回以上か、歩く'][i]+'</div><button class="btn p" id="go">発車する<small>　押すと、行き先が出る</small></button>';
  $('go').onclick=()=>depart(now()+DEP);fit(allK);$('go').focus({preventScroll:true})}
 // 「○○駅から ○○駅に 向かえ！」。計測は、この演出が終わった瞬間からはじまる（途中で開き直しても、のびない）
-const DEP=2600,eki=k=>{const m=N[k][0].match(/^(.+?)(\(.+\))?$/);return m[1]+'駅'+(m[2]?'<i>'+m[2]+'</i>':'')};let depT=0;
+const DEP=2600,eki=k=>{const m=N[k][0].match(/^(.+?)(\(.+\))?$/);return m[1]+'駅'+(N[k][5]?'<i>（'+N[k][5]+'）</i>':'')+(m[2]?'<i>'+m[2]+'</i>':'')};let depT=0;
 function depart(t0){mode='intro';race=null;S={};$('title').hidden=$('fin').hidden=true;document.body.className='';if(R.kind==='day'){sv.day[R.d]={log:R.log,t0};save()}
  const[s,t]=R.qs[curNo()],line=(k,x)=>'<p><b>'+eki(k)+'</b><i>'+x+'</i>'+(N[k][1]?'<small>'+N[k][1]+'</small>':'')+'</p>',e=$('dep');e.innerHTML=line(s,'から')+line(t,'に')+'<p>向かえ！</p>';e.hidden=false;
  for(const p of e.children){const b=p.querySelector('b');let f=b&&parseFloat(getComputedStyle(b).fontSize);while(b&&p.scrollWidth>p.clientWidth+1&&f>18)b.style.fontSize=--f+'px'}
  snd.dep();clearTimeout(depT);depT=setTimeout(()=>{if(mode==='intro')play(t0)},Math.max(0,t0-now()))}
 function play(t0){mode='play';$('dep').hidden=true;document.body.className='';race=null;$('title').hidden=$('fin').hidden=true;const q=R.qs[curNo()];S={q,t0,cur:q[0],arr:NL,legs:[],line:null};$('no').textContent=(curNo()+1)+'/5';
- if(R.kind==='day'){sv.day[R.d]={log:R.log,t0};save()}$('od').innerHTML='<b>'+N[q[0]][0]+'</b><i>▶</i><b>'+N[q[1]][0]+'</b>';fitOd();$('clk').textContent=lastC=sc(Math.max(0,think()));view();lines()}
+ if(R.kind==='day'){sv.day[R.d]={log:R.log,t0};save()}$('od').innerHTML='<b>'+qn(q[0])+'</b><i>▶</i><b>'+qn(q[1])+'</b>';fitOd();$('clk').textContent=lastC=sc(Math.max(0,think()));view();lines()}
 function fitOd(){const e=$('od');e.style.fontSize='';let f=parseFloat(getComputedStyle(e).fontSize);while(e.scrollWidth>e.clientWidth+1&&f>13)e.style.fontSize=--f+'px'}
 const view=()=>fit([S.q[0],S.q[1],S.cur,...S.legs.flatMap(h=>trk(h.line,h.from,h.to))]);
 const sym=l=>'<span class="sy" style="--c:'+L[l].c+'">'+L[l].y+'</span>';
-function head(){const c=S.cur,a=S.arr===NL?null:S.arr,e=el('div','sgn');e.innerHTML='<p><small>'+(S.legs.length?'いまの駅':'出発')+'</small><b>'+(a!=null?E.name(c,a):N[c][0])+'</b></p>';
+// 銀座（銀座一丁目）のように、通路でつながる近くの駅は同じ駅として扱う。路線ごとの呼び名がちがうときは、まとまりの名前も添える
+const nm2=(k,l)=>{const n=E.name(k,l);return n===N[k][0]?n:n+'（'+N[k][0]+'）'},qn=k=>N[k][5]?N[k][0]+'<small>（'+N[k][5]+'）</small>':N[k][0];
+function head(){const c=S.cur,a=S.arr===NL?null:S.arr,e=el('div','sgn');e.innerHTML='<p><small>'+(S.legs.length?'いまの駅':'出発')+'</small><b>'+(a!=null?nm2(c,a):qn(c))+'</b></p>';
  const b=el('button','','1つもどる');b.disabled=!S.legs.length;b.onclick=()=>{snd.tap();const h=S.legs.pop();S.cur=h.from;S.arr=h.pa;view();lines()};const v=el('button','gv','降参');v.onclick=()=>ask('この区間を降参しますか？','差は40分として記録します。','降参する',()=>done(true));e.append(b,v);return e}
 // 1．乗る路線
 function lines(){S.line=null;S.cand=null;const p=$('pan');p.innerHTML='';p.scrollTop=0;p.append(head());const w=el('div','ls');
@@ -257,7 +274,7 @@ function lines(){S.line=null;S.cand=null;const p=$('pan');p.innerHTML='';p.scrol
 // 2．降りる駅（乗り換えできる駅と、目的地だけを出す）
 function stops(l){S.line=l;const p=$('pan'),m=E.legs[l].get(S.cur),t=S.q[1];p.innerHTML='';p.scrollTop=0;
  const h=el('div','lh','<span>'+L[l].n+'　どこで降りる？</span>');h.style.setProperty('--c',L[l].c);const bk=el('button','','路線を選び直す');bk.onclick=()=>{snd.tap();lines()};h.append(bk);p.append(h);
- if(m.has(t)){const b=el('button','goal',E.name(t,E.arrL(l,t))+' で降りる（ゴール）');b.dataset.k=t;b.onclick=()=>ride(l,t);p.append(b)}
+ if(m.has(t)){const b=el('button','goal',nm2(t,E.arrL(l,t))+' で降りる（ゴール）');b.dataset.k=t;b.onclick=()=>ride(l,t);p.append(b)}
  const w=el('div','st'),ok=(k,al)=>k!==t&&m.has(k)&&(E.at[k].some(x=>x!==al&&x!==l)||E.walks[k].length);S.cand=[];
  const cell=(k,al)=>{S.cand.push(k);const b=el('button','',E.name(k,al)+'<span class="ds">'+E.at[k].filter(x=>x!==al&&x!==l).slice(0,8).map(x=>'<i style="--c:'+L[x].c+'"></i>').join('')+(E.walks[k].length?'<i style="--c:#15171a"></i>':'')+'</span>');b.dataset.k=k;b.onclick=()=>{snd.tap();ride(l,k)};w.append(b)};
  for(const k of DATA.T[l].a){if(k===S.cur)w.append(el('div','now','いまの駅'));else if(ok(k,l))cell(k,l)}
@@ -275,7 +292,7 @@ function raceGo(o,bp,my){mode='race';const b={segs:segs(bp,0),end:o.bs},m=my?{se
  fit([o.s,o.t,...b.segs.flatMap(h=>h.ks),...(m?m.segs.flatMap(h=>h.ks):[])]);$('pan').innerHTML='<div class="vd"><b>最速の電車と競走中</b></div>'+bars(o,b,m);$('skip').hidden=false;snd.run(5.2)}
 function bars(o,b,m){const end=Math.max(b.end,m?m.end:0),bar=(n,r)=>{let h='',t=0;for(const s of r.segs){if(s.a>t)h+='<i class="x" style="width:'+(s.a-t)/end*100+'%"></i>';h+='<i class="'+(s.line===NL?'w':'')+'" style="width:'+(s.b-s.a)/end*100+'%;--c:'+(s.line===NL?'#15171a':L[s.line].c)+'"></i>';t=s.b}return'<div class="bar"><b>'+n+'</b><div>'+h+'</div><b>'+mn(r.end)+'</b></div>'};return bar('最速',b)+(m?bar('自分',m):'')}
 function raceEnd(){const r=race;if(!r||mode!=='race')return;r.t=r.end;mode='res';$('skip').hidden=true;const o=r.o,i=R.log.length,ok=o.mv===0;$('clk').textContent=hms(r.m?r.m.end:r.b.end);snd.me(ok);
- const list=(ti,x)=>{let h='<div class="rt"><h3>'+ti+'</h3><ul>',t=0;x.segs.forEach((s,j)=>{h+='<li class="s"><span>'+(s.line===NL?N[s.from][0]:E.name(s.from,s.line))+'</span><time>'+hm(t)+'</time></li><li class="l" style="--c:'+(s.line===NL?'#15171a':L[s.line].c)+'">'+(s.line===NL?'徒歩':L[s.line].n+(E.arrL(s.line,s.to)!==s.line?'（直通）':''))+(kinds[s.y]?'・'+kinds[s.y]:'')+'<small>'+(s.x?'乗り換え'+s.x/6+'分＋':'')+(s.line===NL?'':'乗車')+Math.round(s.t/6)+'分</small></li>';t=s.b});const z=x.segs[x.segs.length-1];return h+'<li class="s"><span>'+(z.line===NL?N[z.to][0]:E.name(z.to,E.arrL(z.line,z.to)))+'</span><time>'+hm(x.end)+'</time></li></ul></div>'};
+ const list=(ti,x)=>{let h='<div class="rt"><h3>'+ti+'</h3><ul>',t=0;x.segs.forEach((s,j)=>{h+='<li class="s"><span>'+(s.line===NL?N[s.from][0]:nm2(s.from,s.line))+'</span><time>'+hm(t)+'</time></li><li class="l" style="--c:'+(s.line===NL?'#15171a':L[s.line].c)+'">'+(s.line===NL?'徒歩':L[s.line].n+(E.arrL(s.line,s.to)!==s.line?'（直通）':''))+(kinds[s.y]?'・'+kinds[s.y]:'')+'<small>'+(s.x?'乗り換え'+s.x/6+'分＋':'')+(s.line===NL?'':'乗車')+Math.round(s.t/6)+'分</small></li>';t=s.b});const z=x.segs[x.segs.length-1];return h+'<li class="s"><span>'+(z.line===NL?N[z.to][0]:nm2(z.to,E.arrL(z.line,z.to)))+'</span><time>'+hm(x.end)+'</time></li></ul></div>'};
  $('pan').innerHTML='<div class="vd '+(ok?'g':o.mv>480?'r':'')+'"><b>'+(!o.my?'降参':ok?'正解！':'最速より +'+mn(o.mv))+'</b>'+(o.my?'移動 '+mn(o.my)+(ok&&o.my!==o.bs?'（1分差までは正解）':'')+'　回答 '+sc(o.th):'最速の行き方は、これ')+'</div>'+bars(o,r.b,r.m)+'<button class="btn p" id="nx">'+(i<5?'つぎの区間へ':'結果を見る')+'</button><div class="two">'+list('最速',r.b)+(r.m?list('自分',r.m):'')+'</div>';$('pan').scrollTop=0;$('nx').onclick=()=>{snd.tap();i<5?ready():finish(1)}}
 $('skip').onclick=raceEnd;
 /* ---- まとめ ---- */
