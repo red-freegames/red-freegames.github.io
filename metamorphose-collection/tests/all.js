@@ -5,7 +5,7 @@ const S = http.createServer((q, r) => { const f = path.join(R, q.url.split('?')[
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 320, height: 568 } }), er = []; p.on('pageerror', e => er.push(e.message)); p.setDefaultTimeout(40000);
   await p.addInitScript(() => { const q = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => window.STOP ? 0 : q(f); });
   await p.route(/googlesyndication|googletagmanager|\/rfg\//, r => r.abort()); await p.goto(`http://localhost:${S.address().port}/index.html#test`); await p.waitForFunction(() => window.TT && TT.M); await p.addStyleTag({ content: '*{animation:none!important;transition:none!important}' });
-  const ids = (await p.evaluate(() => { window.STOP = 1; return INDEX.map(l => l.id); })).filter((_, i) => i % N === K); let ok = 0;
+  const ids = (await p.evaluate(() => { window.STOP = 1; return [...INDEX, ...HID].map(l => l.id); })).filter((_, i) => i % N === K); let ok = 0;
   for (const id of ids) {
     er.length = 0; const r = await p.evaluate(async id => {
       const bad = [], wait = ms => new Promise(f => setTimeout(f, ms)); const L = await loadLife(id); await artLoad(id); await texLoad(id + '-2'); const from = BY[id].reg === '*' ? 'am' : BY[id].reg; TT.FROM = from; await texLoad('bg-' + from); TT.CUR = L; TT.hold(); const seen = [];
