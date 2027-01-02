@@ -1,0 +1,6 @@
+// カードの名前が、人間の顔とわくにかかっていないかを全種で調べる：node metamorphose-collection/tests/names.js
+const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..'), CW = 1080, CH = 1350; global.LIFE_DATA = [];
+for (const f of fs.readdirSync(R).filter(f => /^data-\d+\.js$/.test(f))) eval(fs.readFileSync(path.join(R, f), 'utf8').replace("'use strict';", ''));
+let n = 0, bad = 0; for (const L of LIFE_DATA.flat().filter(Boolean)) { n++; const A = L, src = fs.readFileSync(path.join(R, 'art.js'), 'utf8'), a = src.indexOf("const LS = A.side"), b = src.indexOf('g.fillStyle = gr(LS'); const o = eval(`(() => { ${src.slice(a, b)}; const e = A.eye.map(p => [p[0] * CW, p[1] * CH]), d = Math.max(60, Math.abs(e[1][0] - e[0][0])), cx = (e[0][0] + e[1][0]) / 2, cy = (e[0][1] + e[1][1]) / 2, B = col.map((s, j) => { const x = nx(z, j), y = 176 + z * j * .12; return [x - z * .5, y, x + z * .5, y + z * s.length * .985]; }); return { z, face: B.some(r => r[2] > cx - d * .95 && r[0] < cx + d * .95 && r[3] > cy - d * .5 && r[1] < cy + d * 1.2), out: B.some(r => r[0] < 100 || r[2] > CW - 100) }; })()`);
+  if (o.face || o.out || o.z < 50) { bad++; console.log('×', L.id, L.nm.join('/'), '字の大きさ', Math.round(o.z), o.face ? '顔にかかる' : '', o.out ? 'わくにかかる' : ''); } }
+console.log(bad ? `× ${bad}/${n}` : `○ ${n}種とも、名前は顔とわくにかからない`);
