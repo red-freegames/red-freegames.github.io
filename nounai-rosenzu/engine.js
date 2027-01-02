@@ -18,7 +18,7 @@ function from(s){const d=new Map,pv=new Map,n=new Map,S=st(s,NL,NL),q=[[S]];d.se
  for(let c=0;c<q.length;c++)for(const u of q[c]||[]){if(d.get(u)!==c||(sta(u)===NL&&u!==S))continue;const k=stk(u),a=sta(u),pr=u%W;
   const ride=(k2,l,c2,pre)=>{for(const[t,v]of legs[l].get(k2))put(st(t,arrL(l,t),rel[t].has(a)?a:NL),c2+v[0],{u,pre,k:k2,l,t})};
   for(const l of at[k])if(l!==a&&l!==pr)ride(k,l,c+(u===S?0:xfer(k,a,l)),null);
-  for(const w of walks[k]){put(st(w[0],NL,NL),c+wt(w,a),{u,k,l:NL,t:w[0]});for(const l of at[w[0]])if(l!==a&&l!==pr)ride(w[0],l,c+(l===w[2]?w[3]*6:wt(w,a)),w)}}
+  for(const w of walks[k]){put(st(w[0],NL,NL),c+wt(w,a),{u,k,l:NL,t:w[0]});for(const l of at[w[0]])if(l!==a)ride(w[0],l,c+(l===w[2]?w[3]*6:wt(w,a)),w)}} // 徒歩をはさんだ乗り直しは重複乗車に見えないので許す
  return{d,pv,n,S}}
 const best=(r,t)=>{let b=-1;for(let a=0;a<W;a++)for(let p=0;p<W;p++){const v=st(t,a,p);if(!r.d.has(v))continue;if(b<0||r.d.get(v)<r.d.get(b)||(r.d.get(v)===r.d.get(b)&&r.n.get(v)<r.n.get(b)))b=v}return b};
 const time=(r,t)=>r.d.get(best(r,t));

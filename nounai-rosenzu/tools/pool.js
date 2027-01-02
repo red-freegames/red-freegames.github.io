@@ -13,6 +13,8 @@ for(let s=0;s<N;s++){if(!O.N[s][4]||!deg[s])continue;const r=E.from(s);
   const o={s,t,T,w,tr};
   if(tram(s)&&tram(t))continue;
   // 東京より路線の少ない都市は、条件をゆるめる
+  if(C.POOLRELAX){if(tr===2&&!w&&T>=10&&T<=30&&dm>=2)pools[0].push(o);else if(tr===2&&!w&&T>=15&&T<=40&&alt>=2)pools[1].push(o);else if(tr===2&&!w&&T>=20&&T<=45)pools[2].push(o);
+   if(tr===3&&!w&&T>=18&&T<=70&&g>=1)pools[3].push(o);if(tr>=2&&(w||tr>=4)&&T>=18&&T<=80&&g>=1)pools[4].push(o);continue}
   if(C.CITY){if(tr===2&&!w&&T>=10&&T<=40){if(ds>=2&&alt>=1)pools[0].push(o);else if(dm>=2&&alt>=2)pools[1].push(o);else if(ds===1&&T>=15&&alt>=2)pools[2].push(o)}
    if(tr===3&&!w&&T>=18&&T<=70&&g>=1)pools[3].push(o);if(tr>=2&&(w||tr>=4)&&T>=18&&T<=80&&g>=1)pools[4].push(o);continue}
   if(tr===2&&!w&&ds>=3&&T>=14&&T<=32&&alt>=3)pools[0].push(o);

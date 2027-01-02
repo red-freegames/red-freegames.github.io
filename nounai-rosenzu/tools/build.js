@@ -6,7 +6,7 @@ const D=process.argv[2]+'/data/',rd=f=>JSON.parse(fs.readFileSync(f));
 const RW=rd(D+'railways.json'),ST=rd(D+'stations.json'),GR=rd(D+'station-groups.json'),TY=new Map(rd(D+'train-types.json').map(t=>[t.id,t.title.ja]));
 const sm=new Map(ST.map(s=>[s.id,s])),rw=new Map(RW.map(r=>[r.id,r]));
 /* ---- 23区の駅か ---- */
-const ek=[],PG=[];if(C.CITY)for(const f of rd(process.argv[3]).features){const q=f.properties,g=f.geometry;if(g&&(q.N03_003===C.CITY||q.N03_004===C.CITY))PG.push(...(g.type==='Polygon'?[g.coordinates[0]]:g.coordinates.map(x=>x[0])))}
+const ek=[],PG=[],CITIES=[].concat(C.CITY||[]);if(C.CITY)for(const f of rd(process.argv[3]).features){const q=f.properties,g=f.geometry;if(g&&(CITIES.includes(q.N03_003)||CITIES.includes(q.N03_004)))PG.push(...(g.type==='Polygon'?[g.coordinates[0]]:g.coordinates.map(x=>x[0])))}
 const inPG=([x,y])=>PG.some(R=>{let c=false;for(let i=0,j=R.length-1;i<R.length;j=i++)if((R[i][1]>y)!==(R[j][1]>y)&&x<(R[j][0]-R[i][0])*(y-R[i][1])/(R[j][1]-R[i][1])+R[i][0])c=!c;return c});
 if(!C.CITY)for(const e of rd(process.argv[3]))for(const s of e.stations)ek.push([s.name_kanji,s.lat,s.lon,+s.prefecture]);
 const pref=s=>{let b,bd=1e9;for(const e of ek){const d=((e[1]-s.coord[1])*111)**2+((e[2]-s.coord[0])*91)**2-(e[0]===s.title.ja?.81:0);if(d<bd){bd=d;b=e}}return b[3]};
@@ -68,6 +68,8 @@ for(const[ls,names]of C.SHARE){const ids=ls.map(x=>lid.get(x)),cs=rides(new Set(
 // 他の路線へは、乗りかえなしの列車が12時台に2本以上あるときだけ「直通」とみなす
 const dir=C.LINES.map(()=>new Map);for(const w of runs)for(let i=0;i<w.length;i++){const p=w[i],l=p.l2!=null?p.l2:p.l;if(l==null||p.k==null||p.d==null||p.d<720||p.d>=780)continue;const h=new Set;for(let j=i+1;j<w.length;j++)if(w[j].k!=null)h.add(w[j].k);for(const q of h)dir[l].set(p.k*1000+q,(dir[l].get(p.k*1000+q)||0)+1)}
 legs.forEach((M,li)=>{const share=new Set(C.SHARE.filter(x=>x[0].includes(C.LINES[li][0])).flatMap(x=>x[0].map(y=>lid.get(y))));for(const[k,o]of M)for(const q of [...o.keys()])if(!node[q].L.has(li)&&(dir[li].get(k*1000+q)||0)<2&&![...share].some(l=>l!==li&&node[k].L.has(l)&&(dir[l].get(k*1000+q)||0)>=2))o.delete(q)});
+// 行きと帰りの差が大きすぎる組は、差を C.ASYM 分までに丸める（福岡：区間快速の本数が方向でちがうため）
+if(C.ASYM)legs.forEach(M=>{for(const[k,o]of M)for(const[q,v]of o){const w=legs[legs.indexOf(M)].get(q)?.get(k);if(w&&v[0]>w[0]+C.ASYM)o.set(q,[w[0]+C.ASYM,v[1]])}});
 /* ---- 書き出し ---- */
 // 直通で行ける他の路線の駅は、平均が長すぎるもの（本数がとても少ないもの）を外す
 const B='!#$%&()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz{|}~',enc=n=>B[n/90|0]+B[n%90];

@@ -1,9 +1,9 @@
 // config-<都市>.js の XFER / WALK だけを、既存の data*.js に反映する。
 // 時刻表から作り直す（build.js + pool.js）と「今日の5区間」が変わるので、
 // 乗り換え・徒歩の分数だけを直すときはこちらを使う。出題（P）と乗車時間は変えない。
-// 使い方: node tools/apply-xfer.js [都市...]（省略時は4都市）
+// 使い方: node tools/apply-xfer.js [都市...]（省略時は5都市）
 const fs = require('fs'), path = require('path');
-const cities = process.argv.slice(2).length ? process.argv.slice(2) : ['tokyo', 'osaka', 'nagoya', 'yokohama'];
+const cities = process.argv.slice(2).length ? process.argv.slice(2) : ['tokyo', 'osaka', 'nagoya', 'yokohama', 'fukuoka'];
 for (const ct of cities) {
   const C = require('./config-' + ct + '.js');
   const file = path.join(__dirname, '../data' + (ct === 'tokyo' ? '' : '-' + ct) + '.js');
