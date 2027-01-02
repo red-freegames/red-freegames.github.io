@@ -63,3 +63,11 @@ exports.WALK=`堀田 堀田(名鉄) 8
 矢場町 栄 8
 米野 ささしまライブ 11`.split('\n').map(x=>{const a=x.split(' ');return[a[0],a[1],+a[2],a[3]]});
 exports.BASE=['CA','NH'];exports.FASTL=[];
+
+// 2027-01-02 乗り換え時間の追加見直し（名古屋駅のあおなみ線接続など）。
+// 近鉄公式構内図の標準時分（ホーム中央部→相手改札。あおなみ線17分・東山線8分・桜通線10分）を根拠に、
+// 東側の私鉄・地下鉄から西端のあおなみ線への接続を長くした。乗換案内サービスの転載ではない。待ち時間は入れない。
+const XFER20270102b={
+'名古屋':'KN-AN 17 NH-AN 14 IY-AN 14 H-AN 14 S-AN 12 KN-H 9 KN-S 11',
+};
+for(const n in XFER20270102b)exports.XFER[n]=((exports.XFER[n]||'')+' '+XFER20270102b[n]).trim();

@@ -75,3 +75,14 @@ const XFER20270102={
 '武蔵小杉':'JN-TY 6 JN-MG 6',
 };
 for(const n in XFER20270102)exports.XFER[n]=((exports.XFER[n]||'')+' '+XFER20270102[n]).trim();
+
+// 2027-01-02 乗り換え時間の追加見直し（新横浜の新横浜線接続など）。
+// 新横浜 JR⇔相鉄・東急新横浜線は東急公式案内で徒歩約10分。その他は実測・駅構造からの目安。
+// 乗換案内サービスの転載ではない。待ち時間は入れない。
+const XFER20270102b={
+'新横浜':'JH-SH 10 JH-SS 10 B-SH 6 B-SS 6',
+'横浜':'KK-JK 3 KK-JT 3 KK-JO 4 KK-JS 4',
+'上大岡':'KK-B 5',
+'関内':'JK-B 4',
+};
+for(const n in XFER20270102b)exports.XFER[n]=((exports.XFER[n]||'')+' '+XFER20270102b[n]).trim();
