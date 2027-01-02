@@ -73,7 +73,7 @@ if(C.ASYM)legs.forEach(M=>{for(const[k,o]of M)for(const[q,v]of o){const w=legs[l
 /* ---- 書き出し ---- */
 // 直通で行ける他の路線の駅は、平均が長すぎるもの（本数がとても少ないもの）を外す
 const B='!#$%&()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz{|}~',enc=n=>B[n/90|0]+B[n%90];
-const kinds=[''],kk=ys=>{const a=ys.map(t=>(TY.get(t)||'').replace(/^(普通|各駅停車)$/,'各停').replace('エアポート快特','快特').replace('快速特急','快特')).filter((x,i,v)=>x!==v[i-1]),n=a.length===1&&a[0]==='各停'?'':a.join('→');let i=kinds.indexOf(n);if(i<0){i=kinds.length;kinds.push(n)}return i};
+const kinds=[''],kk=ys=>{const a=ys.map(t=>(TY.get(t)||'').replace(/^(普通|各駅停車)$/,'各停').replace('エアポート快特','快特').replace('快速特急','快特').replace(/など$/,'')).filter((x,i,v)=>x!==v[i-1]),n=a.length===1&&a[0]==='各停'?'':a.join('→');let i=kinds.indexOf(n);if(i<0){i=kinds.length;kinds.push(n)}return i};
 const order=li=>{const seen=[];for(const r of C.LINES[li].slice(5))for(const id of rw.get(r).stations){const k=nOf.get(id);if(k!=null&&!seen.includes(k))seen.push(k)}return seen};
 const pat=[];
 const O={B,kinds,L:C.LINES.map((l,i)=>({k:l[0],n:l[1],s:l[2],c:l[4],y:l[3]})),N:[],T:[],W:[],X:{}};
