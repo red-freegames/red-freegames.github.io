@@ -8,6 +8,18 @@ const thr=(l,t)=>{for(const[m,a]of O.T[l].t)if(a.includes(t))return m;return l};
 const arrL=(l,t)=>at[t].includes(l)?l:thr(l,t); // 路線 l に乗って t で降りたときの、降りたホームの路線
 const xfer=(k,a,b)=>{if(a===b)return 12;const o=O.X[k]||[],p=a*100+b,q=b*100+a;for(let i=0;i<o.length;i+=2)if(o[i]===p||o[i]===q)return o[i+1]*6;return 24};
 const wt=(w,a)=>(a===w[2]?w[3]:w[1])*6;
+// 直通の境目の駅（押上・大崎・渋谷など）では、境目の駅から直通先へ行く区間が
+// その路線のデータに入っていないことがある（押上から半蔵門線を選んでも東武線の駅が出ない）。
+// 直通列車が境目の駅を通ることが他の駅からの時間で確かめられるものだけ、相手の路線の時間で補う
+O.T.forEach((T,l)=>{for(const[al,a]of T.t){const bnd=T.a.filter(k=>O.T[al].a.includes(k)&&(k===T.a[0]||k===T.a[T.a.length-1]||k===O.T[al].a[0]||k===O.T[al].a[O.T[al].a.length-1]));
+ for(const k of bnd){const m=legs[l].get(k);if(!m)continue;for(const t of a){if(m.has(t))continue;const kt=legs[al].get(k)?.get(t);if(!kt)continue;
+  if(T.a.some(x=>x!==k&&legs[l].get(x)?.has(t)&&legs[l].get(x)?.has(k)&&Math.abs(legs[l].get(x).get(t)[0]-(legs[l].get(x).get(k)[0]+kt[0]))<=12))m.set(t,kt)}}}});
+// 直通でそのまま行く時間が、境目の駅で降りて乗り換えた時間より長いものは、乗り換えた時間にそろえる
+// （西新井→清澄白河の直通24分が、押上乗り換えの22分より遅い、のようなずれ。同じ列車なので同じ時間のはず）
+O.T.forEach((T,l)=>{for(const[al,a]of T.t){const bnd=T.a.filter(k=>O.T[al].a.includes(k));
+ for(const k of T.a){const m=legs[l].get(k);if(!m)continue;for(const t of a){const v=m.get(t);if(!v)continue;let cap=v[0];
+  for(const b of bnd){if(b===k||b===t)continue;const kb=m.get(b),bt=legs[al].get(b)?.get(t);if(kb&&bt)cap=Math.min(cap,kb[0]+xfer(b,l,al)+bt[0])}
+  if(cap<v[0])m.set(t,[cap,v[1]])}}}});
 // 状態は (駅, 降りたホームの路線, その前に乗っていた路線)。直通で着いたときは、乗っていた路線を3つ目に入れる
 // （例：横浜線で横浜に着くと降りたホームは京浜東北・根岸線。そこで根岸線に乗り換えられるようにするため）。同じ路線に乗り直す行き方
 // （例：山手線→東海道線→山手線）は、同じ区間を重複して乗っているように見えるので除く

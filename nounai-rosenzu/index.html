@@ -296,6 +296,7 @@ function raceEnd(){const r=race;if(!r||mode!=='race')return;r.t=r.end;mode='res'
  // 京浜東北線快速の時間も使っている（config-tokyo.js の SHARE）ので、その場合は京浜東北線と出す
  const segLabel=s=>{let n=L[s.line].n,c=L[s.line].c,k=(kinds[s.y]||'').replace(/など/g,'');
   if(city==='tokyo'&&L[s.line].k==='JY'&&k.includes('快速')){n='京浜東北線';c=(L.find(l=>l.k==='JK')||{}).c||c}
+  if(city==='yokohama'&&L[s.line].k==='JO'&&k.includes('特別快速')){n='湘南新宿ライン';c=(L.find(l=>l.k==='JS')||{}).c||c} // 横須賀線に特別快速はない。大船〜武蔵小杉は湘南新宿ラインと同じ線路で速いほうの時間を使っている
   if(k)n=n.replace(/(線)(快速|各停)$/,'$1');
   return[n+(E.arrL(s.line,s.to)!==s.line?'（直通）':'')+(k?'・'+k:''),c]};
  const list=(ti,x)=>{let h='<div class="rt"><h3>'+ti+'</h3><ul>',t=0;x.segs.forEach((s,j)=>{const lb=s.line===NL?['徒歩','#15171a']:segLabel(s);h+='<li class="s"><span>'+(s.line===NL?N[s.from][0]:nm2(s.from,s.line))+'</span><time>'+hm(t)+'</time></li><li class="l" style="--c:'+lb[1]+'">'+lb[0]+'<small>'+(s.x?'乗り換え'+s.x/6+'分＋':'')+(s.line===NL?'':'乗車')+Math.round(s.t/6)+'分</small></li>';t=s.b});const z=x.segs[x.segs.length-1];return h+'<li class="s"><span>'+(z.line===NL?N[z.to][0]:nm2(z.to,E.arrL(z.line,z.to)))+'</span><time>'+hm(x.end)+'</time></li></ul></div>'};

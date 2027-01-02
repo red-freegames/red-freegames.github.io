@@ -224,3 +224,10 @@ const XFER20270102b={
 '赤羽':'JK-JA 3 JT-JA 3',
 };
 for(const n in XFER20270102b)exports.XFER[n]=((exports.XFER[n]||'')+' '+XFER20270102b[n]).trim();
+
+// 2027-01-02 フォーム指摘への対応。品川の横須賀線ホームは地下深く、
+// JR在来線ホームからの乗り換えは2分では無理（高輪ゲートウェイ→品川乗り換え→錦糸町が最速になっていた）。
+const XFER20270102c={
+'品川':'JY-JO 6 JK-JO 6 JT-JO 6 JJ-JO 6',
+};
+for(const n in XFER20270102c)exports.XFER[n]=((exports.XFER[n]||'')+' '+XFER20270102c[n]).trim();
