@@ -5,10 +5,9 @@ const NO = '①②③④⑤⑥⑦⑧⑨⑩';
 // 赤い字。①〜④は先生、⑤〜⑧は「あなた」。頭の字をたてに読むと「たすけて」「だいすき」
 const RED = [['ただしい いえを、', 'よく みつけましたね。'], ['すばらしい。かぎは、', 'もとの ばしょに もどしてね。'], ['けしたら まっくら。', '' /* 名前を呼ぶ：core.js の calls */], ['てが いたいです。', 'すこし やすませて。'],
   ['だいじょうぶ。', 'とても よくできました。'], ['いいこ ですね。', 'よくできました。'], ['すてきな へや。', 'ずっと ここに います。'], ['きょうも あしたも、', 'よくできました。']];
-/* ④の線：うちのかたまり（U〜d）と、そとのかたまり（S〜i）を、1本だけがつなぐ */
-const NET = { p: { U: [11, 89], a: [38, 73], b: [9, 54], c: [73, 66], d: [35, 31], S: [89, 11], e: [60, 13], f: [91, 43], g: [89, 90], h: [56, 91], i: [10, 12] },
-  e: ['U-a', 'U-b', 'a-b', 'a-c', 'b-d', 'c-d', 'S-e', 'S-f', 'e-i', 'i-f', 'f-g', 'g-h', 'h-e', 'f-h', 'd-e'] };
-const reach = (net, cut) => { const s = new Set(['U']), q = ['U']; while (q.length) { const n = q.pop(); net.e.forEach((e, i) => { if (i === cut) return; const [a, b] = e.split('-'), o = a === n ? b : b === n ? a : 0; if (o && !s.has(o)) { s.add(o); q.push(o); } }); } return s; };
+/* ④のコード：上の機械から、下のコンセントへ。まんなかが電話 */
+const CORD = [['テレビ', 'M17 25C17 46 83 42 83 66'], ['でんわ', 'M50 25C50 46 17 44 17 66'], ['ラジオ', 'M83 25C83 48 50 44 50 66']];
+const CALL = ['もしもし。たすけて ください。', 'いえの なかに、だれか います。', 'いま、へやの まえに います。', 'ばしょは、'];
 /* ⑦の紙。まわせない。[列,行] */
 const PAPER = [[[0, 0], [1, 0], [2, 0], [0, 1], [0, 2]], [[1, 0], [2, 0], [0, 1], [1, 1], [1, 2]], [[0, 0], [0, 1], [1, 1], [0, 2], [1, 2]], [[1, 0], [1, 1], [0, 2], [1, 2], [1, 3]], [[0, 0], [0, 1], [1, 1], [2, 1], [3, 1]]];
 
@@ -19,17 +18,22 @@ const PAGES = [
   { q: 'かぎは、はちの した。\nどの ボタンを おしますか。', h: ['「はち」は、すうじです。', '8の ボタンを さがして、その したを みて ください。', '8の したは、0です。'],
     go(sg) { const g = el('div', 'pad', sg); for (const k of '123456789*0#') { const b = el('button', '', g, k); b.dataset.k = k; b.onclick = () => k === '0' ? (Snd.p('lock'), right(b)) : wrong(b, k === '8' ? '「はちの した」です。' : 'かぎは、あきません。'); } } },
 
-  { q: 'ひを けしなさい。\nへやが くらく なるように。', h: ['もえる「火」では ありません。', '「ひ」は、「日」とも かきます。', '「明」から「日」を つかんで、そとへ ひっぱって ください。'],
-    go(sg) { const g = el('div', 'akari', sg), a = el('b', 'hi', g, '日'), m = el('b', 'tk', g, '月'), sm = el('div', 'fires', sg);
-      for (let i = 0; i < 3; i++) { const f = el('button', '', sm, '火'); f.onclick = () => { if (f.dataset.o) return; f.dataset.o = 1; Snd.p('tap'); say('けしても、すぐに つきました。'); setT(() => { delete f.dataset.o; }, 900); }; }
-      const mk = (e, ok) => drag(e, { move(dx, dy) { e.style.transform = `translate(${dx}px,${dy}px)`; }, end(dx, dy) { if (ok && Math.hypot(dx, dy) > Z * 26) { lockd = 1; e.style.transition = 'transform .7s cubic-bezier(.5,0,1,.6),opacity .7s'; e.style.transform = `translate(${dx * 1.6}px,${dy + Z * 90}px) rotate(80deg)`; e.style.opacity = 0; Snd.p('off'); sg.classList.add('night'); document.body.classList.add('dk'); Snd.low(.05); m.style.transition = 'transform .8s'; m.style.transform = `translateX(${-Z * 15}px)`; setT(() => right(m), 1500); }
-        else { e.style.transition = 'transform .3s'; e.style.transform = ''; setT(() => e.style.transition = '', 300); if (Math.hypot(dx, dy) > 12) say(ok ? 'もっと とおくへ。' : 'つきは、のこして おきます。'); else { Snd.p('tap'); say('すこし、うごきました。'); } } } }); mk(a, 1); mk(m, 0); } },
+  { q: 'へやの ひを ぜんぶ\nけしなさい。', h: ['したの スイッチを おすと、あかりが きえます。', '「しんしつ」は、けしても また つきます。', '「しんしつ」を、つかなくなるまで けして ください。'],
+    go(sg) { const H = Math.min(sg.clientHeight - 84, sg.clientWidth * .72), g = el('div', 'rouka', sg, ART.rouka), w = el('div', 'sw', sg), on = [1, 1, 1, 1]; g.style.cssText = `width:${H / .72}px;height:${H}px`; let r = 0, busy = 0;
+      const set = (i, v) => { on[i] = v; b[i].classList.toggle('of', !v); g.classList.toggle('o' + i, !v); Snd.p('sw'); }, others = () => on[0] || on[1] || on[2];
+      // しんしつの明かりは、中の人がつけなおす。つくたびに、ガラスに近づいている
+      const b = ['げんかん', 'ろうか', 'だいどころ', 'しんしつ'].map((t, i) => { const x = el('button', '', w, `<i></i><span>${t}</span>`); x.onclick = () => { if (lockd || busy) return; if (!on[i]) return say('もう、きえて います。'); set(i, 0); if (i < 3) return say(others() ? '' : 'あと、ひとつ。'); say('');
+        if (others()) { busy = 1; setT(() => { set(3, 1); busy = 0; say('また、つきました。'); }, 1000); }
+        else if (r < 2) { busy = 1; r++; setT(() => { g.classList.add('s' + r); set(3, 1); Snd.p('turn'); say(r > 1 ? 'ガラスの むこうに、います。' : 'だれかが、つけました。'); setT(() => busy = 0, 900); }, r > 1 ? 2200 : 1400); }
+        else { lockd = 1; Snd.p('off'); document.body.classList.add('dk'); Snd.low(.05); setT(() => right(g.querySelector('.gl')), 2400); } }; return x; }); } },
 
-  { q: 'せんを 1ぽんだけ きって、\n「そと」を はなしなさい。', h: ['●で つながった せんは、きっても まわりみちが あります。', 'まわりみちの ない せんが、1ぽんだけ あります。', 'その せんは、うえの まんなかの ●と つながって います。'],
-    go(sg) { const P = NET.p; let h = '<svg class="net" viewBox="0 0 100 100">'; NET.e.forEach((e, i) => { const [a, b] = e.split('-').map(k => P[k]), mx = (a[0] + b[0]) / 2 + (b[1] - a[1]) * .1 * (i % 2 ? 1 : -1), my = (a[1] + b[1]) / 2 - (b[0] - a[0]) * .1 * (i % 2 ? 1 : -1), d = `M${a}Q${mx} ${my} ${b}`; h += `<g data-i="${i}" tabindex="0" role="button" aria-label="せん ${i + 1}"><path class="s" d="${d}" pathLength="100"/><path class="t" d="${d}"/></g>`; });
-      for (const k in P) h += k === 'U' || k === 'S' ? `<g class="hs"><circle cx="${P[k][0]}" cy="${P[k][1]}" r="10.500"/><text x="${P[k][0]}" y="${P[k][1] + 2.700}">${k === 'U' ? 'うち' : 'そと'}</text></g>` : `<circle class="nd" cx="${P[k][0]}" cy="${P[k][1]}" r="2.600"/>`;
-      sg.innerHTML = h + '</svg>'; Snd.dial(1);
-      sg.querySelectorAll('g[data-i]').forEach(g => { const f = () => { if (lockd || g.classList.contains('cut')) return; const r = reach(NET, +g.dataset.i); Snd.p('cut'); g.classList.add('cut'); if (!r.has('S')) { Snd.dial(0); Snd.breath(1); sg.querySelectorAll('g[data-i]').forEach(o => { const [a] = NET.e[o.dataset.i].split('-'); if (!r.has(a)) o.classList.add('far'); }); lockd = 1; setT(() => right(sg.querySelector('.hs')), 900); } else { wrong(null, 'まだ、そとと つながって います。'); setT(() => g.classList.remove('cut'), 1000); } }; g.onclick = f; g.onkeydown = e => { if (e.key === 'Enter') f(); }; }); } },
+  { q: 'でんわの せんを\nきりなさい。', h: ['でんわから でている せんを、ゆびで たどって ください。', 'いちばん ひだりの コンセントに つながって います。', 'ひだりの コンセントの すぐ うえを おして ください。'],
+    go(sg) { const t = el('p', 'tel', sg, '<span></span>'), tx = t.firstChild, W = Math.min(sg.clientWidth, (sg.clientHeight - 54 - Z * 5) / .78); let id = 0;
+      sg.insertAdjacentHTML('beforeend', `<svg class="cord" viewBox="0 0 100 78" width="${W}" height="${W * .78}">${CORD.map(([n, d], i) => `<g data-i="${i}" tabindex="0" role="button" aria-label="${n}の せん"><path class="h" d="${d}" pathLength="100"/><path class="s" d="${d}" pathLength="100"/><path class="t" d="${d}"/></g>`).join('')}${[17, 50, 83].map(x => `<g class="so"><rect x="${x - 7}" y="65" width="14" height="11" rx="2"/><path d="M${x - 2.500} 68.500v4M${x + 2.500} 68.500v4"/></g>`).join('')}${ART.kiki}</svg>`);
+      const type = (s, k = 0, me = ++id) => { if (!k) tx.textContent = ''; const f = () => { if (me !== id) return; if (k >= s.length) return 0; tx.textContent += s[k]; if (s[k] !== ' ' && k % 2 === 0) Snd.p('vo'); k++; setT(f, 105); }; f(); return s.length * 105; };
+      const call = n => { const me = id + 1, ms = type(CALL[n]); if (n < CALL.length - 1) setT(() => { if (me === id) call(n + 1); }, ms + 1700); }; setT(() => { if (!lockd) call(0); }, 700);
+      sg.querySelectorAll('g[data-i]').forEach(g => { const i = +g.dataset.i, f = () => { if (lockd || g.classList.contains('cut')) return; g.classList.add('cut'); Snd.p('cut'); if (i !== 1) { sg.querySelector('.k' + i).classList.add('of'); return wrong(null, CORD[i][0] + 'が、きえました。'); }
+        lockd = 1; id++; say(''); Snd.breath(1); setT(() => type('もしもし？'), 1300); setT(() => type('……もしもし？'), 3300); setT(() => right(sg.querySelector('.k1')), 5600); }; g.onclick = f; g.onkeydown = e => { if (e.key === 'Enter') f(); }; }); } },
 
   { q: 'おとを ぜんぶ\nとめなさい。', h: ['おすだけでは、とまらない おとが あります。', 'とまるまで、ゆびを はなさないで ください。', '「トクトク」を、10びょうくらい おしつづけます。'],
     go(sg) { const g = el('div', 'oto', sg), T = [['チクタク', 1000], ['カチカチ', 640], ['トクトク', 860]], st = [1, 1, 1], b = T.map(([t], i) => { const x = el('button', i > 1 ? 'mu' : '', g, `<i></i><span>${t}</span>`); return x; }); let hold = 0, last = 0, acc = [0, 0, 0], n = 0, holding = 0, pause = 0;
